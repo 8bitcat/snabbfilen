@@ -1,0 +1,127 @@
+[
+ {
+  "i": 11366,
+  "f": "js/scenes/petmode.js",
+  "k": "GRRR!"
+ },
+ {
+  "i": 11367,
+  "f": "js/scenes/petmode.js",
+  "k": "BÄSTIS!"
+ },
+ {
+  "i": 11368,
+  "f": "js/scenes/petmode.js",
+  "k": "KOMPIS!"
+ },
+ {
+  "i": 11369,
+  "f": "js/scenes/petmode.js",
+  "k": "💢 {0} och {1} känner inte varandra än. Det tar ett tag – lek med en av dem när den andra är nära, så går det fortare."
+ },
+ {
+  "i": 11370,
+  "f": "js/scenes/petmode.js",
+  "k": "VEM ÄR DU?"
+ },
+ {
+  "i": 11371,
+  "f": "js/scenes/petmode.js",
+  "k": "HM …"
+ },
+ {
+  "i": 11372,
+  "f": "js/scenes/petmode.js",
+  "k": "LUKTAR OKEJ"
+ },
+ {
+  "i": 11373,
+  "f": "js/scenes/petmode.js",
+  "k": "💞 {0} och {1} är nu: {2}!"
+ },
+ {
+  "i": 11374,
+  "f": "js/scenes/petmode.js",
+  "k": "Inga kompisar än. Djur som bor ihop eller hälsar på varandra leker och gosar, och blir kompisar med tiden."
+ },
+ {
+  "i": 11375,
+  "f": "js/scenes/petmode.js",
+  "k": "bor hos {0}"
+ },
+ {
+  "i": 11376,
+  "f": "js/scenes/petmode.js",
+  "k": "Kan det!"
+ },
+ {
+  "i": 11377,
+  "f": "js/scenes/petmode.js",
+  "k": "Övar"
+ },
+ {
+  "i": 11378,
+  "f": "js/scenes/petmode.js",
+  "k": "Har inte vågat än"
+ },
+ {
+  "i": 11379,
+  "f": "js/scenes/petmode.js",
+  "k": "Det här kan jag"
+ },
+ {
+  "i": 11380,
+  "f": "js/scenes/petmode.js",
+  "k": "Mina kompisar"
+ },
+ {
+  "i": 11381,
+  "f": "js/scenes/petmode.js",
+  "k": "Välj djuret och tryck på en sak från lekplatsen, så går det dit. Är det rädd klappar och peppar du tills modet är fullt."
+ },
+ {
+  "i": 11382,
+  "f": "js/scenes/petmode.js",
+  "k": "😨 {0} är rädd. Klappa och peppa, så vågar {1} snart!"
+ },
+ {
+  "i": 11383,
+  "f": "js/scenes/petmode.js",
+  "k": "FÅR JAG VARA MED?"
+ },
+ {
+  "i": 11384,
+  "f": "js/scenes/petmode.js",
+  "k": "🎾 När du leker med ett djur och ett annat är nära lär de känna varandra fortare."
+ },
+ {
+  "i": 11385,
+  "f": "js/scenes/petmode.js",
+  "k": "🔥 {0} dagar i rad! Du får {1} hjärtan och en present: {2}."
+ },
+ {
+  "i": 11386,
+  "f": "js/scenes/petmode.js",
+  "k": "🔥 {0} dagar i rad! Du får {1} hjärtan."
+ },
+ {
+  "i": 11387,
+  "f": "js/scenes/petmode.js",
+  "k": "🔥 Dagens omsorg är räknad: {0} hjärtan. Kom tillbaka i morgon så växer sviten!"
+ },
+ {
+  "i": 11388,
+  "f": "js/scenes/petmode.js",
+  "k": "RÄDD"
+ },
+ {
+  "i": 11389,
+  "f": "js/scenes/petmode.js",
+  "k": "HOS {0}"
+ },
+ {
+  "i": 11390,
+  "f": "js/scenes/petmode.js",
+  "k": "🏠 Välkommen hem till {0}!"
+ }
+]

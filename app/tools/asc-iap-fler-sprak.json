@@ -1,0 +1,82 @@
+{
+  "pengar.1000": {
+    "nl": ["Geldzak € 1.000", "€ 1.000 direct in je zak."],
+    "nb": ["Pengepose 1 000 kr", "1 000 kr rett i lomma."],
+    "da": ["Pengepose 1.000 kr.", "1.000 kr. direkte i lommen."],
+    "id": ["Kantong uang Rp 1.000", "Rp 1.000 langsung ke sakumu."],
+    "tr": ["Para kesesi 1.000 TL", "1.000 TL doğrudan cebine."],
+    "vi": ["Túi tiền 1.000 đ", "1.000 đ vào thẳng túi bạn."]
+  },
+  "pengar.10000": {
+    "nl": ["Geldzak € 10.000", "€ 10.000 direct in je zak."],
+    "nb": ["Pengepose 10 000 kr", "10 000 kr rett i lomma."],
+    "da": ["Pengepose 10.000 kr.", "10.000 kr. direkte i lommen."],
+    "id": ["Kantong uang Rp 10.000", "Rp 10.000 langsung ke sakumu."],
+    "tr": ["Para kesesi 10.000 TL", "10.000 TL doğrudan cebine."],
+    "vi": ["Túi tiền 10.000 đ", "10.000 đ vào thẳng túi bạn."]
+  },
+  "bostad.lagenhet": {
+    "nl": ["Het appartement zonder huur", "Geen borg, geen huur, voor altijd."],
+    "nb": ["Leiligheten uten husleie", "Ingen depositum, ingen husleie."],
+    "da": ["Lejligheden uden husleje", "Intet depositum, ingen husleje."],
+    "id": ["Apartemen tanpa sewa", "Tanpa deposit, tanpa sewa, selamanya."],
+    "tr": ["Kirasız daire", "Depozito yok, kira yok, sonsuza dek."],
+    "vi": ["Căn hộ không tiền thuê", "Không đặt cọc, không tiền thuê, mãi mãi."]
+  },
+  "bostad.villa": {
+    "nl": ["De villa zonder huur", "Eigen huis met tuin, geen huur."],
+    "nb": ["Villaen uten husleie", "Eget hus med hage, ingen husleie."],
+    "da": ["Villaen uden husleje", "Eget hus med have, ingen husleje."],
+    "id": ["Vila tanpa sewa", "Rumah sendiri dengan taman, tanpa sewa."],
+    "tr": ["Kirasız villa", "Bahçeli kendi evin, kira yok."],
+    "vi": ["Biệt thự không tiền thuê", "Nhà riêng có vườn, không tiền thuê."]
+  },
+  "bostad.takvaning": {
+    "nl": ["Het penthouse zonder huur", "Bovenin de toren, geen huur."],
+    "nb": ["Toppleiligheten uten husleie", "Øverst i Tårnhuset, ingen husleie."],
+    "da": ["Penthouse uden husleje", "Øverst i Tårnhuset, ingen husleje."],
+    "id": ["Penthouse tanpa sewa", "Di puncak menara, tanpa sewa."],
+    "tr": ["Kirasız çatı katı", "Kulenin en üstünde, kira yok."],
+    "vi": ["Penthouse không tiền thuê", "Trên đỉnh tòa tháp, không tiền thuê."]
+  },
+  "present.liten": {
+    "nl": ["Klein cadeau", "Eén nieuw ding van € 150 of meer."],
+    "nb": ["Liten gave", "Én ny ting verdt minst 150 kr."],
+    "da": ["Lille gave", "Én ny ting til mindst 150 kr."],
+    "id": ["Hadiah kecil", "Satu barang baru senilai Rp 150 atau lebih."],
+    "tr": ["Küçük hediye", "150 TL veya üzeri değerinde yeni bir eşya."],
+    "vi": ["Quà nhỏ", "Một món đồ mới trị giá từ 150 đ."]
+  },
+  "present.mellan": {
+    "nl": ["De middelgrote doos", "Altijd € 500, een outfit en een kaartpakje."],
+    "nb": ["Mellomesken", "Alltid 500 kr, et plagg og en kortpakke."],
+    "da": ["Mellemæsken", "Altid 500 kr., et stykke tøj og en kortpakke."],
+    "id": ["Kotak sedang", "Selalu Rp 500, satu pakaian dan paket kartu."],
+    "tr": ["Orta kutu", "Hep 500 TL, bir kıyafet ve kart paketi."],
+    "vi": ["Hộp vừa", "Luôn có 500 đ, một bộ đồ và một gói thẻ."]
+  },
+  "present.stor": {
+    "nl": ["De grote doos", "Altijd € 1.500, outfit, meubel, kaarten."],
+    "nb": ["Den store esken", "Alltid 1 500 kr, plagg, møbel, kort, pokal."],
+    "da": ["Den store æske", "Altid 1.500 kr., tøj, møbel, kort, pokal."],
+    "id": ["Kotak besar", "Rp 1.500, pakaian, mebel, kartu, piala."],
+    "tr": ["Büyük kutu", "Hep 1.500 TL, kıyafet, mobilya, kart, kupa."],
+    "vi": ["Hộp lớn", "Luôn có 1.500 đ, đồ, nội thất, thẻ, cúp."]
+  },
+  "dock.tradgard": {
+    "nl": ["Poppenhuistuin", "Extra kamer: gazon, zwembad, schommel, bbq."],
+    "nb": ["Hagen i Dukkehuset", "Et rom til: plen, basseng, huske, grill."],
+    "da": ["Haven i Dukkehuset", "Et rum mere: græsplæne, pool, gynge, grill."],
+    "id": ["Taman Rumah Boneka", "Ruang ekstra: rumput, kolam, ayunan."],
+    "tr": ["Oyuncak Ev bahçesi", "Ek oda: çim, havuz, salıncak, mangal."],
+    "vi": ["Khu vườn Nhà búp bê", "Thêm phòng: bãi cỏ, hồ bơi, xích đu."]
+  },
+  "dock.slott": {
+    "nl": ["Poppenhuiskasteel", "Troonzaal: troon, kroonluchter, draak."],
+    "nb": ["Slottet i Dukkehuset", "Tronsal: trone, lysekrone, drage."],
+    "da": ["Slottet i Dukkehuset", "Tronsal: trone, lysekrone, drage."],
+    "id": ["Kastel Rumah Boneka", "Ruang takhta: takhta, lampu gantung, naga."],
+    "tr": ["Oyuncak Ev şatosu", "Taht odası: taht, avize, ejderha."],
+    "vi": ["Lâu đài Nhà búp bê", "Phòng ngai vàng: ngai, đèn chùm, rồng."]
+  }
+}

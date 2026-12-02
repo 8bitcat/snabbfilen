@@ -1,0 +1,402 @@
+[
+ {
+  "i": 10765,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gul undulat"
+ },
+ {
+  "i": 10766,
+  "f": "js/pets/sprite-data.js",
+  "k": "Solgul från näbb till stjärt."
+ },
+ {
+  "i": 10767,
+  "f": "js/pets/sprite-data.js",
+  "k": "Papegoja"
+ },
+ {
+  "i": 10768,
+  "f": "js/pets/sprite-data.js",
+  "k": "Papegojor"
+ },
+ {
+  "i": 10769,
+  "f": "js/pets/sprite-data.js",
+  "k": "Papegojunge"
+ },
+ {
+  "i": 10770,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung papegoja"
+ },
+ {
+  "i": 10771,
+  "f": "js/pets/sprite-data.js",
+  "k": "Hallå hallå!"
+ },
+ {
+  "i": 10772,
+  "f": "js/pets/sprite-data.js",
+  "k": "Röd ara"
+ },
+ {
+  "i": 10773,
+  "f": "js/pets/sprite-data.js",
+  "k": "Röd, gul och blå – och pratar gärna tillbaka."
+ },
+ {
+  "i": 10774,
+  "f": "js/pets/sprite-data.js",
+  "k": "Blågul ara"
+ },
+ {
+  "i": 10775,
+  "f": "js/pets/sprite-data.js",
+  "k": "Blå rygg och solgul mage."
+ },
+ {
+  "i": 10776,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön papegoja"
+ },
+ {
+  "i": 10777,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön med röda vingpennor. Härmar dörrklockan."
+ },
+ {
+  "i": 10778,
+  "f": "js/pets/sprite-data.js",
+  "k": "Fisk"
+ },
+ {
+  "i": 10779,
+  "f": "js/pets/sprite-data.js",
+  "k": "Fiskar"
+ },
+ {
+  "i": 10780,
+  "f": "js/pets/sprite-data.js",
+  "k": "Fiskyngel"
+ },
+ {
+  "i": 10781,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung fisk"
+ },
+ {
+  "i": 10782,
+  "f": "js/pets/sprite-data.js",
+  "k": "Blubb"
+ },
+ {
+  "i": 10783,
+  "f": "js/pets/sprite-data.js",
+  "k": "Guldfisk"
+ },
+ {
+  "i": 10784,
+  "f": "js/pets/sprite-data.js",
+  "k": "Orange och blank. Kommer fram när du knackar."
+ },
+ {
+  "i": 10785,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kampfisk"
+ },
+ {
+  "i": 10786,
+  "f": "js/pets/sprite-data.js",
+  "k": "Blå med långa röda slöjfenor."
+ },
+ {
+  "i": 10787,
+  "f": "js/pets/sprite-data.js",
+  "k": "Clownfisk"
+ },
+ {
+  "i": 10788,
+  "f": "js/pets/sprite-data.js",
+  "k": "Orange med vit mage."
+ },
+ {
+  "i": 10789,
+  "f": "js/pets/sprite-data.js",
+  "k": "Sköldpadda"
+ },
+ {
+  "i": 10790,
+  "f": "js/pets/sprite-data.js",
+  "k": "Sköldpaddor"
+ },
+ {
+  "i": 10791,
+  "f": "js/pets/sprite-data.js",
+  "k": "Sköldpaddsunge"
+ },
+ {
+  "i": 10792,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung sköldpadda"
+ },
+ {
+  "i": 10793,
+  "f": "js/pets/sprite-data.js",
+  "k": "…"
+ },
+ {
+  "i": 10794,
+  "f": "js/pets/sprite-data.js",
+  "k": "Landsköldpadda"
+ },
+ {
+  "i": 10795,
+  "f": "js/pets/sprite-data.js",
+  "k": "Tar det lugnt och blir hur gammal som helst."
+ },
+ {
+  "i": 10796,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brun sköldpadda"
+ },
+ {
+  "i": 10797,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brunt skal med gula rutor."
+ },
+ {
+  "i": 10798,
+  "f": "js/pets/sprite-data.js",
+  "k": "Capybara"
+ },
+ {
+  "i": 10799,
+  "f": "js/pets/sprite-data.js",
+  "k": "Capybaror"
+ },
+ {
+  "i": 10800,
+  "f": "js/pets/sprite-data.js",
+  "k": "Capybaraunge"
+ },
+ {
+  "i": 10801,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung capybara"
+ },
+ {
+  "i": 10802,
+  "f": "js/pets/sprite-data.js",
+  "k": "*lugnt mummel*"
+ },
+ {
+  "i": 10803,
+  "f": "js/pets/sprite-data.js",
+  "k": "Världens största gnagare och vän med alla."
+ },
+ {
+  "i": 10804,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ljus capybara"
+ },
+ {
+  "i": 10805,
+  "f": "js/pets/sprite-data.js",
+  "k": "Sandfärgad och lika lugn."
+ },
+ {
+  "i": 10806,
+  "f": "js/pets/sprite-data.js",
+  "k": "Utter"
+ },
+ {
+  "i": 10807,
+  "f": "js/pets/sprite-data.js",
+  "k": "Uttrar"
+ },
+ {
+  "i": 10808,
+  "f": "js/pets/sprite-data.js",
+  "k": "Utterunge"
+ },
+ {
+  "i": 10809,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung utter"
+ },
+ {
+  "i": 10810,
+  "f": "js/pets/sprite-data.js",
+  "k": "*pip-pip*"
+ },
+ {
+  "i": 10811,
+  "f": "js/pets/sprite-data.js",
+  "k": "Lekfull och snabb, med ljus hals."
+ },
+ {
+  "i": 10812,
+  "f": "js/pets/sprite-data.js",
+  "k": "Mörk utter"
+ },
+ {
+  "i": 10813,
+  "f": "js/pets/sprite-data.js",
+  "k": "Nästan svart päls som glänser i vattnet."
+ },
+ {
+  "i": 10814,
+  "f": "js/pets/sprite-data.js",
+  "k": "Bäver"
+ },
+ {
+  "i": 10815,
+  "f": "js/pets/sprite-data.js",
+  "k": "Bävrar"
+ },
+ {
+  "i": 10816,
+  "f": "js/pets/sprite-data.js",
+  "k": "Bäverunge"
+ },
+ {
+  "i": 10817,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung bäver"
+ },
+ {
+  "i": 10818,
+  "f": "js/pets/sprite-data.js",
+  "k": "*gnag gnag*"
+ },
+ {
+  "i": 10819,
+  "f": "js/pets/sprite-data.js",
+  "k": "Platt svans, orange tänder och alltid ett bygge på gång."
+ },
+ {
+  "i": 10820,
+  "f": "js/pets/sprite-data.js",
+  "k": "Mörk bäver"
+ },
+ {
+  "i": 10821,
+  "f": "js/pets/sprite-data.js",
+  "k": "Chokladbrun och flitig."
+ },
+ {
+  "i": 10822,
+  "f": "js/pets/sprite-data.js",
+  "k": "Igelkott"
+ },
+ {
+  "i": 10823,
+  "f": "js/pets/sprite-data.js",
+  "k": "Igelkottar"
+ },
+ {
+  "i": 10824,
+  "f": "js/pets/sprite-data.js",
+  "k": "Igelkottsunge"
+ },
+ {
+  "i": 10825,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung igelkott"
+ },
+ {
+  "i": 10826,
+  "f": "js/pets/sprite-data.js",
+  "k": "*fnys*"
+ },
+ {
+  "i": 10827,
+  "f": "js/pets/sprite-data.js",
+  "k": "Taggig utanpå, mjuk inuti. Rullar ihop sig när den sover."
+ },
+ {
+  "i": 10828,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ljus igelkott"
+ },
+ {
+  "i": 10829,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gräddvita taggar och rosa nos."
+ },
+ {
+  "i": 10830,
+  "f": "js/pets/sprite-data.js",
+  "k": "Minipanda"
+ },
+ {
+  "i": 10831,
+  "f": "js/pets/sprite-data.js",
+  "k": "Minipandor"
+ },
+ {
+  "i": 10832,
+  "f": "js/pets/sprite-data.js",
+  "k": "Pandaunge"
+ },
+ {
+  "i": 10833,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung panda"
+ },
+ {
+  "i": 10834,
+  "f": "js/pets/sprite-data.js",
+  "k": "*mums*"
+ },
+ {
+  "i": 10835,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svartvit och rund. Äter bambu hela dagen."
+ },
+ {
+  "i": 10836,
+  "f": "js/pets/sprite-data.js",
+  "k": "Röd panda"
+ },
+ {
+  "i": 10837,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rödbrun med randig svans och vita öron."
+ },
+ {
+  "i": 10838,
+  "f": "js/pets/sprite-data.js",
+  "k": "Minigris"
+ },
+ {
+  "i": 10839,
+  "f": "js/pets/sprite-data.js",
+  "k": "Minigrisar"
+ },
+ {
+  "i": 10840,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kulting"
+ },
+ {
+  "i": 10841,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung gris"
+ },
+ {
+  "i": 10842,
+  "f": "js/pets/sprite-data.js",
+  "k": "Nöff!"
+ },
+ {
+  "i": 10843,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rosa minigris"
+ },
+ {
+  "i": 10844,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rosa, rund och klokare än den ser ut."
+ }
+]

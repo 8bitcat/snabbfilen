@@ -3,6 +3,7 @@
 //   pixelcity://dockskap            Dockskåpet
 //   pixelcity://dockskap/rymd       Dockskåpet, Rymdstationen (låst rum visar vad som ingår)
 //   pixelcity://dockskap/jul        Dockskåpet, vardagsrummet
+//   pixelcity://petmode             🐾 Pet mode (hemma hos djuren, eller djuraffären om man inte har något djur)
 //   pixelcity://julkalender         🎄 julkalendern (js/core/julkalender.js) – öppnas så fort man är inne i spelet
 //   pixelcity://tomtelandet         🎅 Tomtelandet (js/scenes/tomtelandet.js) – man står där så fort man är inne i spelet (bara under jultiden)
 // Capacitors App-tillägg (@capacitor/app): 'appUrlOpen' när appen redan kör, getLaunchUrl() när länken startade den.
@@ -12,6 +13,10 @@ const RUMMEN = { rymd: 'rymd', jul: 'vardagsrum' };
 
 export function djuplankOppna(A, url) {
   const m = /^(?:pixelcity:\/\/|\/?)([a-z]+)(?:\/([a-z]+))?/i.exec(String(url || '').trim());
+  if (m && m[1].toLowerCase() === 'petmode' && A?.openPetmode) {   // 🐾 pixelcity://petmode – App Store-händelsen "Pet mode"
+    if (!['petmode', 'petaffar'].includes(A.sceneName)) import('./menu.js').then((x) => { x.close?.(); A.openPetmode(); }).catch(() => A.openPetmode());
+    return true;
+  }
   if (m && m[1].toLowerCase() === 'julkalender' && A) {
     try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
     import('./julkalender.js').then((x) => x.julLank(A)).catch(() => {});

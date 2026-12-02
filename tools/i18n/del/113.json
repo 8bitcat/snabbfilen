@@ -1,0 +1,402 @@
+[
+ {
+  "i": 11286,
+  "f": "js/scenes/petmode.js",
+  "k": "100 hjärtan"
+ },
+ {
+  "i": 11287,
+  "f": "js/scenes/petmode.js",
+  "k": "100 hjärtan till Pet mode. Köp saker och adoptera fler djur."
+ },
+ {
+  "i": 11288,
+  "f": "js/scenes/petmode.js",
+  "k": "500 hjärtan"
+ },
+ {
+  "i": 11289,
+  "f": "js/scenes/petmode.js",
+  "k": "500 hjärtan till Pet mode."
+ },
+ {
+  "i": 11290,
+  "f": "js/scenes/petmode.js",
+  "k": "1 500 hjärtan"
+ },
+ {
+  "i": 11291,
+  "f": "js/scenes/petmode.js",
+  "k": "1 500 hjärtan till Pet mode – räcker till hela affären."
+ },
+ {
+  "i": 11292,
+  "f": "js/scenes/petmode.js",
+  "k": "Lekplatspaketet"
+ },
+ {
+  "i": 11293,
+  "f": "js/scenes/petmode.js",
+  "k": "Hela lekplatsen till dina djur: gungställning, rutschkana, gungbräda, karusell, fjädergunga och tvättfontän."
+ },
+ {
+  "i": 11294,
+  "f": "js/scenes/petmode.js",
+  "k": "Stora tågpaketet"
+ },
+ {
+  "i": 11295,
+  "f": "js/scenes/petmode.js",
+  "k": "28 rälsbitar, ett lok, tre vagnar, station, tunnel och signal. Bygg en egen bana som djuren åker på."
+ },
+ {
+  "i": 11296,
+  "f": "js/scenes/petmode.js",
+  "k": "Dumplingkorgen"
+ },
+ {
+  "i": 11297,
+  "f": "js/scenes/petmode.js",
+  "k": "En bambukorg, sex pastelldumplings och en guldglittrig dumpling som djuren klämmer på."
+ },
+ {
+  "i": 11298,
+  "f": "js/scenes/petmode.js",
+  "k": "Kattpaketet"
+ },
+ {
+  "i": 11299,
+  "f": "js/scenes/petmode.js",
+  "k": "Kattslott, stort klösträd, kattsoffa, hängmatta, robotmus och laserleksak."
+ },
+ {
+  "i": 11300,
+  "f": "js/scenes/petmode.js",
+  "k": "Hundpaketet"
+ },
+ {
+  "i": 11301,
+  "f": "js/scenes/petmode.js",
+  "k": "Timmerkoja, stor hundbädd, bollkastare och en agilitybana med hinder, slalom och tunnel."
+ },
+ {
+  "i": 11302,
+  "f": "js/scenes/petmode.js",
+  "k": "Akvariepaketet"
+ },
+ {
+  "i": 11303,
+  "f": "js/scenes/petmode.js",
+  "k": "Jätteakvarium med sjunket slott, skeppsvrak, skattkista, tre koraller, sjögräs och bubbelsten."
+ },
+ {
+  "i": 11304,
+  "f": "js/scenes/petmode.js",
+  "k": "Djurvännens paket"
+ },
+ {
+  "i": 11305,
+  "f": "js/scenes/petmode.js",
+  "k": "150 hjärtan, mjuk säng, soffa, matautomat, vattenautomat och ett bollhav."
+ },
+ {
+  "i": 11306,
+  "f": "js/scenes/petmode.js",
+  "k": "🐾 Tack! Paketet väntar på dig i Pet mode."
+ },
+ {
+  "i": 11307,
+  "f": "js/pets/petmode-saker.js",
+  "k": "{0} hjärtan"
+ },
+ {
+  "i": 11308,
+  "f": "js/scenes/petmode.js",
+  "k": "🔥 Din svit"
+ },
+ {
+  "i": 11309,
+  "f": "js/pets/sprite-data.js",
+  "k": "dag"
+ },
+ {
+  "i": 11310,
+  "f": "js/scenes/petmode.js",
+  "k": "dagar"
+ },
+ {
+  "i": 11311,
+  "f": "js/scenes/petmode.js",
+  "k": "Dagens omsorg är räknad. Kom tillbaka i morgon så växer sviten!"
+ },
+ {
+  "i": 11312,
+  "f": "js/scenes/petmode.js",
+  "k": "Sköt om ett djur i dag så fortsätter sviten."
+ },
+ {
+  "i": 11313,
+  "f": "js/scenes/petmode.js",
+  "k": "Sköt om ett djur varje dag. För varje dag i rad får du fler hjärtan."
+ },
+ {
+  "i": 11314,
+  "f": "js/scenes/petmode.js",
+  "k": "I morgon: {0} hjärtan."
+ },
+ {
+  "i": 11315,
+  "f": "js/scenes/petmode.js",
+  "k": "Din längsta svit: {0} dagar."
+ },
+ {
+  "i": 11316,
+  "f": "js/scenes/petmode.js",
+  "k": "Presenter på vägen"
+ },
+ {
+  "i": 11317,
+  "f": "js/scenes/petmode.js",
+  "k": "Julkalendern öppnar den 1 december."
+ },
+ {
+  "i": 11318,
+  "f": "js/scenes/petmode.js",
+  "k": "🎄 Djurens julkalender"
+ },
+ {
+  "i": 11319,
+  "f": "js/scenes/petmode.js",
+  "k": "En lucka om dagen fram till julafton. Missar du en dag kan du öppna den i efterhand."
+ },
+ {
+  "i": 11320,
+  "f": "js/scenes/petmode.js",
+  "k": "🎁 Lucka {0}"
+ },
+ {
+  "i": 11321,
+  "f": "js/scenes/petmode.js",
+  "k": "Sakerna ligger i lådan. Tryck på 🧺 för att ställa ut dem."
+ },
+ {
+  "i": 11322,
+  "f": "js/scenes/petmode.js",
+  "k": "🏠 Hälsa på"
+ },
+ {
+  "i": 11323,
+  "f": "js/scenes/petmode.js",
+  "k": "Här hälsar du på hemma hos dina vänner, med din figur och ett av dina djur."
+ },
+ {
+  "i": 11324,
+  "f": "js/scenes/petmode.js",
+  "k": "Du behöver en figur i spelet och vänner i appen. Lägg till vänner under 👫 Vänner i mobilen i Pixelstaden."
+ },
+ {
+  "i": 11325,
+  "f": "js/scenes/petmode.js",
+  "k": "Letar efter dina vänners djur …"
+ },
+ {
+  "i": 11326,
+  "f": "js/scenes/petmode.js",
+  "k": "{0} följer med dig."
+ },
+ {
+  "i": 11327,
+  "f": "js/scenes/petmode.js",
+  "k": "Fiskar stannar hemma. Välj ett annat djur om du vill ta med ett."
+ },
+ {
+  "i": 11328,
+  "f": "js/scenes/petmode.js",
+  "k": "Ingen av dina vänner har djur i Pet mode än. Tipsa dem!"
+ },
+ {
+  "i": 11329,
+  "f": "js/scenes/petmode.js",
+  "k": "Hälsa på"
+ },
+ {
+  "i": 11330,
+  "f": "js/scenes/petmode.js",
+  "k": "1 djur"
+ },
+ {
+  "i": 11331,
+  "f": "js/pets/sprite-data.js",
+  "k": "{0} djur"
+ },
+ {
+  "i": 11332,
+  "f": "js/scenes/petmode.js",
+  "k": "Gå hem till en vän med din figur och ditt djur. Djuren kan leka med varandra och med allt som står där."
+ },
+ {
+  "i": 11333,
+  "f": "js/scenes/petmode.js",
+  "k": "Det gick inte att hälsa på just nu."
+ },
+ {
+  "i": 11334,
+  "f": "js/scenes/petmode.js",
+  "k": "🍖 {0} börjar bli hungrig. Kom och mata!"
+ },
+ {
+  "i": 11335,
+  "f": "js/scenes/petmode.js",
+  "k": "🎾 {0} är leksugen och vill leka med dig!"
+ },
+ {
+  "i": 11336,
+  "f": "js/scenes/petmode.js",
+  "k": "🥰 {0} längtar efter dig och vill gosa."
+ },
+ {
+  "i": 11337,
+  "f": "js/scenes/petmode.js",
+  "k": "🐾 Dina djur i Pixelcity"
+ },
+ {
+  "i": 11338,
+  "f": "js/scenes/petmode.js",
+  "k": "🔥 Din svit är {0} dagar! Sköt om ett djur i dag så fortsätter den."
+ },
+ {
+  "i": 11339,
+  "f": "js/scenes/petmode.js",
+  "k": "🎄 En ny lucka i djurens julkalender väntar på dig!"
+ },
+ {
+  "i": 11340,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Lekplats"
+ },
+ {
+  "i": 11341,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Dumplings och squishys"
+ },
+ {
+  "i": 11342,
+  "f": "js/scenes/petmode.js",
+  "k": "Gungställning"
+ },
+ {
+  "i": 11343,
+  "f": "js/scenes/petmode.js",
+  "k": "Stor rutschkana"
+ },
+ {
+  "i": 11344,
+  "f": "js/scenes/petmode.js",
+  "k": "Stor gungbräda"
+ },
+ {
+  "i": 11345,
+  "f": "js/scenes/petmode.js",
+  "k": "Snurrkarusell"
+ },
+ {
+  "i": 11346,
+  "f": "js/scenes/petmode.js",
+  "k": "Fjädergunga"
+ },
+ {
+  "i": 11347,
+  "f": "js/scenes/petmode.js",
+  "k": "Tvättfontän"
+ },
+ {
+  "i": 11348,
+  "f": "js/scenes/petmode.js",
+  "k": "Klätterställning"
+ },
+ {
+  "i": 11349,
+  "f": "js/scenes/petmode.js",
+  "k": "Lekstuga"
+ },
+ {
+  "i": 11350,
+  "f": "js/scenes/petmode.js",
+  "k": "Klättervägg"
+ },
+ {
+  "i": 11351,
+  "f": "js/scenes/petmode.js",
+  "k": "Parkbänk"
+ },
+ {
+  "i": 11352,
+  "f": "js/scenes/petmode.js",
+  "k": "Hopphage"
+ },
+ {
+  "i": 11353,
+  "f": "js/scenes/petmode.js",
+  "k": "Röd gungställning"
+ },
+ {
+  "i": 11354,
+  "f": "js/scenes/petaffar.js",
+  "k": "🎁 {0}: {1}"
+ },
+ {
+  "i": 11355,
+  "f": "js/scenes/petmode.js",
+  "k": "Åka rutschkana"
+ },
+ {
+  "i": 11356,
+  "f": "js/scenes/petmode.js",
+  "k": "Gunga gungbräda"
+ },
+ {
+  "i": 11357,
+  "f": "js/scenes/petmode.js",
+  "k": "Åka karusell"
+ },
+ {
+  "i": 11358,
+  "f": "js/scenes/petmode.js",
+  "k": "Rida fjädergunga"
+ },
+ {
+  "i": 11359,
+  "f": "js/scenes/petmode.js",
+  "k": "Där leker redan någon. Vänta lite."
+ },
+ {
+  "i": 11360,
+  "f": "js/scenes/petmode.js",
+  "k": "⭐ {0} har lärt sig något nytt: {1}!"
+ },
+ {
+  "i": 11361,
+  "f": "js/scenes/petmode.js",
+  "k": "🎉 {0} vågade! Nästa gång är det lite lättare."
+ },
+ {
+  "i": 11362,
+  "f": "js/scenes/petmode.js",
+  "k": "💪 {0} blir modigare för varje gång."
+ },
+ {
+  "i": 11363,
+  "f": "js/scenes/petmode.js",
+  "k": "Främlingar"
+ },
+ {
+  "i": 11364,
+  "f": "js/scenes/petmode.js",
+  "k": "Nyfikna på varandra"
+ },
+ {
+  "i": 11365,
+  "f": "js/scenes/petmode.js",
+  "k": "KRAX!"
+ }
+]

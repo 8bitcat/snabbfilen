@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Pet mode: sakerna</title>
+<body style="margin:0;background:#cdbfa6;font:11px system-ui">
+<canvas id="c"></canvas>
+<script type="module">
+// Alla saker i pet mode på ett ark (tools/petmode-saker-preview.html?avd=katt). window.__info = antal per art.
+import { SAK_LISTA, AVDELNINGAR, drawSakHel, sakerFor, ART_GRUPP } from '../js/pets/petmode-saker.js';
+const q = new URLSearchParams(location.search), avd = q.get('avd');
+// ?fil=a visar bara de nya sakerna i js/pets/saker-fler-a.js (sex i bredd, så att de syns bra)
+const fil = q.get('fil'), nya = fil ? new Set((await import(`../js/pets/saker-fler-${fil}.js`))['SAKER_' + fil.toUpperCase()].map((r) => r[1])) : null;
+const L = SAK_LISTA.filter((s) => (!avd || s.avd === avd) && (!nya || nya.has(s.id))), SC = 3, CW = 62, CH = 62, KOL = fil ? 6 : 12;
+const cv = document.getElementById('c'); cv.width = KOL * CW * SC; cv.height = Math.ceil(L.length / KOL) * CH * SC;
+const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(SC, SC);
+let fel = '';
+L.forEach((s, i) => {
+  const cx = (i % KOL) * CW, cy = Math.floor(i / KOL) * CH;
+  x.fillStyle = (i + Math.floor(i / KOL)) % 2 ? '#d8cab0' : '#cdbfa6'; x.fillRect(cx, cy, CW, CH);
+  try { drawSakHel(x, s.id, cx + CW / 2, cy + CH - 12, 0); } catch (e) { fel += s.id + ': ' + e.message + ' | '; }
+  x.fillStyle = '#2a2530'; x.font = '5px system-ui'; x.fillText(s.namn.slice(0, 22), cx + 2, cy + CH - 3);
+  if (fil && s.fr > 1) { try { drawSakHel(x, s.id, cx + CW / 2, cy + CH - 12 - s.h - 6 > cy + 2 ? cy + CH - 14 - s.h : cy + CH - 12, 1); } catch (e) { fel += s.id + ' (bild 2): ' + e.message + ' | '; } }
+});
+window.__info = { antal: SAK_LISTA.length, perArt: Object.fromEntries(Object.keys(ART_GRUPP).map((a) => [a, sakerFor(a).length])), perAvd: Object.fromEntries(AVDELNINGAR.map((a) => [a.id, SAK_LISTA.filter((s) => s.avd === a.id).length])), fel };
+window.__done = true;
+</script>

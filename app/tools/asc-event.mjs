@@ -29,11 +29,17 @@ async function call(method, p, body) {
 }
 const get = (p) => call('GET', p);
 async function alla(p) { const out = []; let next = p; while (next) { const j = await get(next); out.push(...(j.data || [])); next = j.links?.next || null; } return out; }
+const DJURTEXT = JSON.parse(fs.readFileSync(new URL('./asc-djur-texter.json', import.meta.url), 'utf8')).event;
 const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ ${namn}${r ? ' – ' + r : ''}`); } catch (e) { console.log(`✗ ${namn}\n  ${e.message}`); process.exitCode = 1; } };
 
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', pl: 'pl', it: 'it', pt: 'pt-PT', br: 'pt-BR', nl: 'nl-NL', nb: 'no', da: 'da', id: 'id', tr: 'tr', vi: 'vi' };
 // text per språk: [namn ≤30, kort ≤50, lång ≤120]
 export const EVENTS = {
+  // 🐾 Pet mode (spelet v0.185, Carl 2026-12-02: "skapa ett in app event"): länken öppnar pet mode (js/core/djuplank.js)
+  petmode: {
+    ref: 'Pet mode 2026', lank: 'pixelcity://petmode', badge: 'MAJOR_UPDATE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-06T08:00:00Z', start: '2026-12-06T08:00:00Z', slut: '2027-01-04T22:00:00Z', text: DJURTEXT,
+  },
   jul: {
     ref: 'Jul i Pixelstaden 2026', lank: 'pixelcity://dockskap/jul', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
     publish: '2026-11-26T08:00:00Z', start: '2026-12-01T05:00:00Z', slut: '2026-12-27T22:00:00Z',

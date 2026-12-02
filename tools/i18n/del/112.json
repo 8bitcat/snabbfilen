@@ -1,0 +1,197 @@
+[
+ {
+  "i": 11247,
+  "f": "js/scenes/petmode.js",
+  "k": "Melonbit"
+ },
+ {
+  "i": 11248,
+  "f": "js/scenes/petmode.js",
+  "k": "Kålhuvud"
+ },
+ {
+  "i": 11249,
+  "f": "js/scenes/petmode.js",
+  "k": "Trädkoja"
+ },
+ {
+  "i": 11250,
+  "f": "js/scenes/petmode.js",
+  "k": "Repbro"
+ },
+ {
+  "i": 11251,
+  "f": "js/scenes/petmode.js",
+  "k": "Bambulund"
+ },
+ {
+  "i": 11252,
+  "f": "js/scenes/petmode.js",
+  "k": "Iskana"
+ },
+ {
+  "i": 11253,
+  "f": "js/scenes/petmode.js",
+  "k": "Badtunna"
+ },
+ {
+  "i": 11254,
+  "f": "js/scenes/petmode.js",
+  "k": "Gult stall"
+ },
+ {
+  "i": 11255,
+  "f": "js/scenes/petmode.js",
+  "k": "Stockhinder"
+ },
+ {
+  "i": 11256,
+  "f": "js/scenes/petmode.js",
+  "k": "Kliborste"
+ },
+ {
+  "i": 11257,
+  "f": "js/scenes/petmode.js",
+  "k": "Bikupa"
+ },
+ {
+  "i": 11258,
+  "f": "js/scenes/petmode.js",
+  "k": "Lyktstolpe"
+ },
+ {
+  "i": 11259,
+  "f": "js/scenes/petmode.js",
+  "k": "Vedtrave"
+ },
+ {
+  "i": 11260,
+  "f": "js/scenes/petmode.js",
+  "k": "Bäverdamm"
+ },
+ {
+  "i": 11261,
+  "f": "js/scenes/petmode.js",
+  "k": "Flotte"
+ },
+ {
+  "i": 11262,
+  "f": "js/scenes/petmode.js",
+  "k": "Fiskfat"
+ },
+ {
+  "i": 11263,
+  "f": "js/scenes/petmode.js",
+  "k": "Kälke"
+ },
+ {
+  "i": 11264,
+  "f": "js/scenes/petmode.js",
+  "k": "Solros"
+ },
+ {
+  "i": 11265,
+  "f": "js/scenes/petmode.js",
+  "k": "Bärbuske"
+ },
+ {
+  "i": 11266,
+  "f": "js/scenes/petmode.js",
+  "k": "Blåbärsbuske"
+ },
+ {
+  "i": 11267,
+  "f": "js/scenes/petmode.js",
+  "k": "Morotsland"
+ },
+ {
+  "i": 11268,
+  "f": "js/scenes/petmode.js",
+  "k": "Snöborg"
+ },
+ {
+  "i": 11269,
+  "f": "js/scenes/petmode.js",
+  "k": "Lägereld"
+ },
+ {
+  "i": 11270,
+  "f": "js/scenes/petmode.js",
+  "k": "Skottkärra"
+ },
+ {
+  "i": 11271,
+  "f": "js/scenes/petmode.js",
+  "k": "Väderkvarn"
+ },
+ {
+  "i": 11272,
+  "f": "js/scenes/petmode.js",
+  "k": "Tågbana"
+ },
+ {
+  "i": 11273,
+  "f": "js/scenes/petmode.js",
+  "k": "Rälspaket"
+ },
+ {
+  "i": 11274,
+  "f": "js/scenes/petmode.js",
+  "k": "Räls"
+ },
+ {
+  "i": 11275,
+  "f": "js/scenes/petmode.js",
+  "k": "Lok"
+ },
+ {
+  "i": 11276,
+  "f": "js/scenes/petmode.js",
+  "k": "Röd tågvagn"
+ },
+ {
+  "i": 11277,
+  "f": "js/scenes/petmode.js",
+  "k": "Blå tågvagn"
+ },
+ {
+  "i": 11278,
+  "f": "js/scenes/petmode.js",
+  "k": "Gul tågvagn"
+ },
+ {
+  "i": 11279,
+  "f": "js/scenes/petmode.js",
+  "k": "Tågtunnel"
+ },
+ {
+  "i": 11280,
+  "f": "js/scenes/petmode.js",
+  "k": "Station"
+ },
+ {
+  "i": 11281,
+  "f": "js/scenes/petmode.js",
+  "k": "Tågsignal"
+ },
+ {
+  "i": 11282,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att åka med"
+ },
+ {
+  "i": 11283,
+  "f": "js/scenes/petaffar.js",
+  "k": "I paketet:"
+ },
+ {
+  "i": 11284,
+  "f": "js/scenes/petaffar.js",
+  "k": "Lägg rälsbitarna bredvid varandra hemma, så kopplar de ihop sig. Ställ ett lok på rälsen, så går tåget."
+ },
+ {
+  "i": 11285,
+  "f": "js/scenes/petmode.js",
+  "k": "🚂 Tuut tuut! Tryck på vagnen igen för att hoppa av."
+ }
+]

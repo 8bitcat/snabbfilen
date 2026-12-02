@@ -42,6 +42,18 @@ export const NOMINERINGAR = {
       + 'Everything is free to play, without ads, and translated into 15 languages. Two in-app events are live for it.',
     notes: 'The seasonal content opens by itself on December 1 and closes on January 6. The game can also be tried in a browser at the link. Deep links: pixelcity://tomtelandet and pixelcity://dockskap/jul.',
   },
+  // Carl 2026-12-02: "gör en nominering också för att vi har pet mode, och play mode och life mode"
+  lagen: {
+    name: 'Pixelcity: Three Ways to Play, Now with Pet Mode', type: 'NEW_CONTENT',
+    start: '2026-12-06T08:00:00Z', slut: '2027-02-28T22:00:00Z',
+    event: ['Pet mode 2026'],
+    description: 'Pixelcity is a hand-drawn pixel art game made in Sweden. With the new Pet mode it is now three games in one, all picked from the start menu:\n\n'
+      + '- Life mode: the life sim. Get a job, earn your pay, furnish a home and explore a city full of small districts, alone or with friends online.\n'
+      + '- Play mode: the Dollhouse. Free building with the whole catalogue, no money and no goals, side by side with a friend.\n'
+      + '- Pet mode (new): adopt cats, dogs, rabbits and small pets in a big pet shop and make a home for them. Pets are scared of the slide until you cheer them on. Two pets that do not know each other growl, hiss and sometimes roll into a cartoon fight cloud, then sniff shyly, and in time become best friends. Take your pet to visit a friend\'s home, build a daily streak, and open a 24-door advent calendar in December.\n\n'
+      + 'Pet mode adds 438 items in ten departments, from a playground and a ride-on train to dumplings and squishies. Free to play, no ads, in 15 languages. An in-app event is live for it.',
+    notes: 'Pet mode shipped in game version 0.185 as a content update. The game can also be tried in a browser at the link. Deep link straight into Pet mode: pixelcity://petmode. In the start menu, Life mode is New game/Continue and Play mode is the Dollhouse.',
+  },
   dockskap: {
     name: 'Pixelcity: Build a Dollhouse with Friends', type: 'APP_ENHANCEMENTS',
     start: '2026-12-16T08:00:00Z', slut: '2027-02-28T22:00:00Z',

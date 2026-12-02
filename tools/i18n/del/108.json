@@ -1,0 +1,402 @@
+[
+ {
+  "i": 11005,
+  "f": "js/scenes/petaffar.js",
+  "k": "Ett hem att bo i"
+ },
+ {
+  "i": 11006,
+  "f": "js/scenes/petaffar.js",
+  "k": "Pynt"
+ },
+ {
+  "i": 11007,
+  "f": "js/scenes/petaffar.js",
+  "k": "Djuraffären"
+ },
+ {
+  "i": 11008,
+  "f": "js/scenes/petaffar.js",
+  "k": "Djurhörnan"
+ },
+ {
+  "i": 11009,
+  "f": "js/scenes/petaffar.js",
+  "k": "ALLT KOSTAR HJÄRTAN"
+ },
+ {
+  "i": 11010,
+  "f": "js/scenes/petaffar.js",
+  "k": "GOSA MED DITT DJUR"
+ },
+ {
+  "i": 11011,
+  "f": "js/scenes/petaffar.js",
+  "k": "🐾 Välj ditt första djur i Djurhörnan först – det är gratis."
+ },
+ {
+  "i": 11012,
+  "f": "js/scenes/petaffar.js",
+  "k": "Alla djur"
+ },
+ {
+  "i": 11013,
+  "f": "js/scenes/petaffar.js",
+  "k": "Alla djur utom fiskar"
+ },
+ {
+  "i": 11014,
+  "f": "js/scenes/petaffar.js",
+  "k": "Passar:"
+ },
+ {
+  "i": 11015,
+  "f": "js/scenes/petaffar.js",
+  "k": "Ställs i ett akvarium."
+ },
+ {
+  "i": 11016,
+  "f": "js/scenes/petaffar.js",
+  "k": "Du har:"
+ },
+ {
+  "i": 11017,
+  "f": "js/scenes/petaffar.js",
+  "k": "Du äger {0} st."
+ },
+ {
+  "i": 11018,
+  "f": "js/scenes/petaffar.js",
+  "k": "Köp för ❤ {0}"
+ },
+ {
+  "i": 11019,
+  "f": "js/scenes/petaffar.js",
+  "k": "Du behöver ❤ {0} till"
+ },
+ {
+  "i": 11020,
+  "f": "js/scenes/petaffar.js",
+  "k": "🧺 {0} ligger i din låda hemma."
+ },
+ {
+  "i": 11021,
+  "f": "js/scenes/petaffar.js",
+  "k": "🐾 Du har redan {0} djur – fler ryms inte hemma."
+ },
+ {
+  "i": 11022,
+  "f": "js/scenes/petaffar.js",
+  "k": "Gratis"
+ },
+ {
+  "i": 11023,
+  "f": "js/scenes/petaffar.js",
+  "k": "Hona"
+ },
+ {
+  "i": 11024,
+  "f": "js/scenes/petaffar.js",
+  "k": "Hane"
+ },
+ {
+  "i": 11025,
+  "f": "js/scenes/petaffar.js",
+  "k": "Du har ❤ {0}. Hjärtan får du när du gosar, matar och leker med dina djur."
+ },
+ {
+  "i": 11026,
+  "f": "js/scenes/petaffar.js",
+  "k": "Ditt första djur är gratis. Personligheten märker du när ni lär känna varandra."
+ },
+ {
+  "i": 11027,
+  "f": "js/scenes/petaffar.js",
+  "k": "Adoptera för ❤ {0}"
+ },
+ {
+  "i": 11028,
+  "f": "js/scenes/petaffar.js",
+  "k": "Adoptera"
+ },
+ {
+  "i": 11029,
+  "f": "js/scenes/petaffar.js",
+  "k": "🎉 {0} följer med dig hem!"
+ },
+ {
+  "i": 11030,
+  "f": "js/scenes/petaffar.js",
+  "k": "{0} är en liten unge än och behöver mat, vatten, lek, sömn och massor av gos."
+ },
+ {
+  "i": 11031,
+  "f": "js/scenes/petaffar.js",
+  "k": "Du får med dig:"
+ },
+ {
+  "i": 11032,
+  "f": "js/scenes/petaffar.js",
+  "k": "Handla lite först"
+ },
+ {
+  "i": 11033,
+  "f": "js/scenes/petaffar.js",
+  "k": "VÄLKOMMEN TILLBAKA!"
+ },
+ {
+  "i": 11034,
+  "f": "js/scenes/petaffar.js",
+  "k": "VÄLJ DITT FÖRSTA DJUR"
+ },
+ {
+  "i": 11035,
+  "f": "js/scenes/petaffar.js",
+  "k": "I DJURHÖRNAN. DET ÄR GRATIS!"
+ },
+ {
+  "i": 11036,
+  "f": "js/scenes/petmode.js",
+  "k": "Busig"
+ },
+ {
+  "i": 11037,
+  "f": "js/scenes/petmode.js",
+  "k": "Kelig"
+ },
+ {
+  "i": 11038,
+  "f": "js/scenes/petmode.js",
+  "k": "Matglad"
+ },
+ {
+  "i": 11039,
+  "f": "js/scenes/petmode.js",
+  "k": "Sömnig"
+ },
+ {
+  "i": 11040,
+  "f": "js/scenes/petmode.js",
+  "k": "Nyfiken"
+ },
+ {
+  "i": 11041,
+  "f": "js/scenes/petmode.js",
+  "k": "Blyg"
+ },
+ {
+  "i": 11042,
+  "f": "js/scenes/petmode.js",
+  "k": "Modig"
+ },
+ {
+  "i": 11043,
+  "f": "js/scenes/petmode.js",
+  "k": "Envis"
+ },
+ {
+  "i": 11044,
+  "f": "js/scenes/petmode.js",
+  "k": "Lycklig"
+ },
+ {
+  "i": 11045,
+  "f": "js/scenes/petmode.js",
+  "k": "Nöjd"
+ },
+ {
+  "i": 11046,
+  "f": "js/scenes/petmode.js",
+  "k": "Hungrig"
+ },
+ {
+  "i": 11047,
+  "f": "js/scenes/petmode.js",
+  "k": "Törstig"
+ },
+ {
+  "i": 11048,
+  "f": "js/scenes/petmode.js",
+  "k": "Trött"
+ },
+ {
+  "i": 11049,
+  "f": "js/scenes/petmode.js",
+  "k": "Uttråkad"
+ },
+ {
+  "i": 11050,
+  "f": "js/scenes/petmode.js",
+  "k": "Vill gosa"
+ },
+ {
+  "i": 11051,
+  "f": "js/scenes/petmode.js",
+  "k": "Ledsen"
+ },
+ {
+  "i": 11052,
+  "f": "js/scenes/petmode.js",
+  "k": "Nya bekanta"
+ },
+ {
+  "i": 11053,
+  "f": "js/scenes/petmode.js",
+  "k": "Bekanta"
+ },
+ {
+  "i": 11054,
+  "f": "js/scenes/petmode.js",
+  "k": "Bästisar"
+ },
+ {
+  "i": 11055,
+  "f": "js/scenes/petmode.js",
+  "k": "Själsfränder"
+ },
+ {
+  "i": 11056,
+  "f": "js/scenes/petmode.js",
+  "k": "Mata"
+ },
+ {
+  "i": 11057,
+  "f": "js/scenes/petmode.js",
+  "k": "Ge vatten"
+ },
+ {
+  "i": 11058,
+  "f": "js/scenes/petmode.js",
+  "k": "Ge godis"
+ },
+ {
+  "i": 11059,
+  "f": "js/scenes/petmode.js",
+  "k": "Klappa"
+ },
+ {
+  "i": 11060,
+  "f": "js/scenes/petmode.js",
+  "k": "Gosa"
+ },
+ {
+  "i": 11061,
+  "f": "js/scenes/petmode.js",
+  "k": "Krama"
+ },
+ {
+  "i": 11062,
+  "f": "js/scenes/petmode.js",
+  "k": "Natta"
+ },
+ {
+  "i": 11063,
+  "f": "js/scenes/petaffar.js",
+  "k": "AFFÄREN"
+ },
+ {
+  "i": 11064,
+  "f": "js/scenes/petmode.js",
+  "k": "🐾 Tryck på ett djur först."
+ },
+ {
+  "i": 11065,
+  "f": "js/scenes/petmode.js",
+  "k": "⏳ {0} vill vänta {1} s till."
+ },
+ {
+  "i": 11066,
+  "f": "js/scenes/petmode.js",
+  "k": "😋 {0} är mätt och belåten."
+ },
+ {
+  "i": 11067,
+  "f": "js/scenes/petmode.js",
+  "k": "😴 {0} är för trött för att leka. Natta hen först."
+ },
+ {
+  "i": 11068,
+  "f": "js/scenes/petmode.js",
+  "k": "Det gick inte just nu."
+ },
+ {
+  "i": 11069,
+  "f": "js/scenes/petmode.js",
+  "k": "💞 Bandet med {0} har vuxit: {1}!"
+ },
+ {
+  "i": 11070,
+  "f": "js/scenes/petmode.js",
+  "k": "🎂 {0} har vuxit och är nu {1}."
+ },
+ {
+  "i": 11071,
+  "f": "js/scenes/petmode.js",
+  "k": "🙈 {0} är blyg än. Klappa försiktigt tills ni känner varandra."
+ },
+ {
+  "i": 11072,
+  "f": "js/scenes/petmode.js",
+  "k": "💭 Precis det {0} önskade sig!"
+ },
+ {
+  "i": 11073,
+  "f": "js/scenes/petmode.js",
+  "k": "😊 {0} tycker extra mycket om det där."
+ },
+ {
+  "i": 11074,
+  "f": "js/scenes/petmode.js",
+  "k": "🐾 Välkommen hem!"
+ },
+ {
+  "i": 11075,
+  "f": "js/scenes/petmode.js",
+  "k": "Tryck på ditt djur för att välja det. Knapparna längst ner är det du kan göra: mata, ge vatten, klappa, gosa, krama, leka och natta."
+ },
+ {
+  "i": 11076,
+  "f": "js/scenes/petmode.js",
+  "k": "Tankebubblan visar vad djuret önskar sig. Gör du just det växer bandet mellan er snabbast."
+ },
+ {
+  "i": 11077,
+  "f": "js/scenes/petmode.js",
+  "k": "Varje gång du sköter om ditt djur får du hjärtan. För dem köper du leksaker, möbler och fler djur i affären."
+ },
+ {
+  "i": 11078,
+  "f": "js/scenes/petmode.js",
+  "k": "Jag förstår"
+ },
+ {
+  "i": 11079,
+  "f": "js/scenes/petmode.js",
+  "k": "🐠 Den här ska stå i ett akvarium. Dra den dit."
+ },
+ {
+  "i": 11080,
+  "f": "js/scenes/petmode.js",
+  "k": "🏠 Någon bor där. Det hemmet får stå kvar."
+ },
+ {
+  "i": 11081,
+  "f": "js/scenes/petmode.js",
+  "k": "🧺 Lådan är tom. Köp leksaker och möbler i affären."
+ },
+ {
+  "i": 11082,
+  "f": "js/scenes/petmode.js",
+  "k": "Det får inte plats fler saker i rummet."
+ },
+ {
+  "i": 11083,
+  "f": "js/scenes/petmode.js",
+  "k": "Dra saken dit du vill ha den, eller lägg tillbaka den i lådan."
+ },
+ {
+  "i": 11084,
+  "f": "js/scenes/petmode.js",
+  "k": "🧺 Lägg i lådan"
+ }
+]

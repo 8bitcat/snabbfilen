@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch();
 const errs = [];
 const SKU = 'io.eightbitcat.pixelcity.';
-const PRIS = { 'pengar.1000': 12, 'pengar.10000': 49, 'bostad.lagenhet': 29, 'bostad.villa': 59, 'bostad.takvaning': 99, 'present.liten': 9, 'present.mellan': 29, 'present.stor': 59, 'dock.tradgard': 29, 'dock.slott': 39, 'evig.motorbat': 49, 'evig.stuga': 39, 'evig.arskort': 29, 'dock.rymd': 39 };
+const PRIS = { 'pengar.1000': 12, 'pengar.10000': 49, 'bostad.lagenhet': 29, 'bostad.villa': 59, 'bostad.takvaning': 99, 'present.liten': 9, 'present.mellan': 29, 'present.stor': 59, 'dock.tradgard': 29, 'dock.slott': 39, 'evig.motorbat': 49, 'evig.stuga': 39, 'evig.arskort': 29, 'dock.rymd': 39, 'djur.hjartan100': 12, 'djur.hjartan500': 39, 'djur.hjartan1500': 79, 'djur.lekplats': 29, 'djur.tag': 29, 'djur.dumpling': 19, 'djur.katt': 29, 'djur.hund': 29, 'djur.akvarium': 29, 'djur.start': 39 };
 
 async function boot({ app = false, purchases = [], kop = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 760 } });
@@ -93,7 +93,7 @@ async function oppnaButik(p) {
   ok(await D(p, () => { const b = document.querySelector('#mobilen [data-app="butik"]'); return !!b && !b.hidden && b.offsetParent !== null && /Butik/.test(b.textContent); }), 'appen: 🛍️ Butik syns i mobilen');
   await oppnaButik(p);
   const t2 = await modalText(p);
-  ok(/Butiken/.test(t2) && (await D(p, () => document.querySelectorAll('#modal [data-kop]').length)) === 14, 'Butiken öppnas med fjorton varor (pengapåsar, bostäder, presentlådor, trädgården, slottsvåningen, rymdstationen, båten, stugan, årskortet)');
+  ok(/Butiken/.test(t2) && (await D(p, () => document.querySelectorAll('#modal [data-kop]').length)) === 24, 'Butiken öppnas med tjugofyra varor (pengapåsar, bostäder, presentlådor, trädgården, slottsvåningen, rymdstationen, båten, stugan, årskortet och tio pet mode-paket)');
   ok(await D(p, () => [...document.querySelectorAll('#modal [data-kop]')].every((b) => !b.disabled && /\d+,00 kr/.test(b.textContent))), 'varje vara har Apples pris i kronor (och knappen är aktiv när priset kommit)');
   ok(/Pengapåse 1 000 kr/.test(t2) && /Villan utan hyra/.test(t2) && /Takvåningen utan hyra/.test(t2), 'varorna heter Pengapåse 1 000 kr, Villan utan hyra, Takvåningen utan hyra …');
   ok(/Återställ köp/.test(t2) && /räknas inte mot livsmålet/.test(t2), 'rutan har Återställ köp och förklarar att köpta pengar inte räknas mot livsmålet');

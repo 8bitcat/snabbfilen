@@ -116,6 +116,57 @@ const DOCKTEXT = {
   tr: (n) => `🧸 ${n} seni oyuncak evine davet ediyor – birlikte oynamak için dokun!`, vi: (n) => `🧸 ${n} mời bạn đến nhà búp bê – chạm để cùng chơi!`,
 };
 const DOCK_TTL = 20 * 60;   // en inbjudan gäller i 20 minuter
+// 🐾 Pet mode: ETT DJUR IHOP (js/net/djurdela.js). dd:<del> = { med: [vid], namn: { vid: namn }, ver, stamp, pet }.
+// Man bjuder in en vän (notis + inkorg vdj:<vid>) eller vem som helst med en kod (dk:<KOD>, sju dagar). Djuret
+// synkas med versionsnummer: den som skickar en gammal version får tillbaka den nya i stället.
+const DELATEXT = {
+  sv: (n, d) => `🐾 ${n} vill ha husdjuret ${d} ihop med dig – tryck här!`, en: (n, d) => `🐾 ${n} wants to share the pet ${d} with you – tap here!`,
+  es: (n, d) => `🐾 ${n} quiere compartir la mascota ${d} contigo – ¡toca aquí!`, de: (n, d) => `🐾 ${n} möchte das Haustier ${d} mit dir teilen – tippe hier!`,
+  fr: (n, d) => `🐾 ${n} veut partager l'animal ${d} avec toi – touche ici !`, pl: (n, d) => `🐾 ${n} chce mieć zwierzaka ${d} razem z tobą – stuknij tutaj!`,
+  it: (n, d) => `🐾 ${n} vuole condividere l'animale ${d} con te – tocca qui!`, pt: (n, d) => `🐾 ${n} quer partilhar o animal ${d} contigo – toca aqui!`,
+  nl: (n, d) => `🐾 ${n} wil het huisdier ${d} met je delen – tik hier!`, nb: (n, d) => `🐾 ${n} vil ha kjæledyret ${d} sammen med deg – trykk her!`,
+  da: (n, d) => `🐾 ${n} vil have kæledyret ${d} sammen med dig – tryk her!`, id: (n, d) => `🐾 ${n} ingin memelihara ${d} bersamamu – ketuk di sini!`,
+  tr: (n, d) => `🐾 ${n}, ${d} adlı hayvana seninle birlikte bakmak istiyor – buraya dokun!`, vi: (n, d) => `🐾 ${n} muốn nuôi chung thú cưng ${d} với bạn – chạm vào đây!`,
+};
+const DEL_RE = /^[0-9a-z]{8,24}$/, KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/, KOD_TECKEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', DELA_TTL = 60 * 60 * 24 * 7, DELA_MAX = 4;
+const PM_ORD = /^[a-z]{2,16}$/, PM_STEG = new Set(['unge', 'ung', 'vuxen']), PM_BEHOV = ['matt', 'vatten', 'energi', 'lek', 'karlek'];
+const tal = (v, a, b, std = a) => { const n = +v; return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : std; };
+// djuret som delas: bara kända fält och rimliga värden följer med (null = går inte att spara)
+function petRen(p) {
+  if (!p || typeof p !== 'object' || !PM_ORD.test(String(p.species || '')) || !PM_ORD.test(String(p.breed || ''))) return null;
+  const drag = Array.isArray(p.drag) ? p.drag.map(String).filter((d) => PM_ORD.test(d)).slice(0, 2) : [];
+  const behov = {}; for (const b of PM_BEHOV) behov[b] = Math.round(tal(p.behov?.[b], 0, 100, 50) * 10) / 10;
+  return {
+    namn: namnRen(p.namn), species: String(p.species), breed: String(p.breed), sex: p.sex === 'hane' ? 'hane' : 'hona', stage: PM_STEG.has(p.stage) ? p.stage : 'unge',
+    seed: String(p.seed ?? '').replace(/[^\w:.-]/g, '').slice(0, 60), fodd: tal(p.fodd, 0, 9e15, 0), drag, behov, band: Math.round(tal(p.band, 0, 2000, 0) * 10) / 10, omsorg: Math.round(tal(p.omsorg, 0, 99999, 0) * 10) / 10,
+  };
+}
+// 🏠 Pet mode: HÄLSA PÅ (js/net/djurhem.js). dh:<vid> = { namn, stamp, hem: { djur, rum, look } } – hemmet som det
+// såg ut senast. Bara vänner åt båda hållen får hämta det. Vännen får en notis om besöket (en om dagen per besökare).
+const HEM_TTL = 60 * 60 * 24 * 120, HEMSAK_RE = /^[a-z0-9_]{2,28}$/, LOOK_RE = /^[a-zA-Z0-9_]{1,20}$/;
+function hemRen(h) {
+  if (!h || typeof h !== 'object' || !Array.isArray(h.djur) || !Array.isArray(h.rum)) return null;
+  const djur = h.djur.slice(0, 12).map((p) => {
+    const r = petRen(p); if (!r) return null;
+    const kan = {}; if (p.kan && typeof p.kan === 'object') for (const [k, v] of Object.entries(p.kan).slice(0, 12)) if (PM_ORD.test(k) && +v > 0) kan[k] = Math.floor(tal(v, 1, 99, 1));
+    return { ...r, x: Math.round(tal(p.x, 0, 768, 190)), y: Math.round(tal(p.y, 0, 216, 150)), ...(+p.kar > 0 ? { kar: Math.floor(tal(p.kar, 1, 99999, 1)) } : {}), ...(Object.keys(kan).length ? { kan } : {}) };
+  }).filter(Boolean);
+  if (!djur.length) return null;
+  const rum = h.rum.slice(0, 220).filter((r) => r && HEMSAK_RE.test(String(r.id || '')) && +r.u > 0).map((r) => ({ u: Math.floor(tal(r.u, 1, 99999, 1)), id: String(r.id), x: Math.round(tal(r.x, 0, 768, 0)), y: Math.round(tal(r.y, 0, 216, 0)), ...(+r.i > 0 ? { i: Math.floor(tal(r.i, 1, 99999, 1)) } : {}) }));
+  let look = null;
+  if (h.look && typeof h.look === 'object' && !Array.isArray(h.look)) { look = {}; for (const [k, v] of Object.entries(h.look).slice(0, 48)) if (LOOK_RE.test(k) && (v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 32 && !/[<>]/.test(v)))) look[k] = v; }
+  return { djur, rum, look };
+}
+const BESOKTEXT = {
+  sv: (n, d) => (d ? `🏠 ${n} hälsade på hos dina djur med ${d}!` : `🏠 ${n} hälsade på hos dina djur!`), en: (n, d) => (d ? `🏠 ${n} visited your pets with ${d}!` : `🏠 ${n} visited your pets!`),
+  es: (n, d) => (d ? `🏠 ¡${n} ha visitado a tus mascotas con ${d}!` : `🏠 ¡${n} ha visitado a tus mascotas!`), de: (n, d) => (d ? `🏠 ${n} hat deine Tiere mit ${d} besucht!` : `🏠 ${n} hat deine Tiere besucht!`),
+  fr: (n, d) => (d ? `🏠 ${n} est venu voir tes animaux avec ${d} !` : `🏠 ${n} est venu voir tes animaux !`), pl: (n, d) => (d ? `🏠 ${n} i ${d} odwiedzili twoje zwierzaki!` : `🏠 ${n} odwiedza twoje zwierzaki!`),
+  it: (n, d) => (d ? `🏠 ${n} è venuto a trovare i tuoi animali con ${d}!` : `🏠 ${n} è venuto a trovare i tuoi animali!`), pt: (n, d) => (d ? `🏠 ${n} visitou os teus animais com ${d}!` : `🏠 ${n} visitou os teus animais!`),
+  nl: (n, d) => (d ? `🏠 ${n} kwam met ${d} bij je dieren op bezoek!` : `🏠 ${n} kwam bij je dieren op bezoek!`), nb: (n, d) => (d ? `🏠 ${n} besøkte dyrene dine med ${d}!` : `🏠 ${n} besøkte dyrene dine!`),
+  da: (n, d) => (d ? `🏠 ${n} besøgte dine dyr med ${d}!` : `🏠 ${n} besøgte dine dyr!`), id: (n, d) => (d ? `🏠 ${n} mengunjungi hewanmu bersama ${d}!` : `🏠 ${n} mengunjungi hewanmu!`),
+  tr: (n, d) => (d ? `🏠 ${n}, ${d} ile hayvanlarını ziyaret etti!` : `🏠 ${n} hayvanlarını ziyaret etti!`), vi: (n, d) => (d ? `🏠 ${n} đã cùng ${d} đến thăm thú cưng của bạn!` : `🏠 ${n} đã đến thăm thú cưng của bạn!`),
+};
+const delaUt = (rec, vid) => ({ del: rec.del, ver: rec.ver, stamp: rec.stamp, pet: rec.pet, med: rec.med.filter((v) => v !== vid).map((v) => rec.namn?.[v] || '?') });
 const PTEXT = {
   sv: (n) => `🎁 ${n} har skickat en present till dig!`, en: (n) => `🎁 ${n} sent you a present!`, es: (n) => `🎁 ¡${n} te ha enviado un regalo!`,
   de: (n) => `🎁 ${n} hat dir ein Geschenk geschickt!`, fr: (n) => `🎁 ${n} t'a envoyé un cadeau !`, pl: (n) => `🎁 ${n} wysyła ci prezent!`,
@@ -403,6 +454,121 @@ export default {
         const lada = ((await env.KBK.get(bk, 'json')) || []).filter((x) => nu - x.t < DOCK_TTL * 1000);
         if (lada.length) await env.KBK.delete(bk);
         return svar({ ok: true, inbjudningar: lada });
+      }
+      // ---------- 🏠 pet mode: hälsa på hos en vän ----------
+      if (url.pathname.startsWith('/van/djurhem/')) {
+        const vad = url.pathname.slice('/van/djurhem/'.length), nu = Date.now();
+        if (vad === 'spara') {
+          const hem = hemRen(d.hem); if (!hem) return svar({ ok: false, fel: 'ogiltigt hem' }, 400);
+          await env.KBK.put(`dh:${vid}`, JSON.stringify({ namn: jag.namn, stamp: nu, hem }), { expirationTtl: HEM_TTL });
+          return svar({ ok: true, stamp: nu });
+        }
+        const mina = (await env.KBK.get(`vl:${vid}`, 'json')) || [];
+        const omsesidig = async (v) => mina.includes(v) && ((await env.KBK.get(`vl:${v}`, 'json')) || []).includes(vid);
+        if (vad === 'lista') {
+          const ut = [];
+          for (const v of mina.slice(0, 40)) {
+            if (!(await omsesidig(v))) continue;
+            const r = await env.KBK.get(`dh:${v}`, 'json');
+            if (r?.hem?.djur?.length) ut.push({ vid: v, namn: r.namn, djur: r.hem.djur.length, stamp: r.stamp });
+          }
+          return svar({ ok: true, hem: ut });
+        }
+        if (vad === 'hamta') {
+          const hos = String(d.hos || '');
+          if (!VID_RE.test(hos) || hos === vid) return svar({ ok: false, fel: 'okänd vän' }, 400);
+          if (!(await omsesidig(hos))) return svar({ ok: false, fel: 'inte vänner' }, 403);
+          const r = await env.KBK.get(`dh:${hos}`, 'json');
+          if (!r) return svar({ ok: false, fel: 'inget hem' }, 404);
+          const bk = `dhb:${hos}:${vid}:${idag()}`;
+          if (!(await env.KBK.get(bk))) {
+            await env.KBK.put(bk, '1', { expirationTtl: 60 * 60 * 48 });
+            const med = d.med ? namnRen(d.med) : '';
+            const tel = (await lista(env, `vp:${hos}:`)).map((k) => ({ token: k.name.split(':')[2], lang: k.metadata?.lang, glom: k.name }));
+            const jobb = Promise.all(tel.map((t) => skicka(env, t.token, (BESOKTEXT[t.lang] || BESOKTEXT.sv)(jag.namn, med), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `djurhem-${vid}`, data: { djurhem: vid, namn: jag.namn } }).catch((e) => ({ status: 0, reason: String(e) }))));
+            if (d.vanta) await jobb; else ctx.waitUntil(jobb);
+          }
+          return svar({ ok: true, namn: r.namn, stamp: r.stamp, hem: r.hem });
+        }
+        return svar({ ok: false, fel: 'okänd väg' }, 404);
+      }
+      // ---------- 🐾 pet mode: ett djur ihop ----------
+      if (url.pathname.startsWith('/van/djurdela/')) {
+        const vad = url.pathname.slice('/van/djurdela/'.length);
+        const del = String(d.del || ''), nu = Date.now();
+        const las = async () => (DEL_RE.test(del) ? await env.KBK.get(`dd:${del}`, 'json') : null);
+        const skriv = (rec) => env.KBK.put(`dd:${rec.del}`, JSON.stringify(rec));
+        const gaMed = async (rec) => { if (!rec.med.includes(vid)) { if (rec.med.length >= DELA_MAX) return false; rec.med.push(vid); } rec.namn = { ...(rec.namn || {}), [vid]: jag.namn }; await skriv(rec); return true; };
+        if (vad === 'hamta') return svar({ ok: true, inbjudningar: ((await env.KBK.get(`vdj:${vid}`, 'json')) || []).filter((x) => nu - x.t < DELA_TTL * 1000) });
+        if (vad === 'losa') {   // en kod från någon som inte är vän i appen
+          const kod = String(d.kod || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const rad = KOD_RE.test(kod) ? await env.KBK.get(`dk:${kod}`, 'json') : null;
+          const rec = rad ? await env.KBK.get(`dd:${rad.del}`, 'json') : null;
+          if (!rec) return svar({ ok: false, fel: 'okänd kod' }, 404);
+          if (!(await gaMed(rec))) return svar({ ok: false, fel: 'fullt' }, 409);
+          await env.KBK.delete(`dk:${kod}`);
+          return svar({ ok: true, fran: rad.namn, fvid: rad.fvid, ...delaUt(rec, vid) });
+        }
+        if (vad === 'svara') {   // ja eller nej på en väns inbjudan
+          const lada = (await env.KBK.get(`vdj:${vid}`, 'json')) || [], inb = lada.find((x) => x.del === del);
+          const kvar = lada.filter((x) => x.del !== del);
+          if (kvar.length) await env.KBK.put(`vdj:${vid}`, JSON.stringify(kvar), { expirationTtl: DELA_TTL }); else if (lada.length) await env.KBK.delete(`vdj:${vid}`);
+          if (!d.ja) return svar({ ok: true, nej: true });
+          const rec = inb ? await las() : null;
+          if (!rec) return svar({ ok: false, fel: 'ingen inbjudan' }, 404);
+          if (!(await gaMed(rec))) return svar({ ok: false, fel: 'fullt' }, 409);
+          return svar({ ok: true, fran: inb.fran, fvid: inb.fvid, ...delaUt(rec, vid) });
+        }
+        if (!DEL_RE.test(del)) return svar({ ok: false, fel: 'ogiltigt id' }, 400);
+        let rec = await las();
+        if (vad === 'ny') {   // börja dela ett djur (den som äger det)
+          if (rec) return rec.med.includes(vid) ? svar({ ok: true, ...delaUt(rec, vid) }) : svar({ ok: false, fel: 'upptaget' }, 409);
+          const pet = petRen(d.pet); if (!pet) return svar({ ok: false, fel: 'ogiltigt djur' }, 400);
+          const rk = `ddr:${vid}:${idag()}`, n = +(await env.KBK.get(rk)) || 0;
+          if (n >= 30) return svar({ ok: false, fel: 'för många i dag' }, 429);
+          await env.KBK.put(rk, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+          rec = { del, med: [vid], namn: { [vid]: jag.namn }, ver: 1, stamp: nu, pet };
+          await skriv(rec);
+          return svar({ ok: true, ...delaUt(rec, vid) });
+        }
+        if (!rec) return svar({ ok: false, fel: 'finns inte' }, 404);
+        if (!rec.med.includes(vid)) return svar({ ok: false, fel: 'inte ditt djur' }, 403);
+        if (vad === 'synk') {   // skicka min version; är den gammal får jag den nya tillbaka
+          const pet = d.pet ? petRen(d.pet) : null;
+          if (pet && +d.ver === rec.ver) { rec.pet = { ...pet, species: rec.pet.species, breed: rec.pet.breed, seed: rec.pet.seed, drag: rec.pet.drag }; rec.ver++; rec.stamp = nu; rec.namn = { ...(rec.namn || {}), [vid]: jag.namn }; await skriv(rec); return svar({ ok: true, sparat: true, ...delaUt(rec, vid), pet: undefined }); }
+          return svar({ ok: true, sparat: false, ...delaUt(rec, vid) });
+        }
+        if (vad === 'lamna') {
+          rec.med = rec.med.filter((v) => v !== vid);
+          if (rec.med.length) await skriv(rec); else await env.KBK.delete(`dd:${del}`);
+          return svar({ ok: true });
+        }
+        const rk = `ddb:${vid}:${idag()}`, n = +(await env.KBK.get(rk)) || 0;
+        if (vad === 'kod' || vad === 'bjud') { if (n >= 30) return svar({ ok: false, fel: 'för många inbjudningar i dag' }, 429); if (rec.med.length >= DELA_MAX) return svar({ ok: false, fel: 'fullt' }, 409); }
+        if (vad === 'kod') {   // en kod att skicka i ett meddelande (gäller i sju dagar)
+          let kod = '';
+          for (let i = 0; i < 6; i++) { kod = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => KOD_TECKEN[b % KOD_TECKEN.length]).join(''); if (!(await env.KBK.get(`dk:${kod}`))) break; }
+          await env.KBK.put(`dk:${kod}`, JSON.stringify({ del, fvid: vid, namn: jag.namn }), { expirationTtl: DELA_TTL });
+          await env.KBK.put(rk, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+          return svar({ ok: true, kod });
+        }
+        if (vad === 'bjud') {   // en vän i appen: inkorg + notis
+          const till = String(d.till || '');
+          if (!VID_RE.test(till) || till === vid) return svar({ ok: false, fel: 'okänd vän' }, 400);
+          const mina = (await env.KBK.get(`vl:${vid}`, 'json')) || [], deras = (await env.KBK.get(`vl:${till}`, 'json')) || [];
+          if (!mina.includes(till) || !deras.includes(vid)) return svar({ ok: false, fel: 'inte vänner' }, 403);
+          if (rec.med.includes(till)) return svar({ ok: true, redan: true });
+          await env.KBK.put(rk, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+          const lada = ((await env.KBK.get(`vdj:${till}`, 'json')) || []).filter((x) => x.del !== del && nu - x.t < DELA_TTL * 1000);
+          lada.push({ del, fran: jag.namn, fvid: vid, djur: rec.pet.namn, species: rec.pet.species, breed: rec.pet.breed, t: nu });
+          await env.KBK.put(`vdj:${till}`, JSON.stringify(lada.slice(-8)), { expirationTtl: DELA_TTL });
+          const tel = (await lista(env, `vp:${till}:`)).map((k) => ({ token: k.name.split(':')[2], lang: k.metadata?.lang, glom: k.name }));
+          const jobb = Promise.all(tel.map((t) => skicka(env, t.token, (DELATEXT[t.lang] || DELATEXT.sv)(jag.namn, rec.pet.namn), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `djurdela-${del}`, data: { djurdela: del, namn: jag.namn } }).catch((e) => ({ status: 0, reason: String(e) }))));
+          if (d.vanta) { const res = await jobb; return svar({ ok: true, skickade: tel.length, svar: res }); }
+          ctx.waitUntil(jobb);
+          return svar({ ok: true, skickade: tel.length });
+        }
+        return svar({ ok: false, fel: 'okänd väg' }, 404);
       }
       if (url.pathname === '/van/sms/hamta') return svar({ ok: true, sms: (await env.KBK.get(`vm:${vid}`, 'json')) || [] });
       if (url.pathname === '/van/sms/kvittera') {

@@ -1,0 +1,402 @@
+[
+ {
+  "i": 10925,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brun koala"
+ },
+ {
+  "i": 10926,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gråbrun päls och en stor svart nos."
+ },
+ {
+  "i": 10927,
+  "f": "js/pets/sprite-data.js",
+  "k": "Pingvin"
+ },
+ {
+  "i": 10928,
+  "f": "js/pets/sprite-data.js",
+  "k": "Pingviner"
+ },
+ {
+  "i": 10929,
+  "f": "js/pets/sprite-data.js",
+  "k": "Pingvinunge"
+ },
+ {
+  "i": 10930,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung pingvin"
+ },
+ {
+  "i": 10931,
+  "f": "js/pets/sprite-data.js",
+  "k": "*kvack-tut*"
+ },
+ {
+  "i": 10932,
+  "f": "js/pets/sprite-data.js",
+  "k": "Dvärgpingvin"
+ },
+ {
+  "i": 10933,
+  "f": "js/pets/sprite-data.js",
+  "k": "Liten och blågrå. Vaggar fram med vingarna ut."
+ },
+ {
+  "i": 10934,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kejsarpingvin"
+ },
+ {
+  "i": 10935,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart frack och gula kinder."
+ },
+ {
+  "i": 10936,
+  "f": "js/pets/sprite-data.js",
+  "k": "Alpacka"
+ },
+ {
+  "i": 10937,
+  "f": "js/pets/sprite-data.js",
+  "k": "Alpackor"
+ },
+ {
+  "i": 10938,
+  "f": "js/pets/sprite-data.js",
+  "k": "Alpackaföl"
+ },
+ {
+  "i": 10939,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung alpacka"
+ },
+ {
+  "i": 10940,
+  "f": "js/pets/sprite-data.js",
+  "k": "Hmmm"
+ },
+ {
+  "i": 10941,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit alpacka"
+ },
+ {
+  "i": 10942,
+  "f": "js/pets/sprite-data.js",
+  "k": "Krämvit och fluffig, med lugg över ögonen."
+ },
+ {
+  "i": 10943,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brun alpacka"
+ },
+ {
+  "i": 10944,
+  "f": "js/pets/sprite-data.js",
+  "k": "Karamellbrun ull, mjuk som ett moln."
+ },
+ {
+  "i": 10945,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart alpacka"
+ },
+ {
+  "i": 10946,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart ull och snälla ögon."
+ },
+ {
+  "i": 10947,
+  "f": "js/pets/sprite-data.js",
+  "k": "Anka"
+ },
+ {
+  "i": 10948,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ankor"
+ },
+ {
+  "i": 10949,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ankunge"
+ },
+ {
+  "i": 10950,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung anka"
+ },
+ {
+  "i": 10951,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kvack!"
+ },
+ {
+  "i": 10952,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit anka"
+ },
+ {
+  "i": 10953,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit med orange näbb. Följer efter dig i rad."
+ },
+ {
+  "i": 10954,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gräsand"
+ },
+ {
+  "i": 10955,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grönt huvud, vit halsring och brun bröst."
+ },
+ {
+  "i": 10956,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gul anka"
+ },
+ {
+  "i": 10957,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gul och dunig som en ankunge."
+ },
+ {
+  "i": 10958,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grodor"
+ },
+ {
+  "i": 10959,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grodunge"
+ },
+ {
+  "i": 10960,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung groda"
+ },
+ {
+  "i": 10961,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kvack-ko-ax"
+ },
+ {
+  "i": 10962,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön groda"
+ },
+ {
+  "i": 10963,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön och blank. Hoppar längre än du tror."
+ },
+ {
+  "i": 10964,
+  "f": "js/pets/sprite-data.js",
+  "k": "Lövgroda"
+ },
+ {
+  "i": 10965,
+  "f": "js/pets/sprite-data.js",
+  "k": "Limegrön med röda ögon."
+ },
+ {
+  "i": 10966,
+  "f": "js/pets/sprite-data.js",
+  "k": "Blå pilgroda"
+ },
+ {
+  "i": 10967,
+  "f": "js/pets/sprite-data.js",
+  "k": "Klarblå med svarta prickar."
+ },
+ {
+  "i": 10968,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kameleont"
+ },
+ {
+  "i": 10969,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kameleonter"
+ },
+ {
+  "i": 10970,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kameleontunge"
+ },
+ {
+  "i": 10971,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung kameleont"
+ },
+ {
+  "i": 10972,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön kameleont"
+ },
+ {
+  "i": 10973,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön med ögon som tittar åt varsitt håll."
+ },
+ {
+  "i": 10974,
+  "f": "js/pets/sprite-data.js",
+  "k": "Panterkameleont"
+ },
+ {
+  "i": 10975,
+  "f": "js/pets/sprite-data.js",
+  "k": "Turkos med röda ränder."
+ },
+ {
+  "i": 10976,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gul kameleont"
+ },
+ {
+  "i": 10977,
+  "f": "js/pets/sprite-data.js",
+  "k": "Solgul med gröna band."
+ },
+ {
+  "i": 10978,
+  "f": "js/pets/sprite-data.js",
+  "k": "Surikat"
+ },
+ {
+  "i": 10979,
+  "f": "js/pets/sprite-data.js",
+  "k": "Surikater"
+ },
+ {
+  "i": 10980,
+  "f": "js/pets/sprite-data.js",
+  "k": "Surikatunge"
+ },
+ {
+  "i": 10981,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung surikat"
+ },
+ {
+  "i": 10982,
+  "f": "js/pets/sprite-data.js",
+  "k": "*pip!*"
+ },
+ {
+  "i": 10983,
+  "f": "js/pets/sprite-data.js",
+  "k": "Står på bakbenen och håller utkik åt alla."
+ },
+ {
+  "i": 10984,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grå surikat"
+ },
+ {
+  "i": 10985,
+  "f": "js/pets/sprite-data.js",
+  "k": "Silvergrå med mörka ögonringar."
+ },
+ {
+  "i": 10986,
+  "f": "js/pets/sprite-data.js",
+  "k": "Iller"
+ },
+ {
+  "i": 10987,
+  "f": "js/pets/sprite-data.js",
+  "k": "Illrar"
+ },
+ {
+  "i": 10988,
+  "f": "js/pets/sprite-data.js",
+  "k": "Illerunge"
+ },
+ {
+  "i": 10989,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung iller"
+ },
+ {
+  "i": 10990,
+  "f": "js/pets/sprite-data.js",
+  "k": "*dook dook*"
+ },
+ {
+  "i": 10991,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ljus päls, mörka ben och en rövarmask."
+ },
+ {
+  "i": 10992,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit iller"
+ },
+ {
+  "i": 10993,
+  "f": "js/pets/sprite-data.js",
+  "k": "Helvit med rosa nos."
+ },
+ {
+  "i": 10994,
+  "f": "js/pets/sprite-data.js",
+  "k": "Silveriller"
+ },
+ {
+  "i": 10995,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grå med ljus mage."
+ },
+ {
+  "i": 10996,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att sova på"
+ },
+ {
+  "i": 10997,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att leka med"
+ },
+ {
+  "i": 10998,
+  "f": "js/scenes/petaffar.js",
+  "k": "Mat och godis"
+ },
+ {
+  "i": 10999,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att dricka ur"
+ },
+ {
+  "i": 11000,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att klättra och sitta på"
+ },
+ {
+  "i": 11001,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att springa i"
+ },
+ {
+  "i": 11002,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att krypa in i"
+ },
+ {
+  "i": 11003,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att hoppa på"
+ },
+ {
+  "i": 11004,
+  "f": "js/scenes/petaffar.js",
+  "k": "Att bada i"
+ }
+]

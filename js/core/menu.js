@@ -131,6 +131,7 @@ function render() {
       <button class="btn btn-go menu-main" data-new>${$t('🆕 Nytt spel')}</button>
       <button class="btn menu-main ${canContinue ? 'btn-gold' : ''}" data-continue ${canContinue ? '' : 'disabled'}>${contLabel}</button>
       <button class="btn menu-main" data-dockskap title="${$t('Möblera ett eget hus och lek fritt – hela katalogen, gratis')}">${$t('🧸 Dockskåpet')}</button>
+      <button class="btn menu-main" data-petmode title="${$t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär')}">${$t('🐾 Pet mode')}</button>
       <button class="btn menu-main" data-settings>${$t('⚙ Inställningar')}${showSettings ? ' ▲' : ''}</button>
     </div>
     <div class="menu-settings ${showSettings ? '' : 'hidden'}">
@@ -154,6 +155,8 @@ function render() {
   root.querySelector('[data-settings]').onclick = () => { play('click'); showSettings = !showSettings; render(); };
   // 🧸 Dockskåpet (js/scenes/dockskap.js): lekläget, utan att starta spelet
   root.querySelector('[data-dockskap]').onclick = () => { play('click'); close(); A?.openDockskap?.(); };
+  // 🐾 Pet mode (js/scenes/petmode.js): djuren, hemmet och djuraffären – utan att starta spelet
+  root.querySelector('[data-petmode]').onclick = () => { play('click'); close(); A?.openPetmode?.(); };
   root.querySelector('[data-news]').onclick = () => openNews();
   root.querySelector('[data-sound]')?.addEventListener('click', () => { const m = toggleMute(); musicTick(); const b = document.getElementById('hud-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; render(); });
   root.querySelector('[data-music]')?.addEventListener('click', () => { setMusic(!isMusicOn()); play('click'); render(); });

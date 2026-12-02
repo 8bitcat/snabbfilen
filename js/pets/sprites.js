@@ -33,7 +33,13 @@ export { SPECIES };
 export const STAGES = ['unge', 'ung', 'vuxen'];
 export const ANIMS = ['idle', 'walk', 'run', 'sit', 'sleep', 'eat', 'play', 'poop', 'pee', 'love', 'happy', 'beg'];
 export const DIRS = ['down', 'up', 'left', 'right'];
-const ANIM_OK = new Set(ANIMS), DIRS_OK = new Set(DIRS);
+// 🐾 pet mode (v0.185): fyra rörelser till. Smådjuren (sma-djur.js) har egna poser för dem; djur med 3D-rigg
+// (hund, katt, kanin, räv, varg) lånar en pose de redan har (RIGG_LAN). drawPet ritar hjärtan för hug/cuddle.
+export const ANIMS_EXTRA = ['jump', 'hug', 'cuddle', 'think'];
+const RIGG_LAN = { jump: 'happy', hug: 'beg', cuddle: 'love', think: 'sit' };
+const ANIM_OK = new Set([...ANIMS, ...ANIMS_EXTRA]), DIRS_OK = new Set(DIRS);
+// arten som styr bildrutorna: räv och varg (rigg: 'hund') rör sig som hundar; okänd art → katt
+const riggArt = (pet) => { const S = SPECIES[pet?.species]; return S ? S.rigg || pet.species : 'katt'; };
 
 export function breedOf(pet) {
   const S = SPECIES[pet?.species] || SPECIES.katt;
@@ -67,6 +73,10 @@ function framesOf(pet, anim, t, sp) {
     case 'happy': f.step = Math.floor(T * 6) % 4; f.wag = Math.floor(T * 10) % 4; break;
     case 'beg': f.alt = Math.floor(T * 2.5) % 2; f.wag = Math.floor(T * 6) % 4; f.blink = blink; if (sp === 'kanin') f.nose = Math.floor(T * 7) % 2; break;
     case 'love': f.wag = Math.floor(T * 2) % 4; f.breath = breath; break;
+    case 'jump': f.step = Math.floor(T * 7) % 4; f.wag = Math.floor(T * 8) % 4; break;
+    case 'hug': f.alt = Math.floor(T * 2) % 2; f.wag = Math.floor(T * 6) % 4; break;
+    case 'cuddle': f.alt = Math.floor(T * 2.2) % 2; f.wag = Math.floor(T * 3) % 4; break;
+    case 'think': f.alt = Math.floor(T * 0.7) % 2; f.blink = blink; f.wag = Math.floor(T * 0.8) % 4; break;
     case 'sit': f.wag = sp === 'hund' ? Math.floor(T * 2.4) % 4 : Math.floor(T * 1.1) % 4; f.breath = breath; f.blink = blink; if (sp === 'kanin') rabbitIdle(); break;
     default: // idle
       f.wag = sp === 'hund' ? Math.floor(T * 2.2) % 4 : Math.floor(T * 0.9) % 4;
@@ -77,7 +87,7 @@ function framesOf(pet, anim, t, sp) {
 }
 const fkey = (f) => `${f.step}${f.wag}${f.breath}${f.blink ? 1 : 0}${f.chew}${f.alt}${f.nose}${f.ear}`;
 export function animFrame(pet, anim, t) {
-  const sp = SPECIES[pet?.species] ? pet.species : 'katt';
+  const sp = riggArt(pet);
   const f = framesOf(pet, anim, t, sp);
   return strHash(fkey(f)) * 1e9 | 0;
 }
@@ -88,7 +98,8 @@ const visKey = (pet) => `${pet?.species}|${pet?.breed}|${pet?.breed2 || ''}|${pe
 function spriteOf(pet, anim, t, dir) {
   if (!ANIM_OK.has(anim)) anim = 'idle';
   if (!DIRS_OK.has(dir)) dir = 'down';
-  const sp = SPECIES[pet?.species] ? pet.species : 'katt';
+  if (RIGG_LAN[anim] && !SPECIES[pet?.species]?.sma) anim = RIGG_LAN[anim];
+  const sp = riggArt(pet);
   const f = framesOf(pet, anim, t, sp);
   const key = visKey(pet) + '|' + anim + '|' + dir + '|' + fkey(f);
   let s = CACHE.get(key);
@@ -129,7 +140,8 @@ export function drawPet(ctx, x, y, pet, anim = 'idle', t = 0, dir = 'down') {
   drawShadow(ctx, x, y, s.shadow, s.lift);
   ctx.drawImage(s.cv, x + s.ox, y + s.oy);
   if (anim === 'sleep') drawZzz(ctx, x + (dir === 'left' ? -3 : 3), y + s.oy + 2, t);
-  if (anim === 'love') drawHearts(ctx, x, y + s.oy - 1, t);
+  if (anim === 'love' || anim === 'hug' || anim === 'cuddle') drawHearts(ctx, x, y + s.oy - 1, t);
+  if (anim === 'think') drawTanke(ctx, x + (dir === 'left' ? -5 : 5), y + s.oy - 2, t);
 }
 
 // Porträtt: djuret sittande framifrån (kanin: sidan), centrerat i en ICON_W×ICON_H-ruta
@@ -151,6 +163,21 @@ export function drawPetIcon(ctx, x, y, pet, scale = 1) {
 }
 
 // ---------------------------------------------------------------- effekter
+// 💭 Tankebubbla: två små bubblor och en stor som växer fram, med tre prickar – eller en ikon (ikon(ctx, x, y) ritar
+// i en 7×5-ruta med övre vänstra hörnet i (x, y)). (x, y) = punkten strax ovanför huvudet.
+export function drawTanke(ctx, x, y, t, ikon) {
+  x = Math.round(x); y = Math.round(y);
+  const n = Math.min(3, Math.floor(((t || 0) % 2.4) / 0.35) + 1);
+  ctx.fillStyle = '#fffdf6';
+  ctx.fillRect(x, y - 1, 1, 1);
+  if (n > 1) ctx.fillRect(x + 1, y - 4, 2, 2);
+  if (n > 2) {
+    ctx.fillStyle = '#3a2f44'; ctx.fillRect(x - 1, y - 13, 13, 9); ctx.fillRect(x, y - 14, 11, 11);
+    ctx.fillStyle = '#fffdf6'; ctx.fillRect(x, y - 13, 11, 9); ctx.fillRect(x + 1, y - 14, 9, 11);   // bubblan med kant
+    if (ikon) ikon(ctx, x + 2, y - 11);
+    else { ctx.fillStyle = '#5a4a6a'; for (let i = 0; i < 3; i++) if (Math.floor((t || 0) * 3) % 4 >= i) ctx.fillRect(x + 2 + i * 3, y - 9, 1, 1); }
+  }
+}
 const HEART = ['.#.#.', '#####', '#####', '.###.', '..#..'];
 const HEART_S = ['#.#', '###', '.#.'];
 function blit(ctx, rows, x, y, col) {

@@ -30,7 +30,7 @@ const tyst404 = (p) => p.catch((e) => { if (e.status === 404) return null; throw
 
 const REVIEW = 'Open the phone button (bottom right) → "Butik" (Shop). The shop lists the products with StoreKit prices. Money bags are consumables (added to the in-game wallet); rent-free homes are non-consumables (no deposit, no weekly rent in the game) with a "Restore Purchases" button in the same dialog. Gift boxes are consumables that place a present in the in-game phone\'s "Presenter" (Presents) app: each box\'s contents are fixed by type and listed in the shop before purchase (e.g. always 500 kr, one outfit and one card pack); only which specific outfit or furniture piece is drawn is random, uniformly among the items the player does not yet own. Purchased money does not count towards the in-game "Wealth" life goal. The shop only exists in the iOS app, never on the web version. Permanent items (non-consumable, restored with Restore Purchases): the motorboat is placed at the boat ramp in the harbor in every game; the Red Cottage key makes the cottage on Sun Island free to sleep in every night; the Zoo annual pass gives free entry and free pony rides in the Zoo.';
 const SKU = 'io.eightbitcat.pixelcity.';
-const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', pl: 'pl', it: 'it', pt: 'pt-PT', nl: 'nl-NL', nb: 'no', da: 'da', id: 'id', tr: 'tr', vi: 'vi' };
+const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', pl: 'pl', it: 'it', pt: 'pt-PT', nl: 'nl-NL', nb: 'no', da: 'da', id: 'id', tr: 'tr', vi: 'vi', ptbr: 'pt-BR' };
 const PRODUKTER = [
   { namn: 'Pengapåse 1 000 kr', sku: SKU + 'pengar.1000', typ: 'CONSUMABLE', pris: 12, loc: {
     sv: ['Pengapåse 1 000 kr', '1 000 kr rakt i handkassan i Pixelstaden.'], en: ['Money Bag $1,000', '$1,000 straight into your pocket.'],
@@ -118,6 +118,20 @@ const PRODUKTER = [
     da: ['Årskort til Dyreparken', 'Gratis entré og ponyridning, altid.'], id: ['Kartu tahunan Taman Satwa', 'Masuk gratis dan naik poni gratis.'],
     tr: ['Hayvanat Bahçesi kartı', 'Bedava giriş ve midilli turu, her zaman.'], vi: ['Vé năm Sở thú', 'Vào cửa và cưỡi ngựa miễn phí mãi mãi.'] } },
 ];
+// 🐾 Pet mode (spelet v0.185, 2026-12-02 – Carl: "skapa ingame purchaseables också som ger olika saker, skapa 10 stycken"):
+// förbrukningsvaror (kop.js typ 'djur'). Texterna på 14 språk ligger i asc-djur-texter.json.
+{
+  const T = JSON.parse(fs.readFileSync(new URL('./asc-djur-texter.json', import.meta.url), 'utf8')).iap;
+  const PRIS = { 'djur.hjartan100': 12, 'djur.hjartan500': 39, 'djur.hjartan1500': 79, 'djur.lekplats': 29, 'djur.tag': 29, 'djur.dumpling': 19, 'djur.katt': 29, 'djur.hund': 29, 'djur.akvarium': 29, 'djur.start': 39 };
+  const NOT = 'Main menu → "Pet mode" → adopt the first pet (free) → open the pet shop (shop button, top left) → tap the shopping-bag button in the top bar. It lists the Pet mode packs with StoreKit prices. All are consumables with fixed contents stated in the description: hearts (the pet-mode currency) and/or pet items that are placed in the player item drawer.';
+  for (const [k, loc] of Object.entries(T)) PRODUKTER.push({ namn: ('Pet mode: ' + loc.sv[0]).slice(0, 60), sku: SKU + k, typ: 'CONSUMABLE', pris: PRIS[k], loc, review: NOT });
+}
+// Carl 2026-12-02: "kolla så vi har alla köp på alla språk appen finns på". De tio första produkterna fick bara åtta
+// språk – resten ligger i asc-iap-fler-sprak.json. Brasilien (pt-BR) får den portugisiska texten.
+{
+  const F = JSON.parse(fs.readFileSync(new URL('./asc-iap-fler-sprak.json', import.meta.url), 'utf8'));
+  for (const p of PRODUKTER) { Object.assign(p.loc, { ...(F[p.sku.slice(SKU.length)] || {}), ...p.loc }); if (p.loc.pt && !p.loc.ptbr) p.loc.ptbr = p.loc.pt; }
+}
 for (const p of PRODUKTER) for (const [l, [n, d]] of Object.entries(p.loc)) { if (n.length > 30 || d.length > 45) throw new Error(`för lång text (${p.sku} ${l}): "${n}" ${n.length}/30, "${d}" ${d.length}/45`); }
 
 const befintliga = () => alla(`/v1/apps/${APP}/inAppPurchasesV2?limit=200`);
@@ -177,6 +191,19 @@ if (cmd === 'bild') {   // node asc-iap.mjs bild <fil> [del av produkt-ID] – b
     console.log(iap.attributes.productId, await laddaUppBild(iap.id, fil));
   }
 }
+if (cmd === 'sprak') {   // node asc-iap.mjs sprak – lägger BARA till språk som saknas (rör inte pris, länder, bild eller befintliga texter)
+  const list = await befintliga();
+  for (const P of PRODUKTER) {
+    const iap = list.find((x) => x.attributes.productId === P.sku); if (!iap) continue;
+    const har = await alla(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations?limit=50`), nya = [];
+    for (const [l, [name, description]] of Object.entries(P.loc)) {
+      const locale = LOC[l]; if (har.some((x) => x.attributes.locale === locale)) continue;
+      try { await call('POST', '/v1/inAppPurchaseLocalizations', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name, description }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } } } }); nya.push(locale); }
+      catch (e) { console.log(`  ✗ ${P.sku} ${locale}: ${e.message.slice(0, 300)}`); process.exitCode = 1; }
+    }
+    console.log(`${P.sku}: ${nya.length ? '+ ' + nya.join(' ') : 'alla språk finns'}`);
+  }
+}
 if (cmd === 'lista') {
   const list = await befintliga();
   for (const iap of list) console.log(await status(iap));
@@ -196,7 +223,7 @@ if (cmd === 'allt') {
   for (const P of PRODUKTER) {
     let iap = list.find((x) => x.attributes.productId === P.sku);
     if (!iap) {
-      const j = await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, reviewNote: REVIEW }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
+      const j = await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, reviewNote: P.review || REVIEW }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
       iap = j.data; console.log(`+ skapad: ${P.sku} (${iap.id})`);
     } else if (!iap.attributes.reviewNote) {   // (det Carl redan fyllt i rörs inte)
       await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: REVIEW } } });

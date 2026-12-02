@@ -1,0 +1,402 @@
+[
+ {
+  "i": 10845,
+  "f": "js/pets/sprite-data.js",
+  "k": "Fläckig minigris"
+ },
+ {
+  "i": 10846,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rosa med en svart fläck över ryggen."
+ },
+ {
+  "i": 10847,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart minigris"
+ },
+ {
+  "i": 10848,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kolsvart med mörkt tryne."
+ },
+ {
+  "i": 10849,
+  "f": "js/pets/sprite-data.js",
+  "k": "Salamander"
+ },
+ {
+  "i": 10850,
+  "f": "js/pets/sprite-data.js",
+  "k": "Salamandrar"
+ },
+ {
+  "i": 10851,
+  "f": "js/pets/sprite-data.js",
+  "k": "Salamanderunge"
+ },
+ {
+  "i": 10852,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung salamander"
+ },
+ {
+  "i": 10853,
+  "f": "js/pets/sprite-data.js",
+  "k": "Eldsalamander"
+ },
+ {
+  "i": 10854,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart med gula fläckar."
+ },
+ {
+  "i": 10855,
+  "f": "js/pets/sprite-data.js",
+  "k": "Axolotl"
+ },
+ {
+  "i": 10856,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rosa med gälar som en krona – ser alltid glad ut."
+ },
+ {
+  "i": 10857,
+  "f": "js/pets/sprite-data.js",
+  "k": "Orm"
+ },
+ {
+  "i": 10858,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ormar"
+ },
+ {
+  "i": 10859,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ormunge"
+ },
+ {
+  "i": 10860,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung orm"
+ },
+ {
+  "i": 10861,
+  "f": "js/pets/sprite-data.js",
+  "k": "Sss"
+ },
+ {
+  "i": 10862,
+  "f": "js/pets/sprite-data.js",
+  "k": "Majsorm"
+ },
+ {
+  "i": 10863,
+  "f": "js/pets/sprite-data.js",
+  "k": "Orange med röda band. Snäll och nyfiken."
+ },
+ {
+  "i": 10864,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grön trädorm"
+ },
+ {
+  "i": 10865,
+  "f": "js/pets/sprite-data.js",
+  "k": "Smaragdgrön med ljus buk."
+ },
+ {
+  "i": 10866,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kungsorm"
+ },
+ {
+  "i": 10867,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart med vita band."
+ },
+ {
+  "i": 10868,
+  "f": "js/pets/sprite-data.js",
+  "k": "Räv"
+ },
+ {
+  "i": 10869,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rävar"
+ },
+ {
+  "i": 10870,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rävunge"
+ },
+ {
+  "i": 10871,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung räv"
+ },
+ {
+  "i": 10872,
+  "f": "js/pets/sprite-data.js",
+  "k": "*gläfs*"
+ },
+ {
+  "i": 10873,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rödräv"
+ },
+ {
+  "i": 10874,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rödbrun med vit bringa och en yvig svans."
+ },
+ {
+  "i": 10875,
+  "f": "js/pets/sprite-data.js",
+  "k": "Fjällräv"
+ },
+ {
+  "i": 10876,
+  "f": "js/pets/sprite-data.js",
+  "k": "Snövit vinterpäls och små runda öron."
+ },
+ {
+  "i": 10877,
+  "f": "js/pets/sprite-data.js",
+  "k": "Silverräv"
+ },
+ {
+  "i": 10878,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart päls med silverstänk och vit svanstipp."
+ },
+ {
+  "i": 10879,
+  "f": "js/pets/sprite-data.js",
+  "k": "Varg"
+ },
+ {
+  "i": 10880,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vargar"
+ },
+ {
+  "i": 10881,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vargunge"
+ },
+ {
+  "i": 10882,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung varg"
+ },
+ {
+  "i": 10883,
+  "f": "js/pets/sprite-data.js",
+  "k": "Aooo!"
+ },
+ {
+  "i": 10884,
+  "f": "js/pets/sprite-data.js",
+  "k": "Gråvarg"
+ },
+ {
+  "i": 10885,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grå med ljus mask. Ylar mot månen."
+ },
+ {
+  "i": 10886,
+  "f": "js/pets/sprite-data.js",
+  "k": "Polarvarg"
+ },
+ {
+  "i": 10887,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit som snö, med gula ögon."
+ },
+ {
+  "i": 10888,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svartvarg"
+ },
+ {
+  "i": 10889,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kolsvart och tyst som en skugga."
+ },
+ {
+  "i": 10890,
+  "f": "js/pets/sprite-data.js",
+  "k": "Mini-ren"
+ },
+ {
+  "i": 10891,
+  "f": "js/pets/sprite-data.js",
+  "k": "Mini-renar"
+ },
+ {
+  "i": 10892,
+  "f": "js/pets/sprite-data.js",
+  "k": "Renkalv"
+ },
+ {
+  "i": 10893,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung ren"
+ },
+ {
+  "i": 10894,
+  "f": "js/pets/sprite-data.js",
+  "k": "*bjällerklang*"
+ },
+ {
+  "i": 10895,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brun med vit bringa och små horn."
+ },
+ {
+  "i": 10896,
+  "f": "js/pets/sprite-data.js",
+  "k": "Vit mini-ren"
+ },
+ {
+  "i": 10897,
+  "f": "js/pets/sprite-data.js",
+  "k": "Nästan vit, som en ren i fjällen."
+ },
+ {
+  "i": 10898,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rödnosad mini-ren"
+ },
+ {
+  "i": 10899,
+  "f": "js/pets/sprite-data.js",
+  "k": "Med en nos som lyser rött."
+ },
+ {
+  "i": 10900,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ekorre"
+ },
+ {
+  "i": 10901,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ekorrar"
+ },
+ {
+  "i": 10902,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ekorrunge"
+ },
+ {
+  "i": 10903,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung ekorre"
+ },
+ {
+  "i": 10904,
+  "f": "js/pets/sprite-data.js",
+  "k": "*tjatter*"
+ },
+ {
+  "i": 10905,
+  "f": "js/pets/sprite-data.js",
+  "k": "Röd ekorre"
+ },
+ {
+  "i": 10906,
+  "f": "js/pets/sprite-data.js",
+  "k": "Rödbrun med tofsar på öronen och en svans som en fjäder."
+ },
+ {
+  "i": 10907,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grå ekorre"
+ },
+ {
+  "i": 10908,
+  "f": "js/pets/sprite-data.js",
+  "k": "Silvergrå och orädd. Gömmer nötter överallt."
+ },
+ {
+  "i": 10909,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart ekorre"
+ },
+ {
+  "i": 10910,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kolsvart päls och pigga ögon."
+ },
+ {
+  "i": 10911,
+  "f": "js/pets/sprite-data.js",
+  "k": "Tvättbjörn"
+ },
+ {
+  "i": 10912,
+  "f": "js/pets/sprite-data.js",
+  "k": "Tvättbjörnar"
+ },
+ {
+  "i": 10913,
+  "f": "js/pets/sprite-data.js",
+  "k": "Tvättbjörnsunge"
+ },
+ {
+  "i": 10914,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung tvättbjörn"
+ },
+ {
+  "i": 10915,
+  "f": "js/pets/sprite-data.js",
+  "k": "*plask plask*"
+ },
+ {
+  "i": 10916,
+  "f": "js/pets/sprite-data.js",
+  "k": "Svart ögonmask, randig svans och fingrar som hittar allt."
+ },
+ {
+  "i": 10917,
+  "f": "js/pets/sprite-data.js",
+  "k": "Brun tvättbjörn"
+ },
+ {
+  "i": 10918,
+  "f": "js/pets/sprite-data.js",
+  "k": "Kanelbrun med samma busiga mask."
+ },
+ {
+  "i": 10919,
+  "f": "js/pets/sprite-data.js",
+  "k": "Koala"
+ },
+ {
+  "i": 10920,
+  "f": "js/pets/sprite-data.js",
+  "k": "Koalor"
+ },
+ {
+  "i": 10921,
+  "f": "js/pets/sprite-data.js",
+  "k": "Koalaunge"
+ },
+ {
+  "i": 10922,
+  "f": "js/pets/sprite-data.js",
+  "k": "Ung koala"
+ },
+ {
+  "i": 10923,
+  "f": "js/pets/sprite-data.js",
+  "k": "*gäsp*"
+ },
+ {
+  "i": 10924,
+  "f": "js/pets/sprite-data.js",
+  "k": "Grå och rund med luddiga öron. Sover nästan hela dagen."
+ }
+]

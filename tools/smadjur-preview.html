@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Smådjuren – förhandsvisning</title>
+<style>body{margin:0;background:#7fb069}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><canvas id="out" width="1400" height="900"></canvas>
+<script type="module">
+// Alla smådjur (js/pets/sma-djur.js) i ett ark. ?mode=arter (standard): varje ras, vuxen, sidan + fram + bak.
+// ?mode=anim&species=hamster: en art × alla animationer × riktningar × två bildrutor. ?mode=alla: ritar ALLT
+// (alla raser × stadier × animationer × riktningar × 4 tider) utan att visa det – räknar fel och tomma bilder.
+import { drawPet, SPECIES, ANIMS as ANIMS0, ANIMS_EXTRA, DIRS, STAGES, petBox } from '/js/pets/sprites.js';
+import { SMA_ARTER } from '/js/pets/sma-djur.js';
+const ANIMS = [...ANIMS0, ...ANIMS_EXTRA];
+const NYA = [...SMA_ARTER, 'rav', 'varg'];   // allt som är nytt i pet mode (räv och varg går på hundens rigg)
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'arter', sida = +(q.get('sida') || 0);
+const cv = document.getElementById('out'), big = cv.getContext('2d');
+const lag = document.createElement('canvas'); lag.width = 350; lag.height = 225; const ctx = lag.getContext('2d');
+ctx.fillStyle = '#7fb069'; ctx.fillRect(0, 0, 350, 225);
+const fel = []; let n = 0, tomma = 0;
+try {
+  if (mode === 'arter') {
+    let x = 14, y = 22;
+    for (const sp of NYA.slice(sida * 12, sida * 12 + 12)) for (const b of SPECIES[sp].breeds) {
+      for (const dir of ['right', 'down', 'up']) { drawPet(ctx, x, y, { id: sp + b.id, species: sp, breed: b.id, stage: 'vuxen' }, 'idle', 0, dir); x += dir === 'right' ? 24 : 14; n++; }
+      x += 6; if (x > 290) { x = 14; y += 27; }
+    }
+  } else if (mode === 'anim') {
+    const sp = q.get('species') || 'hamster', b = SPECIES[sp].breeds[+(q.get('ras') || 0)].id;
+    let y = 20;
+    for (const stage of STAGES) { let x = 14; for (const dir of DIRS) { drawPet(ctx, x, y, { id: 'a', species: sp, breed: b, stage }, 'idle', 0, dir); x += 26; } y += 22; }
+    y = 20; let x0 = 130;
+    for (const anim of ANIMS) { let x = x0; for (const t of [0, 0.13, 0.26, 0.39]) { drawPet(ctx, x, y, { id: 'a', species: sp, breed: b, stage: 'vuxen' }, anim, t, 'right'); x += 28; } for (const t of [0, 0.26]) { drawPet(ctx, x, y, { id: 'a', species: sp, breed: b, stage: 'vuxen' }, anim, t, 'down'); x += 18; } y += 13; n += 6; }
+  } else {
+    const prov = document.createElement('canvas'); prov.width = 64; prov.height = 64; const pc = prov.getContext('2d');
+    for (const sp of NYA) for (const b of SPECIES[sp].breeds) for (const stage of STAGES) for (const anim of ANIMS) for (const dir of DIRS) for (const t of [0, 0.13, 0.26, 0.6]) {
+      const pet = { id: 'x', species: sp, breed: b.id, stage };
+      try {
+        pc.clearRect(0, 0, 64, 64); drawPet(pc, 32, 50, pet, anim, t, dir); n++;
+        const bx = petBox(pet, anim, dir);
+        if (!(bx.x1 - bx.x0 >= 2 && bx.y1 - bx.y0 >= 2)) { tomma++; if (fel.length < 12) fel.push(`tom: ${sp}/${b.id}/${stage}/${anim}/${dir}`); }
+      } catch (e) { if (fel.length < 12) fel.push(`${sp}/${b.id}/${stage}/${anim}/${dir}: ${e.message}`); }
+    }
+  }
+} catch (e) { fel.push(e.message + ' ' + (e.stack || '').split('\n')[1]); }
+big.imageSmoothingEnabled = false; big.drawImage(lag, 0, 0, 1400, 900);
+window.__info = `${mode}: ${n} bilder, ${tomma} tomma, ${fel.length} fel${fel.length ? ' → ' + fel.join(' | ') : ''}`;
+window.__done = true;
+</script></body></html>

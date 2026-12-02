@@ -1,0 +1,402 @@
+[
+ {
+  "i": 10525,
+  "f": "js/core/menu.js",
+  "k": "Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär"
+ },
+ {
+  "i": 10526,
+  "f": "js/core/menu.js",
+  "k": "🐾 Pet mode"
+ },
+ {
+  "i": 10527,
+  "f": "js/main.js",
+  "k": "🐾 hemma hos sina djur"
+ },
+ {
+  "i": 10528,
+  "f": "js/main.js",
+  "k": "🏬 i djuraffären"
+ },
+ {
+  "i": 10529,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Det gick inte att nå servern just nu. Försök igen om en stund."
+ },
+ {
+  "i": 10530,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Det är redan fyra som delar på det djuret."
+ },
+ {
+  "i": 10531,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Ni måste vara vänner åt båda hållen först."
+ },
+ {
+  "i": 10532,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Den koden finns inte. Kolla att du skrev rätt."
+ },
+ {
+  "i": 10533,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Det blev många inbjudningar i dag. Försök igen i morgon."
+ },
+ {
+  "i": 10534,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Jag vill ha husdjuret {0} ihop med dig i Pixelcity! Ladda hem appen: {1} Öppna Pet mode, tryck på 👫 och skriv koden {2}"
+ },
+ {
+  "i": 10535,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Ditt namn:"
+ },
+ {
+  "i": 10536,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Du har {0} ihop med {1}."
+ },
+ {
+  "i": 10537,
+  "f": "js/pets/petmode-dela.js",
+  "k": "{0} går att dela. Väntar på att någon ska tacka ja."
+ },
+ {
+  "i": 10538,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Vänner i appen"
+ },
+ {
+  "i": 10539,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Bjud in"
+ },
+ {
+  "i": 10540,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Du har inga vänner i appen än. Skicka en kod i stället."
+ },
+ {
+  "i": 10541,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Någon som inte har appen"
+ },
+ {
+  "i": 10542,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Koden:"
+ },
+ {
+  "i": 10543,
+  "f": "js/pets/petmode-dela.js",
+  "k": "📨 Skicka meddelandet"
+ },
+ {
+  "i": 10544,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Kopiera"
+ },
+ {
+  "i": 10545,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Skapa en inbjudan med kod"
+ },
+ {
+  "i": 10546,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Du får ett meddelande att skicka. Den som får det laddar hem appen och skriver koden i Pet mode."
+ },
+ {
+  "i": 10547,
+  "f": "js/pets/petmode-dela.js",
+  "k": "👫 Ha {0} ihop"
+ },
+ {
+  "i": 10548,
+  "f": "js/pets/petmode-dela.js",
+  "k": "👫 Ha ett djur ihop"
+ },
+ {
+  "i": 10549,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Har du fått en kod?"
+ },
+ {
+  "i": 10550,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Lös in"
+ },
+ {
+  "i": 10551,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Sluta dela"
+ },
+ {
+  "i": 10552,
+  "f": "js/pets/petmode-dela.js",
+  "k": "{0} är bara ditt igen."
+ },
+ {
+  "i": 10553,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Skriv ditt namn först, så att den andra ser vem som bjuder in."
+ },
+ {
+  "i": 10554,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Ni har redan det djuret ihop."
+ },
+ {
+  "i": 10555,
+  "f": "js/pets/petmode-dela.js",
+  "k": "📨 Inbjudan är skickad. Din vän får en notis."
+ },
+ {
+  "i": 10556,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Meddelandet är kopierat."
+ },
+ {
+  "i": 10557,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Det gick inte att kopiera. Skriv av koden i stället."
+ },
+ {
+  "i": 10558,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Koden har sex tecken."
+ },
+ {
+  "i": 10559,
+  "f": "js/pets/petmode-dela.js",
+  "k": "🎉 Nu har du {0} ihop med {1}!"
+ },
+ {
+  "i": 10560,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Det djuret finns inte i din version av appen än, eller så har du redan tolv djur."
+ },
+ {
+  "i": 10561,
+  "f": "js/pets/petmode-dela.js",
+  "k": "👫 Ett djur ihop?"
+ },
+ {
+  "i": 10562,
+  "f": "js/pets/petmode-dela.js",
+  "k": "{0} vill ha {1} ({2}) ihop med dig. Ni sköter om djuret båda två, och det ni gör syns hos den andra."
+ },
+ {
+  "i": 10563,
+  "f": "js/pets/petmode-dela.js",
+  "k": "Ja, gärna!"
+ },
+ {
+  "i": 10564,
+  "f": "js/pets/petmode-saker.js",
+  "k": "För alla djur"
+ },
+ {
+  "i": 10565,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Hund, räv och varg"
+ },
+ {
+  "i": 10566,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Smådjur"
+ },
+ {
+  "i": 10567,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Fågel"
+ },
+ {
+  "i": 10568,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Akvarium"
+ },
+ {
+  "i": 10569,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Terrarium"
+ },
+ {
+  "i": 10570,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Gård och skog"
+ },
+ {
+  "i": 10571,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Röd boll"
+ },
+ {
+  "i": 10572,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Blå boll"
+ },
+ {
+  "i": 10573,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Stjärnboll"
+ },
+ {
+  "i": 10574,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Gosekanin"
+ },
+ {
+  "i": 10575,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Knutrep"
+ },
+ {
+  "i": 10576,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Lektunnel"
+ },
+ {
+  "i": 10577,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Kartong att krypa i"
+ },
+ {
+  "i": 10578,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Tipi"
+ },
+ {
+  "i": 10579,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Studsmatta"
+ },
+ {
+  "i": 10580,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Röd kudde"
+ },
+ {
+  "i": 10581,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Blå kudde"
+ },
+ {
+  "i": 10582,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Liten bädd"
+ },
+ {
+  "i": 10583,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Mjuk bädd"
+ },
+ {
+  "i": 10584,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Rutig filt"
+ },
+ {
+  "i": 10585,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Djursoffa"
+ },
+ {
+  "i": 10586,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Dricksfontän"
+ },
+ {
+  "i": 10587,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Godisburk"
+ },
+ {
+  "i": 10588,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Plaskdamm"
+ },
+ {
+  "i": 10589,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Tassmatta"
+ },
+ {
+  "i": 10590,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Fikus"
+ },
+ {
+  "i": 10591,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Palm"
+ },
+ {
+  "i": 10592,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Golvlampa"
+ },
+ {
+  "i": 10593,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Tasstavla"
+ },
+ {
+  "i": 10594,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Tavla med äng"
+ },
+ {
+  "i": 10595,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Prishylla"
+ },
+ {
+  "i": 10596,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Kattklocka"
+ },
+ {
+  "i": 10597,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Vimpelgirlang"
+ },
+ {
+  "i": 10598,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Fönster med gardiner"
+ },
+ {
+  "i": 10599,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Jätteben"
+ },
+ {
+  "i": 10600,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Tennisboll"
+ },
+ {
+  "i": 10601,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Frisbee"
+ },
+ {
+  "i": 10602,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Godisgömma"
+ },
+ {
+  "i": 10603,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Apportpinne"
+ },
+ {
+  "i": 10604,
+  "f": "js/pets/petmode-saker.js",
+  "k": "Dragkampsrep"
+ }
+]

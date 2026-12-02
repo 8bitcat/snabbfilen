@@ -15,6 +15,7 @@ import { SPECIES } from './sprite-data.js';
 import { BW, BH, AX, GY, SP, CP, G, projector, rampOf, newBuf, put, get, grpAt, ell, thick, poly, inkEdge, outline, toCanvas, lum, dropShadow } from './pet-canvas.js';
 import { mix, mul, hash } from '../core/floor-pix.js';
 import { trimma } from './trim.js';
+import { arSmadjur, paintSmall } from './sma-djur.js';
 
 const AGE = { unge: 0, ung: 1, vuxen: 2 };
 const D2R = Math.PI / 180;
@@ -79,11 +80,12 @@ export function rigOf(pet) {
   const B = breedIn(sp, pet?.breed);
   const C = pet?.breed2 ? breedIn(sp, pet.breed2) : B;
   const a = AGE[pet?.stage] ?? 2;
-  const R = sp === 'hund' ? dogRig(B, a) : sp === 'katt' ? catRig(B, a) : rabbitRig(B, a);
-  Object.assign(R, { sp, B, C, age: a, sex: pet?.sex === 'hona' ? 'hona' : 'hane' });
+  const rsp = SPECIES[sp].rigg || sp;   // 🦊 räv och varg: egna arter på hundens rigg
+  const R = rsp === 'hund' ? dogRig(B, a) : rsp === 'katt' ? catRig(B, a) : rabbitRig(B, a);
+  Object.assign(R, { sp: rsp, B, C, age: a, sex: pet?.sex === 'hona' ? 'hona' : 'hane' });
   R.seed = pet?.seed != null ? strHash(pet.seed) : -1;
   R.fluff = C.fluff || B.fluff || 0;
-  R.curly = sp === 'hund' && (C.coat === 'curly' || B.coat === 'curly');
+  R.curly = rsp === 'hund' && (C.coat === 'curly' || B.coat === 'curly');
   R.sp2 = R.tW * 0.52; // benens sidledsavstånd
   return R;
 }
@@ -559,6 +561,7 @@ function eyeAt(B, x, y, R, st, iris, fur, mirror) {
 //  Bygg en bildruta
 // ======================================================================
 export function paintPet(pet, anim, dir, f) {
+  if (arSmadjur(pet?.species)) return paintSmall(pet, anim, dir, f);   // 🐾 smådjuren har egna målare (sma-djur.js)
   const R = rigOf(pet);
   const view = dir === 'down' ? 'front' : dir === 'up' ? 'back' : 'side';
   if (view !== 'side') {

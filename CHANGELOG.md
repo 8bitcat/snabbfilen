@@ -10,6 +10,17 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.185.0] – 2026-12-03 – 🐾 Pet mode
+- 🐾 Nytt läge i startmenyn: Pet mode. Adoptera djur i den stora djuraffären, inred deras hem och ta hand om dem
+- 🛝 Lekplats med rutschkana, gungor, gungbräda, karusell och fontän. Djuren är rädda först – peppa dem så vågar de
+- 💛 Djuren blir kompisar. I början morrar och fräser de, sedan luktar de blygt på varandra och till sist blir de bästisar
+- 🏡 Hälsa på hemma hos en vän med ditt djur, och dela ett djur med en vän
+- 🚂 Tågbana som du och djuren kan åka på
+- 🥟 Dumplings och squishys i djuraffären – 438 saker i tio avdelningar
+- 🔥 Svit för varje dag du tar hand om djuren, och en julkalender med 24 luckor i december
+- 🔔 Appen kan säga till när djuret är hungrigt eller leksuget
+
+
 ## [0.184.0] – 2026-12-02 – 🐾 Se varandras husdjur
 - 🐾 Nu ser ni varandras husdjur! Bor ni ihop eller hälsar på hos någon syns deras katter, hundar och kaniner – och skålarna och korgarna – hemma i rummet.
 - 🍔 Burgarbaren: köket lagar nu först det kunderna faktiskt väntar på, och byter ut en tallrik ingen vill ha när disken är full. Förut kunde rätt mat aldrig komma fram.

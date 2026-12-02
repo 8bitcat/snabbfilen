@@ -39,7 +39,21 @@ export const PRODUKTER = [
   { id: 'motorbat', sku: SKU + 'evig.motorbat', typ: 'evig', sak: 'motorbat', icon: '🚤', namn: $t('Motorbåten – din för alltid'), text: $t('Motorbåten ligger vid båtrampen i hamnen i varje spel, också efter Nytt spel. Kör ut till Solön när du vill.') },
   { id: 'stuga', sku: SKU + 'evig.stuga', typ: 'evig', sak: 'stuga', icon: '🏡', namn: $t('Röda stugan på Solön – din för alltid'), text: $t('Nyckeln till Röda stugan är alltid din: sov över gratis varje natt, i varje spel.') },
   { id: 'arskort', sku: SKU + 'evig.arskort', typ: 'evig', sak: 'arskort', icon: '🎟️', namn: $t('Djurparkens årskort'), text: $t('Fri entré till Djurparken och fri ponnyridning på Pricken – för alltid, i varje spel.') },
+  // 🐾 pet mode (v0.185, Carl 2026-12-02: "skapa ingame purchaseables också som ger olika saker, skapa 10 stycken"):
+  // förbrukningsvaror med fast innehåll som står i texten. hj = hjärtan, saker = [[sakId, antal]] (js/pets/petmode-saker.js).
+  // Köpet läggs i kön st.djur och lämnas ut i pet mode (djurKo → js/pets/petmode-lager.js pmKopIn).
+  { id: 'djur-hj100', sku: SKU + 'djur.hjartan100', typ: 'djur', hj: 100, icon: '❤️', namn: $t('100 hjärtan'), text: $t('100 hjärtan till Pet mode. Köp saker och adoptera fler djur.') },
+  { id: 'djur-hj500', sku: SKU + 'djur.hjartan500', typ: 'djur', hj: 500, icon: '💖', namn: $t('500 hjärtan'), text: $t('500 hjärtan till Pet mode.') },
+  { id: 'djur-hj1500', sku: SKU + 'djur.hjartan1500', typ: 'djur', hj: 1500, icon: '💝', namn: $t('1 500 hjärtan'), text: $t('1 500 hjärtan till Pet mode – räcker till hela affären.') },
+  { id: 'djur-lekplats', sku: SKU + 'djur.lekplats', typ: 'djur', icon: '🛝', saker: [['gungstallning', 1], ['lekrutsch', 1], ['vippbrada', 1], ['lekkarusell', 1], ['fjadergunga', 1], ['tvattfontan', 1]], namn: $t('Lekplatspaketet'), text: $t('Hela lekplatsen till dina djur: gungställning, rutschkana, gungbräda, karusell, fjädergunga och tvättfontän.') },
+  { id: 'djur-tag', sku: SKU + 'djur.tag', typ: 'djur', icon: '🚂', saker: [['tagset', 1], ['ralspaket', 2], ['tagvagn_bla', 1], ['tagvagn_gul', 1], ['tagstation', 1], ['tagtunnel', 1], ['tagsignal', 1]], namn: $t('Stora tågpaketet'), text: $t('28 rälsbitar, ett lok, tre vagnar, station, tunnel och signal. Bygg en egen bana som djuren åker på.') },
+  { id: 'djur-dumpling', sku: SKU + 'djur.dumpling', typ: 'djur', icon: '🥟', saker: [['sq_korg', 1], ['sq_dumpling_rosa', 1], ['sq_dumpling_bla', 1], ['sq_dumpling_mint', 1], ['sq_dumpling_lila', 1], ['sq_dumpling_gul', 1], ['sq_dumpling_vit', 1], ['sq_glitter_guld', 1]], namn: $t('Dumplingkorgen'), text: $t('En bambukorg, sex pastelldumplings och en guldglittrig dumpling som djuren klämmer på.') },
+  { id: 'djur-katt', sku: SKU + 'djur.katt', typ: 'djur', icon: '🐱', saker: [['katt_slott', 1], ['klostrad_stort', 1], ['kattsoffa', 1], ['katt_robotmus', 1], ['laser', 1], ['hangmatta', 1]], namn: $t('Kattpaketet'), text: $t('Kattslott, stort klösträd, kattsoffa, hängmatta, robotmus och laserleksak.') },
+  { id: 'djur-hund', sku: SKU + 'djur.hund', typ: 'djur', icon: '🐶', saker: [['hund_timmerkoja', 1], ['hundbadd_stor', 1], ['hund_bollkastare', 1], ['hinder', 1], ['slalom', 1], ['agilitytunnel', 1]], namn: $t('Hundpaketet'), text: $t('Timmerkoja, stor hundbädd, bollkastare och en agilitybana med hinder, slalom och tunnel.') },
+  { id: 'djur-akvarium', sku: SKU + 'djur.akvarium', typ: 'djur', icon: '🐠', saker: [['akvarium_stort', 1], ['slott', 1], ['vrak', 1], ['kista', 1], ['korall_rod', 1], ['korall_bla', 1], ['korall_gul', 1], ['sjogras', 2], ['bubbelsten', 1]], namn: $t('Akvariepaketet'), text: $t('Jätteakvarium med sjunket slott, skeppsvrak, skattkista, tre koraller, sjögräs och bubbelsten.') },
+  { id: 'djur-start', sku: SKU + 'djur.start', typ: 'djur', hj: 150, icon: '🐾', saker: [['sang_mjuk', 1], ['soffa', 1], ['matautomat', 1], ['vattenautomat', 1], ['bollhav', 1]], namn: $t('Djurvännens paket'), text: $t('150 hjärtan, mjuk säng, soffa, matautomat, vattenautomat och ett bollhav.') },
 ];
+const arDjur = (id) => PRODUKTER.some((p) => p.typ === 'djur' && p.id === id);
 const STORLEKAR = ['liten', 'mellan', 'stor'];
 const arRum = (r) => PRODUKTER.some((p) => p.typ === 'dock' && p.rum === r);
 const arEvig = (s) => PRODUKTER.some((p) => p.typ === 'evig' && p.sak === s);
@@ -57,7 +71,8 @@ const tvatta = (p) => ({
   logg: Array.isArray(p?.logg) ? p.logg.slice(-100) : [],
   pres: Array.isArray(p?.pres) ? p.pres.filter((s) => STORLEKAR.includes(s)).slice(0, 20) : [],   // köpta presenter som inte hunnit in i spelet än
   dock: Array.isArray(p?.dock) ? [...new Set(p.dock.filter(arRum))] : [],                        // 🌳 köpta rum i Dockskåpet
-  evigt: Array.isArray(p?.evigt) ? [...new Set(p.evigt.filter(arEvig))] : [],                     // 🔑 båten, stugan, årskortet
+  evigt: Array.isArray(p?.evigt) ? [...new Set(p.evigt.filter(arEvig))] : [],
+  djur: Array.isArray(p?.djur) ? p.djur.filter(arDjur).slice(0, 40) : [],                          // 🐾 köpta pet mode-paket som väntar på att lämnas ut                     // 🔑 båten, stugan, årskortet
 });
 function las() {
   if (S) return S;
@@ -70,6 +85,8 @@ function spara() { try { localStorage.setItem(KEY, JSON.stringify(las())); } cat
 export const agerBostad = (hem) => las().bostader.includes(hem);   // bostad utan hyra?
 export const agerDock = (rum) => las().dock.includes(rum);         // 🌳 rum i Dockskåpet köpt?
 export const agerEvig = (sak) => las().evigt.includes(sak);        // 🔑 motorbåten / Röda stugan / årskortet köpt?
+// 🐾 pet mode hämtar sina köpta paket här (varorna, med hj och saker) – varje paket lämnas ut en gång
+export function djurKo() { const st = las(); if (!st.djur.length) return []; const L = st.djur.splice(0).map((id) => PRODUKTER.find((p) => p.id === id)).filter(Boolean); spara(); return L; }
 export const kopPengar = () => las().pengar;                         // köpta pengar totalt (dras från livsmålet Rikedom)
 export const kopLage = () => JSON.parse(JSON.stringify(las()));      // (tester)
 
@@ -87,7 +104,7 @@ async function hamtaPriser() {
   return priser;
 }
 const arOppen = () => document.querySelector('#modal .dlg')?.dataset.title === TITEL;
-const tack = (v) => (v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
+const tack = (v) => (v.typ === 'djur' ? $t('🐾 Tack! Paketet väntar på dig i Pet mode.') : v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
 // 🎁 en köpt present läggs i spelets presentkö (presenter.js öppnar den); utan spel (osannolikt) väntar den i pres
 function gePresent(A, storlek, id) {
   const g = A?.game, st = las();
@@ -120,6 +137,7 @@ export function bokfor(A, tx) {
   if (prod.typ === 'pengar') { st.pengar += prod.kr; if (g) { g.money += prod.kr; g.save?.(); } }
   else if (prod.typ === 'bostad') { if (!st.bostader.includes(prod.hem)) st.bostader.push(prod.hem); }
   else if (prod.typ === 'present') gePresent(A, prod.storlek, id);
+  else if (prod.typ === 'djur') st.djur.push(prod.id);
   else if (prod.typ === 'dock') { if (!st.dock.includes(prod.rum)) st.dock.push(prod.rum); }
   else if (prod.typ === 'evig') { if (!st.evigt.includes(prod.sak)) st.evigt.push(prod.sak); if (prod.sak === 'motorbat' && g) { g.bat = 'motor'; g.save?.(); } }
   st.logg.push({ t: new Date().toISOString().slice(0, 16), id: prod.id });
@@ -136,7 +154,7 @@ async function kopa(A, prod) {
   upptagen = true;
   if (arOppen()) rita(A, prod.id);
   try {
-    const tx = await P.purchaseProduct({ productIdentifier: prod.sku, productType: 'inapp', quantity: 1, isConsumable: prod.typ === 'pengar' || prod.typ === 'present' });
+    const tx = await P.purchaseProduct({ productIdentifier: prod.sku, productType: 'inapp', quantity: 1, isConsumable: prod.typ === 'pengar' || prod.typ === 'present' || prod.typ === 'djur' });
     const v = bokfor(A, tx);
     if (v) { play('ok'); toast(tack(v), 'good'); }
     // ingen vara: transactionUpdated hann bokföra först – det är redan klart
@@ -189,22 +207,24 @@ export function startKop(A) {
 }
 
 // ---------- rutan ----------
-export function openButik(A) {
+let bara = null;   // 'djur' = butiken öppnad från djuraffären: bara pet mode-paketen
+export function openButik(A, o = {}) {
   if (!butikFinns()) { toast($t('Butiken finns i appen Pixelcity.')); return; }
+  bara = o.bara || null;
   play('click');
   rita(A);
   hamtaPriser().then(() => { if (arOppen()) rita(A); }).catch(() => { if (arOppen()) rita(A, null, true); });
 }
 function rita(A, laddar = null, fel = false) {
   const g = A.game, st = las();
-  const rows = PRODUKTER.map((p) => {
+  const rows = PRODUKTER.filter((p) => (bara ? p.typ === bara : true)).map((p) => {
     const din = (p.typ === 'bostad' && st.bostader.includes(p.hem)) || (p.typ === 'dock' && st.dock.includes(p.rum)) || (p.typ === 'evig' && st.evigt.includes(p.sak));
     const pris = priser?.[p.sku]?.pris || '';
     const knapp = din ? `<span class="ok">${$t('✓ Din')}</span>`
       : `<button class="btn btn-small ${pris && !laddar ? 'btn-go' : ''}" data-kop="${p.id}" ${!pris || laddar ? 'disabled' : ''}>${laddar === p.id ? $t('Köper …') : pris || (fel ? '–' : '…')}</button>`;
     return `<div class="prow homerow"><span style="font-size:28px;text-align:center">${p.icon}</span><span class="nm">${p.namn}<br><small class="sp">${p.text}</small></span>${knapp}</div>`;
   }).join('');
-  const dlg = openModal(TITEL, `<p style="font-size:var(--f2);margin-top:0">${$t('Köpen betalas med riktiga pengar via Apple och landar direkt i spelet.')} 💰 <b>${fmt(g.money)}</b></p>
+  const dlg = openModal(TITEL, `<p style="font-size:var(--f2);margin-top:0">${$t('Köpen betalas med riktiga pengar via Apple och landar direkt i spelet.')} ${g && !bara ? `💰 <b>${fmt(g.money)}</b>` : ''}</p>
     <div class="plist">${rows}</div>
     ${fel ? `<p class="bad" style="font-size:var(--f2);margin-bottom:0">${$t('Priserna gick inte att hämta just nu. Kolla att du har internet och öppna butiken igen.')}</p>` : ''}
     <p class="sp" style="font-size:var(--f2);margin-bottom:0">${$t('Köpta pengar räknas inte mot livsmålet Rikedom. En bostad du köpt följer med ditt Apple-konto – tryck Återställ köp på en ny telefon.')} ${$t('En köpt present hamnar i 🎁 Presenter i mobilen.')}</p>`, [

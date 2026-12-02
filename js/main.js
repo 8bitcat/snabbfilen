@@ -3,6 +3,7 @@
 import { loadAvatar, openAvatarPicker, avatarPortrait, setAvatarWardrobe, setAvatarSalon } from './core/avatar.js';
 import { openModal, closeModal, toast, modalOpen, esc } from './core/ui.js';
 import { onInvite } from './net/coop.js';
+import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
 import { dockDelaInit } from './net/dockdela.js';   // 👫 leka ihop i Dockskåpet: inbjudan kommer hit även när scenen inte är laddad
 import { Game, SAVE_KEY, WIN_MONEY, JOBS, JOB_TITLES, levelOf, fmt, clock, REALTIME_RATE, setPetCounter, homeOf, rollOf } from './game.js';
@@ -74,7 +75,7 @@ import { startJobFlow, startShiftNow, inviteToShift, COOP_JOBS } from './jobs/sh
 import { openFoodShop } from './shops/matbutik.js';
 import { openHousing } from './shops/bostad.js';
 import { startNotiser, setExtraNotiser, planera } from './core/notiser.js';
-import { startKop } from './core/kop.js';   // 🛍️ Butiken i appen: köp som godkänns senare + bostäderna från Apple-kontot
+import { startKop, djurKo, openButik, butikFinns } from './core/kop.js';   // 🛍️ Butiken i appen: köp som godkänns senare + bostäderna från Apple-kontot
 import { startAction, actionFor } from './core/drakt.js'; // 🎭 dräkternas rörelser
 import { startWorld, worldTick, worldInfo, playersList, visitPlayer, sendEmote, sendSay, worldFolksHere, playerName } from './net/world.js';
 import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js';
@@ -227,6 +228,8 @@ const DOOR_SCENES = [
   ['jobblift', './jobs/jobb-lift.js', 'makeJobbLift'],   // 🚡 Liftvärden i Skidbacken
   ['jobbtomte', './jobs/jobb-tomte.js', 'makeJobbTomte'],   // 🎁 Tomtenissen i Tomtens verkstad
   ['dockskap', './scenes/dockskap.js', 'makeDockskap'],   // 🧸 Dockskåpet: lekläget från huvudmenyn (A.openDockskap)
+  ['petmode', './scenes/petmode.js', 'makePetmode'],      // 🐾 Pet mode: hemma hos djuren, från huvudmenyn (A.openPetmode)
+  ['petaffar', './scenes/petaffar.js', 'makePetaffar'],   // 🏬 Pet mode: djuraffären
 ];
 const DOOR_STATE = {};   // namn → 'laddar' | 'klar' | 'fel'
 for (const [n, file, fn] of DOOR_SCENES) {
@@ -240,7 +243,7 @@ for (const [n, file, fn] of DOOR_SCENES) {
   // modulen klar → scenen; annars en tom väntescen som byter till den riktiga när den laddats
   SCENES[n] = (a, o) => (make ? make(a, o) : {
     t: 0,
-    dockskap: n === 'dockskap',   // (spelklockan står still redan medan Dockskåpet laddas)
+    dockskap: n === 'dockskap' || n === 'petmode' || n === 'petaffar',   // (spelklockan står still redan medan Dockskåpet eller pet mode laddas)
     update(dt) {
       this.t += dt;
       if (make) a.go(n, o);
@@ -593,7 +596,7 @@ const PLACE_AWAY = {
 // ställena bakom stadens dörrar (DOOR_SCENES) – bara där ingen text redan finns
 for (const [k, v] of Object.entries({ bank: $t('🏦 på banken'), elektronik: $t('📱 i elektronikbutiken'), frisor: $t('💈 hos frisören'), skor: $t('👟 i skobutiken'),
   accessoarer: $t('👜 i accessoarbutiken'), bio: $t('🎬 på bion'), kebab: $t('🥙 på kebaben'), pantbank: $t('💍 på pantbanken'), universitet: $t('🎓 på Pixelhögskolan'),
-  jobbdatorbygge: $t('🖥️ bygger datorer på Pixel Data'), jobbfinans: $t('📈 handlar aktier på Finanshuset'), jobbteater: $t('🎭 står på scenen på Teatern'), bibliotek: $t('📚 på Biblioteket'), djurparken: $t('🦁 i Djurparken'), jobbdjur: $t('🦁 matar djuren i Djurparken'), hamnen: $t('⚓ i Fiskehamnen'), stuga: $t('🏡 i Röda stugan på Solön'), arenan: $t('🏟️ på Arenan'), skidbacken: $t('⛷️ i Skidbacken'), tomtelandet: $t('🎅 i Tomtelandet'), jobbtomte: $t('🎁 slår in klappar i Tomtens verkstad'), vattenlandet: $t('🌊 i Vattenlandet'), matchdag: $t('⚽ på läktaren på Pixel Arena'), jobbgras: $t('🌿 klipper gräs i Villaområdet'), jobbfisk: $t('🐟 säljer fisk på Fiskmarknaden'), museum: $t('🏛️ på Museet'), simhall: $t('🏊 i Simhallen'), jobblemonad: $t('🍋 säljer lemonad i Villaområdet'), jobbloppis: $t('🧸 säljer på garageloppisen i Villaområdet'), jobblift: $t('🚡 jobbar i liften i Skidbacken'), jobbbadvakt: $t('🛟 sitter i badvaktstornet i Vattenlandet'), dockskap: $t('🧸 leker i Dockskåpet'), koket: $t('🍳 lagar mat hemma'), tradgard: $t('🌱 i trädgården'), fordon: $t('🔧 i garaget'), maskerad: $t('🎃 i maskeradbutiken'), sjoboden: $t('🐟 på Sjöboden'), bling: $t('💎 på BLING BLING'), jobbtruck: $t('🚚 står i sin foodtruck'), landet: $t('🌾 ute på landet'), hopp: $t('🏇 hoppar på hinderbanan'), tassbacken: $t('🐾 i Tassbacken'), solon: $t('⛴️ på Solön'), pixelberg: $t('🎡 på tivolit på Pixelberg'), gamlastan: $t('🏛️ i Gamla stan'), trimmaren: $t('✂️ i djurtrimmaren'), utstallning: $t('🏆 på utställningen i Tassbacken'), kaninhopp: $t('🐇 tävlar i kaninhoppning'), kattcafe: $t('☕ fikar på kattcaféet'), djurhem: $t('🏡 på djurhemmet'), djurklinik: $t('🩺 hos veterinären'), agility: $t('🐕 springer agility') })) PLACE_AWAY[k] ??= v;
+  jobbdatorbygge: $t('🖥️ bygger datorer på Pixel Data'), jobbfinans: $t('📈 handlar aktier på Finanshuset'), jobbteater: $t('🎭 står på scenen på Teatern'), bibliotek: $t('📚 på Biblioteket'), djurparken: $t('🦁 i Djurparken'), jobbdjur: $t('🦁 matar djuren i Djurparken'), hamnen: $t('⚓ i Fiskehamnen'), stuga: $t('🏡 i Röda stugan på Solön'), arenan: $t('🏟️ på Arenan'), skidbacken: $t('⛷️ i Skidbacken'), tomtelandet: $t('🎅 i Tomtelandet'), jobbtomte: $t('🎁 slår in klappar i Tomtens verkstad'), vattenlandet: $t('🌊 i Vattenlandet'), matchdag: $t('⚽ på läktaren på Pixel Arena'), jobbgras: $t('🌿 klipper gräs i Villaområdet'), jobbfisk: $t('🐟 säljer fisk på Fiskmarknaden'), museum: $t('🏛️ på Museet'), simhall: $t('🏊 i Simhallen'), jobblemonad: $t('🍋 säljer lemonad i Villaområdet'), jobbloppis: $t('🧸 säljer på garageloppisen i Villaområdet'), jobblift: $t('🚡 jobbar i liften i Skidbacken'), jobbbadvakt: $t('🛟 sitter i badvaktstornet i Vattenlandet'), dockskap: $t('🧸 leker i Dockskåpet'), petmode: $t('🐾 hemma hos sina djur'), petaffar: $t('🏬 i djuraffären'), koket: $t('🍳 lagar mat hemma'), tradgard: $t('🌱 i trädgården'), fordon: $t('🔧 i garaget'), maskerad: $t('🎃 i maskeradbutiken'), sjoboden: $t('🐟 på Sjöboden'), bling: $t('💎 på BLING BLING'), jobbtruck: $t('🚚 står i sin foodtruck'), landet: $t('🌾 ute på landet'), hopp: $t('🏇 hoppar på hinderbanan'), tassbacken: $t('🐾 i Tassbacken'), solon: $t('⛴️ på Solön'), pixelberg: $t('🎡 på tivolit på Pixelberg'), gamlastan: $t('🏛️ i Gamla stan'), trimmaren: $t('✂️ i djurtrimmaren'), utstallning: $t('🏆 på utställningen i Tassbacken'), kaninhopp: $t('🐇 tävlar i kaninhoppning'), kattcafe: $t('☕ fikar på kattcaféet'), djurhem: $t('🏡 på djurhemmet'), djurklinik: $t('🩺 hos veterinären'), agility: $t('🐕 springer agility') })) PLACE_AWAY[k] ??= v;
 function placeOf(p, info) {
   const s = String(p.scene || 'away');
   if (s === 'city') return $t('🏙️ i staden');
@@ -910,6 +913,21 @@ function boot() {
     if (b.attract || !A.game) { backToMenu(); return; }
     A.go(b.scene && b.scene !== 'dockskap' && SCENES[b.scene] ? b.scene : 'room');
   };
+  // 🐾 Pet mode (js/scenes/petmode.js + petaffar.js): eget läge från huvudmenyn, som Dockskåpet. Utan djur börjar man i affären.
+  A.openPetmode = () => { A.dockBack = { attract: !!A.attract, scene: A.sceneName }; A.attract = false; fit(); A.go('petmode'); };
+  A.leavePetmode = () => {
+    const b = A.dockBack || { attract: true }; A.dockBack = null;
+    if (b.attract || !A.game) { backToMenu(); return; }
+    A.go(b.scene && !['dockskap', 'petmode', 'petaffar'].includes(b.scene) && SCENES[b.scene] ? b.scene : 'room');
+  };
+  djurDelaInit(A);
+  // 🐾 pet mode: köpta paket (kop.js), butiken, och notiserna om hur djuren mår (js/pets/petmode-notiser.js) – de läggs
+  // om när spelet startar, när man lämnar pet mode och när appen hamnar i bakgrunden. En notis om djuren öppnar pet mode.
+  A.kopDjur = djurKo; A.openButik = (o) => openButik(A, o); A.butikFinns = butikFinns;
+  A.planeraNotiser = () => planera().catch(() => {});
+  import('./pets/petmode-notiser.js').then((m) => { setExtraNotiser(m.djurNotiser, 'djur'); planera().catch(() => {}); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden) planera().catch(() => {}); });
+  try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7154 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.(); }); } catch { /* webben */ }
   mountMenuButton(A);
   mountChat(A);
   mountMobilen(A); // 📱 mobilen nere till höger – raden överst visar bara mätarna (Carl 2026-10-10)
