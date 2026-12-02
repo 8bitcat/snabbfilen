@@ -8,12 +8,13 @@
 //   • en vänskapspresent skickar med figurens utseende (look) till servern (statyn)
 // Kör: node tools/lordag-test.mjs   (servern på 8788, eller SMOKE_PORT / PORT). SHOTS=1 sparar bilder.
 import { createRequire } from 'module';
+import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
 import http from 'node:http';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
 
 // låtsasserverns port följer spelserverns (+1000): verify på port 8792 krockade med den fasta 8792 (0.147, 2026-11-19)
-const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, MOCK = +PORT + 1000;
+const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, MOCK = await ledigPort();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FEL: ') + m); if (!c) fails++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

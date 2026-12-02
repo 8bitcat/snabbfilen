@@ -10,11 +10,12 @@
 //   • Leo anmäler Mira i samtalet → hon blockeras: hennes nästa SMS kommer inte fram och hon syns inte i listan
 // Kör: node tools/sms-test.mjs   (servern på 8788, eller SMOKE_PORT / PORT) · SHOTS=1 sparar bilder i tools/out/
 import { createRequire } from 'module';
+import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
 import http from 'node:http';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
 
-const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, MOCK = 8798, SHOTS = !!process.env.SHOTS;
+const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, MOCK = await ledigPort(), SHOTS = !!process.env.SHOTS;
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FEL: ') + m); if (!c) fails++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

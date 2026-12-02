@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')), '..');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }) };
 const { SMALL, textW } = await import(pathToFileURL(path.join(ROOT, 'js/core/floor-pix.js')).href);
 const KEYS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/out/i18n-nycklar.json'), 'utf8'));

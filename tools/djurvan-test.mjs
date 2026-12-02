@@ -7,12 +7,13 @@
 //   • en annons som en vän redan har köpt kan inte säljas till en familj (servern säger att den är såld)
 // Kör: node tools/djurvan-test.mjs   (spelservern på 8788, eller SMOKE_PORT / PORT) · SHOTS=1 sparar bilder i tools/out/
 import { createRequire } from 'module';
+import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
 import http from 'node:http';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
 const worker = (await import(new URL('../server/kbk-push/src/index.js', import.meta.url))).default;
 
-const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, SHOTS = !!process.env.SHOTS, MOCK = 8798 + Math.floor(Math.random() * 50);
+const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788, SHOTS = !!process.env.SHOTS, MOCK = await ledigPort();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FEL: ') + m); if (!c) fails++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

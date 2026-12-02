@@ -95,7 +95,7 @@ ok(st1.focus === 'hat-fedora' || Math.abs(st1.y - 127) < 6, `figuren står vid h
 let txt = await modalText();
 ok(/Fedora/.test(txt) && new RegExp(String(price)).test(txt.replace(/\s/g, '')), `dialogen visar Fedora och priset ${price} kr`);
 ok(await page.evaluate(() => document.querySelectorAll('#modal [data-c]').length > 5), 'fedoran har färgrutor att prova');
-await page.screenshot({ path: new URL('test-b-dialog-fedora.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-b-dialog-fedora.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 ok(await clickBtn(/Köp/) === true, 'Köp-knappen går att trycka');
 await page.waitForTimeout(250);
 ok(!(await modalOpen()), 'dialogen stängs efter köpet');
@@ -143,7 +143,7 @@ ok(await swatches('glasses-aviator') === 0, 'pilotglasögonen har inga färgruto
 // väskan syns bäst bakifrån: dialogen vrider figuren
 await D('open', 'bag-backpack');
 ok(/Bakifrån|Från sidan/.test(await page.evaluate(() => document.querySelector('#modal [data-view]').textContent)), 'ryggsäcken visas bakifrån/från sidan');
-await page.screenshot({ path: new URL('test-d-dialog-ryggsack.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-d-dialog-ryggsack.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 await closeModal();
 
 // ---- REA ----
@@ -160,14 +160,14 @@ ok(await waitFor(() => document.querySelectorAll('#modal [data-id]').length > 0,
 const nTiles = await page.evaluate(() => document.querySelectorAll('#modal [data-id]').length);
 ok(nTiles === secs.find((s) => s.id === 'hattar').n, `rutnätet visar alla ${nTiles} hattar`);
 ok(await page.evaluate(() => [...document.querySelectorAll('#modal canvas')].every((c) => c.width > 0)), 'varje ruta har en bild av dig med hatten');
-await page.screenshot({ path: new URL('test-e-sortiment.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-e-sortiment.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 await page.evaluate(() => document.querySelector('#modal [data-id="hat-cowboy"]').click());
 await page.waitForTimeout(200);
 ok(/Cowboy/.test(await modalText()), 'ruta → köpdialogen för cowboyhatten');
 ok(await clickBtn(/Tillbaka/) === true, '← Tillbaka');
 ok(await page.evaluate(() => document.querySelectorAll('#modal [data-id]').length) === nTiles, 'tillbaka i rutnätet');
 await closeModal();
-for (const s of ['glasogon', 'vaskor', 'hals', 'smycken', 'har', 'horlurar']) { await D('openKat', s); const n = await page.evaluate(() => document.querySelectorAll('#modal [data-id]').length); ok(n === secs.find((x) => x.id === s).n, `sortimentet ${s}: ${n} rutor`); if (s === 'smycken') await page.screenshot({ path: new URL('test-f-smycken.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') }); await closeModal(); }
+for (const s of ['glasogon', 'vaskor', 'hals', 'smycken', 'har', 'horlurar']) { await D('openKat', s); const n = await page.evaluate(() => document.querySelectorAll('#modal [data-id]').length); ok(n === secs.find((x) => x.id === s).n, `sortimentet ${s}: ${n} rutor`); if (s === 'smycken') await page.screenshot({ path: new URL('test-f-smycken.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') }); await closeModal(); }
 
 // ---- spegeln visar den som står framför den ----
 const glassSum = async () => page.evaluate(async () => {
@@ -253,7 +253,7 @@ async function mTap(id) {
   if (p.hit) await mob.touchscreen.tap(p.x, p.y);
   return p.hit;
 }
-const mShot = (name) => mob.screenshot({ path: new URL(name, OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+const mShot = (name) => mob.screenshot({ path: new URL(name, OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 const bnd = (await MD('camY')).band;
 ok(bnd.v < 216, `mobil: bara skärmrad ${bnd.y0}–${bnd.y1} syns (${bnd.v} av 216 – NÄRA beskär)`);
 // vid hattväggen (på golvet framför, inte vid en viss vara): hela väggen ända upp till takskyltarna
@@ -312,7 +312,7 @@ for (const [i, d] of edge.entries()) {
   for (let k = 0; k < 100 && !open; k++) { await vid.waitForTimeout(120); open = await vid.evaluate(() => !document.querySelector('#modal').classList.contains('hidden')); }
   ok(q.hit && open, `vid: ${d.id} längst ${i ? 'till höger' : 'till vänster'} går att klicka på → dialogen`);
   await vid.evaluate(() => { document.querySelector('#modal').classList.add('hidden'); document.querySelector('#modal').innerHTML = ''; });
-  if (!i) { await vid.waitForTimeout(400); await vid.screenshot({ path: new URL('test-n-vid-vanster.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') }); }
+  if (!i) { await vid.waitForTimeout(400); await vid.screenshot({ path: new URL('test-n-vid-vanster.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') }); }
 }
 await vid.close();
 

@@ -12,10 +12,11 @@
 //   5. Leo bygger: han ställer in en soffa → den syns hos Mira (de bygger tillsammans).
 //   node tools/dockskap-bjud-test.mjs          (servern på 8788; annan port: SMOKE_PORT=8791)
 import { createRequire } from 'module';
+import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
 import http from 'node:http';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
-const PORT = process.env.SMOKE_PORT || process.env.PORT || '8788', MOCK = 8797;
+const PORT = process.env.SMOKE_PORT || process.env.PORT || '8788', MOCK = await ledigPort();
 const WORLD = 'db' + Date.now().toString(36);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

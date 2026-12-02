@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')), '..');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const langs = process.argv.slice(2);
 const DEL = path.join(ROOT, 'tools/i18n/del'), SVAR = path.join(ROOT, 'tools/i18n/svar'), UT = path.join(ROOT, 'tools/i18n/ut');
 fs.mkdirSync(UT, { recursive: true });

@@ -66,7 +66,7 @@ ok(await until(page, () => !!document.querySelector('.dlg-frisor'), null, 10000)
 s = await st(page);
 ok(s.sami.state === 'atChair', `Sami står vid stolen (${s.sami.state})`);
 await page.waitForTimeout(400);
-await page.screenshot({ path: new URL('test-valjare.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-valjare.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 
 // alla frisyrer finns i väljaren (grupperade)
 const counts = await page.evaluate(async () => {
@@ -87,7 +87,7 @@ await page.click('.fr-tile[data-style="catEars"]');
 bill = await page.evaluate(() => document.querySelector('[data-bill]').innerText);
 ok(/200 kr/.test(bill) && /Kattöron/.test(bill), `kvittot: kattöron 200 kr (${bill.split('\n')[0]})`);
 await page.waitForTimeout(500);
-await page.screenshot({ path: new URL('test-valjare-kul.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-valjare-kul.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 // några av de nya i andra grupper finns i väljaren (ritade rutor)
 for (const [g, id] of [['Kort hår', 'edgar'], ['Långt hår', 'superLong'], ['Afro', 'bantu'], ['Flätor', 'braidsLong']]) {
   await page.click(`.fr-chip[data-g="${g}"]`);
@@ -116,7 +116,7 @@ await page.waitForTimeout(150);
 s = await st(page);
 ok(s.seq?.phase === 'klipp' && s.sami.tool === 'sax', `Sami klipper med saxen (${s.seq?.phase}, ${s.sami.tool})`);
 ok(s.tufts[1] > 0, `hårtussar på golvet (${s.tufts[1]})`);
-await page.screenshot({ path: new URL('test-klipp.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await page.screenshot({ path: new URL('test-klipp.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 fs.writeFileSync(new URL('test-klipp-pano.png', OUT), Buffer.from((await page.evaluate(() => window.SF.scene._debug.panorama(3))).split(',')[1], 'base64'));
 // klicka under klippningen: man sitter kvar
 await page.evaluate(() => window.SF.scene._debug.teleport(100, 190));
@@ -215,7 +215,7 @@ watch(mob);
 await boot(mob, { query: '&mobfill=1' });
 await mob.evaluate(() => window.SF.go('frisor'));
 await mob.waitForTimeout(800);
-await mob.screenshot({ path: new URL('test-mobil.png', OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+await mob.screenshot({ path: new URL('test-mobil.png', OUT).pathname.replace(/^\/([A-Za-z]:)/, '$1') });
 ok(await mob.evaluate(() => window.SF.sceneName === 'frisor' && window.SF.W >= 384), 'mobilen: salongen fyller skärmen');
 await mob.close();
 

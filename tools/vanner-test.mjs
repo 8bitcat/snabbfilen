@@ -12,11 +12,12 @@
 //   7. Leo frågar igen och Mira säger Nej tack → Leo får veta det, ingen blir vän
 //   node tools/vanner-test.mjs        (servern på 8788; annan port: SMOKE_PORT=8791)
 import { createRequire } from 'module';
+import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
 import http from 'node:http';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
 
-const PORT = process.env.SMOKE_PORT || process.env.PORT || '8788', MOCK = 8799;
+const PORT = process.env.SMOKE_PORT || process.env.PORT || '8788', MOCK = await ledigPort();
 const WORLD = 'vn' + Date.now().toString(36);
 const URL = `http://localhost:${PORT}/index.html?nomenu&world=${WORLD}&nettest=1&kbkpush=http://127.0.0.1:${MOCK}`;
 let fails = 0;
