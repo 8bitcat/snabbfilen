@@ -24,6 +24,7 @@ import { drawTruck, TRUCK_RECT } from '../core/truck-art.js';               // �
 import { openTruck, truckOppen, truckNamn } from '../core/foretag.js';
 import { makeLookRich } from '../core/people.js';
 import { $t, money } from '../core/i18n.js';
+import { tomtelandetOppet } from '../tomtelandet/karta.js'; // 🎅 tomtebussen går bara under jultiden
 
 // Stadsmodulerna. buildings-* ger BUILDING_ART, ground/props/traffic/life livet,
 // weather vädret, walk gångmotorn och fallback-v2 platshållare för allt som
@@ -480,7 +481,9 @@ export function makeCity(A) {
     return true;
   }
   // 🎡 BERGBUSSEN upp till PIXELBERG (js/scenes/pixelberg.js) – en rad i varje hållplatsdialog, samma biljett
-  const bergRad = () => `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🎡</span><span class="nm">${esc($t('PIXELBERG'))}<br><small class="sp">${esc($t('Bergbussen upp till tivolit'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-berg ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`
+  // 🎅 TOMTEBUSSEN till TOMTELANDET (js/scenes/tomtelandet.js) – bara under jultiden (1 december–6 januari), samma biljett
+  const tomteRad = () => (tomtelandetOppet() ? `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🎅</span><span class="nm">${esc($t('TOMTELANDET'))}<br><small class="sp">${esc($t('Tomtebussen till verkstaden, renarna och tomten – bara i juletid'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-tomte ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>` : '');
+  const bergRad = () => tomteRad() + `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🎡</span><span class="nm">${esc($t('PIXELBERG'))}<br><small class="sp">${esc($t('Bergbussen upp till tivolit'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-berg ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`
     // 🏛️ GAMLA BUSSEN till GAMLA STAN (js/scenes/gamlastan.js, v5) – samma biljett, en rad till i varje hållplatsdialog
     + `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🏛️</span><span class="nm">${esc($t('GAMLA STAN'))}<br><small class="sp">${esc($t('Gamla bussen till Stortorget och kvällsmarknaden'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-gamla ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`
     // 🦁 DJURBUSSEN till DJURPARKEN (js/scenes/djurparken.js) – samma biljett
@@ -497,7 +500,7 @@ export function makeCity(A) {
     if (g.money < BUS_FARE) { toast($t`🚌 Bussen kostar ${BUS_FARE} kr – du har inte råd.`, 'bad'); return; }
     g.money -= BUS_FARE; g.passTime(BUS_MINUTES); g.save(); play('door');
     walker.stop(); fade.phase = 1; fade.a = 0;
-    fade.cb = () => { if (dit === 'gamlastan') A.gamlaFran = { buss: from?.id || '' }; else if (dit === 'djurparken') A.djurparkFran = { buss: from?.id || '' }; else if (dit === 'hamnen') A.hamnFran = { buss: from?.id || '' }; else if (dit === 'arenan') A.arenaFran = { buss: from?.id || '' }; else if (dit === 'skidbacken') A.skidFran = { buss: from?.id || '' }; else if (dit === 'vattenlandet') A.vattenFran = { buss: from?.id || '' }; else A.pixelbergFran = { buss: from?.id || '' }; A.go(dit); };
+    fade.cb = () => { if (dit === 'gamlastan') A.gamlaFran = { buss: from?.id || '' }; else if (dit === 'djurparken') A.djurparkFran = { buss: from?.id || '' }; else if (dit === 'hamnen') A.hamnFran = { buss: from?.id || '' }; else if (dit === 'arenan') A.arenaFran = { buss: from?.id || '' }; else if (dit === 'skidbacken') A.skidFran = { buss: from?.id || '' }; else if (dit === 'tomtelandet') A.tomteFran = { buss: from?.id || '' }; else if (dit === 'vattenlandet') A.vattenFran = { buss: from?.id || '' }; else A.pixelbergFran = { buss: from?.id || '' }; A.go(dit); };
   }
   function openBusDialog(from) {
     const others = BUS_STOPS.filter((s) => s.id !== from.id);
@@ -516,6 +519,7 @@ export function makeCity(A) {
     dlg.querySelector('[data-hamn]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'hamnen'); });
     dlg.querySelector('[data-arena]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'arenan'); });
     dlg.querySelector('[data-skid]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'skidbacken'); });
+    dlg.querySelector('[data-tomte]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'tomtelandet'); });
     dlg.querySelector('[data-vatten]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'vattenlandet'); });
   }
 
@@ -555,6 +559,7 @@ export function makeCity(A) {
     dlg.querySelector('[data-hamn]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'hamnen'); });
     dlg.querySelector('[data-arena]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'arenan'); });
     dlg.querySelector('[data-skid]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'skidbacken'); });
+    dlg.querySelector('[data-tomte]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'tomtelandet'); });
     dlg.querySelector('[data-vatten]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'vattenlandet'); });
   }
   // Kliv av bussen: ställ figuren vid dörren och väck kameran/området.

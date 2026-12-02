@@ -167,6 +167,8 @@ export const JOBS = {
   // 🎭 Teatern i Gamla stan (v5): poserna regissören ropar – tillbaka till Gamla stan efter passet (js/jobs/jobb-teater.js)
   // 🦁 FODERKÖKET i Djurparken (js/jobs/jobb-djur.js): rätt mat till rätt djur i luckorna, åtta i rad = matrunda utan miss
   djurskotare: { id: 'djurskotare', icon: '🦁', name: $t('Djurparken'), verb: $t('Ge varje djur rätt mat innan det tröttnar – lejonet vill ha kött, inte bananer'), wage: 11, oops: 5, missOops: 4, missPer: $t('hungrigt djur'), bonus: 28, bonusPer: $t('matrunda utan miss'), boxLabel: $t('🍽️ Matrundor utan miss'), back: 'djurparken' },
+  // 🎁 TOMTENS VERKSTAD i Tomtelandet (js/jobs/jobb-tomte.js): rätt leksak i rätt papper till varje önskelapp
+  tomtenisse: { id: 'tomtenisse', icon: '🎁', name: $t('Tomtens verkstad'), verb: $t('Hitta klappen som stämmer med önskelappen – rätt leksak i rätt papper – och knyt rosetten'), wage: 12, oops: 5, missOops: 4, missPer: $t('klapp som missade släden'), bonus: 30, bonusPer: $t('åtta rätt i rad'), boxLabel: $t('🔔 Guldklockor'), back: 'tomtelandet' },
   liftvard: { id: 'liftvard', icon: '🚡', name: $t('Liftvärden'), verb: $t('Kolla liftkorten – rätt dag och rätt foto släpps in, resten stoppas – och hjälp barnen upp i stolen'), wage: 12, oops: 5, missOops: 4, missPer: $t('gäst som smet förbi'), bonus: 30, bonusPer: $t('åtta rätt i rad'), boxLabel: $t('🚡 Guldvantar'), back: 'skidbacken' },
   loppis: { id: 'loppis', icon: '🧸', name: $t('Garageloppisen'), verb: $t('Sälj sakerna till bra pris – ta budet eller pruta, men inte så kunden går'), wage: 13, oops: 5, missOops: 4, missPer: $t('kund som gick utan att köpa'), bonus: 30, bonusPer: $t('fem bra affärer i rad'), boxLabel: $t('🧸 Loppiskungen'), back: 'city' },
   lemonad: { id: 'lemonad', icon: '🍋', name: $t('Lemonadståndet'), verb: $t('Bygg glaset som kunden vill ha – rätt antal skedar socker och isbitar'), wage: 11, oops: 4, missOops: 4, missPer: $t('kund som gick till grannen'), bonus: 25, bonusPer: $t('fem rätt i rad'), boxLabel: $t('🍋 Sommarens lemonad'), back: 'city' },
@@ -777,6 +779,7 @@ export class Game {
     // 🎁 presenterna (js/core/presenter.js): dag = senaste dagen (YYYY-MM-DD) en dagspresent kom, antal = öppnade
     // dagspresenter (var sjunde är stor), ko = presenterna som väntar [{ typ: 'dag'|'stor'|'van', fran?, gavor? }]
     this.presenter = { dag: '', antal: 0, ko: [], rad: { dagar: 0, senast: '' } };   // rad = 🔥 dagar i rad (v0.170)
+    this.tomtelandet = {};   // 🎅 Tomtelandet (js/scenes/tomtelandet.js): speldagen då tomten, renarna, granen och önskelistan senast gav något
     this.julkalender = { ar: 0, oppnade: [] };   // 🎄 julkalendern (js/core/julkalender.js): året och luckorna som är öppnade
     this.kort = {};          // 🃏 pixelkorten: { id: antal } (js/core/pixelkort.js)
     this.kortSerier = [];    // 🃏 serierna man fått belöningen för (komplett serie = 500 kr + guldpokal)
@@ -979,6 +982,8 @@ export class Game {
             // 🔥 dagar i rad (v0.170): dagar = hur många dagar i följd man varit inne, senast = den senaste räknade dagen
             rad: { dagar: Math.max(0, Math.min(100000, +P.rad?.dagar | 0)), senast: /^\d{4}-\d{2}-\d{2}$/.test(String(P.rad?.senast || '')) ? String(P.rad.senast) : '' },
           }; }
+        // 🎅 Tomtelandet: en gång per speldag och sak
+        { const TL = p.tomtelandet && typeof p.tomtelandet === 'object' ? p.tomtelandet : {}; g.tomtelandet = {}; for (const k of ['tomte', 'ren', 'gran', 'onskelista']) if (Number.isFinite(+TL[k])) g.tomtelandet[k] = +TL[k] | 0; }
         // 🎄 julkalendern: året och de öppnade luckorna (1–24, en gång var)
         { const JK = p.julkalender && typeof p.julkalender === 'object' ? p.julkalender : {};
           g.julkalender = { ar: Math.max(0, Math.min(9999, +JK.ar | 0)), oppnade: [...new Set((Array.isArray(JK.oppnade) ? JK.oppnade : []).map((n) => +n | 0).filter((n) => n >= 1 && n <= 24))] }; }

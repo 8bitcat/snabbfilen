@@ -21,6 +21,7 @@ import { makeHamnen } from './scenes/hamnen.js'; // ⚓ FISKEHAMNEN – stadsdel
 import { makeStuga } from './scenes/stuga.js'; // 🏡 Röda stugan på Solön – sommarstugan man hyr för natten
 import { makeArenan } from './scenes/arenan.js'; // 🏟️ ARENAN – stadsdel 5 (arenabussen)
 import { makeSkidbacken } from './scenes/skidbacken.js'; // ⛷️ SKIDBACKEN – stadsdel 6 (skidbussen)
+import { makeTomtelandet } from './scenes/tomtelandet.js'; // 🎅 TOMTELANDET – tomtebussen under jultiden (Carl 2026-12-02)
 import { makeVattenlandet } from './scenes/vattenlandet.js'; // 🌊 VATTENLANDET – stadsdel 7 (vattenbussen)
 import { makeMatchdag } from './scenes/matchdag.js'; // ⚽ MATCHDAGEN på Pixel Arena (Arenan steg 2)
 import { makeMuseum } from './scenes/museum.js'; // 🏛️ MUSEET i Gamla stan
@@ -155,6 +156,7 @@ const SCENES = {
   stuga: (a) => makeStuga(a), // 🏡 Röda stugan på Solön: sov över, kaminen, kaffet, verandan
   arenan: (a) => makeArenan(a), // 🏟️ Arenan: Arenatorget, skridskobanan, KBK-planen med straffar
   skidbacken: (a) => makeSkidbacken(a), // ⛷️ Skidbacken: liften, slalom, pulka, värmestugan
+  tomtelandet: (a) => makeTomtelandet(a), // 🎅 Tomtelandet: verkstaden, bageriet, renarna, tomten
   vattenlandet: (a) => makeVattenlandet(a), // 🌊 Vattenlandet: kanorna, vågpoolen, soldäcket, badvakten
   matchdag: (a) => makeMatchdag(a), // ⚽ Matchdagen: på läktaren med klacken, heja fram KBK
   museum: (a) => makeMuseum(a), // 🏛️ Museet: Pixelstadens historia, museiquizet
@@ -223,6 +225,7 @@ const DOOR_SCENES = [
   ['jobblemonad', './jobs/jobb-lemonad.js', 'makeJobbLemonad'],   // 🍋 Lemonadståndet i Villaområdet
   ['jobbloppis', './jobs/jobb-loppis.js', 'makeJobbLoppis'],   // 🧸 Garageloppisen i Villaområdet
   ['jobblift', './jobs/jobb-lift.js', 'makeJobbLift'],   // 🚡 Liftvärden i Skidbacken
+  ['jobbtomte', './jobs/jobb-tomte.js', 'makeJobbTomte'],   // 🎁 Tomtenissen i Tomtens verkstad
   ['dockskap', './scenes/dockskap.js', 'makeDockskap'],   // 🧸 Dockskåpet: lekläget från huvudmenyn (A.openDockskap)
 ];
 const DOOR_STATE = {};   // namn → 'laddar' | 'klar' | 'fel'
@@ -246,7 +249,7 @@ for (const [n, file, fn] of DOOR_SCENES) {
     draw() { /* bakgrunden (loopen fyller rutan) tills scenen är laddad */ },
   });
 }
-for (const [id, sc] of [['datorbygge', 'jobbdatorbygge'], ['finans', 'jobbfinans'], ['teater', 'jobbteater'], ['djurskotare', 'jobbdjur'], ['gras', 'jobbgras'], ['fiskhandel', 'jobbfisk'], ['badvakt', 'jobbbadvakt'], ['lemonad', 'jobblemonad'], ['loppis', 'jobbloppis'], ['liftvard', 'jobblift']]) if (!ENGINES[id] && SCENES[sc]) ENGINES[id] = sc;
+for (const [id, sc] of [['datorbygge', 'jobbdatorbygge'], ['finans', 'jobbfinans'], ['teater', 'jobbteater'], ['djurskotare', 'jobbdjur'], ['gras', 'jobbgras'], ['fiskhandel', 'jobbfisk'], ['badvakt', 'jobbbadvakt'], ['lemonad', 'jobblemonad'], ['loppis', 'jobbloppis'], ['liftvard', 'jobblift'], ['tomtenisse', 'jobbtomte']]) if (!ENGINES[id] && SCENES[sc]) ENGINES[id] = sc;
 Object.assign(A, {
   hasScene: (n) => typeof SCENES[n] === 'function' && DOOR_STATE[n] !== 'fel',
   jobReady: (id) => !!JOBS[id] && A.hasScene(ENGINES[id]), // jobbet finns OCH har en jobbscen
@@ -590,7 +593,7 @@ const PLACE_AWAY = {
 // ställena bakom stadens dörrar (DOOR_SCENES) – bara där ingen text redan finns
 for (const [k, v] of Object.entries({ bank: $t('🏦 på banken'), elektronik: $t('📱 i elektronikbutiken'), frisor: $t('💈 hos frisören'), skor: $t('👟 i skobutiken'),
   accessoarer: $t('👜 i accessoarbutiken'), bio: $t('🎬 på bion'), kebab: $t('🥙 på kebaben'), pantbank: $t('💍 på pantbanken'), universitet: $t('🎓 på Pixelhögskolan'),
-  jobbdatorbygge: $t('🖥️ bygger datorer på Pixel Data'), jobbfinans: $t('📈 handlar aktier på Finanshuset'), jobbteater: $t('🎭 står på scenen på Teatern'), bibliotek: $t('📚 på Biblioteket'), djurparken: $t('🦁 i Djurparken'), jobbdjur: $t('🦁 matar djuren i Djurparken'), hamnen: $t('⚓ i Fiskehamnen'), stuga: $t('🏡 i Röda stugan på Solön'), arenan: $t('🏟️ på Arenan'), skidbacken: $t('⛷️ i Skidbacken'), vattenlandet: $t('🌊 i Vattenlandet'), matchdag: $t('⚽ på läktaren på Pixel Arena'), jobbgras: $t('🌿 klipper gräs i Villaområdet'), jobbfisk: $t('🐟 säljer fisk på Fiskmarknaden'), museum: $t('🏛️ på Museet'), simhall: $t('🏊 i Simhallen'), jobblemonad: $t('🍋 säljer lemonad i Villaområdet'), jobbloppis: $t('🧸 säljer på garageloppisen i Villaområdet'), jobblift: $t('🚡 jobbar i liften i Skidbacken'), jobbbadvakt: $t('🛟 sitter i badvaktstornet i Vattenlandet'), dockskap: $t('🧸 leker i Dockskåpet'), koket: $t('🍳 lagar mat hemma'), tradgard: $t('🌱 i trädgården'), fordon: $t('🔧 i garaget'), maskerad: $t('🎃 i maskeradbutiken'), sjoboden: $t('🐟 på Sjöboden'), bling: $t('💎 på BLING BLING'), jobbtruck: $t('🚚 står i sin foodtruck'), landet: $t('🌾 ute på landet'), hopp: $t('🏇 hoppar på hinderbanan'), tassbacken: $t('🐾 i Tassbacken'), solon: $t('⛴️ på Solön'), pixelberg: $t('🎡 på tivolit på Pixelberg'), gamlastan: $t('🏛️ i Gamla stan'), trimmaren: $t('✂️ i djurtrimmaren'), utstallning: $t('🏆 på utställningen i Tassbacken'), kaninhopp: $t('🐇 tävlar i kaninhoppning'), kattcafe: $t('☕ fikar på kattcaféet'), djurhem: $t('🏡 på djurhemmet'), djurklinik: $t('🩺 hos veterinären'), agility: $t('🐕 springer agility') })) PLACE_AWAY[k] ??= v;
+  jobbdatorbygge: $t('🖥️ bygger datorer på Pixel Data'), jobbfinans: $t('📈 handlar aktier på Finanshuset'), jobbteater: $t('🎭 står på scenen på Teatern'), bibliotek: $t('📚 på Biblioteket'), djurparken: $t('🦁 i Djurparken'), jobbdjur: $t('🦁 matar djuren i Djurparken'), hamnen: $t('⚓ i Fiskehamnen'), stuga: $t('🏡 i Röda stugan på Solön'), arenan: $t('🏟️ på Arenan'), skidbacken: $t('⛷️ i Skidbacken'), tomtelandet: $t('🎅 i Tomtelandet'), jobbtomte: $t('🎁 slår in klappar i Tomtens verkstad'), vattenlandet: $t('🌊 i Vattenlandet'), matchdag: $t('⚽ på läktaren på Pixel Arena'), jobbgras: $t('🌿 klipper gräs i Villaområdet'), jobbfisk: $t('🐟 säljer fisk på Fiskmarknaden'), museum: $t('🏛️ på Museet'), simhall: $t('🏊 i Simhallen'), jobblemonad: $t('🍋 säljer lemonad i Villaområdet'), jobbloppis: $t('🧸 säljer på garageloppisen i Villaområdet'), jobblift: $t('🚡 jobbar i liften i Skidbacken'), jobbbadvakt: $t('🛟 sitter i badvaktstornet i Vattenlandet'), dockskap: $t('🧸 leker i Dockskåpet'), koket: $t('🍳 lagar mat hemma'), tradgard: $t('🌱 i trädgården'), fordon: $t('🔧 i garaget'), maskerad: $t('🎃 i maskeradbutiken'), sjoboden: $t('🐟 på Sjöboden'), bling: $t('💎 på BLING BLING'), jobbtruck: $t('🚚 står i sin foodtruck'), landet: $t('🌾 ute på landet'), hopp: $t('🏇 hoppar på hinderbanan'), tassbacken: $t('🐾 i Tassbacken'), solon: $t('⛴️ på Solön'), pixelberg: $t('🎡 på tivolit på Pixelberg'), gamlastan: $t('🏛️ i Gamla stan'), trimmaren: $t('✂️ i djurtrimmaren'), utstallning: $t('🏆 på utställningen i Tassbacken'), kaninhopp: $t('🐇 tävlar i kaninhoppning'), kattcafe: $t('☕ fikar på kattcaféet'), djurhem: $t('🏡 på djurhemmet'), djurklinik: $t('🩺 hos veterinären'), agility: $t('🐕 springer agility') })) PLACE_AWAY[k] ??= v;
 function placeOf(p, info) {
   const s = String(p.scene || 'away');
   if (s === 'city') return $t('🏙️ i staden');

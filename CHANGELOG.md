@@ -10,6 +10,13 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.183.0] – 2026-12-02 – 🎅 Tomtelandet och Tomtens verkstad
+- 🎅 Tomtelandet har öppnat! Ta tomtebussen från valfri hållplats i staden – den går bara i juletid, till och med 6 januari.
+- 🎁 Jobba som tomtenisse i Tomtens verkstad: hitta klappen som stämmer med önskelappen – rätt leksak i rätt papper – och knyt rosetten.
+- 🍪 Fika i Tomtemors bageri: nybakade pepparkakor, varm glögg och julgröt.
+- 🦌 Hälsa på tomten, klappa renen Stjärna och lägg din önskelista i den röda brevlådan vid julgranen.
+- På kvällen dansar norrskenet över byn.
+
 ## [0.182.0] – 2026-12-02 – 🎄 Julkalendern med 24 luckor
 - 🎄 Julkalendern är här! I december hittar du appen Julkalender i mobilen, med 24 luckor – en ny varje dag fram till julafton.
 - Bakom varje lucka ligger en julklapp: julpynt till hemmet, tomteluva, luciaklänning, jultröja, tomtejacka, pengar och kortpaket.

@@ -4,6 +4,7 @@
 //   pixelcity://dockskap/rymd       Dockskåpet, Rymdstationen (låst rum visar vad som ingår)
 //   pixelcity://dockskap/jul        Dockskåpet, vardagsrummet
 //   pixelcity://julkalender         🎄 julkalendern (js/core/julkalender.js) – öppnas så fort man är inne i spelet
+//   pixelcity://tomtelandet         🎅 Tomtelandet (js/scenes/tomtelandet.js) – man står där så fort man är inne i spelet (bara under jultiden)
 // Capacitors App-tillägg (@capacitor/app): 'appUrlOpen' när appen redan kör, getLaunchUrl() när länken startade den.
 // På webben fungerar samma sak med ?lank=dockskap/rymd i adressen (och testerna använder djuplankOppna direkt).
 const plugin = () => { try { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins?.App || null : null; } catch { return null; } };
@@ -14,6 +15,17 @@ export function djuplankOppna(A, url) {
   if (m && m[1].toLowerCase() === 'julkalender' && A) {
     try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
     import('./julkalender.js').then((x) => x.julLank(A)).catch(() => {});
+    return true;
+  }
+  if (m && m[1].toLowerCase() === 'tomtelandet' && A) {
+    try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
+    let varv = 0;
+    const iv = setInterval(() => {   // vänta tills spelaren står i rummet eller staden utan en ruta öppen (högst en minut)
+      if (++varv > 80) { clearInterval(iv); return; }
+      if (!A.game || A.attract || !/^(room|city)$/.test(A.sceneName || '') || document.querySelector('#modal:not(.hidden)')) return;
+      clearInterval(iv);
+      import('../tomtelandet/karta.js').then((x) => { if (x.tomtelandetOppet()) { A.tomteFran = { buss: '' }; A.go('tomtelandet'); } }).catch(() => {});
+    }, 750);
     return true;
   }
   if (!m || m[1].toLowerCase() !== 'dockskap' || !A?.openDockskap) return false;
