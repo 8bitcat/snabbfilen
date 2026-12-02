@@ -1,4 +1,4 @@
 // Skrivs av tools/release.mjs vid varje släpp – ändra inte för hand.
-export const VERSION = '0.181.0';
-export const DATE = '2026-11-25';
-export const TITLE = '🔗 Länkar rakt in i Dockskåpet';
+export const VERSION = '0.182.0';
+export const DATE = '2026-12-02';
+export const TITLE = '🎄 Julkalendern med 24 luckor';

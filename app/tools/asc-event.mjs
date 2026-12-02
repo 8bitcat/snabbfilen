@@ -2,7 +2,8 @@
 // syns på produktsidan, i sökresultaten och kan lyftas av Apple på fliken Spel – på alla språk som har en text här.
 // Nyckeln (Codemagic-nyckeln 94H7H2CY53, App Manager) läses bara för att signera anropen – skrivs aldrig ut.
 //   node app/tools/asc-event.mjs lage                  händelserna och deras läge
-//   node app/tools/asc-event.mjs skapa                 skapa/uppdatera händelserna, texterna och tiderna
+//   node app/tools/asc-event.mjs skapa [id]            skapa/uppdatera händelserna, texterna och tiderna (id = bara den händelsen –
+//                                                      en publicerad händelse ska inte röras i onödan)
 //   node app/tools/asc-event.mjs bilder <id> <mapp>    eventkortet (kort.jpg, 1920×1080) och detaljsidan (sida.jpg, 1080×1920)
 //   node app/tools/asc-event.mjs skicka <id>           skicka händelsen till App Review
 // Bilderna tas med app/tools/event-snap.mjs → app/store/event/<id>/.
@@ -75,6 +76,28 @@ export const EVENTS = {
       vi: ['Trạm vũ trụ', 'Phòng mới trong Nhà búp bê', 'Tên lửa, rô-bốt, khoang ngủ, người ngoài hành tinh và cửa sổ nhìn ra Trái Đất. Mời bạn bè cùng xây.'],
     },
   },
+  // 🎄 julkalendern i spelet (js/core/julkalender.js, v0.182, Carl 2026-12-01) – länken öppnar kalendern direkt
+  kalender: {
+    ref: 'Julkalendern 2026', lank: 'pixelcity://julkalender', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-03T08:00:00Z', start: '2026-12-03T08:00:00Z', slut: '2026-12-25T22:00:00Z',
+    text: {
+      sv: ['Julkalendern', '24 luckor med julklappar – en ny varje dag', 'Öppna en lucka om dagen fram till julafton: julpynt, julkläder, pengar och kortpaket. På julafton väntar stora klappen.'],
+      en: ['Advent Calendar', '24 doors with gifts – a new one every day', 'Open one door a day until Christmas Eve: decorations, holiday outfits, coins and card packs. A big gift waits on Dec 24.'],
+      es: ['Calendario de Adviento', '24 ventanas con regalos, una nueva cada día', 'Abre una ventana al día hasta Nochebuena: adornos, ropa navideña, dinero y sobres de cartas. El 24, el gran regalo.'],
+      de: ['Adventskalender', '24 Türchen mit Geschenken – jeden Tag eins', 'Öffne täglich ein Türchen bis Heiligabend: Deko, Weihnachtsoutfits, Geld und Karten. Am 24. kommt das große Geschenk.'],
+      fr: ["Calendrier de l'Avent", '24 cases et des cadeaux, une par jour', "Ouvre une case par jour jusqu'au 24 : décorations, tenues de Noël, argent et paquets de cartes. Un gros cadeau t'attend."],
+      pl: ['Kalendarz adwentowy', '24 okienka z prezentami – codziennie nowe', 'Otwieraj jedno okienko dziennie aż do Wigilii: ozdoby, świąteczne stroje, pieniądze i karty. 24 grudnia duży prezent.'],
+      it: ["Calendario dell'Avvento", '24 caselle con regali, una nuova ogni giorno', "Apri una casella al giorno fino alla Vigilia: addobbi, abiti natalizi, soldi e carte. Il 24 c'è il regalo grande."],
+      pt: ['Calendário do Advento', '24 janelas com presentes – uma por dia', 'Abre uma janela por dia até à véspera de Natal: enfeites, roupa de Natal, dinheiro e cartas. Dia 24: o presente grande.'],
+      br: ['Calendário do Advento', '24 janelas com presentes – uma por dia', 'Abra uma janela por dia até a véspera de Natal: enfeites, roupas de Natal, dinheiro e cartas. No dia 24, o presentão.'],
+      nl: ['Adventskalender', '24 vakjes met cadeaus – elke dag een nieuwe', 'Open elke dag een vakje tot kerstavond: versiering, kerstkleding, geld en kaartpakjes. Op de 24e wacht het grote cadeau.'],
+      nb: ['Julekalenderen', '24 luker med gaver – en ny hver dag', 'Åpne én luke om dagen fram til julaften: julepynt, juleklær, penger og kortpakker. På julaften venter den store gaven.'],
+      da: ['Julekalenderen', '24 låger med gaver – en ny hver dag', 'Åbn en låge om dagen frem til juleaften: julepynt, juletøj, penge og kortpakker. Juleaften venter den store gave.'],
+      id: ['Kalender Adven', '24 jendela berisi hadiah – baru setiap hari', 'Buka satu jendela tiap hari sampai malam Natal: hiasan, baju Natal, uang, dan paket kartu. Hadiah besar di tanggal 24.'],
+      tr: ['Noel takvimi', '24 pencere, her gün yeni bir hediye', 'Noel arifesine kadar her gün bir pencere aç: süsler, Noel kıyafetleri, para ve kart paketleri. 24’ünde büyük hediye var.'],
+      vi: ['Lịch Mùa Vọng', '24 ô cửa quà tặng – mỗi ngày một ô mới', 'Mỗi ngày mở một ô cửa đến đêm Giáng sinh: đồ trang trí, trang phục Giáng sinh, tiền và gói thẻ. Ngày 24 có quà lớn.'],
+    },
+  },
 };
 for (const [id, E] of Object.entries(EVENTS)) for (const [l, [n, k, lang]] of Object.entries(E.text)) {
   if ([...n].length > 30 || [...k].length > 50 || [...lang].length > 120) throw new Error(`${id} ${l}: ${[...n].length}/30 ${[...k].length}/50 ${[...lang].length}/120`);
@@ -88,7 +111,8 @@ if (cmd === 'lage') {
 if (cmd === 'skapa') {
   const terr = (await alla('/v1/territories?limit=200')).map((t) => t.id);
   const har = await finns();
-  for (const [id, E] of Object.entries(EVENTS)) {
+  if (a1 && !EVENTS[a1]) throw new Error(`okänd händelse: ${a1}`);
+  for (const [id, E] of Object.entries(EVENTS).filter(([id]) => !a1 || id === a1)) {
     let ev = har.find((x) => x.attributes.referenceName === E.ref);
     const attrs = { referenceName: E.ref, deepLink: E.lank, badge: E.badge, primaryLocale: 'en-US', priority: E.priority, purpose: E.purpose, purchaseRequirement: 'NO_COST_ASSOCIATED',
       territorySchedules: [{ territories: terr, publishStart: E.publish, eventStart: E.start, eventEnd: E.slut }] };

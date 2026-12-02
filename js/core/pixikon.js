@@ -477,6 +477,25 @@ export const KARTOR = {
     '..kkkkkkkkkkkk..',
     '................',
   ],
+  // 🎄 Julkalender (js/core/julkalender.js) – ett kalenderblad med röd list och en gran med stjärna
+  julkalender: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.krrrrrrrrrrrRk.',
+    '.krwrrrwwrrrwRk.',
+    '.kRRRRRRRRRRRRk.',
+    '.kwwwwwyywwwwgk.',
+    '.kwwwwwnnwwwwgk.',
+    '.kwwwwnnNnwwwgk.',
+    '.kwwwwnrnNwwwgk.',
+    '.kwwwnnnnNnwwgk.',
+    '.kwwwnnynnNwwgk.',
+    '.kwwnnnnnrNnwgk.',
+    '.kwwwwwhHwwwwgk.',
+    '.kwggggggggggGk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+  ],
   // 🃏 Pixelkort (js/core/kortapp.js) – två kort i solfjäder: ett blått bakom, ett guldkort med en röd stjärna framför
   kort: [
     '................',

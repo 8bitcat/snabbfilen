@@ -86,6 +86,7 @@ import { selfPos } from './scenes/walkable.js';   // 👥 var den egna figuren s
 import { ikonURL } from './core/pixikon.js';
 import { arVan } from './net/vanner.js';
 import { vanPushStart } from './net/vanpush.js'; // 💛 pushnotis till vännernas telefoner när man hoppar in
+import { startJulkalender } from './core/julkalender.js'; // 🎄 julkalendern (Carl 2026-12-01)
 import { startPresenter } from './core/presenter.js'; // 🎁 en present om dagen + morgonnotiserna (Carl 2026-10-12)
 import { visningUppdatera } from './core/visning.js'; // 🖼️ visningsmöblerna (Carl 2026-10-12)
 import { mountMobilen } from './core/mobilen.js'; // 📱 knapparna samlade i figurens mobil
@@ -851,6 +852,7 @@ function boot() {
     startKop(A); // 🛍️ appen: "Be om att få köpa" som godkänns senare, och bostäder köpta på en annan telefon
     vanAppInit(A); // 💛 vänförfrågningar kan komma så fort man är i världen
     startPresenter(A); // 🎁 dagens present (och morgonnotiserna i appen)
+    startJulkalender(A); // 🎄 julkalendern: dagens lucka (december) och länken pixelcity://julkalender
     import('./city/fest.js').then((m) => { setExtraNotiser(m.festNotiser, 'fest'); planera().catch(() => {}); }).catch(() => {});   // 🎉 lördagsfestens notis kl. 17.45
     visningUppdatera(A.game); // 🖼️ hyllan/tavlan/krokarna visar figurens egna designer
     setTimeout(() => { kbkPushInne(A); kbkPushRegistrera(A); vanPushStart(A); }, 4000); // ⚽ KBK-laget och 💛 vännerna får en notis, telefonen registreras

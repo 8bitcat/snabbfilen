@@ -6,6 +6,7 @@
 //     mobilens "motor": varje app trycker på sin gamla knapp, så karta, taxi, kompisar, chatt, röst,
 //     livsmål, veckan, dagboken och nyheterna fungerar precis som förut.
 //   • 🎁 Presenter (js/core/presenter.js, Carl 2026-10-12): en present om dagen, var sjunde stor – röd prick på mobilen.
+//   • 🎄 Julkalender (js/core/julkalender.js, Carl 2026-12-01): syns i december – siffran = luckor som väntar.
 //   • 💛 Vänner (js/core/vannerapp.js, Carl 2026-10-12): ens vänner, vilka som är i stan nu (siffran på appen).
 //   • 💬 SMS (js/core/smsapp.js, Carl 2026-10-13): meddelanden till vännerna – siffran = olästa, röd prick på mobilen.
 //   • 🐾 djurNET (js/core/djurnetapp.js, Carl 2026-10-13): köpa och sälja djur – siffran = nya bud och hälsningar.
@@ -34,6 +35,7 @@ import { openSmsApp, smsOlast } from './smsapp.js';   // 💬 SMS till vännerna
 import { openKamera, openBilder } from './foto.js';   // 📷 fotoläget och 🖼️ albumet
 import { openMysteriet, mysteriumStart, kapitelVantar } from './mysterium.js';   // 🕵️ mysteriet i kapitel
 import { openDjurnet, djurnetBadge, djurnetStart } from './djurnetapp.js';   // 🐾 djurNET – köpa och sälja djur
+import { openJulkalender, julkalenderSyns, luckorVantar } from './julkalender.js';   // 🎄 julkalendern (december)
 import { openKortApp } from './kortapp.js';   // 🃏 pixelkortsalbumet (Carl 2026-10-12)   // 🎁 presenterna (Carl 2026-10-12)
 import { openButik, butikFinns } from './kop.js';   // 🛍️ Butiken – köp i appen (bara i iOS-appen, 2026-11-18)
 
@@ -42,6 +44,7 @@ const APPAR = [
   { id: 'jobb', fn: (A) => openJobben(A), ik: 'jobb', namn: $t('Jobb') },
   { id: 'hem', fn: (A) => visaHem(A), ik: 'hem', namn: $t('Hem') },
   { id: 'presenter', fn: (A) => openPresenter(A), ik: 'present', namn: $t('Presenter') },
+  { id: 'julkalender', fn: (A) => openJulkalender(A), ik: 'julkalender', namn: $t('Julkalender'), syns: () => julkalenderSyns() },   // 🎄 bara i december
   { id: 'mysterium', fn: (A) => openMysteriet(A), ik: 'mysterium', namn: $t('Mysteriet') },
   { id: 'kort', fn: (A) => openKortApp(A), ik: 'kort', namn: $t('Pixelkort') },
   { id: 'djurnet', fn: (A) => openDjurnet(A), ik: 'djurnet', namn: 'djurNET' },
@@ -120,7 +123,8 @@ function uppdatera() {
   const pres = presenterVantar(A);   // 🎁 en present väntar → röd prick på mobilen
   const sms = smsOlast(A);   // 💬 olästa SMS → också röd prick
   const djur = djurnetBadge(A);   // 🐾 nya bud och hälsningar på djurNET
-  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur);
+  const jul = luckorVantar(A);   // 🎄 luckor som väntar i julkalendern
+  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur && !jul);
   // 🧭 startguiden lär ut mobilen: knappen och appen pulserar (Jobb → Burgarbaren, Hem på kvällen)
   const peka = A?.attract ? null : guidePeka();
   knapp.classList.toggle('sg-pulse', !!peka && !oppen);
@@ -134,6 +138,7 @@ function uppdatera() {
   const van = vanInneAntal(A);   // 💛 vänner i Pixelstaden nu
   badge('vanner', van ? String(van) : '');
   badge('presenter', pres ? String(pres) : '');
+  badge('julkalender', jul ? String(jul) : '');
   badge('sms', sms ? String(sms) : '');
   badge('djurnet', djur ? String(djur) : '');
   badge('mysterium', kapitelVantar(A) ? $t('NY') : '');

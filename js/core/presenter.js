@@ -31,6 +31,7 @@ import { HANDELSER } from './notiser.js';   // (dagar med en egen händelse får
 import { Pix, mix, mul, hash } from './floor-pix.js';
 import { setExtraNotiser, planera, notiserFinns, notiserPa, slaPa, fragaNotiser } from './notiser.js';
 import { draKort, draPaket, kortById, laggTill, kortBild, SERIE_PRIS } from './pixelkort.js';   // 🃏 pixelkorten
+import { luckaGavor, julKoppla, openJulkalender, julLage } from './julkalender.js';   // 🎄 julkalenderns luckor packas upp här (typ 'jul')
 
 const STOR_VAR = 7, MAX_DAG = 3, NY_DAG_KL = 6;
 const nu = () => (typeof window !== 'undefined' && window.__presentNu) || Date.now();
@@ -124,6 +125,7 @@ const pokal = () => ({ slag: 'mobel', k: 'pokal', v: Math.random() < 0.2 ? 0 : M
 // 🃏 ett kortpaket (tre kort, dragna redan nu så att bilden visar rätt kort) och ett enstaka kort
 const kortpaket = () => ({ slag: 'kortpaket', ids: draPaket(3) });
 export function rulla(G, typ, x = null) {
+  if (typ === 'jul') return luckaGavor(G, x?.lucka | 0);   // 🎄 julkalendern: luckans bestämda julklapp
   if (typ === 'kop') {   // 🛍️ köpt present (kop.js): innehållstypen är fast och står i butiken, bara vilket plagg/vilken möbel slumpas
     const s = x?.storlek;
     if (s === 'stor') return [pengar(1500, 1500), plagg(G, 1200, 200) || kortpaket(), mobel(1500, 300) || pengar(300, 300), kortpaket(), { slag: 'mobel', k: 'pokal', v: 2 }];
@@ -178,11 +180,11 @@ const gavaVart = (g) => (g.slag === 'kort' || g.slag === 'kortpaket' ? $t('i alb
 // ---------- bilderna ----------
 // paketet (pixel för pixel): stor = guld med rött band och stjärnor, mellan = blått med silverband och
 // stjärnor (🔥 mellanlådan), liten = rött med guldband och prickar
-const stilFor = (x) => (x.typ === 'stor' || x.typ === 'rad7' || (x.typ === 'kop' && x.storlek === 'stor') ? 'stor' : x.typ === 'rad3' || (x.typ === 'kop' && x.storlek === 'mellan') ? 'mellan' : 'liten');
+const stilFor = (x) => (x.typ === 'jul' ? (x.lucka === 24 ? 'stor' : 'jul') : x.typ === 'stor' || x.typ === 'rad7' || (x.typ === 'kop' && x.storlek === 'stor') ? 'stor' : x.typ === 'rad3' || (x.typ === 'kop' && x.storlek === 'mellan') ? 'mellan' : 'liten');
 function paketBild(stil, lock = 0, skak = 0) {
   if (stil === true) stil = 'stor'; else if (!stil) stil = 'liten';
-  const W = 64, H = 60, P2 = new Pix(W, H), stor = stil !== 'liten', mellan = stil === 'mellan';
-  const bas = mellan ? 0x3f8fe0 : stor ? 0xe8b84a : 0xe04848, band = mellan ? 0xeef3f8 : stor ? 0xd8394a : 0xffd23f, bw = mellan ? 42 : stor ? 46 : 38, bh = mellan ? 27 : stor ? 30 : 24;
+  const W = 64, H = 60, P2 = new Pix(W, H), stor = stil !== 'liten', jul = stil === 'jul', mellan = stil === 'mellan' || jul;   // (🎄 luckans paket: grönt med rött band)
+  const bas = jul ? 0x2f9e5a : mellan ? 0x3f8fe0 : stor ? 0xe8b84a : 0xe04848, band = jul ? 0xd8394a : mellan ? 0xeef3f8 : stor ? 0xd8394a : 0xffd23f, bw = mellan ? 42 : stor ? 46 : 38, bh = mellan ? 27 : stor ? 30 : 24;
   const x0 = Math.round((W - bw) / 2 + skak), y0 = H - bh - 2;
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {   // lådan
     let c = x < 3 ? mix(bas, 0xffffff, 0.25) : x > bw - 4 ? mul(bas, 0.72) : bas;
@@ -240,7 +242,7 @@ async function gavaBild(A, g) {
 }
 
 // ---------- 🎁 Presenter i mobilen ----------
-const rubrikFor = (x) => (x.typ === 'kop' ? (x.storlek === 'stor' ? $t('🎁 Stora lådan (köpt)') : x.storlek === 'mellan' ? $t('🎁 Mellanlådan (köpt)') : $t('🎁 Liten present (köpt)')) : x.typ === 'stor' ? $t('🎁 STOR present') : x.typ === 'rad7' ? $t`🎁 STORA lådan – ${x.dagar || RAD_STOR} dagar i rad!` : x.typ === 'rad3' ? $t`🎁 Mellanlådan – ${x.dagar || RAD_MELLAN} dagar i rad!` : x.typ === 'van' ? $t`💛 Present från ${x.fran || '?'}` : $t('🎁 Dagens present'));
+const rubrikFor = (x) => (x.typ === 'jul' ? $t`🎄 Lucka ${x.lucka | 0}` : x.typ === 'kop' ? (x.storlek === 'stor' ? $t('🎁 Stora lådan (köpt)') : x.storlek === 'mellan' ? $t('🎁 Mellanlådan (köpt)') : $t('🎁 Liten present (köpt)')) : x.typ === 'stor' ? $t('🎁 STOR present') : x.typ === 'rad7' ? $t`🎁 STORA lådan – ${x.dagar || RAD_STOR} dagar i rad!` : x.typ === 'rad3' ? $t`🎁 Mellanlådan – ${x.dagar || RAD_MELLAN} dagar i rad!` : x.typ === 'van' ? $t`💛 Present från ${x.fran || '?'}` : $t('🎁 Dagens present'));
 export function openPresenter(A) {
   presenterKoll(A, { tyst: true });
   const G = A.game, p = P(G), n = tillStor(G), rad = p.rad.dagar | 0, nr = tillRad(rad);
@@ -310,7 +312,7 @@ export function oppna(A, i) {
   async function visa() {
     const box = dlg.querySelector('.pr-gavor'); box.classList.remove('hidden');
     dlg.querySelector('.pr-scen').classList.add('pr-klar');   // (paketet krymper – gåvorna får plats)
-    dlg.querySelector('.pr-tips').textContent = stil === 'mellan' ? $t('✨ Mellanlådan – bra jobbat!') : storP ? $t('✨ En STOR present!') : $t('✨ Titta vad du fick!');
+    dlg.querySelector('.pr-tips').textContent = stil === 'jul' ? $t('✨ Titta vad du fick!') : stil === 'mellan' ? $t('✨ Mellanlådan – bra jobbat!') : storP ? $t('✨ En STOR present!') : $t('✨ Titta vad du fick!');
     box.innerHTML = gavor.map((gv, k) => `<div class="pr-gava" data-g="${k}"><span class="pr-bild"></span><b>${esc(gavaNamn(gv))}</b><small>${esc(gavaVart(gv))}</small>${gv.slag === 'plagg' ? `<button class="btn btn-small btn-gold" data-tapa="${k}">${$t('👕 Ta på')}</button>` : ''}</div>`).join('');
     for (const [k, gv] of gavor.entries()) box.querySelector(`[data-g="${k}"] .pr-bild`).append(await gavaBild(A, gv));
     box.querySelectorAll('[data-tapa]').forEach((b) => (b.onclick = () => {
@@ -319,11 +321,12 @@ export function oppna(A, i) {
       play('ok'); b.disabled = true; b.textContent = $t('✓ På dig!');
     }));
     const fot = dlg.querySelector('.dlg-foot');
-    if (fot) { fot.innerHTML = ''; const b = document.createElement('button'); b.className = 'btn btn-go'; b.textContent = P(G).ko.length ? $t('🎁 Fler presenter') : $t('Tack!'); b.onclick = () => { cancelAnimationFrame(raf); if (P(G).ko.length) openPresenter(A); else { closeModal(); fragaNotiser(A); } }; fot.append(b); }
+    if (fot) { fot.innerHTML = ''; const b = document.createElement('button'); b.className = 'btn btn-go'; b.textContent = x.typ !== 'jul' && P(G).ko.length ? $t('🎁 Fler presenter') : $t('Tack!'); b.onclick = () => { cancelAnimationFrame(raf); if (x.typ === 'jul') openJulkalender(A); else if (P(G).ko.length) openPresenter(A); else { closeModal(); fragaNotiser(A); } }; fot.append(b); }
   }
 }
 
 // ---------- start: kolla presenten, morgonnotiserna, och en koll varje minut ----------
+julKoppla(oppna);
 let startad = false;
 export function startPresenter(A) {
   if (startad) return;
@@ -346,6 +349,8 @@ export function startPresenter(A) {
       if (s.m <= d) continue;                                     // (nuvarande pass: notisen har redan gått – men räknas)
       const md = `${String(s.m.getMonth() + 1).padStart(2, '0')}-${String(s.m.getDate()).padStart(2, '0')}`;
       if (s.kvall && (s.m.getDay() === 6 || HANDELSER.some((h) => h.datum === md))) continue;
+      const jl = s.kvall ? null : julLage(+s.m);   // 🎄 1–24 december: morgonnotisen nämner dagens lucka
+      if (jl && jl.dag <= 24) { ut.push({ id: s.id, title: 'Pixelcity', body: $t`🎄 God morgon! Lucka ${jl.dag} i julkalendern och en present väntar i Pixelstaden.`, schedule: { at: s.m } }); continue; }
       ut.push({ id: s.id, title: 'Pixelcity', body: s.kvall ? (stor ? $t('🎁 Kvällspresenten är redo – och den är STOR!') : $t('🎁 Kvällspresenten är redo i Pixelstaden!')) : (stor ? $t('🎁 God morgon! En STOR present väntar på dig i Pixelstaden!') : $t('🎁 God morgon! En present väntar på dig i Pixelstaden.')), schedule: { at: s.m } });
     }
     return ut;

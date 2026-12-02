@@ -1,0 +1,47 @@
+[
+ {
+  "i": 10437,
+  "f": "js/core/julkalender.js",
+  "k": "🎄 Julkalendern"
+ },
+ {
+  "i": 10438,
+  "f": "js/core/julkalender.js",
+  "k": "🎄 Julkalendern öppnar den 1 december. Välkommen tillbaka då!"
+ },
+ {
+  "i": 10439,
+  "f": "js/core/julkalender.js",
+  "k": "🎅 God jul! Alla 24 luckorna är öppnade."
+ },
+ {
+  "i": 10440,
+  "f": "js/core/julkalender.js",
+  "k": "Öppna en lucka om dagen fram till julafton – bakom varje lucka ligger en julklapp till dig. En lucka du har missat kan du öppna i efterhand."
+ },
+ {
+  "i": 10441,
+  "f": "js/core/julkalender.js",
+  "k": "🎁 {0} av 24 luckor öppnade."
+ },
+ {
+  "i": 10442,
+  "f": "js/core/julkalender.js",
+  "k": "🔒 Lucka {0} öppnas den {1} december."
+ },
+ {
+  "i": 10443,
+  "f": "js/core/julkalender.js",
+  "k": "🎄 Lucka {0} väntar i julkalendern! Öppna den i mobilen 📱"
+ },
+ {
+  "i": 10444,
+  "f": "js/core/presenter.js",
+  "k": "🎄 Lucka {0}"
+ },
+ {
+  "i": 10445,
+  "f": "js/core/presenter.js",
+  "k": "🎄 God morgon! Lucka {0} i julkalendern och en present väntar i Pixelstaden."
+ }
+]

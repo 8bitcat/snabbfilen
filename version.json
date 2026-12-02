@@ -1,7 +1,7 @@
 {
-  "version": "0.181.0",
-  "date": "2026-11-25",
-  "title": "🔗 Länkar rakt in i Dockskåpet",
+  "version": "0.182.0",
+  "date": "2026-12-02",
+  "title": "🎄 Julkalendern med 24 luckor",
   "files": [
     "CHANGELOG.md",
     "assets/fonts/pixelstad-fet.otf",
@@ -58,6 +58,7 @@
     "js/core/i18n-html.js",
     "js/core/i18n.js",
     "js/core/jobben.js",
+    "js/core/julkalender.js",
     "js/core/karriar.js",
     "js/core/kbklag.js",
     "js/core/kop.js",

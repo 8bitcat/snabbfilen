@@ -10,6 +10,13 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.182.0] – 2026-12-02 – 🎄 Julkalendern med 24 luckor
+- 🎄 Julkalendern är här! I december hittar du appen Julkalender i mobilen, med 24 luckor – en ny varje dag fram till julafton.
+- Bakom varje lucka ligger en julklapp: julpynt till hemmet, tomteluva, luciaklänning, jultröja, tomtejacka, pengar och kortpaket.
+- På julafton väntar den stora klappen: en julpyntad spis, 1 000 kr, ett kortpaket och en guldpokal.
+- Har du missat en lucka? Den går att öppna i efterhand hela december.
+- Morgonnotisen påminner om dagens lucka, och en siffra på mobilen visar hur många luckor som väntar.
+
 ## [0.181.0] – 2026-11-25 – 🔗 Länkar rakt in i Dockskåpet
 - 🔗 **Länkar rakt in i spelet** – i appen (version 1.5 och senare) öppnar en länk som pixelcity://dockskap/rymd spelet direkt i Dockskåpets Rymdstation, också från huvudmenyn. Länkarna används av händelserna på Pixelcitys sida i App Store: "Rymdstationen" och "Jul i Pixelstaden".
 

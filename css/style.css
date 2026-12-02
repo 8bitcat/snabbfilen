@@ -806,6 +806,21 @@ html.desk-mobil .dl-patch small, html.desk-mobil .dl-bead small { font-size: var
 @container (max-width: 760px) { .bl-design { grid-template-columns: auto minmax(0, 1fr); } .bl-show { grid-column: 1; position: static; } .bl-pick { grid-column: 2; grid-row: 1 / span 2; } .bl-canvas canvas { max-height: 24vh; } }
 
 /* 🎁 presenterna (js/core/presenter.js) */
+/* 🎄 julkalendern (js/core/julkalender.js): 24 luckor, 6 i bredd (4 på smala skärmar) */
+.jk-dlg { width: min(620px, 100%); }
+.jk-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 8px; border: 3px solid var(--ink); background: #1f5f3a repeating-linear-gradient(45deg, transparent 0 14px, rgba(255,255,255,.06) 14px 16px); }
+.jk-lucka { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); color: #fff; cursor: pointer; font: var(--f3) var(--head); }
+.jk-lucka b { font-size: var(--f3); line-height: 1; text-shadow: 1px 1px 0 var(--ink); }
+.jk-lucka span { font-size: 18px; line-height: 1.1; min-height: 20px; }
+.jk-r { background: #d8394a; } .jk-g { background: #2f9e5a; } .jk-y { background: #e8b84a; } .jk-b { background: #3f8fe0; }
+.jk-lucka.jk-last { filter: saturate(.45) brightness(.8); cursor: default; }
+.jk-lucka.jk-oppnad { background: #fff8e6; color: var(--ink); box-shadow: inset 2px 2px 0 rgba(0,0,0,.18); cursor: default; }
+.jk-lucka.jk-oppnad b { text-shadow: none; opacity: .55; font-size: var(--f2); }
+.jk-lucka.jk-idag { outline: 3px solid #fff; animation: jk-puls 1s ease-in-out infinite; z-index: 1; }
+.jk-lucka.jk-julafton:not(.jk-oppnad) { background: #e8b84a; border-color: #7a4a10; }
+@keyframes jk-puls { 50% { transform: scale(1.08); } }
+@media (max-width: 460px) { .jk-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-height: 520px) { .jk-grid { grid-template-columns: repeat(9, 1fr); gap: 4px; padding: 5px; } .jk-lucka span { font-size: 13px; min-height: 14px; } }
 .pr-lista { display: flex; flex-direction: column; gap: 6px; }
 .pr-rad { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 3px solid var(--ink); background: #fff; box-shadow: 2px 2px 0 var(--ink); }
 .pr-rad.pr-stor { background: #fff6d6; border-color: #b9862a; }
