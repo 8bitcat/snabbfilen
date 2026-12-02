@@ -51,6 +51,7 @@ import { FRAMES } from '../data/frames.js';
 import { visningStart, VISNING } from '../core/visning.js';
 import { tintSprite, spriteBaseColor, isHex } from '../core/recolor.js';
 import { createPetLayer } from '../pets/layer.js';
+import { djursynSkicka, djursynDrawables } from '../net/djursyn.js';
 import { petStore } from '../pets/sim.js';
 import { itemBox, itemSolid, PET_ITEMS } from '../pets/items.js';
 import { openWeek } from '../core/week.js';
@@ -1358,6 +1359,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       }
       festRoom.update(dt);
       L?.update(dt); // djuren: rörelser, behov och simuleringen mot spelklockan
+      if (L && isActive()) djursynSkicka(A, sub, L);   // 🐾 sambon och gästerna ser mina djur (js/net/djursyn.js)
       if (visit && !A.visitTarget) A.go('city');
     },
 
@@ -1478,6 +1480,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       const mine = worldMyEmote();
       // husdjuren, deras prylar och olyckor (plus mätare/bubblor/spöken med fy ≥ 10000 överst)
       if (L) for (const d of L.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });
+      for (const d of djursynDrawables(A, sub, t)) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🐾 de andras djur här
       for (const d of festRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // festgästerna, festbordet, skräpet
       if (!sleeper && isActive()) drawables.push({ fy: py, draw: () => {
         // bär man en matsäck (A.carrying) ritas figuren med bär-bildrutorna; nyvaken: sträcker på sig

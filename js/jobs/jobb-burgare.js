@@ -233,6 +233,7 @@ export function makeJobbBurgare(A, { onDone }) {
   // läget ~3 ggr/s; medarbetare ser samma diner och skickar sina handlingar som
   // önskemål. Lön och statistik räknas per person (den som serverar får betalt).
   const coop = makeShiftCoop(A, 'away:jobbburgare');
+  let siktar = null;   // tallriken spelaren är på väg till (köket byter inte ut den)
   let snapIn = 0, wasLead = true, wasCoop = false, maxN = 1;
   const team = { ok: 0, fel: 0, miss: 0 }; // LAGETS räkning – delas lika vid passets slut
   const bordAktiva = () => (coop.active || maxN > 1 ? TABLES : TABLES.slice(0, bordSolo));
@@ -337,6 +338,17 @@ export function makeJobbBurgare(A, { onDone }) {
     const i = SLOTS.findIndex((_, s) => s !== reservedSlot && !plates.some((p) => p.slot === s));
     return i >= 0 ? i : -1;
   }
+  // vad kunderna väntar på som varken står på disken eller bärs (den otåligaste först) och vilka
+  // tallrikar på disken (index) som ingen väntar på
+  function saknas() {
+    const har = plates.map((p, j) => ({ d: p.d, j })).concat(burna().map((p) => ({ d: p.d, j: -1 })));
+    const fattas = [];
+    for (const k of customers.filter((c) => c.state === 'sit').sort((a, b) => a.patience - b.patience)) {
+      const i = har.findIndex((h) => h.d === k.wish);
+      if (i >= 0) har.splice(i, 1); else fattas.push(k.wish);
+    }
+    return { fattas, over: new Set(har.map((h) => h.j).filter((j) => j >= 0)) };
+  }
   function addPlate(d) { const slot = freeSlot(); if (slot < 0) return false; plates.push({ d, slot, x: SLOTS[slot] }); return true; }
   function leave(k) {
     k.state = 'leave';
@@ -345,11 +357,12 @@ export function makeJobbBurgare(A, { onDone }) {
 
   return {
     _debug: {
-      forceCustomer() { const tb = freeTable(); if (!tb) return null; const k = { look: makeLook(), table: tb, x: tb.sx, y: tb.sy, state: 'sit', wish: (Math.random() * 4) | 0, patience: 30, pmax: 30, eat: 0, path: [], dir: 'down', id: seq++ }; customers.push(k); return k.wish; },
+      forceCustomer(wish) { const tb = freeTable(); if (!tb) return null; const k = { look: makeLook(), table: tb, x: tb.sx, y: tb.sy, state: 'sit', wish: wish ?? (Math.random() * 4) | 0, patience: 30, pmax: 30, eat: 0, path: [], dir: 'down', id: seq++ }; customers.push(k); return k.wish; },
       forcePlate(wish) { addPlate(wish ?? (Math.random() * 4) | 0); return plates.length - 1; },
       pickPlate(i = 0) { const p = plates[i]; if (!p) return null; carry = { d: p.d }; plates.splice(i, 1); return carry; },
       // klick på diskplats i (skärmkoordinater) – för test av byt/ställ ner
       counterSpot(i = 0) { return { x: SLOTS[i], y: COUNTER.base + 4 }; },
+      saknas: () => saknas().fattas,   // rätter som någon väntar på men som inte finns framme
       plates: () => plates.map((p) => ({ d: p.d, slot: p.slot })),
       carrying: () => (carry ? carry.d : null),
       carried: () => burna().map((p) => p.d),   // 💪 hela bunten
@@ -435,11 +448,16 @@ export function makeJobbBurgare(A, { onDone }) {
       plateIn -= dt;
       if (plateIn <= 0 && plates.length < SLOTS.length) {
         plateIn = (3.4 - 1.2 * Math.min(1, t / DUR)) * P.pace * (coop.active ? 0.75 : 1); // köket hänger med kunderna
-        const waiting = customers.filter((k) => k.state === 'sit').map((k) => k.wish);
-        const d = waiting.length && Math.random() < 0.75 ? waiting[(Math.random() * waiting.length) | 0] : (Math.random() * 4) | 0;
-        addPlate(d);
+        // först det som FATTAS (en recension 2026-11: "does not give you the food that the customers want") –
+        // förut slumpades rätten bland de väntandes önskningar utan hänsyn till vad som redan stod framme
+        const u = saknas();
+        addPlate(u.fattas.length ? u.fattas[0] : (Math.random() * 4) | 0);
       } else if (plateIn <= 0) {
-        plateIn = 0.8; // fullt på disken – köket tittar igen strax
+        // fullt på disken: står där något ingen väntar på medan en kund saknar sin rätt byter köket ut den
+        // tallriken (aldrig den spelaren är på väg till) – annars kunde disken låsa sig med fel mat
+        const u = saknas(), i = u.fattas.length ? plates.findIndex((p, j) => u.over.has(j) && p !== siktar) : -1;
+        if (i >= 0) { plates[i] = { ...plates[i], d: u.fattas[0] }; plateIn = 1.2; snapAsap(); }
+        else plateIn = 0.8; // köket tittar igen strax
       }
       if (coop.active) { snapIn -= dt; if (snapIn <= 0) { snapIn = 0.35; sendSnap(); coop.sentSnap(); } }
       } else {
@@ -449,13 +467,16 @@ export function makeJobbBurgare(A, { onDone }) {
     down(x, y) {
       if (done) return;
       reservedSlot = -1; // en ny order avbryter en pågående nedställningsreservation
+      siktar = null;
       // disken (tallriken eller dess bubbla): plocka upp, byta mot det man bär,
       // eller ställa ner det man bär på en tom plats
       if (y >= SLOT_TIP - 22 && y < COUNTER.base + 14) {
         let best = null, bd = 1e9;
         for (const p of plates) { const d = Math.abs(p.x - x); if (d < 14 && d < bd) { best = p; bd = d; } }
         if (best) {
+          siktar = best;
           walker.walkTo(best.x, COUNTER.base + 12, () => {
+            siktar = null;
             if (coop.active && !coop.leader) { coop.send({ t: carry ? 'swap' : 'take', slot: best.slot, d: carry ? carry.d : 0 }); return; }
             const i = plates.indexOf(best);
             if (i < 0) return;

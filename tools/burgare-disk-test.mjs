@@ -66,6 +66,31 @@ const r3 = await p.evaluate(async () => {
 });
 ok(r3.n === 6 && r3.carry !== null, `full disk: rätten behålls i händerna med FULLT-besked (${r3.n} st, bär: ${r3.carry})`);
 await p.screenshot({ path: 'tools/out/disk-full.png', clip: { x: 0, y: 40, width: 640, height: 260 } });
+// köket lagar det som fattas: full disk med bara burgare, en kund vill ha något annat → köket byter ut en tallrik
+const r4 = await p.evaluate(async () => {
+  const D = SF.scene._debug;
+  while (D.plates().length) D.pickPlate(0);
+  for (let i = 0; i < 6; i++) D.forcePlate(0);
+  const vill = D.carrying() === 2 ? 3 : 2;
+  D.forceCustomer(vill);
+  const fore = D.saknas().includes(vill);
+  const slut = Date.now() + 15000;
+  while (Date.now() < slut && !D.plates().some((x) => x.d === vill)) await new Promise((res) => setTimeout(res, 200));
+  const pl = D.plates();
+  return { fore, kom: pl.some((x) => x.d === vill), n: pl.length, unika: new Set(pl.map((x) => x.slot)).size, kvar: D.saknas().includes(vill) };
+});
+ok(r4.fore, 'kundens rätt fattas på den fulla disken');
+ok(r4.kom && !r4.kvar, 'köket byter ut en tallrik ingen väntar på mot rätten som fattas');
+ok(r4.n === 6 && r4.unika === 6, `disken har fortfarande sex tallrikar på sex platser (${r4.n}/${r4.unika})`);
+// ledig plats: nästa tallrik är den som fattas, inte en slumpad
+const r5 = await p.evaluate(async () => {
+  const D = SF.scene._debug;
+  while (D.plates().length) D.pickPlate(0);
+  const slut = Date.now() + 15000;
+  while (Date.now() < slut && D.saknas().length) await new Promise((res) => setTimeout(res, 200));
+  return { kvar: D.saknas(), n: D.plates().length };
+});
+ok(r5.kvar.length === 0, `tom disk: köket lagar först det kunderna väntar på (fattas: ${r5.kvar.join()}; ${r5.n} tallrikar framme)`);
 console.log(errs.length ? 'KONSOLFEL: ' + errs.join(' | ') : 'Inga konsolfel.');
 ok(errs.length === 0, 'inga pageerror');
 await browser.close();

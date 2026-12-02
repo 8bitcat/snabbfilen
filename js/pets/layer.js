@@ -1542,6 +1542,11 @@ export function createPetLayer(A, opts = {}) {
       return false;
     },
     obstacles,
+    // det andra spelare i rummet får se av mina djur och prylar (js/net/djursyn.js)
+    syn() {
+      return { djur: [...actors.values()].map((a) => ({ p: a.pet, x: a.x, y: a.y, z: a.z, anim: animOf(a), dir: a.dir, moving: a.moving })),
+        prylar: items().filter((it) => placing?.itemId !== it.id) };
+    },
     openInventory, startPlacing, startMoving, autoPlace,
     get placing() { return !!placing; },
     // prylen under pekaren (även om ett djur ligger i den) – { id, k } | null (Möblera-läget)

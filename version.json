@@ -1,7 +1,7 @@
 {
-  "version": "0.183.0",
+  "version": "0.184.0",
   "date": "2026-12-02",
-  "title": "🎅 Tomtelandet och Tomtens verkstad",
+  "title": "🐾 Se varandras husdjur",
   "files": [
     "CHANGELOG.md",
     "assets/fonts/pixelstad-fet.otf",
@@ -173,6 +173,7 @@
     "js/landet/karta.js",
     "js/main.js",
     "js/net/coop.js",
+    "js/net/djursyn.js",
     "js/net/djurvan.js",
     "js/net/dockdela.js",
     "js/net/kbk.js",

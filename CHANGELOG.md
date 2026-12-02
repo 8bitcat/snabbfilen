@@ -10,6 +10,10 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.184.0] – 2026-12-02 – 🐾 Se varandras husdjur
+- 🐾 Nu ser ni varandras husdjur! Bor ni ihop eller hälsar på hos någon syns deras katter, hundar och kaniner – och skålarna och korgarna – hemma i rummet.
+- 🍔 Burgarbaren: köket lagar nu först det kunderna faktiskt väntar på, och byter ut en tallrik ingen vill ha när disken är full. Förut kunde rätt mat aldrig komma fram.
+
 ## [0.183.0] – 2026-12-02 – 🎅 Tomtelandet och Tomtens verkstad
 - 🎅 Tomtelandet har öppnat! Ta tomtebussen från valfri hållplats i staden – den går bara i juletid, till och med 6 januari.
 - 🎁 Jobba som tomtenisse i Tomtens verkstad: hitta klappen som stämmer med önskelappen – rätt leksak i rätt papper – och knyt rosetten.
