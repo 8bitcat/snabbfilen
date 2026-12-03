@@ -55,18 +55,21 @@ const NYTT = {
   vi: 'Phòng mới trong Nhà búp bê: trạm vũ trụ, có tên lửa, rô-bốt, khoang ngủ, người ngoài hành tinh và cửa sổ nhìn ra Trái Đất và Mặt Trăng.\n\nMời bạn bè vào Nhà búp bê bằng một thông báo – họ vào thẳng nhà bạn và cùng nhau xây dựng.\n\nMới trong cửa hàng: xuồng máy, Nhà Gỗ Đỏ trên Đảo Nắng và vé năm Sở thú – của bạn mãi mãi.',
 };
 
+// Nyheter i 1.6 (Carl 2026-12-03: "läs igenom och släpp 1.6"): Pet mode, julen och länkarna från App Store – texterna i asc-nytt.json
+Object.assign(NYTT, JSON.parse(fs.readFileSync(path.join(ROT, 'app/tools/asc-nytt.json'), 'utf8')));
+
 // ---- texterna ur markdown ----
 const block = (s, rubrik) => { const m = s.match(new RegExp(`\\*\\*${rubrik}\\*\\*[^\\n]*\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``)); return m ? m[1].trim() : null; };
 function texter() {
   const out = {};
-  const md = fs.readFileSync(path.join(ROT, 'app/appstore-sprak.md'), 'utf8');
+  const md = fs.readFileSync(path.join(ROT, 'app/appstore-sprak.md'), 'utf8').replace(/\r\n/g, '\n');
   for (const sek of md.split(/\n(?=## )/).filter((s) => s.startsWith('## '))) {
     const ord = sek.slice(3).split(/[\s(–]/)[0];
     const loc = LOC[ord];
     if (!loc) continue;
     out[loc] = { subtitle: sek.match(/\*\*Subtitle:\*\* `([^`]+)`/)?.[1], promotionalText: block(sek, 'Promotional Text'), keywords: block(sek, 'Keywords'), description: block(sek, 'Description') };
   }
-  const sv = fs.readFileSync(path.join(ROT, 'app/appstore.md'), 'utf8').split(/\n(?=## )/)[1];
+  const sv = fs.readFileSync(path.join(ROT, 'app/appstore.md'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?=## )/)[1];
   if (out['pt-PT']) out['pt-BR'] = { ...out['pt-PT'] };   // Brasilien får den portugisiska texten
   out.sv = { promotionalText: block(sv, 'Promotional Text'), keywords: block(sv, 'Keywords'), description: block(sv, 'Description') };
   for (const [loc, t] of Object.entries(out)) {
