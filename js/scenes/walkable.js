@@ -212,7 +212,7 @@ export function folkDrawables(A, t) {
 // Pratbubbla med text (chatten och NPC-repliker): radbruten pixeltext, högst fyra rader,
 // svans nedåt. Fonten har versaler A–Ö, siffror och lite skiljetecken; emoji ritas som små
 // 9×9-pixelbilder (systemets emoji nedskalad med hårda kanter, samma pixelkorn som spelet).
-const SAY_W = 76, SAY_OK = /[A-ZÅÄÖÉ0-9 \-+!.:,?/%'=&ÁÀÂÃÇĆÈÊËÍÌÎÏÑŃÓÒÔÕŚŹŻÚÙÛÜŸÝĄĘŁŒÆ¡¿€$]/;   // + accenterna i de andra språken (floor-pix.js)
+const SAY_W = 76, SAY_OK = /[A-ZÅÄÖÉ0-9 \-+!.:,?/%'=&ÁÀÂÃÇĆÈÊËÍÌÎÏÑŃÓÒÔÕŚŹŻÚÙÛÜŸÝĄĘŁŒÆ¡¿€$]/;   // + accenterna i de andra språken (floor-pix.js); allt annat som typsnittet har (Ø, Ş, Ğ, İ, vietnamesiskans Ẻ Ề …) släpps igenom i sayLines
 const EMO = new Map();
 const isEmoji = (g) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
 const graphemes = (str) => (typeof Intl !== 'undefined' && Intl.Segmenter
@@ -244,7 +244,7 @@ export function sayLines(text, maxW = SAY_W, maxLines = 4) {
     else {
       const u = g.toUpperCase();
       if (u === ' ' || /\s/.test(u)) toks.push({ g: ' ', w: 3 });
-      else if (SAY_OK.test(u)) toks.push({ g: u, w: textW(SMALL, u) + 1 });
+      else if (SAY_OK.test(u) || (u !== '?' && SMALL[u])) toks.push({ g: u, w: textW(SMALL, u) + 1 });
     }
   }
   // ord = följd av icke-mellanslag

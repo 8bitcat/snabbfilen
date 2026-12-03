@@ -105,6 +105,9 @@ export const EVENTS = {
     },
   },
 };
+// Carl 2026-12-03: "uppdatera bilden så det är mer julpynt" – en publicerad händelse får inte nya bilder (409), så julen
+// läggs upp en gång till med de nya bilderna (event-snap-jul.mjs). Den gamla tas bort när den nya är godkänd.
+EVENTS.jul2 = { ...EVENTS.jul, ref: 'Jul i Pixelstaden 2026 (ny bild)', publish: '2026-12-05T08:00:00Z', start: '2026-12-05T08:00:00Z' };
 for (const [id, E] of Object.entries(EVENTS)) for (const [l, [n, k, lang]] of Object.entries(E.text)) {
   if ([...n].length > 30 || [...k].length > 50 || [...lang].length > 120) throw new Error(`${id} ${l}: ${[...n].length}/30 ${[...k].length}/50 ${[...lang].length}/120`);
 }

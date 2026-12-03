@@ -756,12 +756,14 @@ export function makeDockskap(A) {
   const dockaRect = (d) => { const q = dockaPos(d); return [q.x - 10, q.y - 39, q.x + 10, q.y + 1]; };
   const klammaDocka = (d) => { d.x = clamp(d.x, 10, FW - 10); d.y = clamp(d.y, WALL_Y + 8, FH - 3); return d; };
   const talk = createSpeech();
+  let tystPrat = false;
   let talkAt = null;   // var bubblan sitter (skärmens x/y, följer kameran) – ritas bara när figuren syns
   let pratT = 5, tid = 0;
   function sag(d, text, secs = 3) {
     const fig = figOf(d.id);
     if (!fig) return null;
     talkAt = () => { const q = dockaPos(d); return { x: q.x + ox(d.room) - camX, y: q.y - 44 }; };
+    if (tystPrat) return;   // (bildtagning: _debug.tyst)
     talk.say(text, talkAt, secs, { voice: fig.look });
     return text;
   }
@@ -2016,6 +2018,7 @@ export function makeDockskap(A) {
     spotDoll: (id) => { const d = dockaMed(id); if (!d) return null; const q = dockaPos(d); return { x: q.x + ox(d.room) - camX, y: q.y - 20 }; },
     prata: (id) => { const d = dockaMed(id); return d ? prata(d) : null; },
     talking: () => talk.active(),
+    tyst: (v) => { tystPrat = !!v; if (v) talk.clear(); },
     armDoll: (id) => { armed = { typ: 'docka', id }; fyllLada(); },
     // husdjuren
     pets: () => store.petsHome(DJUR_HEM).map((p) => ({ id: p.id, name: p.name, species: p.species, breed: p.breed, room: p.room, x: p.x, y: p.y })),

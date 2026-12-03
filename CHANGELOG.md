@@ -10,6 +10,9 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.185.1] – 2026-12-03 – 💬 Hela ord i pratbubblorna
+- Pratbubblorna visar nu alla bokstäver på vietnamesiska, turkiska, norska och danska. Förut föll vissa tecken bort (till exempel Ẻ, Ề, Ş, Ğ, İ och Ø), så orden blev stympade.
+
 ## [0.185.0] – 2026-12-03 – 🐾 Pet mode
 - 🐾 Nytt läge i startmenyn: Pet mode. Adoptera djur i den stora djuraffären, inred deras hem och ta hand om dem
 - 🛝 Lekplats med rutschkana, gungor, gungbräda, karusell och fontän. Djuren är rädda först – peppa dem så vågar de
