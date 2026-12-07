@@ -17,6 +17,7 @@ import { $t, LANG, LANGS, setLang } from './i18n.js';
 import { guideOn, startGuide, stopGuide } from './startguide.js'; // 🧭 startguiden igen
 import { kbkNr, kbkTaBort, kbkEtikett } from '../net/kbk.js'; // ⚽ lagkompisar
 import { openKbkApp } from './kbklag.js';
+import { openFlerspel } from './flerspel.js'; // 🎮 Fler spel från 8bitcat
 
 const SKIP = 'sf_menu_skip';
 const saveKeyOf = (id) => 'snabbfilen_save:' + id;
@@ -144,7 +145,7 @@ function render() {
       ${notiserFinns() ? `<div class="menu-row"><span>🔔 ${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
       ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
-    <div class="menu-sub">${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</div>
+    <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${$t('🎮 Fler spel')}</button></div>
     <div class="menu-cards">${cards}</div>
     <div class="menu-foot"><button class="btn btn-small" data-news>v${esc(VERSION)} · ${$t('Nyheter')}</button>${paused ? `<span class="menu-hint">${$t('Esc stänger')}</span>` : ''}</div>
   </div>`;
@@ -158,6 +159,7 @@ function render() {
   // 🐾 Pet mode (js/scenes/petmode.js): djuren, hemmet och djuraffären – utan att starta spelet
   root.querySelector('[data-petmode]').onclick = () => { play('click'); close(); A?.openPetmode?.(); };
   root.querySelector('[data-news]').onclick = () => openNews();
+  root.querySelector('[data-flerspel]').onclick = () => { play('click'); openFlerspel(); };   // 🎮 js/core/flerspel.js
   root.querySelector('[data-sound]')?.addEventListener('click', () => { const m = toggleMute(); musicTick(); const b = document.getElementById('hud-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; render(); });
   root.querySelector('[data-music]')?.addEventListener('click', () => { setMusic(!isMusicOn()); play('click'); render(); });
   root.querySelector('[data-lang]')?.addEventListener('change', (e) => { play('click'); setLang(e.target.value); });

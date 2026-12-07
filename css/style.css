@@ -417,6 +417,20 @@ kbd {
 .menu-card .nu { font: var(--f1) var(--font); color: #fff; background: var(--green); padding: 0 5px; vertical-align: 3px; font-style: normal; margin-left: 4px; }
 .menu-card-tools { display: flex; gap: 4px; }
 .menu-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: var(--f1); color: var(--muted); }
+/* 🎮 Fler spel från 8bitcat (js/core/flerspel.js): apparna som kort med ikon, namn och en rad – ett tryck öppnar App Store */
+.menu-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.menu-fler { font-size: var(--f2); line-height: 1; padding: 2px 8px; margin: -6px 0; }   /* (negativ marginal: raden blir inte högre) */
+.dlg.dlg-fler { width: min(520px, 100%); }
+.fler-intro { margin: 0 0 10px; font-size: var(--f2); }
+.fler-lista { display: flex; flex-direction: column; gap: 8px; }
+.fler-app { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 5px 10px 5px 5px; color: var(--ink); text-decoration: none; cursor: pointer; -webkit-touch-callout: none; }
+.fler-app:hover { background: #fffbef; }
+.fler-app:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.fler-app img { width: 56px; height: 56px; display: block; border: 2px solid var(--ink); background: var(--ink); }
+.fler-txt { min-width: 0; }
+.fler-txt b { font: var(--f2) var(--head); display: block; letter-spacing: .3px; line-height: 1.05; }
+.fler-txt small { font-size: var(--f1); color: var(--muted); display: block; line-height: 1.1; margin-top: 2px; }
+.fler-pil { font: var(--f3) var(--head); color: var(--red2); }
 body.menu-open #emotes, body.menu-open #decor-btn { display: none !important; }
 @media (max-width: 639px) {
   .menu-panel { padding: 10px; }

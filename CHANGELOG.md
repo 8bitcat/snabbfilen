@@ -10,6 +10,13 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.188.0] – 2026-12-07 – 🎮 Fler spel från 8bitcat
+- 🎮 Ny knapp «Fler spel» i menyn, bredvid «Vem spelar?», öppnar rutan «Fler spel från 8bitcat»
+- Rutan visar våra andra appar med ikon, namn och en rad om var och en: Mobilfabriken, Imperium: Lagar & Nationer och Momiji: Lär dig japanska (och Pixelskolan när spelet går på svenska)
+- Ett tryck öppnar appen i App Store (i iPhone-appen öppnas App Store-appen)
+- Namnen är butikens namn på ditt språk, och rutan finns på alla 14 språken
+
+
 ## [0.187.0] – 2026-12-07 – 🏠 Fråga en vän om att flytta ihop
 - 🏠 **Fråga en vän om att flytta ihop – också när vännen inte spelar.** I 💛 Vänner i mobilen har varje vän nu knappen 🏠. Är vännen i Pixelstaden kommer frågan direkt. Annars får vännens telefon en notis, och frågan ställs av sig själv så fort ni båda är i staden (den gäller i ett dygn). Förut gick det bara att fråga någon som råkade vara inne samtidigt.
 - Den som får frågan medan vännen är borta ser en ruta om att frågan väntar, med en knapp för att skriva ett SMS.

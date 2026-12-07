@@ -1,9 +1,13 @@
 {
-  "version": "0.187.0",
+  "version": "0.188.0",
   "date": "2026-12-07",
-  "title": "🏠 Fråga en vän om att flytta ihop",
+  "title": "🎮 Fler spel från 8bitcat",
   "files": [
     "CHANGELOG.md",
+    "assets/flerspel/6821125548.png",
+    "assets/flerspel/6839119728.png",
+    "assets/flerspel/6840295031.png",
+    "assets/flerspel/6841989640.png",
     "assets/fonts/pixelstad-fet.otf",
     "assets/fonts/pixelstad.otf",
     "assets/interior.png",
@@ -47,6 +51,7 @@
     "js/core/drakt.js",
     "js/core/fest.js",
     "js/core/figursteg.js",
+    "js/core/flerspel.js",
     "js/core/floor-pix.js",
     "js/core/fordon-art.js",
     "js/core/foretag.js",
