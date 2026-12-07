@@ -19,6 +19,9 @@ import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { play } from '../core/sound.js';
 import { homeOf, fmt } from '../game.js';
 import { $t } from '../core/i18n.js';
+import { vanLista } from './vanner.js';
+import { vanSamboBjud, vanSamboHamta } from './vanpush.js';
+import { pushPlugin } from './kbkpush.js';
 
 export function hushOf(k1, k2) {
   const s = [String(k1), String(k2)].sort().join('|');
@@ -44,6 +47,49 @@ export function inviteSambo(p) {
   const vem = p.av?.name || $t('kompisen');
   toast($t`🏠 Du har frågat ${vem} om ni ska flytta ihop. Väntar på svar …`, 'good');
   return true;
+}
+// 📲 FRÅGA EN VÄN SOM INTE ÄR INNE (v0.187, 2026-12-07): förut gick det bara att flytta ihop med någon som råkade stå
+// i 👥-listan just då. Nu har varje vän i 💛 Vänner knappen 🏠. Är vännen inne går frågan direkt (inviteSambo). Annars
+// får vännens telefon en notis (servern, /van/sambo) och frågan sparas här i ett dygn: så fort vännen syns i
+// Pixelstaden ställer mitt spel den av sig självt (samboInit). Vännen ser under tiden en ruta om att frågan väntar.
+const VANTAR = 'snabbfilen_sambofraga';   // { mig (min nyckel), key, vid, namn, until }
+const vantarGet = () => { try { const v = JSON.parse(localStorage.getItem(VANTAR) || 'null'); return v && v.mig === worldMyKey() && Date.now() < v.until ? v : null; } catch { return null; } };
+const vantarSet = (v) => { try { if (v) localStorage.setItem(VANTAR, JSON.stringify(v)); else localStorage.removeItem(VANTAR); } catch { /* ok */ } };
+export const samboVantar = () => vantarGet();
+// v = vännen ur vanLista ({ vid, key, namn })
+export async function samboFragaVan(v) {
+  const g = A?.game;
+  if (!g || !v) return false;
+  if (g.sambo) { toast($t`🏠 Du bor redan ihop med ${g.sambo.namn}.`, 'bad'); return false; }
+  const p = playersList().find((x) => (v.key && x.key === v.key) || (v.vid && x.vi === v.vid));
+  if (p) return inviteSambo(p);
+  const r = await vanSamboBjud(A, v.vid);
+  if (!r) { toast($t('🏠 Det gick inte att skicka frågan just nu – försök igen om en stund.'), 'bad'); return false; }
+  if (!r.ok) { toast(r.fel === 'för många frågor i dag' ? $t('🏠 Du har frågat många gånger i dag – vänta till i morgon.') : $t('🏠 Det gick inte att skicka frågan just nu – försök igen om en stund.'), 'bad'); return false; }
+  vantarSet({ mig: worldMyKey(), key: v.key || null, vid: v.vid, namn: String(v.namn || '').slice(0, 16), until: Date.now() + 24 * 3600000 });
+  play('pling');
+  toast($t`📲 ${v.namn} har fått frågan om ni ska flytta ihop. Den visas så fort ni båda är i Pixelstaden.`, 'good');
+  return true;
+}
+// frågor till MIG som väntar på servern: är avsändaren inne kommer den riktiga frågan av sig själv, annars en ruta
+const hanterade = new Set();
+let kollar = false;
+export async function samboKollaFragor() {
+  if (kollar || !A?.avatar?.name || !A.game || A.game.sambo || !vanLista(A.avatar).length) return;
+  kollar = true;
+  try {
+    const nya = (await vanSamboHamta(A)).filter((x) => x && !hanterade.has(String(x.id)));
+    nya.forEach((x) => hanterade.add(String(x.id)));
+    const x = nya.at(-1);
+    if (!x || playersList().some((p) => p.vi === x.fvid)) return;
+    const van = vanLista(A.avatar).find((q) => q.vid === x.fvid), namn = esc(String(x.fran || $t('En vän')).slice(0, 16));
+    play('knock');
+    openModal($t('🏠 Flytta ihop?'), `<p style="font-size:var(--f2);margin-top:0">${$t`<b>${namn}</b> vill flytta ihop med dig! Ni delar hem, möbler och trädgård, och hyran delas på två.`}</p>
+      <p style="font-size:var(--f2)">${$t`${namn} är inte i Pixelstaden just nu. Frågan kommer av sig själv så fort ni båda är här samtidigt.`}</p>`, [
+      ...(van ? [{ label: $t('💬 Skriv ett SMS'), onClick: async () => { closeModal(); try { (await import('../core/smsapp.js')).openSamtal(A, van); } catch { /* ok */ } } }] : []),
+      { label: $t('Okej'), cls: 'btn-go', onClick: closeModal },
+    ]);
+  } catch { /* offline */ } finally { kollar = false; }
 }
 // flytta isär (från 👥-rutan)
 export function splitSambo() {
@@ -137,10 +183,21 @@ onJob((ev) => {
 // varannan sekund: syns min sambo online och har mitt hem ändrats sedan jag skickade det?
 export function samboInit(a) {
   A = a;
+  // ett tryck på notisen (också när appen startas av trycket) → titta efter frågan direkt
+  try { pushPlugin()?.addListener('pushNotificationActionPerformed', (e) => { if (e?.notification?.data?.sambo) setTimeout(samboKollaFragor, 1500); })?.catch?.(() => {}); } catch { /* ok */ }
+  setTimeout(samboKollaFragor, 8000);
+  setInterval(() => { if (!document.hidden) samboKollaFragor(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(samboKollaFragor, 2000); });
   setInterval(() => {
     try {
       const S = A?.game?.sambo;
-      if (!S) return;
+      if (!S) {
+        // 📲 en vän jag frågat med notis har kommit in → ställ frågan nu
+        const v = !pending && vantarGet();
+        if (v) { const q = playersList().find((x) => (v.key && x.key === v.key) || (v.vid && x.vi === v.vid)); if (q?.key) { vantarSet(null); inviteSambo(q); } }
+        return;
+      }
+      if (vantarGet()) vantarSet(null);
       const p = partner();
       if (!p) { if (lastSent.id) lastSent = { key: S.key, ver: -1, id: null }; return; }
       if (lastSent.key !== S.key || lastSent.id !== p.id || lastSent.ver !== S.ver) sendSynk(p);

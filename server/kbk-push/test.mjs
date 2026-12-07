@@ -157,6 +157,17 @@ try {
   const dh = await post('/van/dock/hamta', { ...MOA });
   ok(dh.inbjudningar?.length === 1 && dh.inbjudningar[0].fvid === MIRA.vid && dh.inbjudningar[0].fran === 'Mira', `dock: Moas väntande inbjudan (en per vän, den senaste) (${dh.inbjudningar?.length})`);
   ok((await post('/van/dock/hamta', { ...MOA })).inbjudningar.length === 0, 'dock: inbjudan lämnas ut en gång');
+  // ---------- 🏠 flytta ihop: fråga en vän som inte är inne ----------
+  const f5 = mottaget.length;
+  const si = await post('/van/sambo', { ...MIRA, till: MOA.vid, vanta: true });
+  ok(si.ok && si.skickade === 1, `sambo: Mira frågar Moa om de ska flytta ihop (${si.skickade} telefon)`);
+  const sn = mottaget.slice(f5).find((m) => m.token === IPAD);
+  ok(sn?.body?.aps?.alert?.body === '🏠 Mira vill flytta ihop med dig i Pixelstaden – tryck här och svara!' && sn.body.sambo === MIRA.vid && sn.body.namn === 'Mira', `sambo: Moas telefon får notisen med Miras vän-id (${sn?.body?.aps?.alert?.body}, sambo=${sn?.body?.sambo})`);
+  ok((await post('/van/sambo', { ...MIRA, till: LEO.vid })).status === 403, 'sambo: bara vänner åt båda hållen (Leo → 403)');
+  await post('/van/sambo', { ...MIRA, till: MOA.vid });
+  const sh = await post('/van/sambo/hamta', { ...MOA });
+  ok(sh.fragor?.length === 1 && sh.fragor[0].fvid === MIRA.vid && sh.fragor[0].fran === 'Mira', `sambo: Moas väntande fråga (en per vän, den senaste) (${sh.fragor?.length})`);
+  ok((await post('/van/sambo/hamta', { ...MOA })).fragor.length === 0, 'sambo: frågan lämnas ut en gång');
 } catch (e) {
   ok(false, String(e.message || e));
 } finally {

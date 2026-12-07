@@ -157,6 +157,22 @@ export async function vanDockHamta(A) {
   return Array.isArray(r?.inbjudningar) ? r.inbjudningar.slice(0, 5) : [];
 }
 
+// ---------- 🏠 flytta ihop med en vän som inte är inne (2026-12-07) ----------
+// Skicka: servern sparar frågan i ett dygn och skickar en pushnotis (js/net/sambo.js ställer själva frågan när båda är inne).
+export async function vanSamboBjud(A, till) {
+  const a = auth(A);
+  if (!a) return null;
+  await vanPushSynka(A);   // (servern måste veta att vi är vänner)
+  return pushPost('/van/sambo', { ...a, till });
+}
+// Hämta frågor som väntar: [{ id, fran, fvid, t }]
+export async function vanSamboHamta(A) {
+  const a = auth(A);
+  if (!a || !vanLista(A.avatar).length) return [];
+  const r = await pushPost('/van/sambo/hamta', a);
+  return Array.isArray(r?.fragor) ? r.fragor.slice(0, 5) : [];
+}
+
 // listan ändrades → till servern direkt (lite fördröjt, så att flera ändringar blir ett anrop)
 let vantar = null;
 vanOnAndrad(() => { if (!A0) return; clearTimeout(vantar); vantar = setTimeout(() => vanPushSynka(A0), 600); });

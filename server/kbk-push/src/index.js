@@ -116,6 +116,18 @@ const DOCKTEXT = {
   tr: (n) => `🧸 ${n} seni oyuncak evine davet ediyor – birlikte oynamak için dokun!`, vi: (n) => `🧸 ${n} mời bạn đến nhà búp bê – chạm để cùng chơi!`,
 };
 const DOCK_TTL = 20 * 60;   // en inbjudan gäller i 20 minuter
+// 🏠 flytta ihop med en vän som inte är inne (2026-12-07): notisen tar vännen in i spelet, och frågan ställs av
+// avsändarens spel när båda syns i Pixelstaden (js/net/sambo.js)
+const SAMBOTEXT = {
+  sv: (n) => `🏠 ${n} vill flytta ihop med dig i Pixelstaden – tryck här och svara!`, en: (n) => `🏠 ${n} wants to move in together in Pixelcity – tap to answer!`,
+  es: (n) => `🏠 ${n} quiere irse a vivir contigo en Pixelcity – ¡toca para responder!`, de: (n) => `🏠 ${n} möchte in Pixelcity mit dir zusammenziehen – tippe, um zu antworten!`,
+  fr: (n) => `🏠 ${n} veut emménager avec toi dans Pixelcity – touche pour répondre !`, pl: (n) => `🏠 ${n} chce z tobą zamieszkać w Pixelcity – stuknij, żeby odpowiedzieć!`,
+  it: (n) => `🏠 ${n} vuole andare a vivere con te a Pixelcity – tocca per rispondere!`, pt: (n) => `🏠 ${n} quer ir viver contigo em Pixelcity – toca para responder!`,
+  nl: (n) => `🏠 ${n} wil met je gaan samenwonen in Pixelcity – tik om te antwoorden!`, nb: (n) => `🏠 ${n} vil flytte sammen med deg i Pixelcity – trykk for å svare!`,
+  da: (n) => `🏠 ${n} vil flytte sammen med dig i Pixelcity – tryk for at svare!`, id: (n) => `🏠 ${n} ingin tinggal bareng kamu di Pixelcity – ketuk untuk menjawab!`,
+  tr: (n) => `🏠 ${n} Pixelcity'de seninle aynı eve taşınmak istiyor – cevaplamak için dokun!`, vi: (n) => `🏠 ${n} muốn dọn về ở chung với bạn trong Pixelcity – chạm để trả lời!`,
+};
+const SAMBO_TTL = 24 * 60 * 60;   // frågan gäller i ett dygn
 // 🐾 Pet mode: ETT DJUR IHOP (js/net/djurdela.js). dd:<del> = { med: [vid], namn: { vid: namn }, ver, stamp, pet }.
 // Man bjuder in en vän (notis + inkorg vdj:<vid>) eller vem som helst med en kod (dk:<KOD>, sju dagar). Djuret
 // synkas med versionsnummer: den som skickar en gammal version får tillbaka den nya i stället.
@@ -454,6 +466,32 @@ export default {
         const lada = ((await env.KBK.get(bk, 'json')) || []).filter((x) => nu - x.t < DOCK_TTL * 1000);
         if (lada.length) await env.KBK.delete(bk);
         return svar({ ok: true, inbjudningar: lada });
+      }
+      // ---------- 🏠 flytta ihop: fråga en vän som inte är inne ----------
+      if (url.pathname === '/van/sambo') {
+        const till = String(d.till || '');
+        if (!VID_RE.test(till) || till === vid) return svar({ ok: false, fel: 'okänd vän' }, 400);
+        const mina = (await env.KBK.get(`vl:${vid}`, 'json')) || [], deras = (await env.KBK.get(`vl:${till}`, 'json')) || [];
+        if (!mina.includes(till) || !deras.includes(vid)) return svar({ ok: false, fel: 'inte vänner' }, 403);
+        const rk = `vsr:${vid}:${idag()}`, n = +(await env.KBK.get(rk)) || 0;
+        if (n >= 10) return svar({ ok: false, fel: 'för många frågor i dag' }, 429);
+        await env.KBK.put(rk, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+        const bk = `vs:${till}`, nu = Date.now();
+        const lada = ((await env.KBK.get(bk, 'json')) || []).filter((x) => x.fvid !== vid && nu - x.t < SAMBO_TTL * 1000);
+        const id = nu.toString(36) + Math.random().toString(36).slice(2, 7);
+        lada.push({ id, fran: jag.namn, fvid: vid, t: nu });
+        await env.KBK.put(bk, JSON.stringify(lada.slice(-5)), { expirationTtl: SAMBO_TTL });
+        const tel = (await lista(env, `vp:${till}:`)).map((k) => ({ token: k.name.split(':')[2], lang: k.metadata?.lang, glom: k.name }));
+        const jobb = Promise.all(tel.map((t) => skicka(env, t.token, (SAMBOTEXT[t.lang] || SAMBOTEXT.sv)(jag.namn), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `sambo-${vid}`, data: { sambo: vid, namn: jag.namn, id } }).catch((e) => ({ status: 0, reason: String(e) }))));
+        if (d.vanta) { const res = await jobb; return svar({ ok: true, id, skickade: tel.length, svar: res }); }
+        ctx.waitUntil(jobb);
+        return svar({ ok: true, id, skickade: tel.length });
+      }
+      if (url.pathname === '/van/sambo/hamta') {   // frågor som väntar (en fråga lämnas ut en gång)
+        const bk = `vs:${vid}`, nu = Date.now();
+        const lada = ((await env.KBK.get(bk, 'json')) || []).filter((x) => nu - x.t < SAMBO_TTL * 1000);
+        if (lada.length) await env.KBK.delete(bk);
+        return svar({ ok: true, fragor: lada });
       }
       // ---------- 🏠 pet mode: hälsa på hos en vän ----------
       if (url.pathname.startsWith('/van/djurhem/')) {

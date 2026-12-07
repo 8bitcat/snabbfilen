@@ -10,6 +10,10 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.187.0] – 2026-12-07 – 🏠 Fråga en vän om att flytta ihop
+- 🏠 **Fråga en vän om att flytta ihop – också när vännen inte spelar.** I 💛 Vänner i mobilen har varje vän nu knappen 🏠. Är vännen i Pixelstaden kommer frågan direkt. Annars får vännens telefon en notis, och frågan ställs av sig själv så fort ni båda är i staden (den gäller i ett dygn). Förut gick det bara att fråga någon som råkade vara inne samtidigt.
+- Den som får frågan medan vännen är borta ser en ruta om att frågan väntar, med en knapp för att skriva ett SMS.
+
 ## [0.186.0] – 2026-12-07 – 🏆 Game Center
 - 🏆 Game Center i appen: tolv prestationer (första arbetsdagen, eget hem, första husdjuret, hundra dagar …) och två topplistor – flest dagar i staden och mest intjänat på jobbet. Öppna Game Center från Mina meriter i troféskåpet. Kommer med appen 1.7.
 - 🛒 Ett köp som du startar på spelets sida i App Store öppnar nu rätt vara i Butiken.
