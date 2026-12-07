@@ -9,7 +9,8 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n, d) => (process.argv.includes('--' + n) ? process.argv[process.argv.indexOf('--' + n) + 1] : d);
 const LANG = arg('lang', 'en'), ENHET = ['iphone', 'ipad'].includes(process.argv[2]) ? process.argv[2] : 'iphone';
 const MATT = { iphone: '1920:886', ipad: '1600:1200' }[ENHET];
-const ORDNING = ['stad', 'burgare', 'flyg', 'klader', 'petmode', 'dock'];
+// film 2 (2026-12-07): promenad, regnnatt, pizza, present, adoption, lek och nya outfits – samma lista som FILM i film.mjs
+const ORDNING = ['ga', 'natt', 'pizza', 'present', 'adoptera', 'lek', 'outfit'];
 const rot = path.join(APP, 'store', 'film', LANG, ENHET);
 const rutor = ORDNING.flatMap((s) => fs.readdirSync(path.join(rot, s)).filter((f) => f.endsWith('.jpg')).sort().map((f) => path.join(rot, s, f).split(path.sep).join('/')));
 const sek = rutor.length / 30;

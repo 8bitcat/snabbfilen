@@ -67,6 +67,8 @@ const klicka = async (id) => {
   return !!pt;
 };
 
+// film 2: scenerna som spelas in när --bara inte anges (app/tools/film-klipp.mjs har samma ordning)
+const FILM = ['ga', 'natt', 'pizza', 'present', 'adoptera', 'lek', 'outfit'];
 const SCENER = {
   // 🏙️ staden: en promenad genom centrum mitt på dagen
   stad: async () => {
@@ -165,10 +167,148 @@ const SCENER = {
     await D(() => { try { window.SF.scene._debug.setTema('prinsessa'); } catch { /* ok */ } });
     await ta(1000);
   },
+  // ---------- film 2 (Carl 2026-12-07: "lite mer säljande … går i staden, natten när det regnar, bakar pizza,
+  // öppnar present, skaffar djur, leker med sitt djur, provar helt nya outfits") ----------
+  // 🚶 en promenad genom centrum mitt på dagen – figuren går hela tiden
+  ga: async () => {
+    await D(() => { const A = window.SF; A.game.min = 13 * 60; A.go('city'); });
+    await kor(1000);
+    await D(() => { const A = window.SF, d = A.scene._debug; d.weather({ kind: 'sol', intensity: 0.3 }); const q = d.district('CENTRUM'); d.teleport(q.spawn.x - 40, q.spawn.y); });
+    await kor(2500);
+    await stang();
+    const n = await D(() => { const d = window.SF.scene._debug, q = d.pos(); for (const dx of [520, 420, 320, 240]) for (const dy of [0, 6, -6, 12]) { const k = d.walkTo(q.x + dx, q.y + dy); if (k) return k; } return 0; });
+    console.log('  promenaden: väg med', n, 'steg');
+    await kor(500);   // (klippet börjar mitt i steget)
+    await ta(2800);
+  },
+  // 🌧️ samma stad på natten i ösregn: gatlyktor, pölar och blixtar
+  natt: async () => {
+    await D(() => { const A = window.SF; A.game.min = 22 * 60 + 30; if (A.sceneName !== 'city') A.go('city'); });
+    await kor(800);
+    await D(() => { const A = window.SF, d = A.scene._debug; d.weather({ kind: 'regn', intensity: 1, wet: 1, cloud: 1, thunder: 1, wind: 26, season: 'sommar', temp: 14 }); const q = d.district('CENTRUM'); d.teleport(q.spawn.x + 120, q.spawn.y); });
+    await kor(3000);
+    await stang();
+    const n = await D(() => { const d = window.SF.scene._debug, q = d.pos(); for (const dx of [-520, -420, -320, -240]) for (const dy of [0, 6, -6, 12]) { const k = d.walkTo(q.x + dx, q.y + dy); if (k) return k; } return 0; });
+    console.log('  nattpromenaden: väg med', n, 'steg');
+    await kor(500);
+    await ta(3000);
+    await D(() => { window.SF.scene._debug.weather(null); window.SF.game.min = 13 * 60; });
+  },
+  // 🍕 pizzerian: deg, sås, ost och pålägg, in i vedugnen och ut till kunden
+  pizza: async () => {
+    await D(() => { window.SF.go('jobbpizzeria', { onDone: () => {} }); });
+    await tills(() => window.SF.sceneName === 'jobbpizzeria' && !!window.SF.scene?._debug?.step);
+    await kor(3500);
+    await stang();
+    await D(() => { const d = window.SF.scene._debug; d.forceCustomer(1, false); d.forceCustomer(2, true); d.forceOven(1, 0, 4); });
+    await kor(400);
+    await ta(350);
+    for (const [steg, ms] of [['deg', 420], ['sas', 420], ['ost', 420], ['skinka', 450], ['lyft', 380], ['ugn', 700], ['grädda', 500], ['ut', 450], ['tallrik', 450]]) {
+      await D((steg) => { try { window.SF.scene._debug.step(steg); } catch (e) { console.log('steg', steg, e.message); } }, steg);
+      await ta(ms);
+    }
+    await D(() => { window.SF.scene._debug.serve(true); });
+    await ta(900);
+  },
+  // 🎁 en STOR present: paketet skakar, locket flyger och gåvorna visas
+  present: async () => {
+    await D(() => { const A = window.SF; A.game.min = 13 * 60; A.go('room'); });
+    await kor(2500);
+    await stang();
+    await D(async () => { const A = window.SF, M = await import('/js/core/presenter.js'); A.game.presenter = { dag: M.passNu(), antal: 6, ko: [{ typ: 'stor' }], rad: { dagar: 6, senast: M.dagNu() } }; M.oppna(A, 0); });
+    await kor(300);
+    await ta(700);
+    await D(() => document.querySelector('#modal .pr-cv')?.click());
+    await taTills(() => !document.querySelector('#modal .pr-gavor')?.classList.contains('hidden'), 2500);
+    await ta(1500);
+    await stang();
+  },
+  // 🐱 djuraffären i Pet mode: välj en kattunge och ta med den hem
+  adoptera: async () => {
+    await stang();
+    await D(async () => {
+      const L = await import('/js/pets/petmode-lager.js');
+      const S = L.pmStore(); S.djur.length = 0; S.rum = []; S.hjartan = 900; S.sett = { intro: 1, radd: 1, morr: 1, ihop: 1 }; S.streak = { n: 6, dag: 0, bast: 6 };
+      window.SF.go('petaffar');
+    });
+    await tills(() => window.SF.sceneName === 'petaffar' && !!window.SF.scene?._debug?.tryckArt);
+    await kor(2000);
+    await stang();
+    await D(() => window.SF.scene._debug.tryckArt('katt'));
+    await kor(300);
+    await D(() => { const i = document.querySelector('#modal [data-namn]'); if (i) i.value = 'Sigge'; });
+    await ta(900);
+    await D(() => { const b = document.querySelectorAll('#modal [data-ras]'); (b[1] || b[0])?.click(); });
+    await kor(60);
+    await D(() => { const i = document.querySelector('#modal [data-namn]'); if (i) i.value = 'Sigge'; });
+    await ta(800);
+    await D(() => document.querySelector('#modal .dlg-foot .btn-go')?.click());
+    await ta(1100);
+    await D(() => document.querySelector('#modal .dlg-foot .btn-go')?.click());   // 🏠 Gå hem
+    await tills(() => window.SF.sceneName === 'petmode' && !!window.SF.scene?._debug);
+    await kor(1200);
+    await stang();
+    await D(() => { const d = window.SF.scene._debug, q = d.store().djur[0]; d.cam(0); d.valj(q.id); d.gor('klappa'); });
+    await ta(1500);
+  },
+  // 🎾 hemma i Pet mode: kasta boll, gunga och åka rutschkana
+  lek: async () => {
+    await D(async () => {
+      const L = await import('/js/pets/petmode-lager.js');
+      const S = L.pmStore(); S.hjartan = 900; S.sett = { intro: 1, radd: 1, morr: 1, ihop: 1 };
+      for (const [species, breed, namn] of [['katt', 'rodkatt', 'Sigge'], ['hund', 'corgi', 'Bella'], ['kanin', 'vadur', 'Pyret'], ['hamster', 'guld', 'Nöt']]) if (!S.djur.some((q) => q.species === species)) L.pmAdoptera({ species, breed, sex: 'hona', namn });
+      for (const q of S.djur) { q.stage = 'vuxen'; for (const b of Object.keys(q.behov)) q.behov[b] = 55; delete q.kar; q.vanner = {}; for (const w of S.djur) if (w !== q) q.vanner[w.id] = { n: 35 }; }
+      S.rum = [];
+      if (window.SF.sceneName === 'petmode') window.SF.go('room');
+      window.SF.openPetmode();
+    });
+    for (let i = 0; i < 100 && !(await D(() => window.SF?.sceneName === 'petmode' && !!window.SF.scene?._debug)); i++) await p.clock.runFor(100);
+    const u = await D(() => {
+      const d = window.SF.scene._debug, S = d.store();
+      const g = d.stall('gungstallning', 170, 150), r = d.stall('lekrutsch', 226, 178); d.stall('lekkarusell', 112, 148); d.stall('tvattfontan', 274, 140); d.stall('lekstuga', 278, 190);
+      d.stall('sq_dumpling_rosa', 142, 198); d.stall('sq_nalle_mellan', 262, 204); d.stall('vaxt_palm', 92, 122); d.stall('tavla_tass', 150, 78); d.stall('fonster', 232, 82); d.stall('girlang', 192, 58); d.stall('boll_rod', 200, 200);
+      for (const q of S.djur) q.kan = { gunga: 5, rutsch: 5, karusell: 5 };
+      d.cam(0);
+      const uAv = (x, id) => x?.u ?? S.rum.find((q) => q.id === id)?.u;
+      return { gunga: uAv(g, 'gungstallning'), rutsch: uAv(r, 'lekrutsch'), karusell: S.rum.find((q) => q.id === 'lekkarusell')?.u };
+    });
+    await kor(1500);
+    await stang();
+    const id = (sp) => D((sp) => window.SF.scene._debug.store().djur.find((q) => q.species === sp)?.id, sp);
+    const [katt, hund, kanin] = [await id('katt'), await id('hund'), await id('kanin')];
+    await D(() => { for (const q of window.SF.scene._debug.store().djur) { for (const b of Object.keys(q.behov)) q.behov[b] = 85; q.behov.lek = 30; } });
+    await D(([a, c, u]) => { const d = window.SF.scene._debug; d.lat(a, 'leka', u.gunga); d.lat(c, 'leka', u.karusell); }, [katt, kanin, u]);
+    await kor(300);
+    console.log('  lek:', JSON.stringify(await D(([a, c]) => { const d = window.SF.scene._debug; return [d.lek(a), d.lek(c), d.akare()]; }, [katt, kanin])));
+    await D((hund) => { const d = window.SF.scene._debug; d.valj(hund); d.gor('leka'); }, hund);
+    await ta(2200);
+    await D(([hund, u]) => { window.SF.scene._debug.lat(hund, 'leka', u.rutsch); }, [hund, u]);
+    await ta(2300);
+  },
+  // 👗 klädaffären: prova tre helt nya outfits efter varandra
+  outfit: async () => {
+    await D(() => { window.SF.game.min = 15 * 60; window.SF.go('klader'); });
+    await tills(() => window.SF.sceneName === 'klader' && !!window.SF.scene?._debug?.spots);
+    await kor(3000);
+    await stang();
+    const dockor = await D(() => { const d = window.SF.scene._debug; return d.spots().filter((k) => /^dummy/.test(k)).map((k, i) => ({ k, sak: d.dummyIds[i], avd: d.depts[i], ...d.spot(k), cam: d.cam().x })); });
+    console.log('  klädaffären:', dockor.map((q) => q.k + '=' + q.sak + '/' + q.avd + '@' + Math.round(q.x + q.cam)).join(' '));
+    const VAL = (process.env.FILM_DOCKOR || '0,2,8').split(',').map((n) => dockor[+n]).filter(Boolean);
+    const kop = async (ms) => { await ta(ms); await D(() => document.querySelector('#modal:not(.hidden) .dlg-foot .btn-go')?.click()); await kor(60); await stang(); };
+    for (const q of VAL) {
+      await D((q) => { const d = window.SF.scene._debug; d.teleport(q.x + q.cam + (q.avd === 'tjej' ? 22 : -22), q.y + 26); }, q);
+      await ta(350);
+      await D((k) => window.SF.scene._debug.open(k), q.k);
+      await kor(150);
+      await kop(850);
+      await ta(450);
+    }
+    await ta(400);
+  },
 };
 
 for (const [namn, fn] of Object.entries(SCENER)) {
-  if (BARA?.length && !BARA.includes(namn)) continue;
+  if (BARA?.length ? !BARA.includes(namn) : !FILM.includes(namn)) continue;
   mapp = path.join(UT, namn); fs.rmSync(mapp, { recursive: true, force: true }); fs.mkdirSync(mapp, { recursive: true }); nr = 0;
   const t0 = Date.now();
   try { await fn(); } catch (e) { console.log(`✗ ${namn}: ${e.message.split('\n')[0]}`); continue; }
