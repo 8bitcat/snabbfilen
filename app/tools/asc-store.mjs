@@ -35,7 +35,10 @@ const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ 
 
 const SUPPORT = 'https://8bitcat.github.io/snabbfilen/support.html';
 const MARKNAD = 'https://8bitcat.github.io/snabbfilen/';
-const NAMN = { no: 'Pixelcity – livssimulator' };
+// Namn och sökord (2026-12-07, sessionen "fler nedladdningar"): appens namn med sökord per språk och sökord utan
+// dubbletter mot namn och undertitel ligger i asc-sokord.json och går FÖRE markdownfilerna. es-MX = es-ES med egna sökord.
+const SOKORD = JSON.parse(fs.readFileSync(path.join(ROT, 'app/tools/asc-sokord.json'), 'utf8'));
+const NAMN = { no: 'Pixelcity – livssimulator', ...SOKORD.namn };
 const LOC = { English: 'en-US', Español: 'es-ES', Deutsch: 'de-DE', Français: 'fr-FR', Polski: 'pl', Italiano: 'it', Português: 'pt-PT', Nederlands: 'nl-NL', Norsk: 'no', Dansk: 'da', Bahasa: 'id', Türkçe: 'tr', Tiếng: 'vi' };
 // Nyheter i 1.5 (whatsNew, högst 4000 tecken, inga emojier). 1.4: de sex nya språken och saker på saker i Dockskåpet.
 const NYTT = {
@@ -73,10 +76,12 @@ function texter() {
   const sv = svAllt.split(/\n(?=## )/)[1];
   if (out['pt-PT']) out['pt-BR'] = { ...out['pt-PT'] };   // Brasilien får den portugisiska texten
   out.sv = { subtitle: svAllt.match(/\*\*Subtitle\*\* \(högst 30 tecken\):\n```\n([^\n]+)\n```/)?.[1], promotionalText: block(sv, 'Promotional Text'), keywords: block(sv, 'Keywords'), description: block(sv, 'Description') };
+  if (out['es-ES']) out['es-MX'] = { ...out['es-ES'] };   // Mexiko: spanska texten, egna sökord (extra sökord i USA-butiken)
+  for (const [loc, t] of Object.entries(out)) if (SOKORD.sokord[loc]) t.keywords = SOKORD.sokord[loc];
   for (const [loc, t] of Object.entries(out)) {
     for (const [f, max] of [['subtitle', 30], ['promotionalText', 170], ['keywords', 100], ['description', 4000]]) if (t[f] && [...t[f]].length > max) throw new Error(`${loc} ${f}: ${[...t[f]].length} > ${max}`);
     if (!t.description || !t.keywords || !t.promotionalText) throw new Error(`${loc}: text saknas`);
-    t.whatsNew = NYTT[loc === 'pt-BR' ? 'pt-PT' : loc]?.replace(/s*(med|with|con|mit|avec|przez|com|met|dengan|bằng) 👫|👫 ile /g, '');   // Apple tar inga emojier i Nyheter
+    t.whatsNew = NYTT[loc === 'pt-BR' ? 'pt-PT' : loc === 'es-MX' ? 'es-ES' : loc]?.replace(/s*(med|with|con|mit|avec|przez|com|met|dengan|bằng) 👫|👫 ile /g, '');   // Apple tar inga emojier i Nyheter
     if (!t.whatsNew) throw new Error(`${loc}: Nyheter saknas`);
   }
   return out;
