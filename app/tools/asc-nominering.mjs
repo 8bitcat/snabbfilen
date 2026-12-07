@@ -33,7 +33,7 @@ const WEBB = 'https://8bitcat.github.io/snabbfilen/';
 export const NOMINERINGAR = {
   jul: {
     name: 'Pixelcity: Advent Calendar and Santa Land', type: 'NEW_CONTENT',
-    start: '2026-12-03T08:00:00Z', slut: '2027-01-06T22:00:00Z',
+    start: '2026-12-08T08:00:00Z', slut: '2027-01-06T22:00:00Z',
     event: ['Jul i Pixelstaden 2026', 'Julkalendern 2026'],
     description: 'Pixelcity is a hand-drawn pixel art life sim made in Sweden. This December the whole city celebrates Christmas, with three new things to do:\n\n'
       + '- Advent calendar: 24 doors in the in-game phone, one new door every day until Christmas Eve, each with a gift for your home or wardrobe.\n'
