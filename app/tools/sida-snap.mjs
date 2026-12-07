@@ -65,6 +65,8 @@ function scener(p) {
         S.hjartan = 900; S.sett = { intro: 1, radd: 1, morr: 1, ihop: 1 }; S.streak = { n: 6, dag: 0, bast: 6 };
         for (const [species, breed, namn] of [['katt', 'rodkatt', 'Sigge'], ['hund', 'corgi', 'Bella'], ['kanin', 'vadur', 'Pyret'], ['hamster', 'guld', 'Nöt']]) L.pmAdoptera({ species, breed, sex: 'hona', namn });
         for (const q of S.djur) { q.stage = 'vuxen'; for (const b of Object.keys(q.behov)) q.behov[b] = 60; delete q.kar; }
+        // djuren är redan kompisar – annars morrar de åt varandra på bilden där det står att de blir vänner
+        for (const q of S.djur) { q.vanner = {}; for (const w of S.djur) if (w !== q) q.vanner[w.id] = { n: 35, namn: w.namn, art: w.species }; }
         S.rum = [];
       }
       window.SF.openPetmode();
