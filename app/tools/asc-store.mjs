@@ -69,9 +69,10 @@ function texter() {
     if (!loc) continue;
     out[loc] = { subtitle: sek.match(/\*\*Subtitle:\*\* `([^`]+)`/)?.[1], promotionalText: block(sek, 'Promotional Text'), keywords: block(sek, 'Keywords'), description: block(sek, 'Description') };
   }
-  const sv = fs.readFileSync(path.join(ROT, 'app/appstore.md'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?=## )/)[1];
+  const svAllt = fs.readFileSync(path.join(ROT, 'app/appstore.md'), 'utf8').replace(/\r\n/g, '\n');
+  const sv = svAllt.split(/\n(?=## )/)[1];
   if (out['pt-PT']) out['pt-BR'] = { ...out['pt-PT'] };   // Brasilien får den portugisiska texten
-  out.sv = { promotionalText: block(sv, 'Promotional Text'), keywords: block(sv, 'Keywords'), description: block(sv, 'Description') };
+  out.sv = { subtitle: svAllt.match(/\*\*Subtitle\*\* \(högst 30 tecken\):\n```\n([^\n]+)\n```/)?.[1], promotionalText: block(sv, 'Promotional Text'), keywords: block(sv, 'Keywords'), description: block(sv, 'Description') };
   for (const [loc, t] of Object.entries(out)) {
     for (const [f, max] of [['subtitle', 30], ['promotionalText', 170], ['keywords', 100], ['description', 4000]]) if (t[f] && [...t[f]].length > max) throw new Error(`${loc} ${f}: ${[...t[f]].length} > ${max}`);
     if (!t.description || !t.keywords || !t.promotionalText) throw new Error(`${loc}: text saknas`);

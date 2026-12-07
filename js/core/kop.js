@@ -203,6 +203,16 @@ export function startKop(A) {
       if (v) { play('ok'); toast(tack(v), 'good'); if (arOppen()) rita(A); }
     });
   } catch { /* äldre app utan händelser */ }
+  // 🛒 Köp som startas på butikssidan i App Store (framlyfta köp, appen 1.7+): Apple öppnar appen och lämnar varan till
+  // appens eget tillägg Pixel (SceneDelegate.swift, händelsen kopIntent, sparas tills någon lyssnar). Då öppnas Butiken
+  // och Apples köpruta för just den varan – annars hade knappen i App Store inte gjort någonting.
+  try {
+    const X = window.Capacitor?.Plugins?.Pixel || window.__kopIntentTest;
+    X?.addListener?.('kopIntent', (e) => {
+      const prod = PRODUKTER.find((p) => p.sku === e?.productId);
+      if (prod) setTimeout(() => { rita(A); hamtaPriser().catch(() => {}); kopa(A, prod); }, 2500);
+    });
+  } catch { /* äldre app utan tillägget */ }
   setTimeout(() => { aterstall(A, { tyst: true }).catch(() => {}); levereraPres(A); }, 4000);
 }
 

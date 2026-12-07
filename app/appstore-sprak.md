@@ -14,7 +14,7 @@ Appens namn är **Pixelcity** på alla språk. Staden har sitt lokala namn inne 
 
 ## English (U.S.) – också för Storbritannien, Australien, Kanada …
 
-**Subtitle:** `Life simulator in pixel art`
+**Subtitle:** `Dollhouse, pets & pixel city`
 
 **Promotional Text**
 ```
@@ -23,7 +23,7 @@ A whole life in pixel art: work, find a home, decorate, adopt pets, throw partie
 
 **Keywords**
 ```
-life sim,simulation,pixel,city,family,pets,decorate,jobs,hair salon,clothes,farming,party,cozy
+simulator,simulation,family,decorate,house,jobs,hair,salon,clothes,farm,cozy,virtual,pet,dog,cat
 ```
 
 **Description**
@@ -54,7 +54,7 @@ No accounts and no ads. The game saves on your phone and keeps getting new thing
 
 ## Español (España) – också för Mexiko och Latinamerika
 
-**Subtitle:** `Simulador de vida en píxeles`
+**Subtitle:** `Simulador, muñecas y mascotas`
 
 **Promotional Text**
 ```
@@ -63,7 +63,7 @@ Toda una vida en píxeles: trabaja, busca casa, decora, adopta mascotas, monta f
 
 **Keywords**
 ```
-simulador de vida,píxel,ciudad,familia,mascotas,decorar,trabajo,peluquería,ropa,granja,fiesta
+simulador de vida,casa de muñecas,píxel,ciudad,familia,decorar,peluquería,ropa,granja,perro,gato
 ```
 
 **Description**
@@ -94,7 +94,7 @@ Sin cuentas y sin anuncios. El juego se guarda en tu teléfono y no para de reci
 
 ## Deutsch – också för Österrike och Schweiz
 
-**Subtitle:** `Lebenssimulation in Pixeln`
+**Subtitle:** `Lebenssimulation & Puppenhaus`
 
 **Promotional Text**
 ```
@@ -103,7 +103,7 @@ Ein ganzes Leben in Pixelgrafik: arbeiten, wohnen, einrichten, Haustiere, Partys
 
 **Keywords**
 ```
-Lebenssimulation,Pixel,Stadt,Familie,Haustiere,Einrichten,Jobs,Friseur,Kleidung,Bauernhof,Party
+Haustiere,Pixel,Stadt,Familie,Einrichten,Jobs,Friseur,Kleidung,Bauernhof,Hund,Katze,Tiere,Simulator
 ```
 
 **Description**
@@ -134,7 +134,7 @@ Keine Konten und keine Werbung. Das Spiel speichert auf deinem Handy und bekommt
 
 ## Français – också för Belgien, Schweiz och Kanada
 
-**Subtitle:** `Simulation de vie en pixels`
+**Subtitle:** `Vie, maison de poupée, animaux`
 
 **Promotional Text**
 ```
@@ -143,7 +143,7 @@ Toute une vie en pixel art : travaille, trouve un logement, décore, adopte des 
 
 **Keywords**
 ```
-simulation de vie,pixel,ville,famille,animaux,déco,métiers,coiffeur,vêtements,ferme,fête
+simulation de vie,pixel,ville,famille,déco,métiers,coiffeur,vêtements,ferme,chien,chat,simulateur
 ```
 
 **Description**
@@ -174,7 +174,7 @@ Pas de compte et pas de pub. Le jeu s'enregistre sur ton téléphone et reçoit 
 
 ## Polski
 
-**Subtitle:** `Symulator życia w pikselach`
+**Subtitle:** `Symulator życia i zwierzaki`
 
 **Promotional Text**
 ```
@@ -183,7 +183,7 @@ Całe życie w pikselach: pracuj, znajdź dom, urządzaj, adoptuj zwierzaki, ró
 
 **Keywords**
 ```
-symulator życia,piksele,miasto,rodzina,zwierzaki,urządzanie,praca,fryzjer,ubrania,farma,impreza
+domek dla lalek,piksele,miasto,rodzina,urządzanie,praca,fryzjer,ubrania,farma,impreza,pies,kot
 ```
 
 **Description**
@@ -214,7 +214,7 @@ Bez kont i bez reklam. Gra zapisuje się na telefonie i ciągle dostaje nowości
 
 ## Italiano
 
-**Subtitle:** `Simulatore di vita in pixel`
+**Subtitle:** `Simulatore di vita e animali`
 
 **Promotional Text**
 ```
@@ -223,7 +223,7 @@ Una vita intera in pixel art: lavora, trova casa, arreda, adotta animali, organi
 
 **Keywords**
 ```
-simulatore di vita,pixel,città,famiglia,animali,arredare,lavori,parrucchiere,vestiti,fattoria,festa
+casa delle bambole,pixel,città,famiglia,cuccioli,arredare,parrucchiere,vestiti,fattoria,cane,gatto
 ```
 
 **Description**
@@ -254,7 +254,7 @@ Niente account e niente pubblicità. Il gioco si salva sul telefono e riceve sem
 
 ## Português (Portugal) – också för Brasilien
 
-**Subtitle:** `Simulador de vida em píxeis`
+**Subtitle:** `Simulador de vida e animais`
 
 **Promotional Text**
 ```
@@ -263,7 +263,7 @@ Uma vida inteira em pixel art: trabalha, encontra casa, decora, adota animais, f
 
 **Keywords**
 ```
-simulador de vida,pixel,cidade,família,animais,decorar,empregos,cabeleireiro,roupa,quinta,festa
+casa de bonecas,pixel,cidade,família,mascotes,decorar,empregos,cabeleireiro,roupa,quinta,cão,gato
 ```
 
 **Description**
@@ -294,7 +294,7 @@ Sem contas e sem anúncios. O jogo fica guardado no teu telemóvel e recebe semp
 
 ## Nederlands – också för Belgien (Flandern) och Surinam
 
-**Subtitle:** `Levenssimulatie in pixel art`
+**Subtitle:** `Levenssimulatie & poppenhuis`
 
 **Promotional Text**
 ```
@@ -303,7 +303,7 @@ Een heel leven in pixel art: werk, zoek een huis, richt in, adopteer huisdieren,
 
 **Keywords**
 ```
-simulatie,stad,gezin,familie,huisdieren,inrichten,banen,kapper,kleding,boerderij,feest,kinderen
+huisdieren,pixel,stad,gezin,familie,inrichten,banen,kapper,kleding,boerderij,hond,kat,simulator
 ```
 
 **Description**
@@ -334,7 +334,7 @@ Geen accounts en geen reclame. Het spel wordt op je telefoon opgeslagen en krijg
 
 ## Norsk (bokmål) – Norge
 
-**Subtitle:** `Bo, jobb og lek i Pixelbyen`
+**Subtitle:** `Dukkehus, kjæledyr og pixelby`
 
 **Promotional Text**
 ```
@@ -343,7 +343,7 @@ Et helt liv i pikselkunst: jobb, finn et hjem, innred, adopter kjæledyr, hold f
 
 **Keywords**
 ```
-simulator,by,familie,barn,kjæledyr,innrede,jobber,frisør,klær,bondegård,fest,koselig,hund,katt
+simulator,by,familie,barn,innrede,jobber,frisør,klær,bondegård,fest,koselig,hund,katt,dyr,livet
 ```
 
 **Description**
@@ -374,7 +374,7 @@ Ingen kontoer og ingen reklame. Spillet lagres på telefonen din og får stadig 
 
 ## Dansk – Danmark
 
-**Subtitle:** `Livssimulator i pixelkunst`
+**Subtitle:** `Livssimulator, dukkehus & dyr`
 
 **Promotional Text**
 ```
@@ -383,7 +383,7 @@ Et helt liv i pixelkunst: arbejd, find et hjem, indret, adopter kæledyr, hold f
 
 **Keywords**
 ```
-simulator,by,familie,børn,kæledyr,indretning,jobs,frisør,tøj,bondegård,fest,hygge,hund,kat,legetøj
+kæledyr,pixel,by,familie,børn,indretning,jobs,frisør,tøj,bondegård,fest,hygge,hund,kat,legetøj,spil
 ```
 
 **Description**
@@ -414,7 +414,7 @@ Ingen konti og ingen reklamer. Spillet gemmes på din telefon og får hele tiden
 
 ## Bahasa Indonesia – Indonesien
 
-**Subtitle:** `Simulator hidup ala pixel art`
+**Subtitle:** `Simulasi hidup & rumah boneka`
 
 **Promotional Text**
 ```
@@ -423,7 +423,7 @@ Satu kehidupan utuh dalam pixel art: kerja, cari rumah, dekorasi, adopsi hewan, 
 
 **Keywords**
 ```
-simulasi,kota,keluarga,anak,hewan,kucing,anjing,dekorasi,kerja,salon,baju,bertani,pesta,mainan
+hewan peliharaan,pixel,kota,keluarga,anak,kucing,anjing,dekorasi,kerja,salon,baju,bertani,mainan
 ```
 
 **Description**
@@ -454,7 +454,7 @@ Tanpa akun dan tanpa iklan. Game ini tersimpan di ponselmu dan selalu ada hal ba
 
 ## Türkçe – Turkiet, också för Cypern
 
-**Subtitle:** `Pikselli yaşam simülasyonu`
+**Subtitle:** `Yaşam simülasyonu ve hayvanlar`
 
 **Promotional Text**
 ```
@@ -463,7 +463,7 @@ Piksel sanatıyla koca bir hayat: çalış, ev bul, dekore et, evcil hayvan sahi
 
 **Keywords**
 ```
-şehir,aile,çocuk,evcil hayvan,kedi,köpek,dekorasyon,iş,kuaför,kıyafet,çiftlik,parti,oyuncak,hayat
+oyuncak ev,evcil hayvan,piksel,şehir,aile,çocuk,kedi,köpek,dekorasyon,iş,kuaför,kıyafet,çiftlik
 ```
 
 **Description**
@@ -494,7 +494,7 @@ Hesap yok, reklam yok. Oyun telefonuna kaydedilir ve sürekli yeni şeyler eklen
 
 ## Tiếng Việt – Vietnam
 
-**Subtitle:** `Mô phỏng cuộc sống pixel`
+**Subtitle:** `Mô phỏng cuộc sống & thú cưng`
 
 **Promotional Text**
 ```
@@ -503,7 +503,7 @@ Cả một cuộc đời bằng pixel: đi làm, tìm nhà, trang trí, nuôi th
 
 **Keywords**
 ```
-thành phố,gia đình,trẻ em,thú cưng,mèo,chó,trang trí,việc làm,cắt tóc,quần áo,nông trại,đồ chơi
+nhà búp bê,pixel,thành phố,gia đình,trẻ em,mèo,chó,trang trí,việc làm,cắt tóc,quần áo,nông trại
 ```
 
 **Description**

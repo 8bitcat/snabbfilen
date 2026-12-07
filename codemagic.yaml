@@ -11,10 +11,14 @@ workflows:
     integrations:
       app_store_connect: Codemagic        # API-nyckelns namn i Codemagic (Integrations → Developer Portal)
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: io.eightbitcat.pixelcity
+      # Signering som de nyare apparna (2026-12-07, för Game Center i 1.7): bygget hämtar eller skapar App Store-profilen
+      # själv via App Store Connect API med certifikatet "Apple Distribution" XVHF37T5LZ. Dess privata nyckel ligger som
+      # hemlig variabel CERTIFICATE_PRIVATE_KEY i gruppen apple_signing på Codemagic-appen. (Förut: ios_signing med en
+      # profil uppladdad i Codemagic – den profilen saknar Game Center.)
+      groups:
+        - apple_signing
       vars:
+        BUNDLE_ID: io.eightbitcat.pixelcity
         APP_STORE_APPLE_ID: 6818844405    # Pixelcity i App Store Connect (App Information → Apple ID)
         XCODE_PROJECT: App.xcodeproj
         XCODE_SCHEME: App
@@ -25,8 +29,12 @@ workflows:
         script: cd app && npm ci
       - name: Spelet in i appen
         script: cd app && node build.mjs && npx cap sync ios
-      - name: Signering
-        script: xcode-project use-profiles
+      - name: Signering (profil och certifikat hämtas eller skapas via API)
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Version och byggnummer
         script: |
           # appens version i App Store (app/package.json appVersion, t.ex. 1.0) – spelets egen version

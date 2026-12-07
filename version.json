@@ -1,7 +1,7 @@
 {
-  "version": "0.185.1",
-  "date": "2026-12-03",
-  "title": "💬 Hela ord i pratbubblorna",
+  "version": "0.186.0",
+  "date": "2026-12-07",
+  "title": "🏆 Game Center",
   "files": [
     "CHANGELOG.md",
     "assets/fonts/pixelstad-fet.otf",
@@ -53,6 +53,7 @@
     "js/core/foto.js",
     "js/core/fotolage.js",
     "js/core/fx.js",
+    "js/core/gc.js",
     "js/core/hemmusik.js",
     "js/core/hud-pix.js",
     "js/core/i18n-html.js",

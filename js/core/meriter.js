@@ -10,6 +10,7 @@ import { $t } from './i18n.js';
 import { openModal, closeModal, esc } from './ui.js';
 import { HOPPKLASSER } from '../game.js';
 import { SERIER } from './pixelkort.js';
+import { gcFinns, openGameCenter } from './gc.js';   // 🏆 Game Center (bara i appen 1.7+)
 
 export const MERIT = {
   katt: { icon: '🐈', namn: $t('Kattutställning'), form: 'pokal' },
@@ -39,5 +40,5 @@ export function openMeriter(A) {
   openModal($t('🏆 Mina meriter'), lista.length
     ? `<p style="font-size:var(--f2);margin-top:0">🥇 ${n[0]} · 🥈 ${n[1]} · 🥉 ${n[2]} — ${$t`${lista.length} meriter i troféskåpet.`}</p><div class="plist">${lista.map(rad).join('')}</div>`
     : `<p style="font-size:var(--f2);margin-top:0">${$t('Troféskåpet är tomt än.')}</p><p style="font-size:var(--f2)">${$t('Tävla på utställningen och i agility i Tassbacken, i kaninhoppning eller på hinderbanan i landet – eller samla en hel serie pixelkort. Allt du vinner hamnar här.')}</p>`,
-  [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
+  [...(gcFinns() ? [{ label: '🏆 Game Center', onClick: () => { closeModal(); openGameCenter(A); } }] : []), { label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
 }

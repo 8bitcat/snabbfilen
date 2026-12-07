@@ -33,7 +33,7 @@ Inga konton och ingen reklam. Spelet sparas på din telefon och får nya saker h
 
 **Keywords** (högst 100 tecken, kommatecken utan mellanslag)
 ```
-livsspel,simulering,pixel,stad,familj,husdjur,inredning,jobb,frisör,kläder,odla,fest,bonde,mysigt
+husdjur,livsspel,pixel,stad,familj,inredning,jobb,frisör,kläder,odla,fest,mysigt,hund,katt,bygga,hus
 ```
 
 **Support URL**
@@ -268,7 +268,7 @@ Version 1.3 adds in-app purchases (StoreKit 2): two consumable money bags and th
 
 - **Name:** Pixelcity  ·  **Subtitle** (högst 30 tecken):
 ```
-Livet i Pixelstaden
+Livssimulator, dockskåp & djur
 ```
 - **Category:** Games → **Simulation** · andra kategori: **Family**
 - **Privacy Policy URL:**

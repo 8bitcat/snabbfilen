@@ -10,6 +10,10 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.186.0] – 2026-12-07 – 🏆 Game Center
+- 🏆 Game Center i appen: tolv prestationer (första arbetsdagen, eget hem, första husdjuret, hundra dagar …) och två topplistor – flest dagar i staden och mest intjänat på jobbet. Öppna Game Center från Mina meriter i troféskåpet. Kommer med appen 1.7.
+- 🛒 Ett köp som du startar på spelets sida i App Store öppnar nu rätt vara i Butiken.
+
 ## [0.185.1] – 2026-12-03 – 💬 Hela ord i pratbubblorna
 - Pratbubblorna visar nu alla bokstäver på vietnamesiska, turkiska, norska och danska. Förut föll vissa tecken bort (till exempel Ẻ, Ề, Ş, Ğ, İ och Ø), så orden blev stympade.
 

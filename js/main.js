@@ -75,6 +75,7 @@ import { startJobFlow, startShiftNow, inviteToShift, COOP_JOBS } from './jobs/sh
 import { openFoodShop } from './shops/matbutik.js';
 import { openHousing } from './shops/bostad.js';
 import { startNotiser, setExtraNotiser, planera } from './core/notiser.js';
+import { startGc } from './core/gc.js';   // 🏆 Game Center i appen: prestationer och topplistor
 import { startKop, djurKo, openButik, butikFinns } from './core/kop.js';   // 🛍️ Butiken i appen: köp som godkänns senare + bostäderna från Apple-kontot
 import { startAction, actionFor } from './core/drakt.js'; // 🎭 dräkternas rörelser
 import { startWorld, worldTick, worldInfo, playersList, visitPlayer, sendEmote, sendSay, worldFolksHere, playerName } from './net/world.js';
@@ -855,6 +856,7 @@ function boot() {
   const begin = () => {
     startWorld(A); // den öppna världen: koppla upp tyst i bakgrunden
     startNotiser(A); // 🔔 appen: lägg om notiserna, fråga en gång efter första dagen
+    startGc(A); // 🏆 appen: Game Center (tyst inloggning, prestationerna ur sparfilen)
     startKop(A); // 🛍️ appen: "Be om att få köpa" som godkänns senare, och bostäder köpta på en annan telefon
     vanAppInit(A); // 💛 vänförfrågningar kan komma så fort man är i världen
     startPresenter(A); // 🎁 dagens present (och morgonnotiserna i appen)
