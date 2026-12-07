@@ -34,7 +34,8 @@ async function alla(p) { const out = []; let next = p; while (next) { const j = 
 const ver = (await alla(`/v1/apps/${APP}/appStoreVersions?filter[platform]=IOS&limit=20`)).find((x) => x.attributes.versionString === VERSION);
 if (!ver) throw new Error(`iOS ${VERSION} finns inte`);
 const lok = await alla(`/v1/appStoreVersions/${ver.id}/appStoreVersionLocalizations`);
-const [, , cmd, arg] = process.argv;
+const BARA = process.argv.includes('--ipad') ? 'ipad' : process.argv.includes('--iphone') ? 'iphone' : null;   // bara den enheten
+const [, , cmd, arg] = process.argv.filter((x) => !/^--(ipad|iphone)$/.test(x));
 
 if (cmd === 'lage') {
   for (const l of lok) {
@@ -52,7 +53,7 @@ if (cmd === 'upp') {
     const egen = path.join(ROT, 'app/store/film', SPRAK[loc]);
     const mapp = fs.existsSync(path.join(egen, 'iphone.mp4')) ? egen : path.join(ROT, 'app/store/film/en');
     const sets = (await call('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets?include=appPreviews&limit=20`)).data;
-    for (const [enhet, typ] of Object.entries(TYP)) {
+    for (const [enhet, typ] of Object.entries(TYP).filter(([e]) => !BARA || e === BARA)) {
       const fil = path.join(mapp, enhet + '.mp4');
       if (!fs.existsSync(fil)) continue;
       try {
