@@ -23,7 +23,7 @@ async function call(method, p, body) {
   for (let i = 0; ; i++) {
     const r = await fetch(p.startsWith('http') ? p : 'https://api.appstoreconnect.apple.com' + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const txt = await r.text();
-    if ((r.status === 429 || r.status >= 500) && i < 4) { await new Promise((f) => setTimeout(f, 3000 * (i + 1))); continue; }
+    if ((r.status === 429 || r.status >= 500 || r.status === 401) && i < 4) { /* 401 kommer ibland utan orsak från Apple – prova igen */ await new Promise((f) => setTimeout(f, 3000 * (i + 1))); continue; }
     let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
     if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 600)}`); e.status = r.status; throw e; }
     return j;
