@@ -9,6 +9,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
 const { chromium } = require('playwright');
 
@@ -311,7 +312,19 @@ for (const [namn, fn] of Object.entries(SCENER)) {
   if (BARA?.length ? !BARA.includes(namn) : !FILM.includes(namn)) continue;
   mapp = path.join(UT, namn); fs.rmSync(mapp, { recursive: true, force: true }); fs.mkdirSync(mapp, { recursive: true }); nr = 0;
   const t0 = Date.now();
-  try { await fn(); } catch (e) { console.log(`✗ ${namn}: ${e.message.split('\n')[0]}`); continue; }
+  try {
+    // (regnnatten har någon gång ritats helt svart: mät ljuset i en ruta mitt i scenen och spela om den, högst tre gånger)
+    for (let forsok = 1; ; forsok++) {
+      await fn();
+      const filer = fs.readdirSync(mapp).filter((x) => x.endsWith('.jpg')).sort();
+      const ut = filer.length ? spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(mapp, filer[filer.length >> 1]), '-vf', 'crop=iw:ih*0.8:0:ih*0.15,signalstats,metadata=print:file=-', '-f', 'null', '-'], { encoding: 'utf8' }).stdout || '' : '';
+      const ljus = +(/YAVG=([\d.]+)/.exec(ut)?.[1] ?? 99);
+      if (ljus >= 28) break;
+      if (forsok >= 3) { console.log(`✗ ${namn}: bilden är för mörk (${ljus})`); break; }
+      console.log(`  ${namn}: för mörk bild (${ljus}) – spelar om`);
+      fs.rmSync(mapp, { recursive: true, force: true }); fs.mkdirSync(mapp, { recursive: true }); nr = 0;
+    }
+  } catch (e) { console.log(`✗ ${namn}: ${e.message.split('\n')[0]}`); continue; }
   console.log(`✓ ${namn}: ${nr} rutor (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 await browser.close();
