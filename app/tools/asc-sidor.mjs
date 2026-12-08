@@ -21,9 +21,10 @@ function jwt() {
 }
 async function call(method, p, body) {
   for (let i = 0; ; i++) {
-    const r = await fetch(p.startsWith('http') ? p : 'https://api.appstoreconnect.apple.com' + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    let r; try { r = await fetch(p.startsWith('http') ? p : 'https://api.appstoreconnect.apple.com' + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
+    catch (e) { if (i < 6) { await new Promise((f) => setTimeout(f, 4000 * (i + 1))); continue; } throw e; }   /* nätet eller Apple svarade inte – prova igen */
     const txt = await r.text();
-    if ((r.status === 429 || r.status >= 500) && i < 4) { await new Promise((f) => setTimeout(f, 3000 * (i + 1))); continue; }
+    if ((r.status === 429 || r.status >= 500 || r.status === 401) && i < 6) { await new Promise((f) => setTimeout(f, 3000 * (i + 1))); continue; }
     let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
     if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 700)}`); e.status = r.status; throw e; }
     return j;
