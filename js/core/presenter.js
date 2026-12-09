@@ -63,6 +63,13 @@ export function igar(senast, dag) {
   return senast === `${g.getFullYear()}-${pad2(g.getMonth() + 1)}-${pad2(g.getDate())}`;
 }
 export const dagarIRad = (G) => P(G).rad.dagar | 0;
+// hela dagar mellan två dagsnycklar 'YYYY-MM-DD' (0 om någon saknas eller är trasig)
+const ATER_MELLAN = 3, ATER_STOR = 7;
+export function dagarMellan(fran, till) {
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fran || '')), b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(till || ''));
+  if (!a || !b) return 0;
+  return Math.max(0, Math.round((Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3])) / 864e5));
+}
 // blir nästa dagspresent stor? (antal öppnade + de som väntar)
 const blirStor = (G, extra = 0) => (P(G).antal + dagliga(G) + extra) % STOR_VAR === STOR_VAR - 1;
 export const presenterVantar = (A) => (A?.game ? P(A.game).ko.length : 0);
@@ -80,14 +87,18 @@ export function presenterKoll(A, { tyst = false } = {}) {
   p.dag = idag;
   // 🔥 dagar i rad: en ny dag räknas första gången man är inne den dagen; dag 3 och 7 (och sedan 10, 14 …) ger en låda
   const dag = dagNu(), r = p.rad;
-  let lada = null;
+  let lada = null, ater = 0;
   if (r.senast !== dag) {
+    // 💛 välkommen tillbaka (v0.189): borta i minst tre dagar → en mellanlåda, minst sju dagar → en stor låda (en åt gången)
+    const borta = dagarMellan(r.senast, dag);
+    if (borta >= ATER_MELLAN && !p.ko.some((x) => x.typ === 'ater')) { p.ko.push({ typ: 'ater', dagar: borta, stor: borta >= ATER_STOR }); ater = borta; }
     r.dagar = igar(r.senast, dag) ? (r.dagar | 0) + 1 : 1; r.senast = dag;
     lada = radLada(r.dagar);
     if (lada) p.ko.push({ typ: lada, dagar: r.dagar });
   }
+  if (ater && !tyst) setTimeout(() => { play('box'); toast($t`💛 Välkommen tillbaka! Du har varit borta i ${ater} dagar – en present väntar i mobilen 📱`, 'good'); }, 9000);
   const sagLada = () => { if (lada && !tyst) setTimeout(() => { play('box'); toast(lada === 'rad7' ? $t`🔥 ${r.dagar} dagar i rad – en STOR LÅDA väntar i mobilen 📱` : $t`🔥 ${r.dagar} dagar i rad – en mellanlåda väntar i mobilen 📱`, 'good'); }, lada && dagliga(G) ? 6000 : 2500); };
-  if (dagliga(G) >= MAX_DAG) { G.save(); sagLada(); return !!lada; }
+  if (dagliga(G) >= MAX_DAG) { G.save(); sagLada(); return !!lada || !!ater; }
   const typ = blirStor(G) ? 'stor' : 'dag';
   p.ko.push({ typ });
   G.save();
@@ -133,6 +144,7 @@ export function rulla(G, typ, x = null) {
     return [plagg(G, 900, 150) || mobel(900, 150) || kortpaket()];
   }
   if (typ === 'rad7') return [...rulla(G, 'stor').filter((g) => g.slag !== 'kortpaket'), kortpaket()];   // 🔥 stora lådan: som den stora presenten + ett kortpaket
+  if (typ === 'ater') return x?.stor ? [...rulla(G, 'stor').filter((g) => g.slag !== 'kortpaket'), kortpaket()] : [pengar(200, 400), plagg(G, 600, 100) || kortpaket()];   // 💛 välkommen tillbaka
   if (typ === 'rad3') return [pengar(200, 400), plagg(G, 600, 100) || kortpaket()];                       // 🔥 mellanlådan: pengar + ett plagg
   if (typ === 'stor') return [pengar(300, 600), plagg(G, 900, 150) || kortpaket(), Math.random() < 0.35 ? pokal() : mobel(1200, 300) || pengar(200, 300), ...(Math.random() < 0.5 ? [kortpaket()] : [])];
   if (Math.random() < 0.05) return [{ slag: 'mobel', k: 'pokal', v: 2 }];
@@ -180,7 +192,7 @@ const gavaVart = (g) => (g.slag === 'kort' || g.slag === 'kortpaket' ? $t('i alb
 // ---------- bilderna ----------
 // paketet (pixel för pixel): stor = guld med rött band och stjärnor, mellan = blått med silverband och
 // stjärnor (🔥 mellanlådan), liten = rött med guldband och prickar
-const stilFor = (x) => (x.typ === 'jul' ? (x.lucka === 24 ? 'stor' : 'jul') : x.typ === 'stor' || x.typ === 'rad7' || (x.typ === 'kop' && x.storlek === 'stor') ? 'stor' : x.typ === 'rad3' || (x.typ === 'kop' && x.storlek === 'mellan') ? 'mellan' : 'liten');
+const stilFor = (x) => (x.typ === 'jul' ? (x.lucka === 24 ? 'stor' : 'jul') : x.typ === 'stor' || x.typ === 'rad7' || (x.typ === 'ater' && x.stor) || (x.typ === 'kop' && x.storlek === 'stor') ? 'stor' : x.typ === 'rad3' || x.typ === 'ater' || (x.typ === 'kop' && x.storlek === 'mellan') ? 'mellan' : 'liten');
 function paketBild(stil, lock = 0, skak = 0) {
   if (stil === true) stil = 'stor'; else if (!stil) stil = 'liten';
   const W = 64, H = 60, P2 = new Pix(W, H), stor = stil !== 'liten', jul = stil === 'jul', mellan = stil === 'mellan' || jul;   // (🎄 luckans paket: grönt med rött band)
@@ -242,7 +254,7 @@ async function gavaBild(A, g) {
 }
 
 // ---------- 🎁 Presenter i mobilen ----------
-const rubrikFor = (x) => (x.typ === 'jul' ? $t`🎄 Lucka ${x.lucka | 0}` : x.typ === 'kop' ? (x.storlek === 'stor' ? $t('🎁 Stora lådan (köpt)') : x.storlek === 'mellan' ? $t('🎁 Mellanlådan (köpt)') : $t('🎁 Liten present (köpt)')) : x.typ === 'stor' ? $t('🎁 STOR present') : x.typ === 'rad7' ? $t`🎁 STORA lådan – ${x.dagar || RAD_STOR} dagar i rad!` : x.typ === 'rad3' ? $t`🎁 Mellanlådan – ${x.dagar || RAD_MELLAN} dagar i rad!` : x.typ === 'van' ? $t`💛 Present från ${x.fran || '?'}` : $t('🎁 Dagens present'));
+const rubrikFor = (x) => (x.typ === 'jul' ? $t`🎄 Lucka ${x.lucka | 0}` : x.typ === 'kop' ? (x.storlek === 'stor' ? $t('🎁 Stora lådan (köpt)') : x.storlek === 'mellan' ? $t('🎁 Mellanlådan (köpt)') : $t('🎁 Liten present (köpt)')) : x.typ === 'stor' ? $t('🎁 STOR present') : x.typ === 'rad7' ? $t`🎁 STORA lådan – ${x.dagar || RAD_STOR} dagar i rad!` : x.typ === 'rad3' ? $t`🎁 Mellanlådan – ${x.dagar || RAD_MELLAN} dagar i rad!` : x.typ === 'ater' ? $t('💛 Välkommen tillbaka!') : x.typ === 'van' ? $t`💛 Present från ${x.fran || '?'}` : $t('🎁 Dagens present'));
 export function openPresenter(A) {
   presenterKoll(A, { tyst: true });
   const G = A.game, p = P(G), n = tillStor(G), rad = p.rad.dagar | 0, nr = tillRad(rad);

@@ -17,7 +17,7 @@ const APNS_PORT = 8797, DEV_PORT = 8796, BORTA = 'b'.repeat(64);
 
 // tillfällig nyckel (samma sort som Apples .p8: P-256 i PKCS#8)
 const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
-fs.writeFileSync('.dev.vars', `APNS_KEY="${privateKey.export({ type: 'pkcs8', format: 'pem' }).replace(/\n/g, '\\n')}"\nAPNS_KEY_ID="TESTNYCKEL"\nAPNS_HOST="http://127.0.0.1:${APNS_PORT}"\n`);
+fs.writeFileSync('.dev.vars', `APNS_KEY="${privateKey.export({ type: 'pkcs8', format: 'pem' }).replace(/\n/g, '\\n')}"\nAPNS_KEY_ID="TESTNYCKEL"\nAPNS_HOST="http://127.0.0.1:${APNS_PORT}"\nUTSKICK_HEMLIG="provhemlig"\n`);
 
 // låtsas-Apple: sparar varje notis och svarar 410 för en "borttagen" telefon
 const mottaget = [];
@@ -37,7 +37,7 @@ const URL0 = `http://127.0.0.1:${DEV_PORT}`;
 const post = async (path, data) => { const r = await fetch(URL0 + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
 try {
   let upp = false;
-  for (let i = 0; i < 120 && !upp; i++) { try { upp = (await fetch(URL0 + '/')).ok; } catch { await sleep(500); } }
+  for (let i = 0; i < 300 && !upp; i++) { try { upp = (await fetch(URL0 + '/')).ok; } catch { await sleep(500); } }
   if (!upp) throw new Error('wrangler dev startade inte:\n' + logg.slice(-800));
   const JULIA = 'a1'.repeat(32), LILY = 'c3'.repeat(32), SAGA = 'd4'.repeat(32);
   ok((await post('/registrera', { token: JULIA, nr: 34, namn: 'Julia', lang: 'sv' })).ok, 'Julia 34 registrerar sin telefon');
@@ -168,6 +168,26 @@ try {
   const sh = await post('/van/sambo/hamta', { ...MOA });
   ok(sh.fragor?.length === 1 && sh.fragor[0].fvid === MIRA.vid && sh.fragor[0].fran === 'Mira', `sambo: Moas väntande fråga (en per vän, den senaste) (${sh.fragor?.length})`);
   ok((await post('/van/sambo/hamta', { ...MOA })).fragor.length === 0, 'sambo: frågan lämnas ut en gång');
+  // ---------- 📣 utskick till alla ----------
+  ok(leoN?.body?.van === MIRA.vid && leoN?.body?.namn === 'Mira', 'vänner: kompisnotisen bär vännens id och namn (ett tryck tar spelaren till vännen)');
+  const NY1 = '1a'.repeat(32), NY2 = '2b'.repeat(32);
+  ok((await post('/alla/registrera', { token: NY1, lang: 'de' })).ok && (await post('/alla/registrera', { token: NY2, lang: 'xx' })).ok, 'utskick: två telefoner utan vänner registrerar sig (okänt språk → engelska)');
+  ok((await post('/alla/registrera', { token: IPAD, lang: 'en' })).ok, 'utskick: iPaden (som också är vännernas telefon) registrerar sig på engelska');
+  ok((await post('/alla/registrera', { token: 'nej' })).status === 400, 'utskick: trasig pushkod → 400');
+  ok((await post('/alla/lista', { hemlig: 'fel' })).status === 403 && (await post('/alla/skicka', { text: { en: 'x' }, telefoner: [{ token: NY1 }] })).status === 403, 'utskick: lista och skicka kräver hemligheten (403)');
+  const al = await post('/alla/lista', { hemlig: 'provhemlig' });
+  const ipadRader = (al.telefoner || []).filter((t) => t.token === IPAD);
+  ok(al.ok && ipadRader.length === 1 && ipadRader[0].lang === 'en' && al.telefoner.some((t) => t.token === NY1 && t.lang === 'de') && al.telefoner.some((t) => t.token === NY2 && t.lang === 'en') && al.telefoner.some((t) => t.token === JULIA) && al.telefoner.some((t) => t.token === ELLAS), `utskick: listan har varje telefon en gång – egna, vännernas och lagets (${al.telefoner?.length})`);
+  const f6 = mottaget.length;
+  const us = await post('/alla/skicka', { hemlig: 'provhemlig', id: 'prov-1', titel: { sv: 'Nytt i Pixelcity', en: 'New in Pixelcity', de: 'Neu in Pixelcity' }, text: { sv: 'Flytta ihop med en vän!', en: 'Move in with a friend!', de: 'Zieh mit einem Freund zusammen!' }, telefoner: [...(al.telefoner || []), { token: BORTA, lang: 'sv', glom: 'ap:' + BORTA }] });
+  const un = mottaget.slice(f6);
+  ok(us.ok && us.skickade === al.telefoner?.length && us.borta === 1 && us.fel === 0, `utskick: alla får notisen, den borttagna telefonen räknas som borta (${us.skickade} skickade, ${us.borta} borta, ${us.fel} fel)`);
+  ok(un.find((m) => m.token === NY1)?.body?.aps?.alert?.body === 'Zieh mit einem Freund zusammen!' && un.find((m) => m.token === NY1)?.body?.aps?.alert?.title === 'Neu in Pixelcity', 'utskick: tysk telefon får tysk rubrik och text');
+  ok(un.find((m) => m.token === NY2)?.body?.aps?.alert?.body === 'Move in with a friend!' && un.find((m) => m.token === JULIA)?.body?.aps?.alert?.body === 'Flytta ihop med en vän!', 'utskick: engelska som reserv, lagets telefon på svenska');
+  ok(un.find((m) => m.token === NY1)?.body?.nytt === 1 && un.find((m) => m.token === NY1)?.headers['apns-collapse-id'] === 'prov-1', 'utskick: notisen är märkt som en nyhet och samma utskick slås ihop');
+  ok((await post('/alla/skicka', { hemlig: 'provhemlig', titel: {}, text: {}, telefoner: [{ token: NY1 }] })).status === 400, 'utskick: utan text → 400');
+  await post('/alla/avregistrera', { token: NY2 });
+  ok(!(await post('/alla/lista', { hemlig: 'provhemlig' })).telefoner.some((t) => t.token === NY2), 'utskick: /alla/avregistrera tar bort telefonen');
 } catch (e) {
   ok(false, String(e.message || e));
 } finally {

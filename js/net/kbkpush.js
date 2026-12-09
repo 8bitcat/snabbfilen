@@ -10,6 +10,7 @@
 import { kbkNr } from './kbk.js';
 import { KUNGS_PLAYERS } from '../data/kbk.js';
 import { LANG } from '../core/i18n.js';
+import { notiserPa, notisKrokar } from '../core/notiser.js';
 
 const robot = () => typeof navigator !== 'undefined' && !!navigator.webdriver;
 const SERVER = () => {
@@ -41,6 +42,41 @@ export async function pushGet(path) {
   try { const r = await fetch(s + path); return await r.json().catch(() => null); } catch { return null; }
 }
 export const pushPlugin = PUSH;
+
+// 📣 UTSKICK TILL ALLA (v0.189, Carl 2026-12-09: "att de får notis när vi släpper nya saker"): har spelaren sagt ja till
+// notiser (js/core/notiser.js) anmäls telefonens pushkod till servern (/alla/registrera) med språket – inget namn och
+// ingen figur. Då kan en nyhet skickas till alla, också till dem som inte har öppnat appen (app/tools/utskick.mjs).
+// Slår man av notiserna tas telefonen bort. Anmälan förnyas när pushkoden eller språket ändras, och var 30:e dag.
+const ALLA = 'snabbfilen_alla_push';   // { token, lang, d }
+const allaGet = () => { try { return JSON.parse(localStorage.getItem(ALLA) || 'null'); } catch { return null; } };
+const allaSet = (v) => { try { if (v) localStorage.setItem(ALLA, JSON.stringify(v)); else localStorage.removeItem(ALLA); } catch { /* ok */ } };
+let allaLyssnar = false;
+export async function allaPushRegistrera() {
+  const P = PUSH();
+  if (!P || !notiserPa()) return false;
+  try {
+    if ((await P.checkPermissions()).receive !== 'granted') return false;
+    if (!allaLyssnar) {
+      allaLyssnar = true;
+      await P.addListener('registration', async ({ value } = {}) => {
+        if (!value || !notiserPa()) return;
+        const s = allaGet(), idag = new Date().toISOString().slice(0, 10);
+        if (s && s.token === value && s.lang === LANG && Date.now() - Date.parse(s.d || 0) < 30 * 864e5) return;   // (redan anmäld)
+        const r = await post('/alla/registrera', { token: value, lang: LANG });
+        if (r?.ok) allaSet({ token: value, lang: LANG, d: idag });
+      });
+    }
+    await P.register();
+    return true;
+  } catch { return false; }
+}
+export async function allaPushAv() {
+  const s = allaGet();
+  if (s?.token) await post('/alla/avregistrera', { token: s.token });
+  allaSet(null);
+}
+notisKrokar.pa = () => { allaPushRegistrera(); };
+notisKrokar.av = () => { allaPushAv(); };
 
 let A0 = null, lyssnar = false;
 // Telefonen: lov att visa notiser + pushkoden till servern. fraga = visa telefonens fråga om man inte svarat än.

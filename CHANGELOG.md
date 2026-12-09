@@ -10,6 +10,13 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.189.0] – 2026-12-09 – 🔔 Välkommen tillbaka – och notiser om nyheter
+- 💛 Välkommen tillbaka! Har du varit borta i tre dagar eller mer väntar en present i mobilen när du kommer tillbaka – och en STOR låda om du varit borta en vecka.
+- 🔔 Appen säger till om du inte har varit i Pixelstaden på tre dagar, och en gång till efter en vecka.
+- 📣 Har du sagt ja till notiser kan appen nu berätta när det kommer något nytt i spelet.
+- 💛 Tryck på notisen "Din vän har hoppat in" så frågar spelet om du vill gå dit eller åka hem till vännen.
+
+
 ## [0.188.0] – 2026-12-07 – 🎮 Fler spel från 8bitcat
 - 🎮 Ny knapp «Fler spel» i menyn, bredvid «Vem spelar?», öppnar rutan «Fler spel från 8bitcat»
 - Rutan visar våra andra appar med ikon, namn och en rad om var och en: Mobilfabriken, Imperium: Lagar & Nationer och Momiji: Lär dig japanska (och Pixelskolan när spelet går på svenska)

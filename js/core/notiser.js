@@ -32,6 +32,21 @@ const plugin = () => {
   return C?.isNativePlatform?.() ? C.Plugins?.LocalNotifications || null : null;
 };
 export const notiserFinns = () => !!plugin();
+// (js/net/kbkpush.js: telefonen anmäls till – eller tas bort från – utskicken om nyheter när notiserna slås på/av)
+export const notisKrokar = { pa: null, av: null };
+// 💛 "Vi saknar dig" (Carl 2026-12-09: "notiser som drar spelarna in"): har man inte öppnat spelet på tre dagar säger
+// telefonen till, och efter sju dagar en gång till. Tiden räknas från senaste gången notiserna lades om (start, och
+// när appen läggs i bakgrunden) – öppnar man spelet flyttas de fram. En välkommen tillbaka-present väntar då i mobilen
+// (js/core/presenter.js, typ 'ater'). Inte på en dag som har en egen händelse. Notis-id 160–161.
+export const SAKNAD_DAGAR = [3, 7];
+function saknadNotiser(nu) {
+  return SAKNAD_DAGAR.map((dagar, i) => {
+    const at = new Date(nu); at.setDate(at.getDate() + dagar); at.setHours(16, 0, 0, 0);
+    const md = `${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+    if (HANDELSER.some((h) => h.datum === md)) return null;
+    return { id: BAS + 160 + i, title: 'Pixelcity', body: i ? $t('🎁 En STOR välkommen tillbaka-present väntar på dig i Pixelstaden. Kom och öppna den!') : $t('💛 Pixelstaden saknar dig! En välkommen tillbaka-present väntar i mobilen.'), schedule: { at } };
+  }).filter(Boolean);
+}
 export const notiserPa = () => notiserFinns() && ls.get() === 'pa';
 
 // tillåtelsen i telefonen: 'granted' | 'denied' | 'prompt'
@@ -66,6 +81,7 @@ export async function planera(nu = new Date()) {
     const [month, day] = h.datum.split('-').map(Number);
     return { id: BAS + h.id, title: h.titel, body: h.text, schedule: { on: { month, day, hour: h.kl ?? 17, minute: 0 } } };
   });
+  lista.push(...saknadNotiser(nu));
   for (const fn of extras.values()) { try { for (const n of fn(nu) || []) if (n && +n.id >= 100 && +n.id < 200) lista.push({ ...n, id: BAS + +n.id }); } catch { /* ok */ } }
   if (!lista.length) return 0;
   try { await P.schedule({ notifications: lista }); return lista.length; } catch { return 0; }
@@ -80,11 +96,13 @@ export async function slaPa() {
   }
   ls.set('pa');
   await planera();
+  try { notisKrokar.pa?.(); } catch { /* ok */ }
   return true;
 }
 export async function slaAv() {
   ls.set('av');
   await rensa();
+  try { notisKrokar.av?.(); } catch { /* ok */ }
 }
 
 // en provnotis om fem sekunder – så man ser att det funkar

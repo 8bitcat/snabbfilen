@@ -372,6 +372,45 @@ export default {
       ctx.waitUntil(jobb);
       return svar({ ok: true, skickade: till.length });
     }
+    // ---------- 📣 utskick till alla (Carl 2026-12-09: "att de får notis när vi släpper nya saker") ----------
+    // Varje telefon där spelaren har sagt ja till notiser registrerar sin pushkod här (js/net/allapush.js), utan namn
+    // och utan figur: ap:<pushkod> = '1', metadata { lang, d: dagen }. Utskicket körs av app/tools/utskick.mjs med
+    // hemligheten UTSKICK_HEMLIG (bara i Cloudflare och i app/.secrets): /alla/lista ger alla telefoner som har sagt ja
+    // (också vännernas och lagets telefoner – en telefon räknas en gång), /alla/skicka skickar en omgång om högst 40.
+    //   POST /alla/registrera   {token, lang}                       → { ok }
+    //   POST /alla/avregistrera {token}                             → { ok }
+    //   POST /alla/lista        {hemlig}                            → { ok, telefoner: [{ token, lang, glom }] }
+    //   POST /alla/skicka       {hemlig, titel, text, telefoner}    → { ok, skickade, borta, fel }  (titel/text: { sv, en, … })
+    if (url.pathname.startsWith('/alla/')) {
+      if (url.pathname === '/alla/registrera') {
+        if (!TOKEN_RE.test(String(d.token || ''))) return svar({ ok: false, fel: 'ogiltig pushkod' }, 400);
+        const lang = VTEXT[d.lang] ? d.lang : 'en';
+        await env.KBK.put(`ap:${String(d.token).toLowerCase()}`, '1', { metadata: { lang, d: new Date().toISOString().slice(0, 10) }, expirationTtl: 60 * 60 * 24 * 400 });
+        return svar({ ok: true });
+      }
+      if (url.pathname === '/alla/avregistrera') {
+        if (TOKEN_RE.test(String(d.token || ''))) await env.KBK.delete(`ap:${String(d.token).toLowerCase()}`);
+        return svar({ ok: true });
+      }
+      if (!env.UTSKICK_HEMLIG || String(d.hemlig || '') !== String(env.UTSKICK_HEMLIG)) return svar({ ok: false, fel: 'fel nyckel' }, 403);
+      if (url.pathname === '/alla/lista') {
+        const tel = new Map();   // pushkod → { token, lang, glom } (ap: först – där står språket spelaren har nu)
+        for (const k of await lista(env, 'ap:')) tel.set(k.name.slice(3), { token: k.name.slice(3), lang: k.metadata?.lang || 'en', glom: k.name });
+        for (const k of await lista(env, 'vp:')) { const token = k.name.split(':')[2]; if (token && !tel.has(token)) tel.set(token, { token, lang: k.metadata?.lang || 'en', glom: k.name }); }
+        for (const k of await lista(env, 'tok:')) { const token = k.name.slice(4); if (token && !tel.has(token)) tel.set(token, { token, lang: k.metadata?.lang || 'sv', glom: k.name }); }
+        return svar({ ok: true, telefoner: [...tel.values()] });
+      }
+      if (url.pathname === '/alla/skicka') {
+        const titel = d.titel && typeof d.titel === 'object' ? d.titel : {}, text = d.text && typeof d.text === 'object' ? d.text : {};
+        const pa = (o, lang) => String(o[lang] || o.en || o.sv || '').slice(0, 240);
+        if (!pa(text, 'en')) return svar({ ok: false, fel: 'texten saknas' }, 400);
+        const tel = (Array.isArray(d.telefoner) ? d.telefoner : []).filter((t) => t && TOKEN_RE.test(String(t.token || ''))).slice(0, 40);
+        const res = await Promise.all(tel.map((t) => skicka(env, String(t.token).toLowerCase(), pa(text, t.lang), { title: pa(titel, t.lang) || 'Pixelcity', glom: /^(ap|vp|tok):[0-9a-f:]+$/i.test(String(t.glom || '')) ? String(t.glom) : `ap:${String(t.token).toLowerCase()}`, grupp: String(d.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40), data: { nytt: 1 } }).catch((e) => ({ status: 0, reason: String(e) }))));
+        const borta = res.filter((r) => r.status === 410 || /BadDeviceToken|DeviceTokenNotForTopic|Unregistered/.test(r.reason || '')).length;
+        return svar({ ok: true, skickade: res.filter((r) => r.status === 200).length, borta, fel: res.filter((r) => r.status !== 200).length - borta });
+      }
+      return svar({ ok: false, fel: 'okänd adress' }, 404);
+    }
     // ---------- 💛 vänner ----------
     if (url.pathname.startsWith('/van/')) {
       const jag = await vanAuth(env, d);
@@ -632,7 +671,7 @@ export default {
           if (!deras.includes(vid)) continue;                                                            // bara vänner åt båda hållen
           for (const k of await lista(env, `vp:${f}:`)) { const token = k.name.split(':')[2]; if (!mina.has(token) && !till.some((t) => t.token === token)) till.push({ token, lang: k.metadata?.lang, glom: k.name }); }
         }
-        const jobb = Promise.all(till.map((t) => skicka(env, t.token, (VTEXT[t.lang] || VTEXT.sv).b(jag.namn), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom }).catch((e) => ({ status: 0, reason: String(e) }))));
+        const jobb = Promise.all(till.map((t) => skicka(env, t.token, (VTEXT[t.lang] || VTEXT.sv).b(jag.namn), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `inne-${vid}`, data: { van: vid, namn: jag.namn } }).catch((e) => ({ status: 0, reason: String(e) }))));
         if (d.vanta) { const res = await jobb; return svar({ ok: true, skickade: till.length, svar: res }); }
         ctx.waitUntil(jobb);
         return svar({ ok: true, skickade: till.length });

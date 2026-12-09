@@ -83,7 +83,7 @@ import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js'
 import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot } from './core/menu.js';
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
 import { guideTick, startGuide, resumeGuide, offerGuide } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
-import { kbkPushInne, kbkPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
+import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
 import { vanFraga, vanAppInit, openSpelarkort, openNaraLista } from './core/vannerapp.js'; // 💛 vänner: förfrågan, appen i mobilen, spelarkortet (Carl 2026-10-12/14)
 import { selfPos } from './scenes/walkable.js';   // 👥 var den egna figuren står – kompisknappen vid emote-raden
 import { ikonURL } from './core/pixikon.js';
@@ -863,7 +863,7 @@ function boot() {
     startJulkalender(A); // 🎄 julkalendern: dagens lucka (december) och länken pixelcity://julkalender
     import('./city/fest.js').then((m) => { setExtraNotiser(m.festNotiser, 'fest'); planera().catch(() => {}); }).catch(() => {});   // 🎉 lördagsfestens notis kl. 17.45
     visningUppdatera(A.game); // 🖼️ hyllan/tavlan/krokarna visar figurens egna designer
-    setTimeout(() => { kbkPushInne(A); kbkPushRegistrera(A); vanPushStart(A); }, 4000); // ⚽ KBK-laget och 💛 vännerna får en notis, telefonen registreras
+    setTimeout(() => { kbkPushInne(A); kbkPushRegistrera(A); vanPushStart(A); allaPushRegistrera(); }, 4000); // ⚽ KBK-laget och 💛 vännerna får en notis, telefonen registreras
     if (firstRun) {
       openModal($t('🌆 Välkommen till Pixelstaden!'), `<div class="who">${''}<div>
         <p style="font-size:var(--f2);margin-top:0">${$t`Här börjar ditt nya liv, <b>${A.avatar.name}</b>! Du har <b>${fmt(A.game.money)}</b> på fickan.`}</p>

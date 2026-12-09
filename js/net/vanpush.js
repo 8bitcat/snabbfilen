@@ -12,7 +12,8 @@
 import { vanEgen, vanLista, vanOnAndrad } from './vanner.js';
 import { pushPost, pushPlugin } from './kbkpush.js';
 import { LANG, $t } from '../core/i18n.js';
-import { toast } from '../core/ui.js';
+import { toast, openModal, closeModal, modalOpen, esc } from '../core/ui.js';
+import { playersList, ensureWorld } from './world.js';
 import { play } from '../core/sound.js';
 
 const SYNK = 'snabbfilen_van_synk';   // { [vid]: vänlistan som servern har (fingeravtryck) }
@@ -97,11 +98,45 @@ export async function vanPresentHamta(A) {
     return nya.length;
   } finally { hamtar = false; }
 }
+// ---------- 💛 ett tryck på notisen "din vän har hoppat in" (v0.189) ----------
+// Notisen bär vännens vän-id (servern: data.van). Trycker man på den öppnas spelet, världen kopplas upp och så fort
+// vännen syns där (högst en minut) frågar spelet om man vill gå dit eller åka hem till hen – samma val som i 💛 Vänner.
+let letar = null;
+export function vanNotisTryck(A, vid, namn0) {
+  if (!A || !/^[0-9a-f]{16}$/.test(String(vid || '')) || !vanLista(A.avatar).some((v) => v.vid === vid)) return;
+  if (letar) clearInterval(letar);
+  const t0 = Date.now();
+  letar = setInterval(() => {
+    if (Date.now() - t0 > 60000) { clearInterval(letar); letar = null; return; }
+    if (!A.game || A.attract || !/^(room|city)$/.test(A.sceneName || '') || modalOpen()) return;   // (kallstart: vänta tills man är inne)
+    ensureWorld(A);
+    const p = playersList().find((x) => x.vi === vid);
+    if (!p) return;
+    clearInterval(letar); letar = null;
+    const namn = String(p.av?.name || namn0 || '').slice(0, 16);
+    play('knock');
+    openModal($t('💛 Din vän är här!'), `<p style="font-size:var(--f2);margin-top:0">${$t`<b>${esc(namn)}</b> är i Pixelstaden just nu. Vill du hälsa på?`}</p>`, [
+      { label: $t('Inte nu'), onClick: closeModal },
+      ...(p.scene === 'city' && A.followTo ? [{ label: $t('🚶 Gå dit'), onClick: () => { closeModal(); A.followTo(p.id); } }] : []),
+      { label: $t('🚗 Åk hem till'), cls: 'btn-go', onClick: () => { closeModal(); A.visitTo?.(p.id); } },
+    ]);
+  }, 700);
+}
+let tryckLyssnar = false;
+function lyssnaPaTryck(A) {
+  if (tryckLyssnar) return;
+  const P = pushPlugin();
+  if (!P) return;
+  tryckLyssnar = true;
+  try { P.addListener('pushNotificationActionPerformed', (e) => { const d = e?.notification?.data || {}; if (d.van) vanNotisTryck(A0 || A, String(d.van), String(d.namn || '')); })?.catch?.(() => {}); } catch { /* ok */ }
+}
+
 // En gång per start: listan (om ändrad), "inne" om man har vänner, telefonens registrering (utan att fråga) och
 // brevlådan – sedan tittar spelet i brevlådan var 90:e sekund
 let sagt = false, koll = null;
 export async function vanPushStart(A) {
   A0 = A;
+  lyssnaPaTryck(A);
   await vanPushSynka(A);
   if (!sagt && vanLista(A?.avatar).length) { sagt = true; const a = auth(A); if (a) await pushPost('/van/inne', a); }
   await vanPushRegistrera(A, { fraga: false });
