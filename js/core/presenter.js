@@ -317,6 +317,7 @@ export function oppna(A, i) {
     if (x.typ === 'dag' || x.typ === 'stor') p.antal += 1;   // (🔥 lådorna och vänskapspresenterna räknas inte mot "var sjunde")
     G.glad?.(4, '', 'present', 10);
     G.save();
+    try { window.stats8?.h('present_oppnad'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
     planera();
     const knapp = dlg.querySelector('.dlg-foot .btn-go'); if (knapp) knapp.disabled = true;
   };

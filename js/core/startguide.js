@@ -114,13 +114,17 @@ function complete(id) {
   S.done[id] = true;
   save();
   const st = STEPS.find((s) => s.id === id);
+  // 📊 statistiken (js/core/stats8.js): var nya spelare faller bort i första passet
+  if (STAT_STEG[id]) try { window.stats8?.h(STAT_STEG[id]); } catch { /* ok */ }
   play('ok');
   toast(`✔ ${st.text}`, 'good');
   if (!guideStep()) finish();
   render();
 }
+const STAT_STEG = { ut: 'guide_ut', jobb: 'guide_jobb', mat: 'guide_mat' };
 function finish() {
   S.on = false; S.fin = true; save();
+  try { window.stats8?.h('intro_klar'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
   play('coin');
   openModal($t('🎉 Bra jobbat!'), `<p style="font-size:var(--f2);margin-top:0">${$t('Nu kan du klara dig själv i Pixelstaden!')}</p>
     <p style="font-size:var(--f2)">${$t('I mobilen 📱 nere till höger hittar du alla jobb under Jobb, vägen hem under Hem, och kartan, kompisarna och livsmålen. Ju mer du jobbar, desto bättre betalt.')}</p>`,

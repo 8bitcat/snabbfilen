@@ -6,6 +6,7 @@ import { onInvite } from './net/coop.js';
 import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
 import { dockDelaInit } from './net/dockdela.js';   // 👫 leka ihop i Dockskåpet: inbjudan kommer hit även när scenen inte är laddad
+import { VERSION } from './version.js';   // (📊 statistiken i boot)
 import { Game, SAVE_KEY, WIN_MONEY, JOBS, JOB_TITLES, levelOf, fmt, clock, REALTIME_RATE, setPetCounter, homeOf, rollOf } from './game.js';
 import { openGoals, celebrateGoals } from './core/livsmal.js'; // 🎯 livsmålen
 import { petStore } from './pets/sim.js';
@@ -758,6 +759,13 @@ function checkWin() {
 
 // ---------- uppstart ----------
 function boot() {
+  // 📊 anonym statistik (js/core/stats8.js, stats.8bitcat.io): slumpat id, dagarna spelet används och stegen
+  // i första passet. befintlig = sparat spel från före statistiken (räknas inte som ny installation).
+  try {
+    let harSparning = false;
+    try { harSparning = Object.keys(localStorage).some((k) => k === SAVE_KEY || k.startsWith('snabbfilen_save:')); } catch { /* privat läge */ }
+    window.stats8?.start('pixelcity', { version: VERSION, befintlig: harSparning });
+  } catch { /* ok */ }
   A.game = Game.load();
   const firstRun = !localStorage.getItem(SAVE_KEY);
   // lyckan på morgonen räknar djuren hemma (game.js importerar inte djuren själv)
@@ -930,6 +938,10 @@ function boot() {
   import('./pets/petmode-notiser.js').then((m) => { setExtraNotiser(m.djurNotiser, 'djur'); planera().catch(() => {}); }).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) planera().catch(() => {}); });
   try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7154 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.(); }); } catch { /* webben */ }
+  // 📊 statistiken: appen öppnad via en notis (telefonens egna notiser och pushnotiserna från servern)
+  for (const [pl, ev] of [['LocalNotifications', 'localNotificationActionPerformed'], ['PushNotifications', 'pushNotificationActionPerformed']]) {
+    try { window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.[pl]?.addListener?.(ev, () => { try { window.stats8?.h('notis_oppnad'); } catch { /* ok */ } })?.catch?.(() => {}); } catch { /* webben */ }
+  }
   mountMenuButton(A);
   mountChat(A);
   mountMobilen(A); // 📱 mobilen nere till höger – raden överst visar bara mätarna (Carl 2026-10-10)

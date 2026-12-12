@@ -1696,6 +1696,8 @@ export class Game {
     let finalPay = Math.max(0, Math.round((starving ? pay / 2 : pay) * gladMult));
     if (doubled) finalPay *= 2;
     const before = levelOf(this.jobs[jobId]);
+    // 📊 statistiken (js/core/stats8.js): första passet någonsin = första lönen
+    if (Object.values(this.jobs).every((n) => !(n > 0))) try { window.stats8?.h('forsta_vinst'); } catch { /* ok */ }
     this.jobs[jobId] += 1;
     this.rollPass[jobId] = (this.rollPass[jobId] | 0) + 1;     // karriärstegarna: pass i rollen och i veckan
     this.veckoPass[jobId] = (this.veckoPass[jobId] | 0) + 1;

@@ -143,6 +143,7 @@ export function bokfor(A, tx) {
   st.logg.push({ t: new Date().toISOString().slice(0, 16), id: prod.id });
   if (st.logg.length > 100) st.logg.shift();
   spara();
+  try { window.stats8?.h('kop'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
   return prod;
 }
 

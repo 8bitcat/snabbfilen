@@ -1,7 +1,7 @@
 {
-  "version": "0.189.0",
-  "date": "2026-12-09",
-  "title": "🔔 Välkommen tillbaka – och notiser om nyheter",
+  "version": "0.190.0",
+  "date": "2026-12-12",
+  "title": "📊 Anonym statistik",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -112,6 +112,7 @@
     "js/core/sound.js",
     "js/core/squish.js",
     "js/core/startguide.js",
+    "js/core/stats8.js",
     "js/core/truck-art.js",
     "js/core/ui.js",
     "js/core/vannerapp.js",

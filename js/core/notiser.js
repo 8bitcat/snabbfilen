@@ -89,6 +89,7 @@ export async function planera(nu = new Date()) {
 
 export async function slaPa() {
   const t = await tillatelse(true);
+  try { window.stats8?.h(t === 'granted' ? 'notis_ja' : 'notis_nej'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
   if (t !== 'granted') {
     ls.set('av');
     toast($t('🔕 Telefonen tillåter inga notiser från Pixelcity. Slå på dem under Inställningar → Notiser → Pixelcity.'), 'wrap');
@@ -123,7 +124,7 @@ export function fragaNotiser(A) {
   const idag = new Date().toISOString().slice(0, 10);
   try { if (localStorage.getItem(FRAGAD) === idag) return false; localStorage.setItem(FRAGAD, idag); } catch { /* ok */ }
   openModal($t('🔔 Vill du få notiser?'), `<p style="font-size:var(--f2);margin-top:0">${$t('Pixelcity kan säga till när en ny present väntar på dig – en på morgonen och en på kvällen – och när det händer något i Pixelstaden.')}</p><p style="font-size:var(--f2)">${$t('Högst två notiser om dagen. Du kan ändra dig under ⚙ Inställningar.')}</p>`, [
-    { label: $t('Nej tack'), onClick: () => { ls.set('av'); closeModal(); } },
+    { label: $t('Nej tack'), onClick: () => { ls.set('av'); closeModal(); try { window.stats8?.h('notis_nej'); } catch { /* 📊 */ } } },
     { label: $t('🔔 Ja tack'), cls: 'btn-go', onClick: async () => { closeModal(); if (await slaPa()) toast($t('🔔 Notiserna är på! Mobilen säger till kl. 7 och kl. 19.'), 'good'); } },
   ], { closable: false });
   return true;

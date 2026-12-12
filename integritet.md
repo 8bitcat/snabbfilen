@@ -1,12 +1,16 @@
 # Integritet – Pixelcity och Snabbfilen
 
-*Pixelcity (iPhone/iPad) och Snabbfilen (webben) · gäller från 13 oktober 2026*
+*Pixelcity (iPhone/iPad) och Snabbfilen (webben) · gäller från 13 oktober 2026, uppdaterad 12 december 2026*
 
-Pixelcity och Snabbfilen är samma spel: ett livsspel i pixelgrafik som görs av Carl Palsson (8bitcat) som ett familjeprojekt. Kort sagt: **spelet har inga konton, ingen reklam, ingen spårning och ingen statistik.** Det enda som sparas hos oss är det som behövs för notiserna till vänner och KBK-laget – och bara om du själv använder dem (se nedan).
+Pixelcity och Snabbfilen är samma spel: ett livsspel i pixelgrafik som görs av Carl Palsson (8bitcat) som ett familjeprojekt. Kort sagt: **spelet har inga konton, ingen reklam och ingen spårning.** Spelet skickar anonym användningsstatistik till vår egen server (se nedan). Utöver den sparas hos oss bara det som behövs för notiserna till vänner och KBK-laget – och bara om du själv använder dem.
 
 ## Det som sparas på din enhet
 
 Ditt spel – figuren, pengarna, hemmet, inställningarna och listan över spelare du har blockerat – sparas bara i appen eller webbläsaren på din egen enhet. Det skickas aldrig till oss. Tar du bort appen (eller rensar webbläsarens data) försvinner allt.
+
+## Anonym statistik
+
+Spelet skickar anonym användningsstatistik (ett slumpat id, vilka dagar spelet används och vilka steg i spelet som nås) till vår egen server för att förbättra spelet. Inget kopplas till dig. Det slumpade id:t skapas i spelet och är inte Apples id eller något reklam-id, och vi sparar inget namn, ingen position och ingen IP-adress. Med id:t följer spelets version, om det är appen eller webben, och språket. Servern (stats.8bitcat.io) körs hos Cloudflare och uppgifterna lämnas aldrig ut. Rensar du appens eller webbläsarens data får spelet ett nytt id.
 
 ## När du spelar med andra
 
@@ -18,7 +22,7 @@ Fula ord i namn och chatt byts automatiskt mot \*\*\*. Du kan blockera en spelar
 
 ## Notiser när en vän eller lagkompis börjar spela
 
-Det här är det enda som sparas hos oss – och bara om du själv använder det:
+Det här sparas också hos oss – men bara om du själv använder det:
 
 - **Vänner:** när du och en annan spelare blir vänner i spelet sparas ett slumpat vän-id för din figur, figurens namn och dina vänners vän-id:n på vår notisserver. Då kan vännerna få en hälsning när du börjar spela – men bara den som också har dig som vän.
 - **Vänskapspresenter och statyn:** en present du skickar till en vän sparas hos oss tills vännen har öppnat den. Varje vecka räknas hur många vänskapspresenter du har skickat, tillsammans med din figurs namn och utseende. Den som skickat flest får en staty i spelets park i en vecka – den ser alla som spelar. Räkningen raderas efter två veckor.
@@ -46,10 +50,10 @@ Spelet är gjort för hela familjen. Det behövs inga personuppgifter för att s
 
 ## Frågor
 
-Mejla **hello@8bitcat.io**. Allt annat än notisuppgifterna ovan ligger bara på din enhet – där finns inget att plocka fram eller radera hos oss.
+Mejla **hello@8bitcat.io**. Allt annat än notisuppgifterna och den anonyma statistiken ovan ligger bara på din enhet – där finns inget att plocka fram eller radera hos oss.
 
 ---
 
 ## In English
 
-Pixelcity (iOS) and Snabbfilen (web) are the same pixel-art life game, made by Carl Palsson (8bitcat). There are no accounts, no ads, no tracking and no analytics. Your game is saved only on your own device. The only data we store is what notifications need, and only if you use them: when you become friends in the game, a random friend ID for your character, its name and your friends' IDs; if you confirm yourself as a Kungsladugårds BK player, your first name and shirt number; and in the app, if you allow notifications, your phone's push token. This is kept on our notification server at Cloudflare, sent through Apple's push service, used only for these notifications and never shared. Removing a friend removes you from each other's lists; e-mail us to have everything about you deleted. When you play online, your character's name and look, your position in the game, your chat messages and (only if you turn on voice chat) your voice are sent directly to the other players in real time and are not stored by us. The open PeerJS service and Google STUN servers are used to connect players and can see technical connection data such as your IP address. Bad words are filtered, and you can block and report other players. Reports are sent by your own e-mail app to hello@8bitcat.io and are deleted once handled. The app downloads game updates from GitHub. Questions: **hello@8bitcat.io**.
+Pixelcity (iOS) and Snabbfilen (web) are the same pixel-art life game, made by Carl Palsson (8bitcat). There are no accounts, no ads and no tracking. The game sends anonymous usage statistics (a random ID, which days the game is used and which steps in the game are reached, plus the game version, app or web, and language) to our own server at Cloudflare to improve the game. Nothing is linked to you: the ID is created by the game, it is not an Apple or advertising ID, and no name, location or IP address is stored. Your game is saved only on your own device. Apart from the statistics, the only data we store is what notifications need, and only if you use them: when you become friends in the game, a random friend ID for your character, its name and your friends' IDs; if you confirm yourself as a Kungsladugårds BK player, your first name and shirt number; and in the app, if you allow notifications, your phone's push token. This is kept on our notification server at Cloudflare, sent through Apple's push service, used only for these notifications and never shared. Removing a friend removes you from each other's lists; e-mail us to have everything about you deleted. When you play online, your character's name and look, your position in the game, your chat messages and (only if you turn on voice chat) your voice are sent directly to the other players in real time and are not stored by us. The open PeerJS service and Google STUN servers are used to connect players and can see technical connection data such as your IP address. Bad words are filtered, and you can block and report other players. Reports are sent by your own e-mail app to hello@8bitcat.io and are deleted once handled. The app downloads game updates from GitHub. Questions: **hello@8bitcat.io**.

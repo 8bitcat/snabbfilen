@@ -10,6 +10,10 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.190.0] – 2026-12-12 – 📊 Anonym statistik
+- 📊 Spelet skickar nu anonym statistik till vår egen server (ett slumpat id, vilka dagar spelet används och vilka steg i spelet som nås), så att vi ser vad nya spelare fastnar på. Inget kopplas till dig – se Integritet.
+
+
 ## [0.189.0] – 2026-12-09 – 🔔 Välkommen tillbaka – och notiser om nyheter
 - 💛 Välkommen tillbaka! Har du varit borta i tre dagar eller mer väntar en present i mobilen när du kommer tillbaka – och en STOR låda om du varit borta en vecka.
 - 🔔 Appen säger till om du inte har varit i Pixelstaden på tre dagar, och en gång till efter en vecka.

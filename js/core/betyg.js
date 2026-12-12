@@ -25,6 +25,7 @@ export function betygOgonblick(orsak, { fordrojning = 1800 } = {}) {
   if (s.senast && Date.now() - s.senast < DAGAR * 864e5) return false;      // högst var 120:e dag
   s.senast = Date.now(); s.n = (s.n | 0) + 1; s.orsak = String(orsak || '').slice(0, 12);
   spara(s);
+  try { window.stats8?.h('betyg_fragad'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
   setTimeout(() => { try { P.requestReview()?.catch?.(() => {}); } catch { /* ok */ } }, fordrojning);
   return true;
 }
