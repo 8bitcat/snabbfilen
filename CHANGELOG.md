@@ -10,6 +10,12 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.191.0] – 2026-12-15 – 📨 Tipsa en kompis – och alla våra spel i Fler spel
+- 🎮 Fler spel visar nu alla våra spel som finns i App Store, med ikonerna och namnen på ditt språk. Listan uppdateras av sig själv när vi släpper nya spel, och utan nät visas den du såg senast.
+- 📨 Ny knapp «Tipsa en kompis» i 👥 när du är ensam i stan. Den skickar länken till Pixelcity i App Store, via SMS, Messenger eller vad du vill.
+- 👫 När du bjuder in någon att ha ett husdjur ihop står koden i meddelandet och länken går till Pixelcity i App Store.
+
+
 ## [0.190.0] – 2026-12-12 – 📊 Anonym statistik
 - 📊 Spelet skickar nu anonym statistik till vår egen server (ett slumpat id, vilka dagar spelet används och vilka steg i spelet som nås), så att vi ser vad nya spelare fastnar på. Inget kopplas till dig – se Integritet.
 

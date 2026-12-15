@@ -2,6 +2,7 @@
 // scener för staden/rummet/jobben, DOM-HUD överst och en vanlig rAF-loop.
 import { loadAvatar, openAvatarPicker, avatarPortrait, setAvatarWardrobe, setAvatarSalon } from './core/avatar.js';
 import { openModal, closeModal, toast, modalOpen, esc } from './core/ui.js';
+import { delaPixelcity } from './core/flerspel.js';   // 📨 tipsa en kompis: Pixelcitys App Store-länk (flerspel8.dela)
 import { onInvite } from './net/coop.js';
 import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
@@ -673,7 +674,7 @@ function openWorldDialog() {
     ? `<p style="font-size:var(--f2);background:#fff1d6;border:2px solid #c9a24a;padding:6px 8px">${$t('📡 Du kommer inte fram till de andra – nätet du sitter på stoppar troligen spelets direktkontakt. Prova ett annat wifi eller mobilens nät, eller en annan webbläsare.')}</p>` : '';
   const dlg = openModal($t('👥 Pixelstaden online'), `
     ${samboRad}<p style="font-size:var(--f2);margin-top:0">${info.open ? (info.online === 1 ? $t`<b>${info.online}</b> spelare (bara du) i världen just nu.` : $t`<b>${info.online}</b> spelare i världen just nu.`) : $t('📡 Kopplar upp mot världen…')}</p>
-    ${list.length ? `<div class="plist">${rows}</div>` : info.open ? `<p style="font-size:var(--f2)">${$t('Du är ensam i stan – tipsa någon om länken så ses ni här!')}</p>` : ''}${stuck}
+    ${list.length ? `<div class="plist">${rows}</div>` : info.open ? `<p style="font-size:var(--f2)">${$t('Du är ensam i stan – tipsa någon om länken så ses ni här!')}</p><p><button class="btn btn-small btn-gold" data-tipsa>${$t('📨 Tipsa en kompis')}</button></p>` : ''}${stuck}
     ${blockRad}
     <p class="world-diag">${$t`Du ser bara dem som är på samma ställe som du. Någon som är dum? Blockera eller anmäl – eller mejla ${SUPPORT}.`} v${esc(info.version)} · ${role}${info.world !== 'varlden' ? ` · ${$t`värld: ${esc(info.world)}`}` : ''}</p>`,
   [
@@ -699,6 +700,10 @@ function openWorldDialog() {
     const p = list[+b.dataset.anmal];
     openAnmal({ key: p.key, namn: p.av.name }, { mig: A.avatar?.name, version: info.version, world: info.world, efter: () => { if (A.followPlayer === p.id) A.followPlayer = null; } });
   }));
+  dlg.querySelector('[data-tipsa]')?.addEventListener('click', async () => {
+    play('click');
+    if (await delaPixelcity($t('Spela Pixelcity med mig!')) === 'kopierad') toast($t('Länken är kopierad – skicka den till en kompis.'), 'good');
+  });
   dlg.querySelectorAll('[data-unblock]').forEach((b) => (b.onclick = () => { unblock(b.dataset.unblock); toast($t('Blockeringen är borttagen.'), 'good'); openWorldDialog(); }));
   dlg.querySelectorAll('[data-visit]').forEach((b) => (b.onclick = () => { if (leaveBlocked()) return; closeModal(); visitPlayer(A, b.dataset.visit); }));
   dlg.querySelectorAll('[data-jobba]').forEach((b) => (b.onclick = () => {

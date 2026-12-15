@@ -422,7 +422,9 @@ kbd {
 .menu-fler { font-size: var(--f2); line-height: 1; padding: 2px 8px; margin: -6px 0; }   /* (negativ marginal: raden blir inte högre) */
 .dlg.dlg-fler { width: min(520px, 100%); }
 .fler-intro { margin: 0 0 10px; font-size: var(--f2); }
-.fler-lista { display: flex; flex-direction: column; gap: 8px; }
+.fler-lista { display: flex; flex-direction: column; gap: 8px; max-height: min(56vh, 460px); overflow-y: auto; padding: 0 4px 4px 0; -webkit-overflow-scrolling: touch; }
+.fler-vanta { margin: 12px 0; text-align: center; font: var(--f3) var(--head); }
+.fler-ikon-tom { width: 56px; height: 56px; display: block; border: 2px solid var(--ink); background: var(--ink); }
 .fler-app { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 5px 10px 5px 5px; color: var(--ink); text-decoration: none; cursor: pointer; -webkit-touch-callout: none; }
 .fler-app:hover { background: #fffbef; }
 .fler-app:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }

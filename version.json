@@ -1,7 +1,7 @@
 {
-  "version": "0.190.0",
-  "date": "2026-12-12",
-  "title": "📊 Anonym statistik",
+  "version": "0.191.0",
+  "date": "2026-12-15",
+  "title": "📨 Tipsa en kompis – och alla våra spel i Fler spel",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -52,6 +52,7 @@
     "js/core/fest.js",
     "js/core/figursteg.js",
     "js/core/flerspel.js",
+    "js/core/flerspel8.js",
     "js/core/floor-pix.js",
     "js/core/fordon-art.js",
     "js/core/foretag.js",

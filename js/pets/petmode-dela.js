@@ -7,8 +7,8 @@ import { $t } from '../core/i18n.js';
 import { vanLista } from '../net/vanner.js';
 import { SPECIES } from './sprite-data.js';
 import { delaJag, delaSattNamn, delaBjud, delaKod, delaLosa, delaInkorg, delaSvara, delaSluta } from '../net/djurdela.js';
+import { APPSTORE, delaPixelcity } from '../core/flerspel.js';   // 📨 App Store-länken (flerspel8.dela)
 
-const APP = 'https://apps.apple.com/app/id6818844405';
 const FEL = () => $t('Det gick inte att nå servern just nu. Försök igen om en stund.');
 const felText = (r) => (!r ? FEL() : r.fel === 'fullt' ? $t('Det är redan fyra som delar på det djuret.') : r.fel === 'inte vänner' ? $t('Ni måste vara vänner åt båda hållen först.') : r.fel === 'okänd kod' ? $t('Den koden finns inte. Kolla att du skrev rätt.') : r.fel === 'för många inbjudningar i dag' || r.fel === 'för många i dag' ? $t('Det blev många inbjudningar i dag. Försök igen i morgon.') : FEL());
 
@@ -16,7 +16,9 @@ export function oppnaDela(A, p, klar) {
   const jag = delaJag(A), harFigur = !!(A?.avatar?.id && A.avatar.name);
   const vanner = harFigur ? vanLista(A.avatar) : [];
   let kod = '', upptagen = false;
-  const medd = () => $t`Jag vill ha husdjuret ${p.namn} ihop med dig i Pixelcity! Ladda hem appen: ${APP} Öppna Pet mode, tryck på 👫 och skriv koden ${kod}`;
+  // texten före länken (koden står i texten, länken är alltid Pixelcitys sida i App Store)
+  const text = () => $t`Jag vill ha husdjuret ${p.namn} ihop med dig i Pixelcity! Ladda hem appen, öppna Pet mode, tryck på 👫 och skriv koden. Min kod: ${kod}`;
+  const medd = () => `${text()} ${APPSTORE}`;
   function rita() {
     const namnRad = harFigur ? '' : `<p><label>${$t('Ditt namn:')} <input data-jag maxlength="12" value="${esc(jag.name || '')}" style="width:9em"></label></p>`;
     const delas = p?.delad?.del ? `<p>👫 ${p.delad.med ? $t`Du har ${esc(p.namn)} ihop med ${esc(p.delad.med)}.` : $t`${esc(p.namn)} går att dela. Väntar på att någon ska tacka ja.`}</p>` : '';
@@ -40,8 +42,8 @@ export function oppnaDela(A, p, klar) {
     dlg.querySelector('[data-kod]')?.addEventListener('click', () => kor(async () => { play('click'); const r = await delaKod(A, p); if (r?.ok && r.kod) { kod = r.kod; klar?.(); rita(); } else toast(felText(r), 'bad'); }));
     dlg.querySelector('[data-skicka]')?.addEventListener('click', async () => {
       play('click');
-      try { if (navigator.share) { await navigator.share({ text: medd() }); return; } } catch { return; }   // (avbrutet = inget mer)
-      location.href = 'sms:?&body=' + encodeURIComponent(medd());
+      const r = await delaPixelcity(text());   // iOS delningsruta (SMS, Messenger …), annars kopieras texten med länken
+      if (r === 'kopierad') toast($t('Meddelandet är kopierat.'), 'good');
     });
     dlg.querySelector('[data-kopiera]')?.addEventListener('click', async () => { play('click'); try { await navigator.clipboard.writeText(medd()); toast($t('Meddelandet är kopierat.'), 'good'); } catch { toast($t('Det gick inte att kopiera. Skriv av koden i stället.')); } });
     dlg.querySelector('[data-losa]').onclick = () => kor(async () => {
