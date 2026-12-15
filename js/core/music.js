@@ -353,7 +353,8 @@ function toMono(ctx, b) {
 // i DEC_SR avkodar och samplar om i ett svep. Går det inte: kontextens egen avkodning.
 async function defaultLoad(ctx, key) {
   const res = await fetch(DIR + key + '.mp3');
-  if (!res.ok) return null;
+  // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
+  if ((!res.ok && res.status !== 0)) return null;
   const ab = await res.arrayBuffer(), mob = mobile(), sr = mob ? 22050 : 32000;
   let b = null;
   const OAC = typeof window !== 'undefined' ? (window.OfflineAudioContext || window.webkitOfflineAudioContext) : null;
