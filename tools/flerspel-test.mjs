@@ -124,7 +124,8 @@ for (const lang of ['sv', 'en']) {
 // ---- 3. koden: inget i spelet delar en webbsida i stället för App Store
 const kallor = ['js/pets/petmode-dela.js', 'js/main.js', 'js/core/flerspel.js'].map((f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
 ok(!/navigator\.share\s*\(|sms:\?/.test(kallor.replace(/\/\/.*$/gm, '')), 'all delning går via flerspel8.dela (ingen egen navigator.share/sms:)');
-ok(fs.readFileSync(new URL('../js/core/flerspel8.js', import.meta.url), 'utf8') === fs.readFileSync('D:/GamesProjects/appar-8bitcat/klient/flerspel8.js', 'utf8'), 'js/core/flerspel8.js är oförändrad från appar-8bitcat/klient');
+const lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');   // (git på Windows kan checka ut med CRLF)
+ok(lf(new URL('../js/core/flerspel8.js', import.meta.url)) === lf('D:/GamesProjects/appar-8bitcat/klient/flerspel8.js'), 'js/core/flerspel8.js är oförändrad från appar-8bitcat/klient');
 
 ok(!errs.length, `inga sidfel${errs.length ? ' – ' + errs.slice(0, 3).join(' | ') : ''}`);
 await browser.close();
