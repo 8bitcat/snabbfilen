@@ -4,16 +4,96 @@
 const $ = (s) => document.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function toast(text, kind = '') {
-  const el = document.createElement('div');
-  el.className = 'toast ' + kind; el.textContent = text;
-  $('#toasts').append(el);
-  setTimeout(() => el.remove(), 3100);
+// ---------- Lappkön (apprapporten 17 dec, Carls val 1 och 17: «en lapp åt gången») ----------
+// Förut staplades lapparna: vid start kom tre inom fem sekunder, och de lade sig över livsmålsrutans rubrik
+// och över Doris första mening. Nu visas en lapp i taget, i högst 3 s (kortare när fler väntar).
+// En lapp som kommer av sig själv väntar medan en ruta är öppen, mobilen eller menyn är uppe eller en figur
+// pratar (holdToasts, från createSpeech i walkable.js). En lapp som svarar på något spelaren just gjorde
+// (tryck eller tangent inom 0,9 s) visas direkt, även över en ruta, och tränger undan en lapp som bara väntar.
+// Testrobotarna (navigator.webdriver) får lapparna direkt som förut, utom med ?lappko i adressen.
+const LAPP_MS = 3000, LAPP_KORT = 1700, SVAR_MS = 900;
+const lappKo = [];
+let lappNu = null, lappTimer = 0, holdTill = 0, senastTryck = -1e9;
+const tidNu = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const kovanlig = () => {
+  try { return !(navigator.webdriver && !new URLSearchParams(location.search).has('lappko')); } catch { return true; }
+};
+if (typeof window !== 'undefined') {
+  const tryck = () => { senastTryck = tidNu(); };
+  window.addEventListener('pointerdown', tryck, true);
+  window.addEventListener('keydown', tryck, true);
 }
+// en figur pratar i en pratbubbla i sek sekunder: lappar som kommer av sig själva väntar så länge
+export function holdToasts(sek) { holdTill = Math.max(holdTill, tidNu() + Math.min(8, Math.max(0, sek)) * 1000); }
+const upptaget = () => {
+  if (typeof document === 'undefined') return false;
+  if (modalOpen()) return true;
+  if (tidNu() < holdTill) return true;
+  const b = document.body;
+  if (b.classList.contains('menu-open')) return true;
+  const mob = document.getElementById('mobilen');
+  return !!mob && !mob.classList.contains('hidden');
+};
+function visaLapp(l) {
+  const el = document.createElement('div');
+  const ms = lappKo.length ? LAPP_KORT : LAPP_MS;
+  el.className = 'toast ' + l.kind; el.textContent = l.text;
+  el.style.animationDuration = `${ms}ms`;
+  $('#toasts').append(el);
+  lappNu = { ...l, el, start: tidNu(), slut: tidNu() + ms };
+  clearTimeout(lappTimer);
+  lappTimer = setTimeout(() => { el.remove(); lappNu = null; pumpa(); }, ms + 100);
+}
+// lappen som syns får gå tidigare (en ny väntar): minst 1,5 s synlig, och den tonas ut på 0,2 s
+const LAPP_MIN = 1500;
+function korta(l) {
+  const slut = Math.max(l.start + LAPP_MIN, tidNu() + 200);
+  if (slut >= l.slut - 50) return;
+  l.slut = slut;
+  clearTimeout(lappTimer);
+  const ut = Math.max(0, slut - tidNu() - 200);
+  lappTimer = setTimeout(() => {
+    l.el.style.animation = 'none'; l.el.style.opacity = '1';
+    void l.el.offsetWidth;
+    l.el.style.transition = 'opacity 200ms'; l.el.style.opacity = '0';
+    lappTimer = setTimeout(() => { l.el.remove(); if (lappNu === l) lappNu = null; pumpa(); }, 220);
+  }, ut);
+}
+function pumpa() {
+  if (lappNu || !lappKo.length) return;
+  const fri = !upptaget();
+  const i = lappKo.findIndex((l) => l.svar || fri);
+  if (i < 0) { clearTimeout(lappTimer); lappTimer = setTimeout(pumpa, 250); return; }
+  visaLapp(lappKo.splice(i, 1)[0]);
+}
+export function toast(text, kind = '') {
+  if (typeof document === 'undefined') return;
+  if (!kovanlig()) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind; el.textContent = text;
+    $('#toasts').append(el);
+    setTimeout(() => el.remove(), 3100);
+    return;
+  }
+  const svar = tidNu() - senastTryck < SVAR_MS;
+  text = String(text);
+  if (lappNu?.text === text || lappKo.some((l) => l.text === text)) return;   // samma lapp en gång till
+  lappKo.push({ text, kind, svar });
+  if (lappKo.length > 8) lappKo.splice(lappKo.findIndex((l) => !l.svar) >>> 0, 1);   // (aldrig en lång kö)
+  // ett svar på spelarens tryck tränger undan en lapp som bara kom av sig själv
+  if (svar && lappNu && !lappNu.svar) { clearTimeout(lappTimer); lappNu.el.remove(); lappNu = null; }
+  // lappen som syns ger plats åt nästa (när nästa får visas)
+  else if (lappNu && (svar || !upptaget())) korta(lappNu);
+  pumpa();
+}
+// (proven: hur många lappar som väntar och vilken som syns)
+export const lappLage = () => ({ ko: lappKo.map((l) => l.text), nu: lappNu?.text || null, hold: Math.max(0, holdTill - tidNu()) });
 
 // ---------- Modal ----------
 export function openModal(title, bodyHtml, buttons = [], { closable = true } = {}) {
   const m = $('#modal');
+  // (lappkön: en lapp som kom av sig själv ligger inte över rutan – den visas igen när rutan stängs)
+  if (lappNu && !lappNu.svar && kovanlig()) { clearTimeout(lappTimer); lappNu.el.remove(); lappKo.unshift({ text: lappNu.text, kind: lappNu.kind, svar: false }); lappNu = null; }
   // samma dialog igen (omritning): stå kvar där man var i innehållet (det är innehållet som rullar)
   const keepScroll = m.querySelector('.dlg')?.dataset.title === title ? m.querySelector('.dlg-body')?.scrollTop : 0;
   m.innerHTML = `<div class="dlg"><div class="dlg-head"><h2>${title}</h2>${closable ? '<button class="btn btn-small x" data-close>✕</button>' : ''}</div>
@@ -36,7 +116,7 @@ export function openModal(title, bodyHtml, buttons = [], { closable = true } = {
   assignKeys(dlg);
   return dlg;
 }
-export function closeModal() { $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
+export function closeModal() { $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; setTimeout(pumpa, 350); }
 
 // Bokstavsgenvägar: varje knapp i dialogens fot får en bokstav ur sin egen text (visas som
 // en liten tangent), flikarna får siffror. Knappar som redan har data-key behåller sin.

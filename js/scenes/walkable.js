@@ -10,6 +10,7 @@ import { SMALL, ctxText, textW } from '../core/floor-pix.js';
 import { worldFolksHere, worldMyEmote, worldMySay } from '../net/world.js';
 import { myAction, folkAction, drawActing, actionByEmote } from '../core/drakt.js';   // 🎭 dräkternas rörelser
 import { speak, heardBubble, guessAnimal, selfTalkMode } from '../core/voices.js';
+import { holdToasts } from '../core/ui.js';   // lappkön: lapparna väntar medan någon pratar
 
 // Ljud när en pratbubbla dyker upp: heardBubble(text, x, y, voice, { pan, gain }) anropas
 // varje bildruta bubblan syns – första gången hörs simspråks-babbel, sedan tystnad tills
@@ -374,8 +375,16 @@ export function createSpeech(cfg = {}) {
     say(text, at, secs, opts) {
       const str = String(text || '').trim();
       if (!str || !at) return;
-      cur = { text: str, at, until: now() + (secs ?? Math.max(3, Math.min(8, str.length / 12))) };
+      const dur = secs ?? Math.max(3, Math.min(8, str.length / 12));
+      cur = { text: str, at, until: now() + dur };
       hush();
+      // lappkön (js/core/ui.js): en figur som pratar med en får prata klart innan lappar dyker upp över bubblan
+      // (inte i jobben, där lapparna är svar på det man gör, och inte för en själv eller djuren)
+      try {
+        const p0 = typeof at === 'function' ? at() : at;
+        const egen = opts?.self ?? (opts?.voice === undefined && !opts?.animal && overMe(p0));
+        if (!egen && !opts?.animal && opts?.voice !== 'self' && !/^jobb/.test(globalThis.SF?.sceneName || '')) holdToasts(Math.min(dur, 2 + str.length / 15));
+      } catch { /* ok */ }
       if (opts?.silent) return;
       try {
         const pos = typeof at === 'function' ? at() : at;

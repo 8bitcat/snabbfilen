@@ -46,7 +46,7 @@ const hudFest = () => D(() => { const b = document.getElementById('hud-fest'); r
 await start(SAVE());
 await p.mouse.click(600, 700); await sleep(300);   // (ljudet får starta efter en pekning)
 let h = await hudFest();
-ok(h && !h.hidden && h.txt === '🎉', `🎉-knappen syns hemma (${JSON.stringify(h)})`);
+ok(h && !h.hidden && h.txt.startsWith('🎉') && /Fest/.test(h.txt), `🎉-knappen syns hemma (${JSON.stringify(h)})`);
 await p.click('#hud-fest');
 ok(await until(() => /Ha fest hemma/.test(document.querySelector('#modal:not(.hidden) .dlg-head h2')?.textContent || '')), 'dialogen: Ha fest hemma!');
 ok((await D(() => [...document.querySelectorAll('#modal [data-n]')].map((b) => b.dataset.n).join(','))) === '3,5,8', 'villan rymmer liten fest, fest och storfest (10 gäster)');
@@ -62,7 +62,7 @@ ok((await D(() => SF.game.money)) === m0 - 225 && (await D(() => !!SF.fest)), 'f
 ok((await D(() => SF.game.hunger)) > hu0 && (await D(() => SF.game.lycka)) > gl0, 'pizzan mättar och festen gör en glad');
 ok(/Festen har börjat/.test(await toasts()), 'besked: Festen har börjat!');
 ok(await until(() => SF.scene._debug.fest().gaster.filter((s) => s === 'dans' || s === 'mat').length >= 4, 20000), `gästerna kommer in och dansar (${(await fest()).gaster.join(',')})`);
-ok((await hudFest()).txt === '🥳', 'knappen visar 🥳 under festen');
+ok((await hudFest()).txt.startsWith('🥳'), 'knappen visar 🥳 under festen');
 ok(await until(async () => { const m = await import('./js/core/music.js'); return m.musicStats().want === 'jukebox'; }), 'festlåten (jukeboxen) spelar');
 ok(!!(await fest()).table, 'festbordet står framme');
 await shot('01-fest');
@@ -79,7 +79,7 @@ ok(await until(() => !SF.fest, 25000), 'gästerna går hem och festen tar slut')
 ok(/Festen är slut/.test(await toasts()), 'besked: Festen är slut!');
 const mess = await D(() => SF.scene._debug.festMess());   // (rummets koordinater – klicken går via lägenhetens kamera, toScreen)
 ok(mess.length >= 1, `skräp på golvet efter festen (${mess.length} st)`);
-ok((await hudFest()).txt === '🎉', 'knappen visar 🎉 igen');
+ok((await hudFest()).txt.startsWith('🎉'), 'knappen visar 🎉 igen');
 await shot('02-skrapet');
 for (const m of mess) {
   const n = await D(() => SF.scene._debug.festMess().length);

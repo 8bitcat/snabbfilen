@@ -529,7 +529,7 @@ function renderHud() {
   const db = document.getElementById('hud-drakt');  // 🎭 bär man en dräkt med en rörelse
   if (db) { const a = actionFor(A.avatar?.look); db.classList.toggle('hidden', !a); if (a && db.textContent !== a.e) { db.textContent = a.e; db.title = `🎭 ${a.namn}`; } }
   const fb = document.getElementById('hud-fest');   // 🎉 bara hemma (inte på besök)
-  if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = A.fest ? '🥳' : '🎉'; if (fb.textContent !== ft) fb.textContent = ft; }
+  if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = `${A.fest ? '🥳' : '🎉'} ${$t('Fest')}`; if (fb.textContent !== ft) fb.textContent = ft; }
   const key = `${g.day}|${Math.floor(g.min)}|${g.money}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
   if (key === hudKey) return;
   hudKey = key;
@@ -838,7 +838,7 @@ function boot() {
   samboInit(A);   // 🏠 bo ihop: synka det delade hemmet när sambon är online
   if (!document.getElementById('hud-fest')) {
     const fb = document.createElement('button');
-    fb.id = 'hud-fest'; fb.className = 'btn btn-small hidden'; fb.title = $t('Ha fest hemma!'); fb.textContent = '🎉';
+    fb.id = 'hud-fest'; fb.className = 'btn btn-small hidden'; fb.title = $t('Ha fest hemma!'); fb.textContent = `🎉 ${$t('Fest')}`;   // (apprapporten 17 dec: texten Fest, inte bara en ikon)
     fb.onclick = () => { play('click'); openFest(A); };
     $('#hud-friends').before(fb);
   }

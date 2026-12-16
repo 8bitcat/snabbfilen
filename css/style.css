@@ -747,7 +747,9 @@ body.menu-open #hud-mobil, body.menu-open #hud-snabb, body.menu-open #mobilen, b
 html.desk-mobil { --mob-k: 76px; }
 html.desk-mobil #hud-mobil .pix-ik { width: 48px; height: 48px; }
 html.desk-mobil .mob-badge { min-width: 26px; height: 26px; line-height: 22px; font-size: var(--f15); }
-html.desk-mobil #hud-snabb .btn { min-width: 66px; min-height: 60px; }
+html.desk-mobil #hud-snabb .btn { min-width: 66px; min-height: 66px; }
+/* apprapporten 17 dec: 🛋️ Möblera var 56×19 punkter – nu 44 punkter hög (66 px i telefonens 1 266 px breda sida) */
+html.desk-mobil #decor-btn { min-height: 66px; padding: 4px 14px; font-size: var(--f2); box-shadow: 3px 3px 0 var(--ink); }
 html.desk-mobil #mobilen { width: 560px; padding: 10px 10px 8px; }   /* (fyra kolumner: 13 appar = fyra rader, ryms på iPhone 13 mini liggande) */
 html.desk-mobil #mobilen .mob-topp, html.desk-mobil #mobilen .mob-status, html.desk-mobil #mobilen .mob-app { font-size: var(--f15); }
 html.desk-mobil #mobilen .mob-appar { grid-template-columns: repeat(4, 1fr); gap: 12px 6px; padding: 10px 6px 12px; }
