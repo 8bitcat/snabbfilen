@@ -1,3 +1,13 @@
+# Tillägg 2026-12-16 – 🔊 Ljudet på iPhone (v0.191.1)
+- Släppt som självuppdatering **v0.191.1** (db1553b, taggen pushad, paketet `pixelcity-0.191.1.zip` på releasen,
+  Pages visar 0.191.1). `js/core/music.js` och `js/core/rec.js` godtar status 0 från Capacitors filserver.
+- Prov: `tools/ljud-iphone-test.mjs` (fetch låtsas svara status 0) är grönt. Det ingår inte i verify, så kör det för hand.
+- **Ostadigt prov:** `burgare-disk-test` («köket byter ut en tallrik …») faller ibland, även på v0.191.0. Det har inget
+  med ljudet att göra, men bör ses över.
+- Verify tar ungefär 1,5 timme. Kör den fristående (Start-Process), annars stoppar verktygets tidsgräns den.
+- Det finns en kvarlämnad verify-worktree `C:\GamesProjects\snabbfilen-verify-8867` från nattens krasch (låst fil). Ta bort den
+  med `git worktree remove --force` när den inte längre är låst.
+
 # Överlämning – Pixelcity (snabbfilen), 2026-12-15
 
 ## Läget nu
