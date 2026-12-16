@@ -44,7 +44,8 @@ const REC = new Map();       // id → { url, loop, loopStart, loopEnd, norm, ka
 let manifestP = null;
 function loadManifests() {
   if (manifestP) return manifestP;
-  manifestP = Promise.all(MANIFESTS.map((m) => fetch(BASE + m).then((r) => (r.ok ? r.json() : [])).catch(() => [])))
+  // iPhone: Capacitors filserver kan svara med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
+  manifestP = Promise.all(MANIFESTS.map((m) => fetch(BASE + m).then((r) => ((r.ok || r.status === 0) ? r.json() : [])).catch(() => [])))
     .then((lists) => {
       for (const list of lists) for (const it of Array.isArray(list) ? list : []) {
         if (!it?.id || !it.fil) continue;
@@ -80,7 +81,9 @@ function pump() {
   if (!c) return;
   decoding = true;
   const id = queue.shift(), R = REC.get(id);
-  fetch(R.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+  // iPhone: status 0 (ok = false) fast ljudfilen kom – godta den, men bara om den har innehåll.
+  fetch(R.url).then((r) => ((r.ok || r.status === 0) ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+    .then((ab) => (ab && ab.byteLength > 0 ? ab : Promise.reject(new Error('tom ljudfil'))))
     .then((ab) => new Promise((ok, fel) => { const p = c.decodeAudioData(ab, ok, fel); if (p?.then) p.then(ok, fel); }))
     .then((buf) => { BUF.set(id, buf); })
     .catch(() => { BUF.set(id, 'fel'); })
