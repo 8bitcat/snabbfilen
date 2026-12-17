@@ -1,5 +1,33 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-17 – Carls 21 val ur apprapporten byggda (startfil från tornet, «fråga inte Carl, ta de rekommenderade valen»). Allt går som självuppdatering, inget nytt app-bygge. Grafik och ljud är inte rörda (App Store-lägets besked). Inga köprutor. En rad per val:
+  1. En lapp åt gången (u7): lappkön i ui.js, väntar på rutor och pratbubblor. **v0.192.0.**
+  2. Butiken i flikar (u5): Djur, Bostäder, Presenter, Dockskåpet, För alltid, Pengar. **v0.192.0.**
+  3. Guiden går att läsa (u4): mitt uppe, ett steg i taget, större text. **v0.192.0.**
+  4. Kortare första start (u3/m2): figuren i tre steg (Namn, Utseende, Kläder), figursteg.js. v0.193.0 (10d53d9).
+  5. Huvudmenyn (u2): PIXELCITY i appen, «Fortsätt som X · dag N» överst, 2×2 med Pet mode, Dockskåpet, Nytt spel, ⚙; Inställningar i en egen ruta. v0.193.0 (8f0c9d8).
+  6. Mobilen på en skärm (u1): 5 kolumner, dockan Karta/Jobb/Hem/Butik, ⚙ överst, Pet mode och Dockskåp som appar. v0.193.0 (3659672).
+  7. Livsmålen efter dag 1 (m4): väljs när guiden är klar, rutan kompakt på telefonen. v0.193.0 (10d53d9).
+  8. Ingen veckoruta dag 1 (m5). v0.193.0 (10d53d9).
+  9. Första jobbet närmare (m9): taxin bjuder första dagen (`taxiBjuder`). v0.193.0 (14f0e8f).
+  10. Doris syns (m10): ingen ny kod – hennes repliker går via `talk.say` → `holdToasts`, så lappkön väntar (lappko-test). **v0.192.0.**
+  11. Jobben fyller skärmen (m11): canvasen skärmbred i jobben, banden målas ur scenens egen bild (`ritaKanter` i main.js), inga jobbfiler ändrade. Rekommenderat val i stället för ny kantgrafik i 23 jobb. v0.193.0 (84bf759).
+  12. Första lönen aldrig 0 kr (m12): `FORSTA_LON = 40` och ingen lyckoförlust första passet. v0.193.0 (8dfd704).
+  13. Guiden fastnar inte (m15): går vidare efter ett pass med 0 kr. **v0.192.0.**
+  14. Pet mode från stan (m16): knappen 🐾 hemma (`#hud-djur`) och appen i mobilen. v0.193.0 (593f208).
+  15. Djuret valt och nära (m17 = u6): ett djur är alltid valt, kameran 2× med 1–3 djur. v0.193.0 (131ab07).
+  16. Kameran nära djuret (a2): följer det valda djuret, bilden fyller skärmen (`viewMax`). v0.193.0 (131ab07).
+  17. Lappkön (a3): samma som val 1. **v0.192.0.**
+  18. Toning vid scenbyten (a1): 0,26 s, av vid reducerad rörelse. v0.193.0 (d75c1e4).
+  19. Mobilen glider upp (a4): 0,15 s upp och ner. v0.193.0 (156c6d7).
+  20. Djuret springer hem (a6): väntar bakom dörren tills rutan är stängd, springer fram och hoppar. v0.193.0 (ebb3be2).
+  21. Firande när guiden är klar (a7): konfetti och figuren hoppar. v0.193.0 (968698e).
+  - v0.192.0: verify 537 av 538 (pixelberg-test föll på tid under last, grönt två gånger fristående, testet gjort tåligare). Pushat, zip uppladdad. **Obs:** `app/paket.mjs` packar arbetsmappen, inte taggen – första zip-filen fick med osläppt kod och byggdes om från en ren worktree på taggen. Kör alltid paket.mjs i en worktree på taggen när arbetsmappen ligger före.
+  - v0.193.0 (d200b91): verify 0 fel av 538, men gamlastan-test slutade med fel – «duvorna lyfter» föll (1 av 3 även
+    utan last). Duvorna vandrar slumpvis och kommer aldrig tillbaka, så testets fasta punkt hamnade ibland för långt bort.
+    Testet går nu till en duva där den står (5/5 gröna); spelkoden orörd → släppt som självuppdatering, zip byggd ur ren
+    worktree på taggen (innehåller ritaKanter/ZOOM_OK), Pages visar 0.193.0.
+
 - 2026-12-17 (natt) – Apprapport enligt `rules/rapport.md`, beställd av Carl i tornet. Ingen kod i appen ändrades. Sidan ligger i tornet: https://kingensdator.taildec823.ts.net/rapport/snabbfilen/ (källa `D:\GamesProjects\kontrolltorn\app\rapporter\snabbfilen\`, verktygen i `verktyg\`). Artefakt: https://claude.ai/artifact/EuHUTLo24XGduXJDL7vZae. Den har fem flikar, 38 förslag att kryssa i och 82 skärmbilder i 844×390 och 932×430 (appen går bara liggande). 4 600 bildrutor är filmade med pausad klocka.
   - Största fynden: Nyheter, Butik och Inställningar ligger på sjätte raden i mobilen, under kanten (4 % syns vid 844). Pet mode och Dockskåpet nås inne i spelet bara via Inställningar. Djuret i Pet mode är ~25×10 punkter och har svarta kanter. 53 % av 462 tryckbara saker är under 44 punkter. Första passet kan ge 0 kr och −3 lycka, och då fastnar guiden på «Servera din första kund». Huvudmenyn heter «SNABBFILEN».
   - Försäljning: 220 kr på 3 köp och 193 nedladdningar, mest av våra appar. Sökträffen öppnas av bara 6,6 %. Det som köps mäts inte (butik_oppnad och varan saknas i stats8).

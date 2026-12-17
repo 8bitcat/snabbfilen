@@ -1,3 +1,15 @@
+# Tillägg 2026-12-17 – Apprapportens 21 val (v0.192.0 + v0.193.0)
+- Alla 21 val är byggda, och vad som hör till vilket släpp står i BESLUT.md (en rad per val). Allt går som självuppdatering, inget nytt app-bygge.
+- **v0.192.0** är ute (3c16198, Pages 0.192.0, zip-filen byggd från taggen). **v0.193.0** (d200b91) är taggad. Se BESLUT.md för om den är pushad.
+- **Fälla:** `app/paket.mjs` packar ARBETSMAPPEN, inte taggen. Ligger mappen före släppet, kör den i en worktree på taggen. node_modules
+  kopplas in som en junction från huvudmappen. Ta bort junctionen innan worktreen tas bort, så att node_modules inte raderas.
+- Nya prov i verify: `forsta-start-test`, `toning-test`, `petzoom-test` (Pet mode nära + djuret springer hem), `jobbkant-test`.
+  `tools/jobbkant-snap.mjs` lägger alla 23 jobb på ett kontaktark (`tools/out/kant-ark.png`) i telefonens läge.
+- Robotar ser det gamla läget, och flaggorna tar fram det nya: `?toning` (scenbyten), `?petzoom` (kameran i Pet mode), `?mobfill` (telefonens
+  fyll-läge, behövs för jobbens band). Inställningar öppnas nu i en egen ruta över menyn. Esc stänger rutan först, och proven trycker Esc två gånger.
+- Jobbens band (`ritaKanter` i main.js) tas från scenens tredje bildruta. En skylt som går ända ut till kanten (menytavlan i
+  Burgarbaren) kan fortsätta lite i bandet. Riktig kantgrafik per jobb står kvar i backloggen.
+
 # Tillägg 2026-12-16 – 🔊 Ljudet på iPhone (v0.191.1)
 - Släppt som självuppdatering **v0.191.1** (db1553b, taggen pushad, paketet `pixelcity-0.191.1.zip` på releasen,
   Pages visar 0.191.1). `js/core/music.js` och `js/core/rec.js` godtar status 0 från Capacitors filserver.

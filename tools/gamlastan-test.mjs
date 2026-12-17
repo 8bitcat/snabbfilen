@@ -94,7 +94,8 @@ ok(/Slut för i dag|Det var en gång|Långt borta/.test(await D(() => SF.scene._
 await D(() => { SF.game.min = 13 * 60; SF.scene._debug.teleport(700, 300); }); await sleep(800);
 const d0 = await D(() => SF.scene._debug.duvor());
 ok(d0.some((d) => !d.flyg && !d.borta), 'duvorna pickar på torget');
-await D(() => SF.scene._debug.teleport(880, 376));
+const mal = d0.find((d) => !d.flyg && !d.borta) || { x: 880, y: 376 };   // (duvorna vandrar slumpvis – gå till en duva där den står nu, inte till en fast punkt)
+await D((m) => SF.scene._debug.teleport(m.x + 6, m.y + 2), mal);
 const lyft = await p.waitForFunction(() => window.SF.scene._debug.duvor().some((d) => d.flyg || d.borta), null, { timeout: 6000 }).then(() => true).catch(() => false);   // (väntar på en bildruta – under last kan det dröja)
 ok(lyft, 'duvorna lyfter när man kommer nära');
 
