@@ -20,6 +20,10 @@ if (cmd === 'start') {
   const j = await call('POST', '/builds', { appId: a, workflowId: b, branch: c || 'main' });
   console.log('buildId', j.buildId);
 }
+if (cmd === 'cancel') {
+  await call('POST', `/builds/${a}/cancel`).catch((e) => { if (!/JSON/.test(e.message)) throw e; });
+  console.log('avbrutet', a);
+}
 if (cmd === 'status') {
   const j = await call('GET', `/builds/${a}`);
   const bld = j.build;

@@ -1,0 +1,160 @@
+<title>Pixelstadens ljud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* Layout: ett kort per ställe i Pixelstaden – skärmbilden överst, ställets bakgrundsbädd
+     (loopar) och ljuden som hörs där under. En enda mörk look: spelets egen HUD. */
+  :root {
+    --ink: #17151a; --panel: #211e27; --card: #2a2631; --line: #463f52; --text: #f4f1ea; --dim: #b3ab9e;
+    --gold: #e8b230; --bed: #5fb3c9; --wave: #6c6478;
+    --display: 'Jersey 10', 'VT323', ui-monospace, monospace;
+    --body: 'VT323', ui-monospace, 'Cascadia Mono', monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--ink); color: var(--text); }
+  body { font-family: var(--body); font-size: 20px; line-height: 1.2; padding-inline: 16px; padding-block: 18px 48px; }
+  a { color: var(--dim); }
+  a:hover { color: var(--gold); }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(44px, 7vw, 68px); line-height: 0.9; margin: 0; color: var(--gold); letter-spacing: 1px; text-wrap: balance; text-shadow: 3px 3px 0 #000; }
+  .lead { max-width: 64ch; margin: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; color: var(--dim); font-size: 18px; align-items: center; }
+  .chip { display: inline-block; font-size: 15px; line-height: 1; padding: 3px 6px 2px; border: 2px solid currentColor; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  .chip.bed { color: var(--bed); }
+  .chip.sfx { color: var(--gold); }
+  .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--ink); border: 3px solid var(--line); padding: 8px 10px; }
+  .bar .now { flex: 1 1 220px; min-width: 0; color: var(--dim); font-size: 18px; }
+  .bar .now b { color: var(--text); font-weight: 400; }
+  .bar button { font: inherit; font-size: 17px; color: var(--ink); background: var(--gold); border: 2px solid #000; box-shadow: 2px 2px 0 #000; padding: 4px 10px; cursor: pointer; }
+  .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 18px; }
+  .place { background: var(--panel); border: 3px solid var(--line); box-shadow: 4px 4px 0 #000; display: flex; flex-direction: column; min-width: 0; }
+  .shot { position: relative; line-height: 0; border-bottom: 3px solid var(--line); background: #000; }
+  .shot img { width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; display: block; }
+  .shot .name { position: absolute; left: 10px; bottom: 10px; line-height: 1; font-family: var(--display); font-size: 30px; background: var(--ink); color: var(--text); padding: 5px 10px 3px; border: 2px solid var(--gold); box-shadow: 3px 3px 0 #000; }
+  .place > p { margin: 0; padding: 10px 12px 2px; color: var(--dim); font-size: 18px; }
+  .sounds { list-style: none; margin: 0; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .snd { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 112px 48px; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--text); background: var(--card); border: 2px solid var(--line); padding: 6px 8px; cursor: pointer; }
+  .snd:hover { border-color: var(--gold); }
+  .snd:focus-visible, .bar button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .snd.isbed { border-left: 6px solid var(--bed); }
+  .snd .play { width: 30px; height: 30px; display: grid; place-items: center; background: var(--ink); border: 2px solid var(--line); font-size: 14px; color: var(--gold); }
+  .snd.isbed .play { color: var(--bed); }
+  .snd.on .play { background: var(--gold); color: var(--ink); border-color: #000; }
+  .snd.isbed.on .play { background: var(--bed); }
+  .snd .txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .snd .t1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 20px; }
+  .snd .t2 { color: var(--dim); font-size: 16px; }
+  .src { color: var(--dim); font-size: 14px; padding: 2px 0 0 52px; overflow-wrap: anywhere; }
+  .wave { display: flex; align-items: center; gap: 1px; height: 28px; }
+  .wave i { flex: 1; background: var(--wave); min-height: 2px; }
+  .snd.on .wave i.past { background: var(--gold); }
+  .snd.isbed.on .wave i { background: var(--bed); }
+  .dur { color: var(--dim); font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: var(--dim); font-size: 17px; margin: 0; max-width: 72ch; }
+  @media (max-width: 520px) {
+    .snd { grid-template-columns: 30px minmax(0, 1fr) 44px; }
+    .snd .wave { grid-column: 2 / 4; grid-row: 2; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Pixelstadens ljud</h1>
+    <p class="lead">Riktiga inspelningar till Snabbfilen, ställe för ställe. Varje ställe har en bakgrundsbädd som loopar – så låter det när man står där – och ljuden som hörs ovanpå. Starta bädden och tryck på ljuden medan den går, precis som i spelet.</p>
+    <div class="legend"><span><span class="chip bed">bakgrund</span> loopar tills du trycker igen</span><span><span class="chip sfx">ljud</span> spelas en gång, ovanpå bakgrunden</span></div>
+  </header>
+  <div class="bar" role="status" aria-live="polite"><span class="now" id="now">Ingenting spelas.</span><button type="button" id="stopall">■ Stoppa allt</button></div>
+  <section class="places" id="places" aria-label="Ställen och ljud"></section>
+  <p class="note">Alla inspelningar är CC0 (fria att använda, inga villkor) och källan står vid varje ljud. I spelet tonar bakgrunden över när man går mellan ställen, och rösterna ligger alltid över bakgrunden.</p>
+</div>
+
+<script>
+const META = __META__;
+const PLACES = __PLACES__;
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const fmtDur = (s) => (s >= 60 ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : s.toFixed(1).replace('.', ',') + ' s');
+// bakgrundsbädden loopas exakt mellan loopgränserna (filerna har en halv sekunds överlapp i
+// varje ände för sömlös skarv) med Web Audio; ljuden spelas med en vanlig ljudspelare ovanpå
+let actx = null, bedSrc = null, bedGain = null;
+const bufs = new Map();
+const bedP = { pause() { try { bedSrc?.stop(); } catch (e) { /* ok */ } bedSrc = null; } };
+async function playBed(id) {
+  if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); bedGain = actx.createGain(); bedGain.gain.value = 0.75; bedGain.connect(actx.destination); }
+  if (actx.state === 'suspended') await actx.resume();
+  let buf = bufs.get(id);
+  if (!buf) { const r = await fetch('rec/' + id + '.mp3'); buf = await actx.decodeAudioData(await r.arrayBuffer()); bufs.set(id, buf); }
+  if (!bedCur || bedCur.id !== id) return;
+  const m = META[id], src = actx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  if (m.ls != null && m.le != null && m.le > m.ls) { src.loopStart = m.ls; src.loopEnd = Math.min(m.le, buf.duration); }
+  src.connect(bedGain); src.start(0, m.ls || 0);
+  bedP.pause(); bedSrc = src;
+}
+const sfxP = new Audio();
+let bedCur = null, sfxCur = null;
+const nowEl = document.getElementById('now');
+function label() {
+  const parts = [];
+  if (bedCur) parts.push('Bakgrund: <b>' + bedCur.namn + '</b>');
+  if (sfxCur) parts.push('Ljud: <b>' + sfxCur.namn + '</b>');
+  nowEl.innerHTML = parts.length ? parts.join(' · ') : 'Ingenting spelas.';
+}
+function mark(it, on) {
+  if (!it) return;
+  it.btn.classList.toggle('on', on); it.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  it.btn.querySelector('.play').textContent = on ? '■' : '▶';
+  if (!on) it.bars.forEach((b) => b.classList.remove('past'));
+}
+function stopBed() { bedP.pause(); mark(bedCur, false); bedCur = null; label(); }
+function stopSfx() { sfxP.pause(); mark(sfxCur, false); sfxCur = null; label(); }
+function toggle(it) {
+  if (it.loop) {
+    if (bedCur === it) { stopBed(); return; }
+    stopBed(); bedCur = it; mark(it, true); playBed(it.id).catch(stopBed);
+  } else {
+    if (sfxCur === it) { stopSfx(); return; }
+    stopSfx(); sfxCur = it; mark(it, true); sfxP.src = 'rec/' + it.id + '.mp3'; sfxP.play().catch(stopSfx);
+  }
+  label();
+}
+sfxP.addEventListener('ended', stopSfx);
+document.getElementById('stopall').addEventListener('click', () => { stopBed(); stopSfx(); });
+function tick() {
+  if (sfxCur && sfxP.duration) { const n = Math.floor(sfxP.currentTime / sfxP.duration * sfxCur.bars.length); sfxCur.bars.forEach((b, i) => b.classList.toggle('past', i <= n)); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const root = document.getElementById('places');
+for (const p of PLACES) {
+  const card = el('article', 'place');
+  const shot = el('div', 'shot');
+  const img = el('img'); img.src = 'img/' + p.img + '.png'; img.alt = 'Skärmbild: ' + p.name + ' i Snabbfilen'; img.loading = 'lazy'; img.width = 768; img.height = 432;
+  shot.append(img, el('span', 'name', p.name));
+  const list = el('ul', 'sounds');
+  for (const id of [...p.beds, ...p.sfx]) {
+    const m = META[id]; if (!m) continue;
+    const loop = p.beds.includes(id);
+    const li = el('li');
+    const btn = el('button', 'snd' + (loop ? ' isbed' : '')); btn.type = 'button'; btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', m.namn + (loop ? ', bakgrund' : '') + ', ' + fmtDur(m.dur));
+    const txt = el('span', 'txt');
+    const t1 = el('span', 't1'); t1.append(el('span', null, m.namn), el('span', 'chip ' + (loop ? 'bed' : 'sfx'), loop ? 'bakgrund' : 'ljud'));
+    txt.append(t1);
+    if (m.besk) txt.append(el('span', 't2', m.besk));
+    const wave = el('span', 'wave'); wave.setAttribute('aria-hidden', 'true');
+    const bars = m.pk.map((v) => { const b = el('i'); b.style.height = Math.max(8, Math.round(v * 100)) + '%'; wave.append(b); return b; });
+    btn.append(el('span', 'play', '▶'), txt, wave, el('span', 'dur', fmtDur(m.dur)));
+    const it = { id, btn, bars, loop, namn: m.namn };
+    btn.addEventListener('click', () => toggle(it));
+    li.append(btn);
+    if (m.kalla) { const src = el('div', 'src'); const a = el('a', null, (m.av ? m.av : 'källa') + ' · CC0'); a.href = m.kalla; a.target = '_blank'; a.rel = 'noopener'; src.append('källa: ', a); li.append(src); }
+    list.append(li);
+  }
+  card.append(shot, el('p', null, p.desc), list);
+  root.append(card);
+}
+</script>
