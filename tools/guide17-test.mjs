@@ -43,6 +43,22 @@ ok(m.steg >= 13, `stegets text är minst 13 punkter (${m.steg.toFixed(1)} pt)`);
 ok(m.xW >= 43.5, `× är minst 44 punkter bred (${m.xW.toFixed(1)}×${m.xH.toFixed(1)} pt)`);
 ok(m.toastTop >= m.bottom, `lapparna hamnar under guiden (lappar ${Math.round(m.toastTop)} px, guiden slutar ${Math.round(m.bottom)} px)`);
 
+// 🚕 (val 9) första dagen bjuder taxin på en resa – syns i Jobb-listan och på kartan
+const taxi = await D(async () => {
+  const A = window.SF, g = A.game, cm = await import('/js/city/citymap.js'), b = cm.ALL_BUILDINGS?.find?.((x) => x.id) || null;
+  const hus = (await import('/js/city/citymap.js')).homeBuilding(g) || b;
+  const q1 = cm.taxiQuote({ x: 100, y: 300 }, hus, g);
+  (await import('/js/core/jobben.js')).openJobben(A);
+  const lista = document.querySelector('#modal:not(.hidden)')?.innerText || '';
+  document.querySelector('#modal:not(.hidden) [data-close]')?.click();
+  g.taxiBjudit = true; const q2 = cm.taxiQuote({ x: 100, y: 300 }, hus, g); g.taxiBjudit = false;
+  const d = g.day; g.day = 2; const q3 = cm.taxiQuote({ x: 100, y: 300 }, hus, g); g.day = d;
+  return { q1, q2, q3, gratis: /Gratis/.test(lista) };
+});
+ok(taxi.q1.kr === 0 && taxi.q1.bjuder, `dag 1: första taxin kostar 0 kr (${taxi.q1.kr} kr)`);
+ok(taxi.gratis, 'Jobb-listan visar «🚕 Gratis» första dagen');
+ok(taxi.q2.kr > 0 && taxi.q3.kr > 0, `efter gratisresan, och dag 2, kostar taxin igen (${taxi.q2.kr} kr / ${taxi.q3.kr} kr)`);
+
 // ett första pass som ger 0 kr: guiden går ändå vidare
 await D(() => window.SF.go('city'));
 await sleep(1500);

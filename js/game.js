@@ -833,6 +833,7 @@ export class Game {
     this.mal = null;                      // livsmålen { rik, lycka, utb, karr } (nivåernas id) – null = inte valda än
     this.malKlar = 0;                     // dagen då alla livsmål nåddes (0 = inte än)
     this.passIdag = 0;                    // pass jobbade i dag (för många i rad tär på lyckan)
+    this.taxiBjudit = false;              // 🚕 första dagens gratistaxi är använd (taxiQuote i js/city/citymap.js)
     this.sistaPass = 0;                   // dagen för senaste passet – ingen i dag = ledig dag (+ lycka på natten)
     this.gladNatt = [];                   // vad som ändrade lyckan i natt: [{ t, n }] – visas i veckorutan på morgonen
     Object.defineProperty(this, '_gladDag', { value: { day: 0 }, writable: true, enumerable: false });   // dagens tak per källa (sparas inte)
@@ -1047,6 +1048,7 @@ export class Game {
         g.mal = cleanMal(p.mal);
         g.malKlar = Math.max(0, p.malKlar | 0);
         g.sistaPass = Math.max(0, p.sistaPass | 0);
+        g.taxiBjudit = !!p.taxiBjudit;
         g.passIdag = g.sistaPass === g.day ? Math.max(0, p.passIdag | 0) : 0;
         g.gladNatt = (Array.isArray(p.gladNatt) ? p.gladNatt : []).filter((x) => x && typeof x === 'object').slice(0, 12)
           .map((x) => ({ t: String(x.t || '').slice(0, 40), n: Math.round(+x.n || 0) }));

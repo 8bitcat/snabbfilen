@@ -24,9 +24,13 @@ const kx = (wx) => Math.floor(wx / MAP_K) - MX0;                 // världs-x �
 // 25 kr startavgift + 10 kr per 100 m (1 världs-px ≈ 0,25 m, vägen räknas i kvarter: |dx| + |dy|)
 export const TAXI_START = 25;
 export const metersBetween = (a, b) => Math.round((Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) * 0.25 / 10) * 10;
-export function taxiQuote(from, b) {
+// 🚕 apprapporten 17 dec (Carls val 9): första jobbet låg 600 m bort och första taxin kostade nästan allt man hade.
+// Första dagen bjuder taxin på en resa (g.taxiBjudit sätts när man kliver av, i js/scenes/city.js).
+export const taxiBjuder = (g) => !!g && (g.day | 0) <= 1 && !g.taxiBjudit;
+export function taxiQuote(from, b, g = null) {
   const dc = doorCenter(b), m = metersBetween(from, dc);
-  return { kr: TAXI_START + Math.round(m / 10), min: 3 + Math.round(m / 60), m };
+  const bjuder = taxiBjuder(g);
+  return { kr: bjuder ? 0 : TAXI_START + Math.round(m / 10), min: 3 + Math.round(m / 60), m, bjuder };
 }
 // den egna bostadens hus (dit 🏠 Hem leder)
 export const homeBuilding = (g) => ALL_BUILDINGS.find((b) => (b.homes || []).includes(g?.home)) || null;
@@ -279,11 +283,11 @@ export function openCityMap(A, { mode = 'karta', select = null } = {}) {
   }
   function pick(b) {
     for (const [id, el] of btns) el.classList.toggle('on', id === b.id);
-    const q = taxiQuote(me, b), open = openNow(b, g), here = me.inside && me.inside.id === b.id;
+    const q = taxiQuote(me, b, g), open = openNow(b, g), here = me.inside && me.inside.id === b.id;
     const times = b.open ? `${$t`öppet ${hhmm(b.open[0])}–${hhmm(b.open[1])}`}${open ? '' : ` · <b style="color:#c9323a">${$t('stängt nu')}</b>`}` : b.enter ? $t('öppet dygnet runt') : '';
     const dist = here ? $t('du är här') : $t`${q.m} m bort`;
     const canTaxi = !inJob && !here && g.money >= q.kr;
-    const taxiTxt = inJob ? $t('🚕 (efter passet)') : $t`🚕 Taxi dit – ${q.kr} kr`;
+    const taxiTxt = inJob ? $t('🚕 (efter passet)') : q.bjuder ? $t('🚕 Taxi dit – gratis i dag') : $t`🚕 Taxi dit – ${q.kr} kr`;
     info.innerHTML = `<span class="cm-big">${b.icon || '📍'}</span>
       <span class="grow"><b>${esc(b.sign || b.id.toUpperCase())}</b><small>${esc(districtName(b))}${times ? ' · ' + times : ''} · ${dist}</small></span>
       <button class="btn btn-small ${taxiMode ? '' : 'btn-go'}" data-guide ${here ? 'disabled' : ''}>${$t('🧭 Visa vägen')}</button>

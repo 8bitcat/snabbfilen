@@ -878,7 +878,7 @@ export function makeCity(A) {
     const b = buildingById(id);
     if (!b) return false;
     if (taxi) { toast($t('🚕 Din taxi är redan på väg – vänta vid trottoarkanten.')); return false; }
-    const q = taxiQuote({ x: walker.px, y: walker.py }, b);
+    const q = taxiQuote({ x: walker.px, y: walker.py }, b, g);
     if (g.money < q.kr) { toast($t`🚕 Taxin till ${b.sign} kostar ${q.kr} kr – du har inte råd.`, 'bad'); play('fel'); return false; }
     if (riding) { toast($t('🚕 Kliv av bussen först.')); return false; }
     const p = pickupFor(walker.px, walker.py);
@@ -887,7 +887,7 @@ export function makeCity(A) {
     if (sitting) standUp();
     walker.walkTo(p.curb.x, p.curb.y);
     play('click');
-    toast($t`🚕 Taxin är på väg! ${q.kr} kr till ${b.icon || ''} ${b.sign || ''} – vänta vid trottoarkanten.`, 'good');
+    toast(q.bjuder ? $t`🚕 Taxin bjuder första dagen! Den är på väg till ${b.icon || ''} ${b.sign || ''} – vänta vid trottoarkanten.` : $t`🚕 Taxin är på väg! ${q.kr} kr till ${b.icon || ''} ${b.sign || ''} – vänta vid trottoarkanten.`, 'good');
     return true;
   }
   function cancelTaxi(msg) {
@@ -915,7 +915,7 @@ export function makeCity(A) {
       const T0 = taxi; taxi = null;
       S.traffic.taxiBoard?.();
       const b = T0.dest, dc = doorCenter(b), drop = pickupFor(dc.x, baseOf(b) + 8);
-      g.money -= T0.kr; g.passTime(T0.min); g.save();
+      g.money -= T0.kr; if (T0.bjuder) g.taxiBjudit = true; g.passTime(T0.min); g.save();
       S.traffic.taxiDrop?.({ road: drop.road, lane: drop.lane, x: drop.curb.x });
       walker.px = drop.curb.x; walker.py = drop.curb.y; walker.stop(); walker.snapFree();
       A.cityPos = [walker.px, walker.py];
@@ -925,7 +925,7 @@ export function makeCity(A) {
       if (Math.hypot(dc.x - walker.px, dc.y - walker.py) > 70) A.guide = { id: b.id };
       walker.walkTo(dc.x, dc.y);
       play('coin');
-      toast($t`🚕 Framme vid ${b.icon || ''} ${b.sign || ''} – ${T0.kr} kr, ${T0.min} minuter.`, 'good');
+      toast(T0.bjuder ? $t`🚕 Framme vid ${b.icon || ''} ${b.sign || ''} – taxin bjöd, ${T0.min} minuter.` : $t`🚕 Framme vid ${b.icon || ''} ${b.sign || ''} – ${T0.kr} kr, ${T0.min} minuter.`, 'good');
     };
   }
   function taxiMenu() {

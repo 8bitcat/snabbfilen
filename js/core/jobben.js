@@ -47,7 +47,7 @@ export function openJobben(A) {
   const rader = Object.keys(JOBS).map((id) => {
     const job = JOBS[id], b = buildingById(JOBB_HUS[id]);
     if (!b) return null;
-    const q = taxiQuote(me, b), here = me.inside?.id === b.id;
+    const q = taxiQuote(me, b, g), here = me.inside?.id === b.id;
     return { id, job, b, q, here, m: here ? 0 : q.m };
   }).filter(Boolean).sort((a, b) => (peka?.jobb === b.id) - (peka?.jobb === a.id) || a.m - b.m);
   const body = `<p style="font-size:var(--f2);margin-top:0">${$t('Alla jobb i Pixelstaden – närmast först. 🧭 Visa vägen så pekar en pil dit.')}</p>
@@ -64,7 +64,7 @@ export function openJobben(A) {
           <small>${tider}${oppet ? '' : ` · <span class="stangt">${$t('stängt nu')}</span>`} · ${JOB_TITLES[lvl - 1]} · ${$t`${fmt(job.wage)} per rätt`}</small>
           ${krav ? `<small class="stangt">${$t`🎓 kräver examen i ${krav.name}`}</small>` : ''}</span>
         <button type="button" class="btn btn-small btn-go${puls}" data-visa="${id}" ${here ? 'disabled' : ''}>${$t('🧭 Visa vägen')}</button>
-        <button type="button" class="btn btn-small" data-taxi="${id}" ${here || inJob || g.money < q.kr ? 'disabled' : ''} title="${esc($t`ca ${q.min} minuter`)}">🚕 ${fmt(q.kr)}</button>
+        <button type="button" class="btn btn-small" data-taxi="${id}" ${here || inJob || g.money < q.kr ? 'disabled' : ''} title="${esc(q.bjuder ? $t('Taxin bjuder första dagen') : $t`ca ${q.min} minuter`)}">🚕 ${q.bjuder ? $t('Gratis') : fmt(q.kr)}</button>
       </li>`;
     }).join('')}</ul>`;
   const dlg = openModal($t('💼 Jobben'), body, [{ label: $t('Stäng'), onClick: closeModal }]);
