@@ -85,11 +85,18 @@ await D(() => window.SF.go('room'));
 await p.waitForTimeout(1500);
 const kn = await D(() => {
   const r = (id) => { const e = document.getElementById(id); if (!e || e.classList.contains('hidden')) return null; const b = e.getBoundingClientRect(); return { h: b.height, w: b.width, txt: e.textContent }; };
-  return { k: 844 / innerWidth, decor: r('decor-btn'), fest: r('hud-fest') };
+  return { k: 844 / innerWidth, decor: r('decor-btn'), fest: r('hud-fest'), djur: r('hud-djur') };
 });
 ok(!!kn.decor && kn.decor.h * kn.k >= 43.5, `🛋️ Möblera är minst 44 punkter hög (${kn.decor && (kn.decor.h * kn.k).toFixed(1)} pt)`);
 ok(!!kn.fest && kn.fest.h * kn.k >= 43.5 && /Fest/.test(kn.fest.txt), `🎉 Fest har text och är minst 44 punkter hög (${kn.fest && (kn.fest.h * kn.k).toFixed(1)} pt, «${kn.fest?.txt}»)`);
+ok(!!kn.djur && kn.djur.h * kn.k >= 43.5 && /Pet mode/.test(kn.djur.txt), `🐾 Pet mode finns hemma, minst 44 punkter (val 14: ${kn.djur && (kn.djur.h * kn.k).toFixed(1)} pt)`);
 await p.screenshot({ path: 'tools/out/lappko-hemma.png' });
+await D(() => document.getElementById('hud-djur').click()); await p.waitForTimeout(1500);
+ok(await D(() => ['petmode', 'petaffar'].includes(window.SF.sceneName)), 'hemma: 🐾 Pet mode öppnar djuren');
+await D(() => window.SF.leavePetmode?.()); await p.waitForTimeout(800);
+ok(await D(() => window.SF.sceneName === 'room' && document.getElementById('hud-djur') && !document.getElementById('hud-djur').classList.contains('hidden')), 'ut ur Pet mode → hem igen');
+await D(() => window.SF.go('city')); await p.waitForTimeout(800);
+ok(await D(() => document.getElementById('hud-djur').classList.contains('hidden')), 'i stan syns inte 🐾-knappen (den finns i mobilen)');
 
 ok(!errs.length, `inga fel i konsolen${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
 await browser.close();

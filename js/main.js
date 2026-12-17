@@ -543,6 +543,8 @@ function renderHud() {
   if (db) { const a = actionFor(A.avatar?.look); db.classList.toggle('hidden', !a); if (a && db.textContent !== a.e) { db.textContent = a.e; db.title = `🎭 ${a.namn}`; } }
   const fb = document.getElementById('hud-fest');   // 🎉 bara hemma (inte på besök)
   if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = `${A.fest ? '🥳' : '🎉'} ${$t('Fest')}`; if (fb.textContent !== ft) fb.textContent = ft; }
+  const pb = document.getElementById('hud-djur');   // 🐾 bara hemma (inte på besök)
+  if (pb) pb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget));
   const key = `${g.day}|${Math.floor(g.min)}|${g.money}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
   if (key === hudKey) return;
   hudKey = key;
@@ -854,6 +856,13 @@ function boot() {
     fb.id = 'hud-fest'; fb.className = 'btn btn-small hidden'; fb.title = $t('Ha fest hemma!'); fb.textContent = `🎉 ${$t('Fest')}`;   // (apprapporten 17 dec: texten Fest, inte bara en ikon)
     fb.onclick = () => { play('click'); openFest(A); };
     $('#hud-friends').before(fb);
+  }
+  // 🐾 Pet mode hemifrån (apprapporten 17 dec, Carls val 14): djuren nås från figurens hem, inte bara från huvudmenyn
+  if (!document.getElementById('hud-djur')) {
+    const pb = document.createElement('button');
+    pb.id = 'hud-djur'; pb.className = 'btn btn-small hidden'; pb.title = $t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär'); pb.textContent = `🐾 ${$t('Pet mode')}`;
+    pb.onclick = () => { play('click'); A.openPetmode?.(); };
+    $('#hud-friends').before(pb);
   }
   // 🎭 dräktens rörelse (js/core/drakt.js) – syns när man bär en dräkt som kan något
   if (!document.getElementById('hud-drakt')) {

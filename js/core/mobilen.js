@@ -70,7 +70,7 @@ const APPAR = [
 // och ⚙ uppe i mobilens topp – resten i fem kolumner, så att allt får plats utan att rulla
 const DOCKAN = ['karta', 'jobb', 'hem', 'butik'];
 const appKnapp = (a) => `<button type="button" class="mob-app" data-app="${a.id}"><span class="mob-ruta"><img class="pix-ik" src="${ikonURL(a.ik)}" alt=""><span class="mob-badge hidden" data-badge="${a.id}"></span></span><span class="mob-namn">${a.namn}</span></button>`;
-const SNABB = ['hud-fordon', 'hud-fest', 'hud-drakt'];   // knapparna som byts efter platsen
+const SNABB = ['hud-fordon', 'hud-fest', 'hud-djur', 'hud-drakt'];   // knapparna som byts efter platsen
 
 let A = null, knapp = null, panel = null, skugga = null, snabb = null, oppen = false;
 
