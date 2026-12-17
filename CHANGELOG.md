@@ -10,6 +10,12 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.192.0] – 2026-12-17 – En lapp åt gången, butiken i flikar och en guide som går att läsa
+- 🗒️ Lapparna kommer en i taget och lägger sig aldrig över rutor eller pratbubblor. De väntar tills rutan är stängd eller tills den som pratar har sagt sitt.
+- 🛍️ Butiken har flikar: Djur, Bostäder, Presenter, Dockskåpet, För alltid och Pengar. Knapparna och texterna är större på telefonen.
+- 🧭 Guiden första dagen står mitt uppe på skärmen, ett steg i taget och i större text. Den går vidare när första passet är slut, även om passet gick dåligt.
+- 🛋️ Möblera-knappen är större, och festknappen hemma heter nu 🎉 Fest.
+
 ## [0.191.1] – 2026-12-16 – 🔊 Ljudet spelas på iPhone
 - 🔊 Ljudet i appen på iPhone är säkrare: musiken och de inspelade ljuden (röster, djur, effekter och stadens bakgrundsljud) spelas nu även när telefonen lämnar ljudfilerna på ett annat sätt än webben gör.
 
