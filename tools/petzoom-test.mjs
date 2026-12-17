@@ -22,7 +22,13 @@ await p.click('#menu [data-petmode]'); await scen('petaffar'); await p.waitForTi
 await dbg("d.tryckArt('hamster')"); await p.waitForTimeout(200);
 await p.fill('#modal [data-namn]', 'Nöt'); await knapp('Adoptera'); await p.waitForTimeout(200);
 await knapp('Gå hem'); await scen('petmode'); await p.waitForTimeout(400);
-await knapp('Jag förstår'); await p.waitForTimeout(800);
+// 🏃 val 20: djuret väntar bakom dörren medan välkomstrutan är öppen, springer sedan fram till figuren och hoppar
+const d0 = await dbg('(() => { const q = S.djur[0], r = d.rt(q.id); return { dorr: !!r.dorr, x: q.x }; })()');
+ok(d0.dorr && d0.x < 40, `det nya djuret väntar vid dörren medan rutan är öppen (x ${Math.round(d0.x)})`);
+await knapp('Jag förstår');
+const fram = await p.waitForFunction(() => { const d = window.SF.scene._debug, q = d.store().djur[0], r = d.rt(q.id), j = d.jag(); return r.hopp > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 4 ? { x: Math.round(q.x), jx: Math.round(j.x), anim: r.anim } : null; }, null, { timeout: 4000, polling: 50 }).then((h) => h.jsonValue(), () => null);
+ok(!!fram, `djuret springer in och hoppar framme hos figuren (${JSON.stringify(fram)})`);
+await p.waitForTimeout(800);
 
 const z = await dbg('d.zoom()');
 ok(z.Z === 2, `ett djur: bilden är förstorad 2× (Z ${z.Z})`);
@@ -39,9 +45,9 @@ await p.mouse.move(400, 300); await p.mouse.down(); await p.mouse.move(150, 300,
 await dbg('d.cam(99999)');
 const bort = await djurX();
 await p.waitForTimeout(4500);
-const tillbaka = await djurX();
+const tillbaka = await djurX(), kant = (await dbg('d.zoom().cam')) < 1;   // (står djuret nära vänsterväggen stannar kameran vid kanten)
 ok(Math.abs(bort - mitt0) > 60, `kameran gick att dra bort från djuret (djuret ${mitt0} → ${bort} px i bild)`);
-ok(Math.abs(tillbaka - bredd / 2) < bredd * 0.15, `efter en stund följer kameran djuret igen (djuret ${tillbaka} px, mitten ${Math.round(bredd / 2)})`);
+ok(Math.abs(tillbaka - bredd / 2) < bredd * 0.15 || (kant && tillbaka < bredd / 2), `efter en stund följer kameran djuret igen (djuret ${tillbaka} px, mitten ${Math.round(bredd / 2)}${kant ? ', kameran vid vänsterkanten' : ''})`);
 
 // trycket träffar djuret i den förstorade bilden → man klappar det
 const pos = await dbg(`(() => { const r = d.rt('${id}'), z = d.zoom(); return { x: r.sx * z.Z, y: (r.sy - 5 - z.camY) * z.Z }; })()`);
