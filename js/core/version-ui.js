@@ -145,7 +145,7 @@ export async function openNews() {
     if (res.ok) list = parseChangelog(await res.text()).slice(0, SHOW_RELEASES);
   } catch { /* offline – visa det vi vet */ }
   if (!list.length) list = [{ version: VERSION, date: '', title: TITLE, items: [] }];
-  const dlg = openModal($t('Nyheter i Snabbfilen'), newsHtml(list));
+  const dlg = openModal(APP ? $t('Nyheter i Pixelcity') : $t('Nyheter i Snabbfilen'), newsHtml(list));
   for (const b of dlg.querySelectorAll('[data-restore]')) {
     b.onclick = () => {
       const entry = listBackups().find((x) => x.key === b.dataset.restore);

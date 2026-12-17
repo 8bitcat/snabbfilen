@@ -77,6 +77,7 @@ await app(p, 'installningar');
 const meny = await D(p, () => ({ open: !!document.querySelector('#menu:not(.hidden)'), installn: !document.querySelector('.menu-settings')?.classList.contains('hidden'), ljud: !!document.querySelector('[data-sound]'), zoom: !!document.querySelector('[data-zoom]'), sprak: !!document.querySelector('[data-lang]') }));
 ok(meny.open && meny.installn, 'Inställningar: spelmenyn med inställningarna utfällda');
 ok(meny.ljud && meny.zoom && meny.sprak, 'inställningarna har ljud, zoom och språk');
+await p.keyboard.press('Escape'); await p.waitForTimeout(200);   // (första Esc stänger inställningsrutan, andra pausmenyn – v0.193)
 await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 await app(p, 'rost');
 ok(!!(await modalText(p)), 'Röst: röstchattens ruta öppnas');

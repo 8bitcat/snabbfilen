@@ -238,9 +238,10 @@ const fresh = await ev(async () => {
   const av = await import('/js/core/avatar.js');
   av.openAvatarEditor({ fresh: true });
   await vanta(300);
-  document.querySelector('.fs-steg[data-steg="style"]').click(); await vanta(200);
+  document.querySelector('.fs-del3[data-d="utseende"]').click(); await vanta(200);
+  document.querySelector('.fs-flik[data-steg="style"]')?.click(); await vanta(200);
   const n = document.querySelectorAll('.fs-ruta').length, sidor = +((document.querySelector('.fs-sidnr')?.textContent || '0/0').split('/')[1]);
-  document.querySelector('.fs-steg[data-steg="hair"]').click(); await vanta(200);
+  document.querySelector('.fs-flik[data-steg="hair"]').click(); await vanta(200);
   const c = document.querySelectorAll('.fs-ruta').length;
   document.querySelector('.dlg-steg [data-close]')?.click();
   return { n, sidor, c, salon: av.avatarSalon() };

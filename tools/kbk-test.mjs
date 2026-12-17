@@ -57,6 +57,7 @@ await J.p.keyboard.press('Enter'); await J.p.waitForTimeout(300);
 ok(await J.p.evaluate(() => document.querySelector('[data-kbk-nu]')?.textContent === 'Julia 34' && JSON.parse(localStorage.getItem('snabbfilen_kbk'))['id-julia'] === 34), 'rätt förnamn och nummer → raden visar Julia 34');
 await J.p.keyboard.press('Escape'); await J.p.waitForTimeout(300);
 
+await J.p.evaluate(() => { if (!document.querySelector('#menu.hidden')) document.querySelector('#menu [data-continue]')?.click(); }); await J.p.waitForTimeout(300);   // tillbaka till spelet (pausmenyn står annars kvar)
 // ---- Lily (också KBK) och Kalle (inte KBK) kommer in ----
 await J.p.waitForTimeout(2500);   // (Julia är värd för den lilla testvärlden)
 const L = await spelare('Lilypixel', 'id-lily', 20);

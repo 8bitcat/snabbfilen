@@ -39,9 +39,9 @@ await p.click('[data-new]'); await p.waitForTimeout(400);
 await p.evaluate(() => document.querySelector('#modal [data-close]')?.click()); await p.waitForTimeout(300);
 ok(await menuOpen(p) && await p.evaluate(() => !window.SF.game.won && window.SF.sceneName === 'city' && window.SF.attract === true), '✕ → tillbaka i menyn');
 await p.click('[data-new]'); await p.waitForTimeout(400);
-await p.click('.fs-steg[data-steg="klart"]'); await p.waitForTimeout(150);
+await p.fill('#fs-namn', ''); await p.waitForTimeout(150);   // (namnet är förifyllt sedan v0.193 – töm det)
 await p.click('.fs-spela'); await p.waitForTimeout(300);
-ok(await p.evaluate(() => !!document.querySelector('.fs-steg[data-steg="namn"].nu') && !!document.querySelector('.fs-namnfalt.fel')), 'Spela utan namn i Nytt spel → tillbaka till namnet med ett besked');
+ok(await p.evaluate(() => !!document.querySelector('.fs-del3[data-d="namn"].nu') && !!document.querySelector('.fs-namnfalt.fel')), 'Spela utan namn i Nytt spel → tillbaka till namnet med ett besked');
 await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 ok(await menuOpen(p) && await p.evaluate(() => !JSON.parse(localStorage.getItem('snabbfilen_avatar') || '{}').name), 'ingen figur utan namn skapades');
 // startflödet utan meny (sessionens hoppa-över-flagga, som efter en omladdning): figurväljaren → Avbryt → menyn, inte spelet
@@ -96,6 +96,8 @@ await p.click('[data-hud]'); await p.waitForTimeout(200);
 ok(await p.evaluate(() => document.querySelector('[data-hud]').textContent) !== before, 'mätarvalet växlar');
 await p.click('[data-music]'); await p.waitForTimeout(100);
 ok(await p.evaluate(() => localStorage.getItem('snabbfilen_music') !== null), 'musikvalet sparas');
+await p.click('[data-set-x]'); await p.waitForTimeout(150);   // ⚙ inställningarna ligger i en egen ruta (v0.193) – ✕ stänger den
+ok(await p.evaluate(() => !!document.querySelector('.menu-settings.hidden') && !document.querySelector('#menu.hidden')), '✕ stänger inställningsrutan, menyn är kvar');
 
 // 4. fortsätt → spelet med pixelmätare (valet ovan) och kortare HUD-rad
 await p.click('[data-continue]'); await p.waitForTimeout(1500);
@@ -111,11 +113,14 @@ await p.screenshot({ path: 'tools/out/menu-test-2.png' });
 await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300);
 ok(await menuOpen(p), '☰ öppnar pausmenyn');
 ok(/Fortsätt spela/.test(await p.evaluate(() => document.querySelector('[data-continue]').textContent)), 'pausmenyn erbjuder Fortsätt spela');
+ok(await p.evaluate(() => !!document.querySelector('.menu-settings:not(.hidden)')), 'mobilens ⚙ öppnar inställningsrutan ovanpå pausmenyn');
+await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ok(await menuOpen(p) && await p.evaluate(() => !!document.querySelector('.menu-settings.hidden')), 'första Esc stänger bara inställningsrutan');
 await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 ok(!(await menuOpen(p)), 'Esc stänger pausmenyn');
 
 // 6. byt figur → egen sparning, den förra parkeras
-await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300);
+await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300); await p.click('[data-set-x]'); await p.waitForTimeout(100);   // (⚙ öppnar inställningsrutan ovanpå pausmenyn)
 await p.click('.menu-card[data-pick="julia"]'); await p.waitForTimeout(150);
 await p.click('[data-continue]');
 await p.waitForFunction(() => window.SF?.avatar?.name === 'Julia', null, { timeout: 20000 });
@@ -126,10 +131,10 @@ ok(j.kalle === 2450, 'Kalles sparning parkerades orörd');
 ok(!j.menu, 'ingen meny efter figurbytet – rakt in i spelet');
 
 // 6b. Nytt spel med ett namn som redan finns → en ny person med eget id, ingen "Börja om?"-ruta
-await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300);
+await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300); await p.click('[data-set-x]'); await p.waitForTimeout(100);   // (⚙ öppnar inställningsrutan ovanpå pausmenyn)
 await p.click('[data-new]'); await p.waitForTimeout(400);
 await p.fill('#fs-namn', 'Julia');
-await p.click('.fs-steg[data-steg="klart"]'); await p.click('.fs-spela'); await p.waitForTimeout(400);
+await p.click('.fs-spela'); await p.waitForTimeout(400);
 ok(await p.evaluate(() => !/Börja om/.test(document.querySelector('#modal:not(.hidden) h2, #modal:not(.hidden) .dlg-title')?.textContent || '')), 'ingen "Börja om?"-ruta för ett namn som redan finns');
 await p.waitForFunction(() => window.SF?.avatar?.name === 'Julia' && window.SF.avatar.id !== 'julia', null, { timeout: 20000 });
 await p.waitForTimeout(800);
@@ -141,7 +146,7 @@ ok(j2.day === 1 && !j2.won && j2.money !== 11200, `nya Julia börjar ett eget li
 ok(j2.old === 11200, 'gamla Julias sparning ligger kvar orörd');
 ok(await p.evaluate(() => /Välkommen/.test(document.querySelector('#modal')?.innerText || '')), 'nya Julia välkomnas till ett nytt liv');
 await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; }); // hoppa över bostadsvalet
-await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300);
+await p.click('#hud-mobil'); await p.click('#mobilen [data-app="installningar"]'); await p.waitForTimeout(300); await p.click('[data-set-x]'); await p.waitForTimeout(100);   // (⚙ öppnar inställningsrutan ovanpå pausmenyn)
 ok(await p.evaluate(() => document.querySelectorAll('.menu-card').length) === 3, 'menyn visar tre figurer');
 await p.click('.menu-card[data-pick="julia"]'); await p.waitForTimeout(150);
 await p.click('[data-continue]');

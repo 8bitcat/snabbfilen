@@ -47,6 +47,8 @@ function summaryOf(id, isCurrent) {
 }
 
 let open = false, root = null, A = null, opts = {};
+// 📱 I appen heter spelet Pixelcity (App Store, hemskärmen, delningslänkarna) – på webben fortfarande Snabbfilen
+const APPEN = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } })();
 const zoomNu = () => { try { return localStorage.getItem('snabbfilen_zoom') || 'nara'; } catch { return 'nara'; } };
 export const isMenuOpen = () => open;
 export function shouldShowMenuAtBoot() {
@@ -102,6 +104,8 @@ function removeAvatar(av, isCurrent) {
 
 // ---------- rendering ----------
 let selected = null, showSettings = false;
+// ✕, Esc eller ett tryck bredvid stänger inställningsrutan – kvar står menyn (i spelet pausmenyn med Fortsätt spela, figurerna och Pet mode)
+function stangInst() { showSettings = false; render(); }
 function render() {
   if (!root) return;
   const list = listAvatars();
@@ -111,7 +115,8 @@ function render() {
   const sel = list.find((a) => a.id === selected) || null;
   const paused = !!opts.pause;
   const canContinue = !!sel;
-  const contLabel = !sel ? $t('▶ Fortsätt') : paused && sel.id === curId ? $t('▶ Fortsätt spela') : $t`▶ Fortsätt som ${esc(sel.name)}`;
+  const selSum = sel ? summaryOf(sel.id, sel.id === curId) : null;
+  const contLabel = !sel ? $t('▶ Fortsätt') : paused && sel.id === curId ? $t('▶ Fortsätt spela') : $t`▶ Fortsätt som ${esc(sel.name)}` + (selSum?.day ? ` <small class="menu-dag">· ${$t`dag ${selSum.day}`}</small>` : '');
   const cards = list.map((a) => {
     const isCur = a.id === curId;
     const s = summaryOf(a.id, isCur);
@@ -127,15 +132,20 @@ function render() {
     </div>`;
   }).join('');
   root.innerHTML = `<div class="menu-panel ${paused ? 'paused' : ''}">
-    <div class="menu-title"><span>${$t('SNABBFILEN')}</span><small>${paused ? $t('Paus') : $t('Livet i Pixelstaden')}</small></div>
+    <div class="menu-title"><span>${APPEN ? 'PIXELCITY' : $t('SNABBFILEN')}</span><small>${paused ? $t('Paus') : APPEN ? $t('Familj & husdjur') : $t('Livet i Pixelstaden')}</small></div>
     <div class="menu-btns">
-      <button class="btn btn-go menu-main" data-new>${$t('🆕 Nytt spel')}</button>
-      <button class="btn menu-main ${canContinue ? 'btn-gold' : ''}" data-continue ${canContinue ? '' : 'disabled'}>${contLabel}</button>
-      <button class="btn menu-main" data-dockskap title="${$t('Möblera ett eget hus och lek fritt – hela katalogen, gratis')}">${$t('🧸 Dockskåpet')}</button>
-      <button class="btn menu-main" data-petmode title="${$t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär')}">${$t('🐾 Pet mode')}</button>
-      <button class="btn menu-main" data-settings>${$t('⚙ Inställningar')}${showSettings ? ' ▲' : ''}</button>
+      ${canContinue ? '' : `<button class="btn btn-go menu-main" data-new>${$t('🆕 Nytt spel')}</button>`}
+      <button class="btn menu-main menu-fortsatt ${canContinue ? 'btn-gold' : ''}" data-continue ${canContinue ? '' : 'disabled'}>${contLabel}</button>
+      <div class="menu-par">
+        <button class="btn menu-main" data-petmode title="${$t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär')}">${$t('🐾 Pet mode')}</button>
+        <button class="btn menu-main" data-dockskap title="${$t('Möblera ett eget hus och lek fritt – hela katalogen, gratis')}">${$t('🧸 Dockskåpet')}</button>
+        ${canContinue ? `<button class="btn menu-main" data-new>${$t('🆕 Nytt spel')}</button>` : ''}
+        <button class="btn menu-main" data-settings>${$t('⚙ Inställningar')}</button>
+      </div>
     </div>
-    <div class="menu-settings ${showSettings ? '' : 'hidden'}">
+    <div class="menu-set-bg ${showSettings ? '' : 'hidden'}" data-set-bg>
+    <div class="menu-settings ${showSettings ? '' : 'hidden'}" role="dialog" aria-label="${$t('⚙ Inställningar')}">
+      <div class="menu-set-head"><b>${$t('⚙ Inställningar')}</b><button class="btn btn-small menu-set-x" data-set-x aria-label="${$t('Stäng')}">✕</button></div>
       <div class="menu-row"><span>🌍 ${$t('Språk')}</span><select class="btn btn-small" id="menu-lang" data-lang>${LANGS.map((l) => `<option value="${l.id}" ${l.id === LANG ? 'selected' : ''}>${l.name}</option>`).join('')}</select></div>
       <div class="menu-row"><span>🔊 ${$t('Ljud')}</span><button class="btn btn-small ${isMuted() ? '' : 'btn-go'}" data-sound>${isMuted() ? $t('AV') : $t('PÅ')}</button></div>
       <div class="menu-row"><span>🎵 ${$t('Musik')}</span><button class="btn btn-small ${isMusicOn() ? 'btn-go' : ''}" data-music>${isMusicOn() ? $t('PÅ') : $t('AV')}</button></div>
@@ -145,6 +155,7 @@ function render() {
       ${notiserFinns() ? `<div class="menu-row"><span>🔔 ${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
       ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
+    </div>
     <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${$t('🎮 Fler spel')}</button></div>
     <div class="menu-cards">${cards}</div>
     <div class="menu-foot"><button class="btn btn-small" data-news>v${esc(VERSION)} · ${$t('Nyheter')}</button>${paused ? `<span class="menu-hint">${$t('Esc stänger')}</span>` : ''}</div>
@@ -153,7 +164,10 @@ function render() {
   root.querySelectorAll('.menu-card').forEach((c) => (c.onclick = (e) => { if (e.target.closest('button')) return; play('click'); if (selected === c.dataset.pick) startWith(list.find((a) => a.id === selected)); else { selected = c.dataset.pick; render(); } }));
   root.querySelector('[data-new]').onclick = () => { play('click'); newGame(); };
   root.querySelector('[data-continue]').onclick = () => { if (sel) { play('click'); startWith(sel); } };
+  // ⚙ Inställningarna i en egen ruta ovanpå menyn (förr utfällda nedåt – på telefonen hamnade 10 av 12 under kanten)
   root.querySelector('[data-settings]').onclick = () => { play('click'); showSettings = !showSettings; render(); };
+  root.querySelector('[data-set-x]').onclick = () => { play('click'); stangInst(); };
+  root.querySelector('[data-set-bg]').onclick = (e) => { if (e.target === e.currentTarget) stangInst(); };
   // 🧸 Dockskåpet (js/scenes/dockskap.js): lekläget, utan att starta spelet
   root.querySelector('[data-dockskap]').onclick = () => { play('click'); close(); A?.openDockskap?.(); };
   // 🐾 Pet mode (js/scenes/petmode.js): djuren, hemmet och djuraffären – utan att starta spelet
@@ -195,7 +209,7 @@ export function openMenu(app, o = {}) {
     root = document.createElement('div');
     root.id = 'menu';
     document.body.append(root);
-    window.addEventListener('keydown', (e) => { if (open && opts.pause && e.key === 'Escape') { e.stopImmediatePropagation(); close(); opts.onStart?.(); } }, true);
+    window.addEventListener('keydown', (e) => { if (open && showSettings && e.key === 'Escape') { e.stopImmediatePropagation(); stangInst(); return; } if (open && opts.pause && e.key === 'Escape') { e.stopImmediatePropagation(); close(); opts.onStart?.(); } }, true);
   }
   open = true;
   showSettings = !!o.settings;   // (mobilens Inställningar-app öppnar menyn med inställningarna utfällda)

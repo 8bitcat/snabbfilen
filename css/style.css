@@ -995,3 +995,43 @@ html.desk-mobil .dlg-goals .lm-presets { margin-bottom: 6px; }
 html.desk-mobil .dlg-goals .lm-row { padding: 3px 8px; margin-bottom: 6px; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
 html.desk-mobil .dlg-goals .lm-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--f15); }
 html.desk-mobil .dlg-goals .lm-chip { min-height: 58px; font-size: var(--f15); }
+/* 🏠 Huvudmenyn (apprapporten 17 dec, Carls val 5): Fortsätt överst och stor, Pet mode/Dockskåpet/Nytt spel/Inställningar
+   två och två, och inställningarna i en egen ruta ovanpå menyn i stället för utfällda nedåt */
+.menu-par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.menu-par .menu-main { font-size: var(--f2); padding: 8px 6px; }
+.menu-fortsatt .menu-dag { font: inherit; font-size: .7em; opacity: .85; }
+.menu-set-bg { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 14, .45); padding: 10px; }
+.menu-set-bg.hidden { display: none; }
+#menu .menu-set-bg .menu-settings { margin: 0; width: min(520px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 8px 14px 10px; background: var(--paper); }
+.menu-set-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: var(--f2) var(--head); margin-bottom: 6px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+.menu-set-head .menu-set-x { min-width: 44px; min-height: 44px; font-size: var(--f2); }
+.menu-settings .menu-row + .menu-row { border-top: 1px dashed #cfc7ba; }
+/* 📱 telefonen (1266 CSS px bred, 585 hög): två spalter – knapparna till vänster, figurerna och Nyheter till höger –
+   allt på en skärm, och alla knappar minst 44 punkter (66 CSS px) */
+html.desk-mobil #menu { padding: 8px; align-items: center; }
+html.desk-mobil .menu-panel { width: min(1200px, 100%); display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); grid-template-areas: "title sub" "btns cards" "btns foot"; grid-template-rows: auto auto 1fr; column-gap: 22px; align-content: start; padding: 12px 16px; box-shadow: 5px 5px 0 var(--ink); }
+html.desk-mobil .menu-title { grid-area: title; text-align: left; font-size: var(--f4); }
+html.desk-mobil .menu-title small { font-size: var(--f15); margin-top: 2px; }
+html.desk-mobil .menu-btns { grid-area: btns; margin: 10px 0 0; width: 100%; gap: 10px; align-self: start; }
+html.desk-mobil .menu-main { min-height: 66px; font-size: var(--f2); padding: 4px 10px; }
+html.desk-mobil .menu-fortsatt { min-height: 84px; font-size: var(--f3); }
+html.desk-mobil .menu-par { gap: 10px; }
+html.desk-mobil .menu-sub { grid-area: sub; margin: 0 0 6px; align-self: end; font-size: var(--f2); }
+html.desk-mobil .menu-fler { min-height: 66px; margin: 0; padding: 4px 12px; }
+html.desk-mobil .menu-cards { grid-area: cards; overflow: auto; align-self: start; max-height: calc(100dvh - 250px); padding: 0 4px 4px 0; }
+html.desk-mobil .menu-foot { grid-area: foot; margin-top: 10px; align-self: end; }
+html.desk-mobil .menu-foot .btn { min-height: 66px; font-size: var(--f15); padding: 4px 14px; }
+html.desk-mobil .menu-card { grid-template-columns: 52px 1fr auto; gap: 8px; box-shadow: 2px 2px 0 var(--ink); padding: 3px 6px 3px 3px; }
+html.desk-mobil .menu-card .menu-face, html.desk-mobil .menu-card canvas { width: 48px !important; height: 58px !important; }
+html.desk-mobil .menu-card .menu-face { display: block; overflow: hidden; }
+html.desk-mobil .menu-card-txt b { font-size: var(--f2); }
+html.desk-mobil .menu-card-txt small { font-size: var(--f15); }
+html.desk-mobil .menu-card-tools { gap: 6px; }
+html.desk-mobil .menu-card-tools .btn { min-width: 66px; min-height: 66px; padding: 0; font-size: var(--f2); }
+html.desk-mobil .menu-row { min-height: 66px; font-size: var(--f2); }
+html.desk-mobil .menu-row .btn { min-height: 60px; min-width: 90px; font-size: var(--f2); }
+html.desk-mobil .menu-set-head .menu-set-x { min-width: 66px; min-height: 66px; }
+html.desk-mobil #menu .menu-set-bg .menu-settings { width: min(1040px, 100%); columns: 2; column-gap: 28px; }
+html.desk-mobil .menu-row > span:first-child { white-space: nowrap; }
+html.desk-mobil .menu-settings .menu-set-head { column-span: all; }
+html.desk-mobil .menu-settings .menu-row { break-inside: avoid; }

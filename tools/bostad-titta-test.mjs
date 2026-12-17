@@ -25,7 +25,6 @@ await page.reload();
 await page.waitForFunction(() => !!window.SF?.worldInfo, null, { timeout: 20000 });
 await page.waitForTimeout(400);
 await page.fill('#fs-namn', 'Vagnis');
-await page.click('.fs-steg[data-steg="klart"]');
 await page.click('.fs-spela');
 await page.waitForTimeout(400);
 const welcome = await page.locator('#modal').textContent();
