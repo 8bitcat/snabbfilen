@@ -61,9 +61,15 @@ const APPAR = [
   { id: 'vecka', src: 'hud-week', ik: 'vecka', namn: $t('Veckan') },
   { id: 'dagbok', src: 'hud-diary', ik: 'dagbok', namn: $t('Dagboken') },
   { id: 'nyheter', src: 'hud-version', ik: 'nyheter', namn: $t('Nyheter') },
+  { id: 'petmode', fn: (A) => A.openPetmode?.(), ik: 'petmode', namn: $t('Pet mode') },   // 🐾 djuren – tillbaka hit när man lämnar
+  { id: 'dockskap', fn: (A) => A.openDockskap?.(), ik: 'dockskap', namn: $t('Dockskåp') },   // 🧸 lekläget
   { id: 'butik', fn: (A) => openButik(A), ik: 'butik', namn: $t('Butik'), syns: () => butikFinns() },   // bara i appen
   { id: 'installningar', ik: 'kugge', namn: $t('Inställningar') },
 ];
+// 📱 apprapporten 17 dec (Carls val 6): de fyra man använder mest i en fast rad längst ner, som på en riktig telefon,
+// och ⚙ uppe i mobilens topp – resten i fem kolumner, så att allt får plats utan att rulla
+const DOCKAN = ['karta', 'jobb', 'hem', 'butik'];
+const appKnapp = (a) => `<button type="button" class="mob-app" data-app="${a.id}"><span class="mob-ruta"><img class="pix-ik" src="${ikonURL(a.ik)}" alt=""><span class="mob-badge hidden" data-badge="${a.id}"></span></span><span class="mob-namn">${a.namn}</span></button>`;
 const SNABB = ['hud-fordon', 'hud-fest', 'hud-drakt'];   // knapparna som byts efter platsen
 
 let A = null, knapp = null, panel = null, skugga = null, snabb = null, oppen = false;
@@ -93,9 +99,9 @@ export function mountMobilen(app0) {
   panel = document.createElement('div');
   panel.id = 'mobilen'; panel.className = 'hidden';
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', $t('Mobilen'));
-  panel.innerHTML = `<div class="mob-topp"><span>${$t('PIXELFON')}</span><span class="mob-prick">●●●</span></div>
-    <div class="mob-skarm"><div class="mob-status"><span data-mob="klocka"></span><span data-mob="dag"></span><span>▮▮▮</span></div>
-    <div class="mob-appar">${APPAR.map((a) => `<button type="button" class="mob-app" data-app="${a.id}"><span class="mob-ruta"><img class="pix-ik" src="${ikonURL(a.ik)}" alt=""><span class="mob-badge hidden" data-badge="${a.id}"></span></span><span class="mob-namn">${a.namn}</span></button>`).join('')}</div></div>
+  panel.innerHTML = `<div class="mob-topp"><span class="mob-status"><span data-mob="klocka"></span><span data-mob="dag"></span></span><button type="button" class="mob-kugge" data-app="installningar" title="${$t('Inställningar')}"><img class="pix-ik" src="${ikonURL('kugge')}" alt=""><span>${$t('Inställningar')}</span></button></div>
+    <div class="mob-skarm"><div class="mob-rull"><div class="mob-appar">${APPAR.filter((a) => a.id !== 'installningar' && !DOCKAN.includes(a.id)).map(appKnapp).join('')}</div><div class="mob-mer" aria-hidden="true">▼</div></div>
+    <div class="mob-docka">${DOCKAN.map((id) => appKnapp(APPAR.find((a) => a.id === id))).join('')}</div></div>
     <div class="mob-hem"></div>`;
   panel.querySelectorAll('[data-app]').forEach((b) => (b.onclick = () => app(APPAR.find((a) => a.id === b.dataset.app))));
   snabb = document.createElement('div');
@@ -130,6 +136,8 @@ function uppdatera() {
   knapp.classList.toggle('sg-pulse', !!peka && !oppen);
   panel.querySelectorAll('[data-app]').forEach((b) => b.classList.toggle('sg-pulse', !!peka && b.dataset.app === peka.app));
   if (!oppen) return;
+  const rull = panel.querySelector('.mob-rull');
+  if (rull) panel.querySelector('.mob-mer').classList.toggle('syns', rull.scrollHeight - rull.clientHeight - rull.scrollTop > 6);
   panel.querySelectorAll('[data-app]').forEach((b) => { const a = APPAR.find((x) => x.id === b.dataset.app); if (a?.syns) b.hidden = !a.syns(A); });
   const badge = (id, txt) => { const el = panel.querySelector(`[data-badge="${id}"]`); if (!el) return; el.classList.toggle('hidden', !txt); if (txt && el.textContent !== txt) el.textContent = txt; };
   badge('kompisar', n ? String(n) : '');

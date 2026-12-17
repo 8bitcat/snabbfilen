@@ -44,7 +44,7 @@ const { ctx, p } = await boot();
 ok(await D(p, () => [...document.querySelectorAll('#hud button')].filter((b) => b.offsetParent).length === 0), 'raden överst: inga synliga knappar, bara mätarna');
 ok(await D(p, () => { const r = document.querySelector('#hud-mobil')?.getBoundingClientRect(); return !!r && r.width > 40 && r.right > innerWidth - 40 && r.bottom > innerHeight - 40; }), 'mobilknappen syns nere till höger');
 await p.click('#hud-mobil'); await p.waitForTimeout(250);
-ok(await D(p, () => !document.querySelector('#mobilen').classList.contains('hidden') && document.querySelectorAll('#mobilen [data-app]:not([hidden])').length === 21 + (new Date().getMonth() === 11 ? 1 : 0)), 'mobilen öppnas med tjugoen appar – och 🎄 Julkalender i december (med Jobb, Hem, 🎁 Presenter, 🔍 Mysteriet, 🃏 Pixelkort, 🐾 djurNET, 📷 Kamera, 🖼️ Bilder, KBK, 💛 Vänner och 💬 SMS)');
+ok(await D(p, () => !document.querySelector('#mobilen').classList.contains('hidden') && document.querySelectorAll('#mobilen [data-app]:not([hidden])').length === 23 + (new Date().getMonth() === 11 ? 1 : 0)), 'mobilen öppnas med tjugotre appar (🐾 Pet mode och 🧸 Dockskåp är egna appar sedan v0.193) – och 🎄 Julkalender i december (med Jobb, Hem, 🎁 Presenter, 🔍 Mysteriet, 🃏 Pixelkort, 🐾 djurNET, 📷 Kamera, 🖼️ Bilder, KBK, 💛 Vänner och 💬 SMS)');
 ok(await D(p, () => /\d\d:\d\d/.test(document.querySelector('[data-mob="klocka"]').textContent) && /dag \d/.test(document.querySelector('[data-mob="dag"]').textContent)), 'mobilen visar klockan och dagen');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 ok(await D(p, () => document.querySelector('#mobilen').classList.contains('hidden')), 'Esc stänger mobilen');
@@ -98,7 +98,27 @@ ok(k.pt >= 44, `telefonen: mobilknappen är ${Math.round(k.pt)} pt (minst 44)`);
 await M.p.click('#hud-mobil'); await M.p.waitForTimeout(300);
 const fit = await D(M.p, () => { const r = document.querySelector('#mobilen').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), h: innerHeight, w: innerWidth }; });
 ok(fit.top >= 0 && fit.bottom <= fit.h && fit.left >= 0, `telefonen: mobilen ryms på skärmen (${JSON.stringify(fit)})`);
+// apprapporten 17 dec (val 6): fem kolumner, fast rad med Karta/Jobb/Hem, ⚙ i toppen, inget att rulla
+const lay = await D(M.p, () => {
+  const r = document.querySelector('#mobilen .mob-rull'), g = getComputedStyle(document.querySelector('#mobilen .mob-appar')).gridTemplateColumns.split(' ').length;
+  const kug = document.querySelector('#mobilen .mob-topp [data-app="installningar"]')?.getBoundingClientRect();
+  const docka = [...document.querySelectorAll('#mobilen .mob-docka [data-app]')].filter((b) => !b.hidden).map((b) => b.dataset.app);
+  const sista = [...document.querySelectorAll('#mobilen .mob-appar [data-app]')].filter((b) => !b.hidden).pop().getBoundingClientRect();
+  const dk = document.querySelector('#mobilen .mob-docka').getBoundingClientRect();
+  return { rulla: r.scrollHeight - r.clientHeight, kol: g, kugPt: kug ? Math.min(kug.width, kug.height) * (812 / innerWidth) : 0, docka, sistaSyns: sista.bottom <= dk.top + 1, pil: document.querySelector('#mobilen .mob-mer').classList.contains('syns') };
+});
+ok(lay.kol === 5, `telefonen: apparna i fem kolumner (${lay.kol})`);
+ok(lay.rulla <= 2 && lay.sistaSyns && !lay.pil, `telefonen: alla appar syns utan att rulla (${lay.rulla} px kvar, ▼ ${lay.pil ? 'syns' : 'dold'})`);
+ok(lay.docka.join(',') === 'karta,jobb,hem', `telefonen: fast rad längst ner med Karta, Jobb och Hem (${lay.docka.join(', ')}; Butik bara i appen)`);
+ok(lay.kugPt >= 44, `telefonen: ⚙ Inställningar i toppen, ${Math.round(lay.kugPt)} pt`);
 await M.p.screenshot({ path: 'tools/out/mobilen-telefon.png' });
+// 🐾 Pet mode och 🧸 Dockskåpet som egna appar – och tillbaka dit man var
+const fore = await D(M.p, () => window.SF.sceneName);
+await M.p.click('#mobilen [data-app="petmode"]'); await M.p.waitForTimeout(1500);
+ok(await D(M.p, () => ['petmode', 'petaffar'].includes(window.SF.sceneName)), 'Pet mode-appen öppnar djuren');
+await D(M.p, () => window.SF.leavePetmode?.()); await M.p.waitForTimeout(800);
+const efter = await D(M.p, () => ({ sc: window.SF.sceneName, at: !!window.SF.attract, meny: !document.querySelector('#menu') || document.querySelector('#menu').classList.contains('hidden') }));
+ok(efter.sc === fore && !efter.at && efter.meny, `ut ur Pet mode → tillbaka där man var (${fore} → ${efter.sc}), inte i menyn`);
 await M.ctx.close();
 
 ok(!errs.length, `inga fel${errs.length ? ' – ' + [...new Set(errs)].slice(0, 3).join(' | ') : ''}`);

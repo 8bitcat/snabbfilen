@@ -1035,3 +1035,29 @@ html.desk-mobil #menu .menu-set-bg .menu-settings { width: min(1040px, 100%); co
 html.desk-mobil .menu-row > span:first-child { white-space: nowrap; }
 html.desk-mobil .menu-settings .menu-set-head { column-span: all; }
 html.desk-mobil .menu-settings .menu-row { break-inside: avoid; }
+/* 📱 Mobilen (apprapporten 17 dec, Carls val 6): fem kolumner, en fast rad längst ner med Karta, Jobb, Hem och Butik,
+   ⚙ Inställningar och klockan i toppen – och en tunn ▼ nertill om listan ändå inte ryms (iPad, större text) */
+#mobilen { width: 344px; grid-template-rows: auto minmax(0, 1fr) auto; }
+#mobilen .mob-topp { align-items: center; gap: 8px; }
+#mobilen .mob-topp .mob-status { flex: 1; min-width: 0; background: none; padding: 0 2px; color: #e8e4ee; gap: 10px; justify-content: flex-start; }
+#mobilen .mob-kugge { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); color: var(--ink); border: 3px solid #000; box-shadow: 2px 2px 0 rgba(0,0,0,.45); font: var(--f1) var(--font); padding: 2px 8px 2px 4px; cursor: pointer; white-space: nowrap; }
+#mobilen .mob-kugge .pix-ik { width: 24px; height: 24px; }
+#mobilen .mob-kugge:active { transform: translate(2px, 2px); box-shadow: none; }
+#mobilen .mob-skarm { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; min-height: 0; }
+#mobilen .mob-rull { position: relative; overflow: auto; min-height: 0; }
+#mobilen .mob-appar { grid-template-columns: repeat(5, 1fr); gap: 6px 2px; padding: 8px 2px 8px; }
+#mobilen .mob-mer { position: sticky; bottom: 0; height: 0; overflow: visible; text-align: center; color: #fff; font: var(--f1) var(--font); text-shadow: 1px 1px 0 #000; pointer-events: none; opacity: 0; transform: translateY(-1.1em); }
+#mobilen .mob-mer.syns { opacity: 1; }
+#mobilen .mob-docka { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 2px 5px; background: rgba(241,235,224,.55); border-top: 3px solid #000; }
+#mobilen .mob-docka:has(.mob-app[hidden]) { grid-template-columns: repeat(3, 1fr); }
+html.desk-mobil #mobilen { width: 640px; padding: 8px 10px 8px; gap: 6px; max-height: calc(100vh - 16px - env(safe-area-inset-bottom, 0px)); }
+html.desk-mobil #mobilen .mob-topp { min-height: 66px; }
+html.desk-mobil #mobilen .mob-kugge { min-height: 66px; padding: 4px 14px 4px 8px; font-size: var(--f15); }
+html.desk-mobil #mobilen .mob-kugge .pix-ik { width: 40px; height: 40px; }
+html.desk-mobil #mobilen .mob-appar { grid-template-columns: repeat(5, 1fr); gap: 2px 4px; padding: 6px 4px 4px; }
+html.desk-mobil #mobilen .mob-docka { padding: 4px 4px 4px; }
+html.desk-mobil #mobilen .mob-ruta { width: 56px; height: 56px; }
+html.desk-mobil #mobilen .mob-app { gap: 2px; }
+html.desk-mobil #mobilen .mob-ruta .pix-ik { width: 40px; height: 40px; }
+html.desk-mobil #mobilen .mob-hem { display: none; }
+html.desk-mobil #mobilen .mob-mer { font-size: var(--f15); }

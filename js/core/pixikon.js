@@ -903,6 +903,42 @@ export const KARTOR = {
     '.....kBBkBBk....',
     '....kkkkkkkkk...',
     '................'],
+  // 🐾 Pet mode i mobilen: en orange kattunge (apprapporten 17 dec)
+  petmode: [
+    '................',
+    '................',
+    '..kk........kk..',
+    '..kok......kok..',
+    '..kopkkkkkkpok..',
+    '..koooooooooDk..',
+    '.koooooooooooDk.',
+    '.koookoooookoDk.',
+    '.koookoooookoDk.',
+    '.koowwwppwwwoDk.',
+    '.koowwwkkwwwoDk.',
+    '..kowwwwwwwwDk..',
+    '...kDwwwwwwDk...',
+    '....kkkkkkkk....',
+    '................',
+    '................'],
+  // 🧸 Dockskåpet i mobilen: ett litet hus med rosa tak
+  dockskap: [
+    '................',
+    '.......kk.......',
+    '......kPPk......',
+    '.....kPppPk.....',
+    '....kPppppPk....',
+    '...kPppppppPk...',
+    '..kPPPPPPPPPPk..',
+    '..kkkkkkkkkkkk..',
+    '...kwwwwwwwgk...',
+    '...kwcbwwcbgk...',
+    '...kwbBwwbBgk...',
+    '...kwwwwwwwgk...',
+    '...kwwwhhwwgk...',
+    '...kwwwhjwwgk...',
+    '...kkkkkkkkkk...',
+    '................'],
 };
 // mörka pilar för ljusa knappar (en vit pil på en vit knapp syns inte)
 KARTOR.pilHm = KARTOR.pilH.map((r) => r.replace(/w/g, 'd').replace(/g/g, 'G'));
