@@ -10,6 +10,16 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.193.0] – 2026-12-17 – Kortare start, ny meny och djuret nära
+- 🎮 Ny huvudmeny: «Fortsätt» överst, sedan Pet mode, Dockskåpet, Nytt spel och ⚙ Inställningar, som öppnas i en egen ruta. I appen heter spelet Pixelcity.
+- 🧍 Första starten går fortare: figuren görs i tre steg (Namn, Utseende, Kläder), livsmålen väljs först när första dagen är klar och veckorutan visas inte första dagen.
+- 📱 Mobilen visar alla appar på en skärm, med Karta, Jobb och Hem längst ner och ⚙ överst. Den glider upp ur knappen och ner igen.
+- 🍔 Första passet ger alltid minst 40 kr, och taxin bjuder på första resan.
+- 🎉 När första dagen är klar blir det konfetti och figuren hoppar av glädje.
+- 🎬 En kort toning när du byter plats.
+- 🐾 Knappen Pet mode finns hemma. Djuret är alltid valt, kameran går nära och följer det och bilden fyller skärmen. Ett nytt djur springer in genom dörren och hoppar upp hos dig.
+- 📱 Jobben fyller hela skärmen på telefonen – väggen och golvet fortsätter ut till kanterna.
+
 ## [0.192.0] – 2026-12-17 – En lapp åt gången, butiken i flikar och en guide som går att läsa
 - 🗒️ Lapparna kommer en i taget och lägger sig aldrig över rutor eller pratbubblor. De väntar tills rutan är stängd eller tills den som pratar har sagt sitt.
 - 🛍️ Butiken har flikar: Djur, Bostäder, Presenter, Dockskåpet, För alltid och Pengar. Knapparna och texterna är större på telefonen.

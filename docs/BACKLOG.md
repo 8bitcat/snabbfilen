@@ -15,8 +15,9 @@ eget släpp med versionsnummer när den är klar (se `CHANGELOG.md`).
   verandan. Stugorna säger redan "snart kan man hyra – eller köpa – en stuga här".
 - **💌 Vykort till vänner** – väntar på Carls beslut: riktiga foton ur 📷 Kamera (bilder från
   spelare kan inte filtreras som text – App Store 1.2) eller färdiga vykortsmotiv.
-- **Mobilen steg 2**: fasta scener (rummet, jobben) görs "breda" så att de visar mer av
-  scenen i stället för att zoomas. Väntar på Carls besked. Se `docs/PLAN.md`.
+- **Mobilen steg 2 – resten**: jobben fyller skärmen sedan 0.193.0 (banden fortsätter jobbets vägg
+  och golv, `ritaKanter` i `js/main.js`, Carls val 11 i apprapporten 17 dec). Kvar: om jobben ska
+  visa riktigt mer av lokalen (ny kantgrafik per jobb i stället för banden) och övriga fasta scener.
 
 ## Frågor till Carl
 - Vykorten: riktiga foton eller färdiga motiv?
