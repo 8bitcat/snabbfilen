@@ -1,0 +1,59 @@
+// Prov för guiden efter apprapporten 17 dec (Carls val 3 och 13):
+//   • iPhone 844×390: guiden står mitt uppe under mätarna, ett steg i taget, stegets text minst 13 punkter,
+//     × minst 44 punkter bred, och lapparna (#toasts) hamnar under guiden
+//   • ett första pass som gick dåligt (0 kr) för ändå guiden förbi «Servera din första kund» och «Jobba klart passet»
+// Kör: node tools/guide17-test.mjs   (servern på 8788, eller SMOKE_PORT / PORT)
+import { createRequire } from 'module';
+const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
+const { chromium } = require('playwright');
+
+const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788;
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FEL: ') + m); if (!c) fails++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch();
+const errs = [];
+const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+const p = await ctx.newPage();
+p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(`http://127.0.0.1:${PORT}/index.html?nomenu&guide&world=g17${Date.now().toString(36)}`, { waitUntil: 'domcontentloaded' });
+await p.evaluate(() => {
+  localStorage.clear(); localStorage.setItem('snabbfilen_tips_hus', '1'); localStorage.setItem('snabbfilen_startguide_erbjuden', '1');
+  localStorage.setItem('snabbfilen_avatar', JSON.stringify({ name: 'Test', look: { skin: '#e0a97f', hair: '#3b2619', style: 'long' }, color: '#ffd23f' }));
+  localStorage.setItem('snabbfilen_save1', JSON.stringify({ v: 1, day: 1, min: 9 * 60, money: 250, hunger: 70, energy: 90, home: 'husvagn', fridge: {}, jobs: {}, earned: 0 }));
+});
+await p.reload({ waitUntil: 'domcontentloaded' });
+await p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
+await sleep(1200);
+const D = (fn, a) => p.evaluate(fn, a);
+await D(async () => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; (await import('/js/core/startguide.js')).startGuide(window.SF, { force: true }); });
+await sleep(800);
+const step = () => D(async () => (await import('/js/core/startguide.js')).guideStep());
+ok(await step() === 'ut', 'guiden börjar på «Gå ut ur husvagnen»');
+
+const m = await D(() => {
+  const k = 844 / innerWidth, g = document.getElementById('startguide'), r = g.getBoundingClientRect();
+  const hud = [document.getElementById('hud'), document.getElementById('hudpix')].map((e) => (e && e.offsetParent !== null ? e.getBoundingClientRect() : null)).filter((x) => x && x.height > 0 && x.top < innerHeight / 3);
+  const steg = g.querySelector('.sg-steg'), x = g.querySelector('.sg-x').getBoundingClientRect();
+  return { k, mitt: Math.abs((r.left + r.right) / 2 - innerWidth / 2), top: r.top, hudBottom: Math.max(0, ...hud.map((h) => h.bottom)), bottom: r.bottom, steg: parseFloat(getComputedStyle(steg).fontSize) * k, stegText: steg.textContent, xW: x.width * k, xH: x.height * k, listor: g.querySelectorAll('li').length, toastTop: parseFloat(getComputedStyle(document.getElementById('toasts')).top) };
+});
+ok(m.mitt < 4 && m.top >= m.hudBottom && m.top - m.hudBottom < 20, `guiden står mitt uppe, under mätarna (mitten ${m.mitt.toFixed(0)} px från skärmens mitt, ${Math.round(m.top - m.hudBottom)} px under mätarna)`);
+ok(m.listor === 0 && /Gå ut ur husvagnen/.test(m.stegText), `ett steg i taget («${m.stegText.trim()}», ingen lista)`);
+ok(m.steg >= 13, `stegets text är minst 13 punkter (${m.steg.toFixed(1)} pt)`);
+ok(m.xW >= 43.5, `× är minst 44 punkter bred (${m.xW.toFixed(1)}×${m.xH.toFixed(1)} pt)`);
+ok(m.toastTop >= m.bottom, `lapparna hamnar under guiden (lappar ${Math.round(m.toastTop)} px, guiden slutar ${Math.round(m.bottom)} px)`);
+
+// ett första pass som ger 0 kr: guiden går ändå vidare
+await D(() => window.SF.go('city'));
+await sleep(1500);
+ok(await step() === 'dit', 'i stan: «Gå till Burgarbaren»');
+await D(() => { const g = window.SF.game; g.endShift('burgare', 0, { ok: 0 }); });
+await sleep(1200);
+const efter = await step();
+ok(efter === 'mat' || efter === 'jobb' || efter === 'dit', `efter ett pass med 0 kr står guiden inte kvar på «Servera» (steg nu: ${efter})`);
+ok(await D(async () => { const s = JSON.parse(localStorage.getItem('snabbfilen_startguide')); return !!s.done.servera && !!s.done.lon; }), '«Servera din första kund» och «Jobba klart passet» är avbockade');
+
+ok(!errs.length, `inga fel i konsolen${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
+await browser.close();
+console.log(fails ? `\n${fails} FEL` : '\nALLT GRÖNT');
+process.exit(fails ? 1 : 0);

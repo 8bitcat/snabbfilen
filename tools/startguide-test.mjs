@@ -40,7 +40,7 @@ await D(() => [...document.querySelectorAll('#modal button')].find((b) => /Till 
 await sleep(1200);
 await D(() => { const m = document.querySelector('#modal'); if (!m.classList.contains('hidden')) { m.classList.add('hidden'); m.innerHTML = ''; } });
 let p = await panel();
-ok(p && /FÖRSTA DAGEN 0\/7/.test(p) && /Gå ut ur husvagnen/.test(p), `listan syns i husvagnen (${p})`);
+ok(p && /FÖRSTA DAGEN · 1 av 7/.test(p) && /Gå ut ur husvagnen/.test(p), `listan syns i husvagnen (${p})`);
 ok(await step() === 'ut', 'första steget: gå ut ur husvagnen');
 
 // ---- ut i stan: guiden lär ut mobilen – 💼 Jobb → Burgarbaren → 🧭 Visa vägen ----

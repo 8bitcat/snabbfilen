@@ -213,7 +213,7 @@ body.dock-leka #dock-lage .dl-sma { display: flex; }
 .prow.here { background: #fff8d6; }
 
 /* ---------- Toasts ---------- */
-#toasts { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 90; pointer-events: none; align-items: center; }
+#toasts { position: fixed; left: 50%; top: var(--toast-top, 52px); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 90; pointer-events: none; align-items: center; }
 .toast { background: var(--ink); color: #fff; padding: 5px 12px; font-size: var(--f2); border: 3px solid #fff; animation: toast 3s forwards; white-space: nowrap; }
 .toast.good { background: #1f6b35; } .toast.bad { background: #8a1a20; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-8px); } 8% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
@@ -689,20 +689,26 @@ html.desk-mobil body.hud-pix .hud-btns .btn { padding: 1px 5px; }
 /* ---------- 🧭 startguiden: första dagens att göra-lista (js/core/startguide.js) ---------- */
 /* nere till höger: på datorn utanför spelrutan, på mobilen över golvet (inte över dörrar och skyltar) –
    och ovanför emoji-raden när kompisar är i närheten (--sg-bottom sätts i startguide.js) */
-#startguide { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(var(--sg-bottom, 10px), env(safe-area-inset-bottom)); z-index: 30; width: min(250px, 40vw);
+#startguide { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; z-index: 30; width: min(560px, 62vw);
   background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font: var(--f1) var(--font); line-height: 1.2; }
-#startguide .sg-head { display: flex; background: var(--red); border-bottom: 3px solid var(--ink); }
-#startguide .sg-head button { font: var(--f1) var(--font); color: #fff; background: none; border: 0; padding: 4px 6px; cursor: pointer; }
+#startguide .sg-head { display: flex; align-items: stretch; background: var(--red); border-bottom: 3px solid var(--ink); }
+#startguide .sg-head button { font: var(--f1) var(--font); color: #fff; background: none; border: 0; padding: 4px 8px; cursor: pointer; }
 #startguide .sg-fold { flex: 1; text-align: left; }
-#startguide .sg-x { border-left: 2px solid var(--ink) !important; color: #ffd8d0 !important; }
-#startguide ol { list-style: none; margin: 0; padding: 5px 6px 2px; display: flex; flex-direction: column; gap: 3px; }
+#startguide .sg-x { border-left: 2px solid var(--ink) !important; color: #fff !important; font-size: var(--f2) !important; min-width: 40px; }
+#startguide ol { list-style: none; margin: 0; padding: 5px 8px 2px; display: flex; flex-direction: column; gap: 3px; }
 #startguide li { display: flex; gap: 5px; align-items: center; color: var(--muted); }
 #startguide li i { flex: none; width: 10px; height: 10px; border: 2px solid var(--ink); background: #fff; }
 #startguide li.ok { text-decoration: line-through; }
 #startguide li.ok i { background: var(--green2); box-shadow: inset 0 0 0 2px #fff; }
 #startguide li.nu { color: var(--ink); }
 #startguide li.nu i { background: var(--gold); animation: sg-blink 1s steps(2) infinite; }
-#startguide .sg-tip { margin: 2px 6px 6px; color: var(--ink); background: #fff4c7; border: 2px solid var(--ink); padding: 3px 5px; }
+#startguide .sg-steg { margin: 6px 8px 2px; font-size: var(--f2); color: var(--ink); display: flex; gap: 8px; align-items: center; }
+#startguide .sg-tip { margin: 2px 8px 8px; color: var(--ink); background: #fff4c7; border: 2px solid var(--ink); padding: 3px 6px; }
+/* telefonen: stegets text 16 punkter och tipset 12 (förut 8), × 44 punkter brett */
+html.desk-mobil #startguide { width: min(720px, 58vw); }
+html.desk-mobil #startguide .sg-head button { font-size: var(--f15); }
+html.desk-mobil #startguide .sg-x { font-size: var(--f3) !important; min-width: 66px; min-height: 66px; }
+html.desk-mobil #startguide .sg-tip, html.desk-mobil #startguide li { font-size: var(--f15); }
 @keyframes sg-blink { 50% { background: #fff; } }
 .btn.sg-pulse { animation: sg-pulse 0.9s steps(2) infinite; }
 @keyframes sg-pulse { 50% { outline: 3px solid var(--gold); outline-offset: 2px; } }
@@ -741,7 +747,6 @@ html.desk-mobil body.hud-pix .hud-btns .btn { padding: 1px 5px; }
 body.menu-open #hud-mobil, body.menu-open #hud-snabb, body.menu-open #mobilen, body.menu-open #mobilen-skugga { display: none !important; }
 /* det som förut stod nere till höger flyttar åt vänster om mobilen */
 #emotes { right: calc(var(--mob-r) + var(--mob-k) + 12px) !important; }
-#startguide { right: calc(var(--mob-r) + var(--mob-k) + 12px); }
 /* telefonen i liggande läge (sidan ritas 1218 px bred, 2 skärmpixlar per CSS-pixel): större mobil, så att
    knappen blir ≥ 44 pt och etiketterna läsbara – 3 kolumner, 18 px-etiketter (skarpa: 3 skärmpixlar/bokstavspixel) */
 html.desk-mobil { --mob-k: 76px; }

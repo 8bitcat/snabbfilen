@@ -51,7 +51,7 @@ ok(/Startguiden/.test(fraga), `gammal sparfil utan guide: frågan kommer (${frag
 await s.p.click('#modal .dlg-foot .btn-go'); await s.p.waitForTimeout(600);
 // (listan är position: fixed – då är offsetParent alltid null, så storleken avgör)
 const lista = await s.p.evaluate(() => { const e = document.querySelector('#startguide'); const r = e?.getBoundingClientRect(); return { syns: !!r && r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none', text: (e?.innerText || '').replace(/\s+/g, ' ').slice(0, 60) }; });
-ok(lista.syns && /\d\/7/.test(lista.text), `Ja → startguidens lista syns (${lista.text})`);
+ok(lista.syns && /\d av 7/.test(lista.text), `Ja → startguidens lista syns (${lista.text})`);
 await s.p.reload(); await s.p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
 ok(!(await vantaFraga(s.p, 9000)), 'efter omladdningen kommer frågan inte igen');
 await s.ctx.close();

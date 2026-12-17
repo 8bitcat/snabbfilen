@@ -26,13 +26,13 @@ import { homeBuilding } from '../city/citymap.js';
 
 const KEY = 'snabbfilen_startguide';
 const STEPS = [
-  { id: 'ut', text: $t('Gå ut ur husvagnen'), tip: $t('Gå till dörren där det står UT.') },
-  { id: 'dit', text: $t('Gå till Burgarbaren'), tip: $t('Följ den gula pilen – eller tryck på lappen nere till vänster, så går du dit själv.') },
-  { id: 'jobb', text: $t('Fråga Doris om jobb'), tip: $t('Följ pilen till Doris vid disken. Tryck på skylten JOBBA HÄR och välj Servera.') },
-  { id: 'servera', text: $t('Servera din första kund'), tip: $t('Ta maten från disken och ge den till kunden som vill ha just den.') },
-  { id: 'lon', text: $t('Jobba klart passet'), tip: $t('Lönen kommer direkt när passet är slut.') },
-  { id: 'mat', text: $t('Ät något'), tip: $t('Köp mat vid disken och sätt dig vid ett bord – eller handla i närbutiken.') },
-  { id: 'sov', text: $t('Gå hem och sov'), tip: $t('Följ pilen hem och lägg dig i sängen.') },
+  { id: 'ut', ik: '🚪', text: $t('Gå ut ur husvagnen'), tip: $t('Gå till dörren där det står UT.') },
+  { id: 'dit', ik: '🍔', text: $t('Gå till Burgarbaren'), tip: $t('Följ den gula pilen – eller tryck på lappen nere till vänster, så går du dit själv.') },
+  { id: 'jobb', ik: '💼', text: $t('Fråga Doris om jobb'), tip: $t('Följ pilen till Doris vid disken. Tryck på skylten JOBBA HÄR och välj Servera.') },
+  { id: 'servera', ik: '🍽️', text: $t('Servera din första kund'), tip: $t('Ta maten från disken och ge den till kunden som vill ha just den.') },
+  { id: 'lon', ik: '💵', text: $t('Jobba klart passet'), tip: $t('Lönen kommer direkt när passet är slut.') },
+  { id: 'mat', ik: '🍴', text: $t('Ät något'), tip: $t('Köp mat vid disken och sätt dig vid ett bord – eller handla i närbutiken.') },
+  { id: 'sov', ik: '🛏️', text: $t('Gå hem och sov'), tip: $t('Följ pilen hem och lägg dig i sängen.') },
 ];
 // stegen där pilen i stan visar vägen (byggnadens id i js/city/map.js)
 const ARROW = { dit: () => 'burgare', sov: (g) => homeBuilding(g)?.id || null };
@@ -41,6 +41,8 @@ const MOBIL = {
   dit: { app: 'jobb', jobb: 'burgare', tip: () => $t('Öppna mobilen 📱 nere till höger och tryck på Jobb. Välj Burgarbaren – då visar en pil vägen.') },
   sov: { app: 'hem', tip: () => $t('Öppna mobilen 📱 nere till höger och tryck på Hem – då visar en pil vägen hem.') },
 };
+// alla pass man har jobbat (game.js endShift räknar upp jobs[jobb] även när lönen blir 0 kr)
+const antalPass = (g) => Object.values(g?.jobs || {}).reduce((a, n) => a + (n | 0), 0);
 const PIL_EFTER = 25;   // sekunder i stan utan pil → guiden sätter den själv (ingen ska fastna)
 
 let S = null;          // { on, done: {id: true}, earned, day, open }
@@ -72,7 +74,7 @@ export function startGuide(A, { force = false } = {}) {
   A0 = A;
   if (!force && robot()) return;
   const g = A.game;
-  S = { on: true, done: {}, earned: g.earned | 0, day: g.day | 0, open: false };
+  S = { on: true, done: {}, earned: g.earned | 0, day: g.day | 0, open: false, pass: antalPass(g) };
   lastH = g.hunger; ate = 0; lastScene = '';
   save();
   render();
@@ -144,6 +146,15 @@ export function guideTick(A, dt) {
   if (inJob) complete('jobb');
   if (sc === 'jobbburgare' && (A.scene?._debug?.stats?.ok | 0) >= 1) complete('servera');
   if ((g.earned | 0) > S.earned) { complete('servera'); complete('lon'); }
+  // apprapporten 17 dec (Carls val 13): ett första pass som gick dåligt (0 kr) gav ingen lön, och då stod guiden kvar på
+  // «Servera din första kund» i staden och hemma, där det inte går att göra. Nu räcker det att passet är slut.
+  if (S.pass == null) S.pass = antalPass(g);
+  if (antalPass(g) > S.pass) {
+    const missade = !S.done.servera;
+    S.pass = antalPass(g);
+    complete('servera'); complete('lon');
+    if (missade) setTimeout(() => toast($t('Nästa gång på Burgarbaren: ge maten till kunden som vill ha just den.')), 1500);
+  }
   // mättnaden stiger bara när man äter (sömnens middag räknas inte: dagen byts samtidigt)
   if (lastH !== null && g.hunger > lastH && g.day === S.dayNow) ate += g.hunger - lastH;
   lastH = g.hunger; S.dayNow = g.day;
@@ -182,21 +193,28 @@ function render() {
   const step = guideStep();
   const hide = !step || !A || A.attract || sc.startsWith('jobb') || sc === 'koket';
   el.classList.toggle('hidden', hide);
-  if (hide) return;
-  // ovanför emoji-raden (nere till höger) när den syns
-  const em = document.getElementById('emotes'), er = em && !em.classList.contains('hidden') ? em.getBoundingClientRect() : null;
-  el.style.setProperty('--sg-bottom', `${er?.height ? Math.round(innerHeight - er.top + 6) : 10}px`);
+  if (hide) { document.documentElement.style.removeProperty('--toast-top'); return; }
   const n = STEPS.filter((s) => S.done[s.id]).length;
   const cur = STEPS.find((s) => s.id === step);
   const peka = guidePeka();
   const tip = peka ? MOBIL[step].tip() : cur.tip;
   const key = `${step}|${n}|${S.open}|${peka ? 'm' : ''}`;
-  if (el.dataset.key === key) return;
-  el.dataset.key = key;
-  const row = (s) => `<li class="${S.done[s.id] ? 'ok' : s.id === step ? 'nu' : ''}"><i></i>${esc(s.text)}</li>`;
-  el.innerHTML = `<div class="sg-head"><button data-sg="fold" class="sg-fold">${S.open ? '▾' : '▸'} ${esc($t('FÖRSTA DAGEN'))} ${n}/${STEPS.length}</button><button data-sg="skip" class="sg-x" title="${esc($t('Hoppa över guiden'))}">×</button></div>
-    ${S.open ? `<ol>${STEPS.map(row).join('')}</ol>` : `<ol>${row(cur)}</ol>`}
-    <p class="sg-tip">${esc(tip)}</p>`;
+  if (el.dataset.key !== key) {
+    el.dataset.key = key;
+    // apprapporten 17 dec (Carls val 3): ett steg i taget, mitt uppe under mätarna, i större text och med ett större ×.
+    // Rubriken fäller ut hela listan för den som vill se alla steg.
+    const row = (s) => `<li class="${S.done[s.id] ? 'ok' : s.id === step ? 'nu' : ''}"><i></i>${esc(s.text)}</li>`;
+    el.innerHTML = `<div class="sg-head"><button data-sg="fold" class="sg-fold">${S.open ? '▾' : '▸'} ${esc($t('FÖRSTA DAGEN'))} · ${esc($t`${n + 1} av ${STEPS.length}`)}</button><button data-sg="skip" class="sg-x" title="${esc($t('Hoppa över guiden'))}" aria-label="${esc($t('Hoppa över guiden'))}">×</button></div>
+      ${S.open ? `<ol>${STEPS.map(row).join('')}</ol>` : ''}
+      <p class="sg-steg"><span class="sg-ik">${cur.ik || ''}</span>${esc(cur.text)}</p>
+      <p class="sg-tip">${esc(tip)}</p>`;
+  }
+  // under mätarna (HUD-raden eller pixelremsan) – och lapparna (#toasts) hamnar under guiden
+  const hud = [document.getElementById('hud'), document.getElementById('hudpix')].map((e) => (e && e.offsetParent !== null ? e.getBoundingClientRect() : null)).filter((r) => r && r.height > 0 && r.top < innerHeight / 3);
+  const top = Math.round(Math.max(6, ...hud.map((r) => r.bottom + 6)));
+  if (el.style.top !== `${top}px`) el.style.top = `${top}px`;
+  const r = el.getBoundingClientRect();
+  document.documentElement.style.setProperty('--toast-top', `${Math.round(r.bottom + 8)}px`);
 }
 function skipAsk() {
   play('click');
