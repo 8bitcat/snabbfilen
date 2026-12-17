@@ -47,8 +47,18 @@ ok(m.toastTop >= m.bottom, `lapparna hamnar under guiden (lappar ${Math.round(m.
 await D(() => window.SF.go('city'));
 await sleep(1500);
 ok(await step() === 'dit', 'i stan: «Gå till Burgarbaren»');
-await D(() => { const g = window.SF.game; g.endShift('burgare', 0, { ok: 0 }); });
+// 🌱 (val 12) första passet någonsin ger aldrig 0 kr: minst 40 kr, ingen minuslycka och «Bra försök!» på lönebeskedet
+const fore = await D(() => ({ m: window.SF.game.money, l: window.SF.game.lycka }));
+await D(async () => { const A = window.SF; A.shiftJob = 'burgare'; (await import('/js/jobs/shift.js')).endShiftNow(A, { ok: 0, fel: 0 }); });
+await sleep(400);
+const besked = await D(() => ({ txt: document.querySelector('#modal:not(.hidden)')?.innerText || '', m: window.SF.game.money, l: window.SF.game.lycka }));
+ok(besked.m - fore.m === 40, `första passet med 0 rätt ger ändå 40 kr (${besked.m - fore.m} kr)`);
+ok(Math.round(besked.l) === Math.round(fore.l), `första passet tär inte på lyckan (${Math.round(fore.l)} → ${Math.round(besked.l)})`);
+ok(/Bra försök! Nästa gång går det bättre/.test(besked.txt) && /Första passet/.test(besked.txt), 'lönebeskedet säger «Bra försök! Nästa gång går det bättre»');
+await D(() => document.querySelector('#modal:not(.hidden) .dlg-foot .btn-go')?.click());
 await sleep(1200);
+const andra = await D(() => { const g = window.SF.game, m = g.money; const r = g.endShift('burgare', 0, { ok: 0 }); return { kr: g.money - m, grund: r.grundlon }; });
+ok(andra.kr === 0 && !andra.grund, `andra passet: ingen grundlön (${andra.kr} kr)`);
 const efter = await step();
 ok(efter === 'mat' || efter === 'jobb' || efter === 'dit', `efter ett pass med 0 kr står guiden inte kvar på «Servera» (steg nu: ${efter})`);
 ok(await D(async () => { const s = JSON.parse(localStorage.getItem('snabbfilen_startguide')); return !!s.done.servera && !!s.done.lon; }), '«Servera din första kund» och «Jobba klart passet» är avbockade');

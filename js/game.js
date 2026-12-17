@@ -755,6 +755,7 @@ const DAY = 24 * 60;
 export const REALTIME_RATE = 2;
 const HUNGER_PER_MIN = 0.05; // 3 mätthet per timme
 
+export const FORSTA_LON = 40;   // 🌱 första passet någonsin ger minst så här mycket (endShift)
 export class Game {
   constructor() {
     this.day = 1;
@@ -1696,15 +1697,20 @@ export class Game {
     let finalPay = Math.max(0, Math.round((starving ? pay / 2 : pay) * gladMult));
     if (doubled) finalPay *= 2;
     const before = levelOf(this.jobs[jobId]);
+    // 🌱 första passet någonsin (apprapporten 17 dec, Carls val 12): aldrig 0 kr – minst FORSTA_LON i grundlön, och det
+    // tär inte på lyckan. Den som inte hann lära sig minispelet ska ändå gå därifrån med något i fickan.
+    const forsta = Object.values(this.jobs).every((n) => !(n > 0));
+    const grundlon = forsta && finalPay < FORSTA_LON;
+    if (grundlon) finalPay = FORSTA_LON;
     // 📊 statistiken (js/core/stats8.js): första passet någonsin = första lönen
-    if (Object.values(this.jobs).every((n) => !(n > 0))) try { window.stats8?.h('forsta_vinst'); } catch { /* ok */ }
+    if (forsta) try { window.stats8?.h('forsta_vinst'); } catch { /* ok */ }
     this.jobs[jobId] += 1;
     this.rollPass[jobId] = (this.rollPass[jobId] | 0) + 1;     // karriärstegarna: pass i rollen och i veckan
     this.veckoPass[jobId] = (this.veckoPass[jobId] | 0) + 1;
     // passet tär på lyckan – mer om det är långt eller det tredje i dag
     this.passIdag = this.sistaPass === this.day ? this.passIdag + 1 : 1;
     this.sistaPass = this.day;
-    const gladPass = this.glad(-3 - (plan.len === 'langt' ? 2 : 0) - (this.passIdag >= 3 ? 4 : 0));
+    const gladPass = forsta ? 0 : this.glad(-3 - (plan.len === 'langt' ? 2 : 0) - (this.passIdag >= 3 ? 4 : 0));
     this.money += finalPay;
     this.earned += finalPay;
     this.energy = clamp(this.energy - plan.energy);
@@ -1721,7 +1727,7 @@ export class Game {
     this.save();
     const after = levelOf(this.jobs[jobId]);
     if (after > before) { play('fanfare'); toast($t`⭐ Befordran på ${JOBS[jobId].name}! Du är nu ${JOB_TITLES[after - 1]}.`, 'good'); }
-    return { finalPay, starving, doubled, newRecord, promoted: after > before, nightEnd, gladMult, gladPass, passIdag: this.passIdag };
+    return { finalPay, starving, doubled, newRecord, promoted: after > before, nightEnd, gladMult, gladPass, passIdag: this.passIdag, forsta, grundlon };
   }
 
   // ---------- kläder (klädkatalogen js/data/wardrobe.js) ----------

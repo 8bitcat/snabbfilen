@@ -209,7 +209,9 @@ function finishShift(A, jobId, stats) {
     ${res.doubled ? line($t('💰 Extrapass'), $t('DUBBEL LÖN!')) : ''}
     ${res.gladMult > 1 ? line($t('😊 Glad på jobbet'), $t('+5 % dricks')) : res.gladMult < 1 ? line($t('😞 Nere i dag'), $t('−10 % lön')) : ''}
     ${planOf(A).len === 'langt' ? line($t('💪 Längre pass'), $t`${Math.round(planOf(A).gameMin / 60)} timmar`) : ''}
+    ${res.grundlon ? line($t('🌱 Första passet'), $t('grundlön')) : ''}
     ${line($t('💰 Lön'), fmt(res.finalPay))}
+    ${res.grundlon ? `<p style="font-size:var(--f2);margin:4px 0 0" class="ok">${$t('Bra försök! Nästa gång går det bättre.')}</p>` : ''}
     ${res.gladPass ? line(res.passIdag >= 3 ? $t`😊 Lycka (${res.passIdag}:e passet i dag)` : planOf(A).len === 'langt' ? $t('😊 Lycka (långt pass)') : $t('😊 Lycka'), `${res.gladPass} → ${Math.round(A.game.lycka)}`) : ''}
     ${res.nightEnd ? `<p style="font-size:var(--f2);margin-bottom:0">${$t('🌙 Nattpasset tog slut vid midnatt – nattbussen tar dig hem till sängen.')}</p>` : ''}
     ${bf.nasta && bf.ok && !bf.soktIdag ? `<p style="font-size:var(--f2);margin-bottom:0" class="ok">${$t`⭐ ${chefOf(jobId)} har sett att du är duktig – sök befordran till <b>${bf.nasta.namn.toLowerCase()}</b>!`}</p>` : ''}`, [
