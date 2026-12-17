@@ -1072,3 +1072,7 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 /* 🎉 firandet när första dagen är klar (js/core/startguide.js festa) */
 .sg-fest { display: flex; justify-content: center; margin: -4px 0 6px; }
 .sg-fest-cv { image-rendering: pixelated; display: block; }
+/* 🎬 toningen mellan scenerna (js/main.js toning): över spelbilden, under mätarna, knapparna och rutorna */
+#toning { position: fixed; inset: 0; z-index: 1; background: #1e1a24; opacity: 0; pointer-events: none; }
+#toning.kor { animation: toning .26s ease-out; }
+@keyframes toning { from { opacity: .94; } to { opacity: 0; } }

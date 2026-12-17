@@ -109,12 +109,25 @@ const $ = (s) => document.querySelector(s);
 const cv = $('#scene'), ctx = cv.getContext('2d');
 
 // Appkontexten som alla scener får: tillstånd + navigering.
+// 🎬 apprapporten 17 dec (Carls val 18): rummet, staden och husen bytte på en bildruta. Nu tonar den nya scenen fram ur
+// mörkret på 0,26 s (stadens dörrar har redan sin egen toning ut – tillsammans blir det en mjuk dörr). Testrobotarna
+// (utan ?toning) och «minska rörelse» får inget lager.
+let toningEl = null;
+function toning() {
+  try {
+    if (navigator.webdriver && !new URLSearchParams(location.search).has('toning')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!toningEl) { toningEl = document.createElement('div'); toningEl.id = 'toning'; toningEl.setAttribute('aria-hidden', 'true'); document.body.append(toningEl); }
+    toningEl.classList.remove('kor'); void toningEl.offsetWidth; toningEl.classList.add('kor');
+  } catch { /* ok */ }
+}
 const A = {
   W: 384, H: 216, pxs: 2, // spelets logiska rymd; pxs = device-pixlar per spelpixel (sätts i fit)
   roomSub: 0,             // vilket delrum i bostaden man är i
   game: null, avatar: null,
   scene: null, sceneName: '',
   go(name, opts) {
+    if (A.sceneName && A.sceneName !== name) toning();   // 🎬 kort toning mellan scenerna (apprapporten 17 dec, val 18)
     A.scene?.exit?.();
     A.scene = null; // gamla scenens viewMax får inte läcka in i nästa scens bygge
     A.sceneName = name;
