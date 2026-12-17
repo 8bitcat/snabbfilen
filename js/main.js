@@ -503,11 +503,14 @@ function byggKanter(E, W, H, s) {
   const sida = (hoger) => {
     const px = (x, y) => (y * W + (hoger ? W - 1 - x : x)) * 4;   // x räknat inåt från kanten
     const diff = (a, b) => Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]);
-    // mönstrets period (golvrutor, väggpaneler): den som stämmer bäst över hela höjden
+    // mönstrets period (golvrutor, väggpaneler): den som stämmer bäst över höjden. Bara de 70 % renaste raderna räknas –
+    // bord och stolar i några rader fick annars en tredubbel period att vinna (Burgarbaren: 96 i stället för 32)
     const errs = []; let best = 6, bestE = Infinity;
     for (let P = 6; P <= PMAX; P++) {
-      let e = 0;
-      for (let y = 0; y < H; y += 2) for (let x = M; x < M + 48; x++) e += diff(px(x, y), px(x + P, y));
+      const rad = [];
+      for (let y = 0; y < H; y += 2) { let e = 0; for (let x = M; x < M + 48; x++) e += diff(px(x, y), px(x + P, y)); rad.push(e); }
+      rad.sort((a, b) => a - b);
+      let e = 0; for (let i = 0, n = Math.ceil(rad.length * 0.7); i < n; i++) e += rad[i];
       errs[P] = e; if (e < bestE) { bestE = e; best = P; }
     }
     let P = best;
@@ -524,11 +527,15 @@ function byggKanter(E, W, H, s) {
       }
       return mx;
     };
+    // ...och biten måste stämma med scenens egna punkter närmast kanten: en enfärgad sak längre in (menytavlans
+    // svarta yta) upprepar sig också, men fortsätter man den hamnar tavlan i bandet fast väggen syns vid kanten.
+    const KK = 4;
+    const kantE = (a, y) => { let e = 0; for (let k = 0; k < KK; k++) e += diff(px(M + k, y), px(a + ((((M + k - a) % P) + P) % P), y)); return e / KK; };
     const radE = []; for (let y = 0; y < H; y++) radE[y] = segMax(M, y);
     const tak = Math.max(36, [...radE].sort((a, b) => a - b)[H >> 1] * 2.5);
     for (let y = 0; y < H; y++) {
       let a0 = radE[y] <= tak ? M : -1;
-      for (let a = M + 4; a0 < 0 && a <= M + 140 && a + 2 * P <= W; a += 4) if (segMax(a, y) <= tak) a0 = a;
+      for (let a = M + 4; a0 < 0 && a <= M + 140 && a + 2 * P <= W; a += 4) if (segMax(a, y) + kantE(a, y) <= tak) a0 = a;
       for (let xc = M - 1; xc >= -E; xc--) {   // xc = kolumnen räknad från scenens kant (negativ = i bandet)
         const src = a0 >= 0 ? px(a0 + ((((xc - a0) % P) + P) % P), y) : px(M, y);
         const f = xc >= 0 ? 0 : Math.min(4, Math.floor((-1 - xc) / 12)) * 0.1;
@@ -545,14 +552,27 @@ function ritaKanter() {
   const v = A.view, E = v.boxX, s = A.pxs;
   if (!(E > 0) || !kantJobb()) { kantBild = null; return; }
   let k = kantBild;
-  if (!k || k.scen !== A.scene || k.E !== E || k.s !== s || k.H !== A.H) k = kantBild = { scen: A.scene, E, s, H: A.H, n: 0, cv: null };
-  if (++k.n === 3) { try { k.cv = byggKanter(E, A.W, A.H, s); } catch { k.cv = null; } }   // (tredje bildrutan: scenens bakgrund är ritad)
+  if (!k || k.scen !== A.scene || k.E !== E || k.s !== s || k.H !== A.H) k = kantBild = { scen: A.scene, E, s, H: A.H, n: 0, cv: null, bygg: [] };
+  // (tredje bildrutan: scenens bakgrund är ritad. Gäster och figurer som går förbi kanten kommer med i bilden, så banden
+  // byggs om två gånger till och blir medianen av de tre – den som bara går förbi syns i högst en av dem)
+  if (++k.n === 3 || k.n === 60 || k.n === 150) {
+    try {
+      const b = byggKanter(E, A.W, A.H, s);
+      k.bygg.push(b.getContext('2d').getImageData(0, 0, b.width, b.height));
+      if (k.bygg.length === 3) {
+        const [p, q, r] = k.bygg.map((i) => i.data), ut = new ImageData(b.width, b.height), u = ut.data;
+        for (let i = 0; i < u.length; i++) { const x = p[i], y = q[i], z = r[i]; u[i] = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z)); }
+        b.getContext('2d').putImageData(ut, 0, 0); k.bygg = [];
+      }
+      k.cv = b;
+    } catch { /* behåll förra */ }
+  }
   if (!k.cv) return;
   rawSetTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(k.cv, 0, 0, k.cv.width * s, A.H * s);
 }
-A.kantInfo = () => ({ E: A.view.boxX, klar: !!kantBild?.cv, bredd: cv.width / A.pxs });   // (för testerna)
+A.kantInfo = () => ({ E: A.view.boxX, klar: !!kantBild?.cv, median: (kantBild?.n || 0) >= 150, bredd: cv.width / A.pxs });   // (för testerna)
 
 // pixelramen runt fasta scener: mörkt schackmönster + svart kant
 let surPat = null, surKey = '';

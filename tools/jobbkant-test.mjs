@@ -41,6 +41,19 @@ const band = await p.evaluate(() => {
   return { morka, rader };
 });
 ok(band.morka <= band.rader * 0.1, `banden visar jobbets vägg och golv (${band.rader - band.morka} av ${band.rader} prov målade)`);
+// menytavlan står nära högerkanten: bandet bredvid ska fortsätta väggen, inte tavlans svarta yta (fel i 0.193.0)
+await p.waitForFunction(() => window.SF.kantInfo?.().median, null, { timeout: 8000 }).catch(() => {});
+const tavla = await p.evaluate(() => {
+  const c = document.querySelector('#scene'), g = c.getContext('2d'), s = window.SF.pxs, E = window.SF.view.boxX, W = window.SF.W;
+  const fp = (x, y) => g.getImageData(Math.floor(x * s + s / 2), Math.floor(y * s + s / 2), 1, 1).data;
+  let fel = 0, n = 0;
+  for (let y = 30; y <= 70; y++) {   // (vägg, list och panel bredvid tavlan: varje rad i bandet = väggen vid scenens kant)
+    const k = fp(E + W - 3, y), b = fp(E + W + 3, y); n++;
+    if (Math.abs(k[0] - b[0]) + Math.abs(k[1] - b[1]) + Math.abs(k[2] - b[2]) > 30) fel++;
+  }
+  return { fel, n };
+});
+ok(tavla.fel <= 1, `bandet bredvid menytavlan fortsätter väggen (${tavla.n - tavla.fel} av ${tavla.n} rader)`);
 // trycket mitt på skärmen hamnar mitt i scenen
 const tr = await p.evaluate(async () => {
   const sc = window.SF.scene, orig = sc.down; let fick = null;

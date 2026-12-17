@@ -195,6 +195,7 @@ export function makeJobbTruck(A, { onDone }) {
     const i = [0, 1, 2].filter(spotFree)[Math.floor(Math.random() * 3)] ?? [0, 1, 2].find(spotFree);
     if (i === undefined) return;
     const ratter = meny.filter((m) => m.id !== 'dricka');
+    if (!ratter.length) return;   // (ingen rätt på menyn än – ingen kund, i stället för ett fel varje bildruta)
     const order = [ratter[Math.floor(Math.random() * ratter.length)].id];
     if (Math.random() < 0.3 && ratter.length) order.push(ratter[Math.floor(Math.random() * ratter.length)].id);
     if (har.has('dricka') && Math.random() < 0.45) order.push('dricka');

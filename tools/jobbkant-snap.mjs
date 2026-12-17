@@ -33,7 +33,7 @@ const bilder = [];
 for (const n of scener) {
   try {
     await p.evaluate((n) => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; window.SF.go(n, { onDone: () => {} }); }, n);
-    await p.waitForTimeout(1800);
+    await p.waitForTimeout(1800); await p.waitForFunction(() => window.SF.kantInfo?.().median, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(100);
     await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; document.querySelector('#toasts')?.replaceChildren(); });
     const info = await p.evaluate(() => ({ scen: window.SF.sceneName, ...window.SF.kantInfo() }));
     const fil = `tools/out/kant-${n}.png`;

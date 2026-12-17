@@ -10,6 +10,12 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.193.1] – 2026-12-17 – Kanterna fortsätter väggen i Burgarbaren
+- 📱 På telefonen fortsätter kanterna i Burgarbaren nu väggen hela vägen – menytavlan syns inte längre ute i kanten.
+- Golvet på vänster sida i Burgarbaren fortsätter i rätt rutmönster, utan ljus rand.
+- Gäster som går förbi kanten när jobbet startar hamnar inte längre i kantens bild.
+- Foodtrucken kraschar inte längre om menyn saknar rätter.
+
 ## [0.193.0] – 2026-12-17 – Kortare start, ny meny och djuret nära
 - 🎮 Ny huvudmeny: «Fortsätt» överst, sedan Pet mode, Dockskåpet, Nytt spel och ⚙ Inställningar, som öppnas i en egen ruta. I appen heter spelet Pixelcity.
 - 🧍 Första starten går fortare: figuren görs i tre steg (Namn, Utseende, Kläder), livsmålen väljs först när första dagen är klar och veckorutan visas inte första dagen.
