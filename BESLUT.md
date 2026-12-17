@@ -1,5 +1,13 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-17 – v0.193.1 (d93d17b), Carl: «fixa de sakerna». Jobbens kantband i js/main.js: en rad tar bara en ren bit
+  som också stämmer med scenens punkter närmast kanten (menytavlans enfärgade yta hamnade annars i bandet). Perioden
+  mäts på de 70 % renaste raderna (bord gav 96 i stället för 32 och en ljus rand till vänster). Banden byggs vid bildruta
+  3, 60 och 150 och blir medianen, så gäster som går förbi kanten inte fastnar. Foodtrucken: ingen kund om menyn saknar
+  rätter (felet kom varje bildruta). Nytt prov i jobbkant-test (40 av 41 rader nu, 30 av 41 med gamla koden).
+  Lösa verktyg och .vscode-ignoreringen committade (26620cc). Verify: 1 fel av 538, burgare-disk-testets kända slumpfel
+  (grönt fristående; banden körs inte i datortesterna). Pushat, zip ur ren worktree på taggen, Pages visar 0.193.1.
+
 - 2026-12-17 – Carls 21 val ur apprapporten byggda (startfil från tornet, «fråga inte Carl, ta de rekommenderade valen»). Allt går som självuppdatering, inget nytt app-bygge. Grafik och ljud är inte rörda (App Store-lägets besked). Inga köprutor. En rad per val:
   1. En lapp åt gången (u7): lappkön i ui.js, väntar på rutor och pratbubblor. **v0.192.0.**
   2. Butiken i flikar (u5): Djur, Bostäder, Presenter, Dockskåpet, För alltid, Pengar. **v0.192.0.**
