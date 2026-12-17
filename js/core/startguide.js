@@ -23,6 +23,7 @@ import { toast, openModal, closeModal, esc, modalOpen } from './ui.js';
 import { play } from './sound.js';
 import { SMALL, ctxText, textW } from './floor-pix.js';
 import { homeBuilding } from '../city/citymap.js';
+import { drawPerson } from './people.js';   // 🎉 figuren som hoppar när guiden är klar
 
 const KEY = 'snabbfilen_startguide';
 const STEPS = [
@@ -130,10 +131,45 @@ function finish() {
   S.on = false; S.fin = true; save();
   try { window.stats8?.h('intro_klar'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
   play('coin');
-  openModal($t('🎉 Bra jobbat!'), `<p style="font-size:var(--f2);margin-top:0">${$t('Nu kan du klara dig själv i Pixelstaden!')}</p>
+  const dlg = openModal($t('🎉 Bra jobbat!'), `<div class="sg-fest"><canvas class="sg-fest-cv" aria-hidden="true"></canvas></div>
+    <p style="font-size:var(--f2);margin-top:0">${$t('Nu kan du klara dig själv i Pixelstaden!')}</p>
     <p style="font-size:var(--f2)">${$t('I mobilen 📱 nere till höger hittar du alla jobb under Jobb, vägen hem under Hem, och kartan, kompisarna och livsmålen. Ju mer du jobbar, desto bättre betalt.')}</p>`,
   [{ label: $t('Tack, Doris!'), cls: 'btn-go', onClick: closeModal }]);
+  festa(dlg?.querySelector?.('.sg-fest-cv'), A0?.avatar?.look);
   A0?.onGuideKlar?.();   // 🎯 sedan livsmålen (main.js väntar tills ingen ruta är öppen)
+}
+
+// 🎉 apprapporten 17 dec (Carls val 21): när första dagen är klar hoppar ens egen figur av glädje under fallande
+// konfetti – inte bara en ruta. Allt ritas i pixlar (heltalssteg, ingen utjämning) på en liten duk som skalas upp.
+const KONF = ['#e04848', '#ffd23f', '#4a8de0', '#52b464', '#ff9cc4', '#9a6ad8', '#f08a2a'];
+const HOPP = [0, -2, -4, -5, -5, -4, -2, 0, 0, 0];   // figurens höjd per bildruta (12 bildrutor/s)
+function festa(cv, look) {
+  if (!cv || !look) return;
+  const W = 96, H = 50, S = innerWidth < 760 || innerHeight < 470 ? 3 : 4, k = S * Math.max(1, Math.round(devicePixelRatio || 1));
+  cv.width = W * k; cv.height = H * k; cv.style.width = W * S + 'px'; cv.style.height = H * S + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const ny = (y) => ({ x: rnd() * W, y, v: 14 + rnd() * 16, w: rnd() * 6.28, c: KONF[Math.floor(rnd() * KONF.length)], s: rnd() < 0.3 ? 2 : 1 });
+  const bitar = Array.from({ length: 46 }, () => ny(-rnd() * H));
+  const stilla = matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  let t = 0, f = 0, last = performance.now();
+  const rita = () => {
+    ctx.clearRect(0, 0, W, H);
+    for (const b of bitar) { ctx.fillStyle = b.c; ctx.fillRect(Math.round(b.x + Math.sin(b.w + t * 3) * 2), Math.round(b.y), b.s, 1 + (Math.floor(t * 6 + b.w) % 2)); }
+    const hy = stilla ? 0 : HOPP[f % HOPP.length];
+    ctx.fillStyle = 'rgba(42,28,30,.35)';   // markskuggan krymper när figuren är uppe i luften
+    const sw = hy < -3 ? 8 : 10; ctx.fillRect(48 - sw / 2, 47, sw, 2); ctx.fillRect(48 - sw / 2 + 1, 46, sw - 2, 1);
+    drawPerson(ctx, 48, 47 + hy, look, 'down', hy < 0 ? 4 : 0);
+  };
+  const steg = (nu) => {
+    if (!cv.isConnected) return;
+    const dt = Math.min(0.1, (nu - last) / 1000); last = nu; t += dt;
+    const nf = Math.floor(t * 12); if (nf !== f) f = nf;
+    for (const b of bitar) { b.y += b.v * dt; if (b.y > H + 2 && t < 3.5) Object.assign(b, ny(-2)); }
+    rita();
+    if (t < 6 && !stilla) requestAnimationFrame(steg);
+  };
+  rita(); if (!stilla) requestAnimationFrame(steg);
 }
 
 // Varje bildruta från main.js (läser läget fyra gånger i sekunden)

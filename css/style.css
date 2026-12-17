@@ -1069,3 +1069,6 @@ html.desk-mobil #mobilen .mob-mer { font-size: var(--f15); }
 @keyframes mob-ner { from { transform: none; opacity: 1; } to { transform: translate(18px, 48px) scale(.86); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #mobilen.glid-in, #mobilen.hidden.glid-ut { animation: none; } #mobilen.hidden.glid-ut { display: none !important; } }
 body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #mobilen.glid-ut { display: none !important; }
+/* 🎉 firandet när första dagen är klar (js/core/startguide.js festa) */
+.sg-fest { display: flex; justify-content: center; margin: -4px 0 6px; }
+.sg-fest-cv { image-rendering: pixelated; display: block; }

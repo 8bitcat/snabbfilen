@@ -129,6 +129,16 @@ await page.click('#mobilen [data-app="hem"]'); await sleep(400);
 ok(await waitFor(() => window.SF.guide?.id === 'husvagn', 3000), '🏠 Hem → pilen pekar hem till husvagnen');
 await D(() => { window.SF.game.sleep(); window.SF.game.save(); });
 ok(await waitFor(() => /Bra jobbat/.test(document.querySelector('#modal:not(.hidden)')?.innerText || ''), 4000), 'ny dag → "Bra jobbat!"');
+// 🎉 (val 21) firandet: konfetti och ens figur som hoppar – en duk som ritas och rör sig
+const fest = await D(async () => {
+  const cv = document.querySelector('#modal:not(.hidden) .sg-fest-cv'); if (!cv) return null;
+  const bild = () => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0, h = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; h = (h * 31 + i + d[i - 1]) % 1e9; } return { n, h }; };
+  const a = bild(); await new Promise((r) => setTimeout(r, 450)); const b = bild();
+  return { a, b, w: cv.getBoundingClientRect().width };
+});
+ok(!!fest && fest.a.n > 200 && fest.b.n > 200, `«Bra jobbat!» har en duk med figuren och konfettin (${fest && fest.a.n} färgade punkter)`);
+ok(!!fest && fest.a.h !== fest.b.h, 'firandet rör sig (konfettin faller, figuren hoppar)');
+await page.screenshot({ path: 'tools/out/guide-fest.png' });
 ok(await step() === null && !(await panel()), 'guiden är klar och listan borta');
 
 // ---- hoppa över: starta om och tryck × ----
