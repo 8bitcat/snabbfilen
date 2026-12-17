@@ -1227,7 +1227,7 @@ export function makeDockskap(A) {
     const K = DOCK_KOP.find((k) => k.id === RUM[i]?.kop);
     if (!K) return;
     openModal(`${K.ik} ${K.namn}`, `<p style="font-size:var(--f2);margin:0 0 6px">${esc(K.text)}</p><p style="font-size:var(--f2);margin:0">${butikFinns() ? $t`🔒 Köps i 🛍️ Butiken för ${K.pris} kr – sedan är rummet ditt för alltid.` : $t('🔒 Finns att köpa i appen Pixelcity (🛍️ Butiken i mobilen).')}</p>`, [
-      ...(butikFinns() && !gast() ? [{ label: $t('🛍️ Till Butiken'), cls: 'btn-go', onClick: () => { closeModal(); openButik(A); } }] : []),
+      ...(butikFinns() && !gast() ? [{ label: $t('🛍️ Till Butiken'), cls: 'btn-go', onClick: () => { closeModal(); openButik(A, { flik: 'dock' }); } }] : []),
       { label: $t('Stäng'), onClick: closeModal },
     ]);
   }

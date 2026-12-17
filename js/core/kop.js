@@ -153,6 +153,7 @@ async function kopa(A, prod) {
   if (!P || !prod || upptagen) return;
   if ((prod.typ === 'bostad' && agerBostad(prod.hem)) || (prod.typ === 'dock' && agerDock(prod.rum)) || (prod.typ === 'evig' && agerEvig(prod.sak))) { toast($t('Den är redan din.')); return; }
   upptagen = true;
+  flik = flikFor(prod);   // (köpet från App Store-sidan: visa varans flik)
   if (arOppen()) rita(A, prod.id);
   try {
     const tx = await P.purchaseProduct({ productIdentifier: prod.sku, productType: 'inapp', quantity: 1, isConsumable: prod.typ === 'pengar' || prod.typ === 'present' || prod.typ === 'djur' });
@@ -218,30 +219,61 @@ export function startKop(A) {
 }
 
 // ---------- rutan ----------
-let bara = null;   // 'djur' = butiken öppnad från djuraffären: bara pet mode-paketen
+// Flikar (apprapporten 17 dec, Carls val 2: «Butiken i flikar»): förut 24 varor i en lång lista där pengapåsarna kom
+// först och djurpaketen, det appens namn lovar, låg på plats 16–24. Nu flikarna Djur, Bostäder, Presenter, Dockskåpet,
+// För alltid och Pengar. Från djuraffären öppnas Djur, från mobilen den flik man senast tittade på (först Djur).
+// Alla flikarna ligger i rutan (de andra är dolda), så ett köp som startas utifrån hittar alltid sin knapp.
+// Ingen ruta dyker upp och ingen figur säger «köp» – regeln överst i filen gäller.
+const FLIKAR = [
+  { id: 'djur', namn: $t('🐾 Djur') },
+  { id: 'bostad', namn: $t('🏠 Bostäder') },
+  { id: 'present', namn: $t('🎁 Presenter') },
+  { id: 'dock', namn: $t('🧸 Dockskåpet') },
+  { id: 'evig', namn: $t('🔑 För alltid') },
+  { id: 'pengar', namn: $t('💰 Pengar') },
+];
+const FLIK_KEY = 'snabbfilen_butik_flik';
+const DJUR_FORST = ['djur-start', 'djur-hj500', 'djur-katt', 'djur-hund', 'djur-lekplats'];   // startpaketet och de populäraste först
+let flik = null;
+const flikFor = (p) => p.typ;
 export function openButik(A, o = {}) {
   if (!butikFinns()) { toast($t('Butiken finns i appen Pixelcity.')); return; }
-  bara = o.bara || null;
+  let sparad = null;
+  try { sparad = localStorage.getItem(FLIK_KEY); } catch { /* privat läge */ }
+  flik = o.bara || o.flik || (FLIKAR.some((f) => f.id === sparad) ? sparad : 'djur');
   play('click');
   rita(A);
   hamtaPriser().then(() => { if (arOppen()) rita(A); }).catch(() => { if (arOppen()) rita(A, null, true); });
 }
+export const butikFlik = () => flik;   // (proven)
+function visaFlik(dlg, id) {
+  flik = id;
+  try { localStorage.setItem(FLIK_KEY, id); } catch { /* privat läge */ }
+  dlg.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('btn-gold', on); b.setAttribute('aria-selected', on); });
+  dlg.querySelectorAll('[data-flik]').forEach((el) => { el.hidden = el.dataset.flik !== id; });
+  const body = dlg.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
+}
 function rita(A, laddar = null, fel = false) {
   const g = A.game, st = las();
-  const rows = PRODUKTER.filter((p) => (bara ? p.typ === bara : true)).map((p) => {
+  if (!FLIKAR.some((f) => f.id === flik)) flik = 'djur';
+  const rad = (p) => {
     const din = (p.typ === 'bostad' && st.bostader.includes(p.hem)) || (p.typ === 'dock' && st.dock.includes(p.rum)) || (p.typ === 'evig' && st.evigt.includes(p.sak));
     const pris = priser?.[p.sku]?.pris || '';
     const knapp = din ? `<span class="ok">${$t('✓ Din')}</span>`
-      : `<button class="btn btn-small ${pris && !laddar ? 'btn-go' : ''}" data-kop="${p.id}" ${!pris || laddar ? 'disabled' : ''}>${laddar === p.id ? $t('Köper …') : pris || (fel ? '–' : '…')}</button>`;
-    return `<div class="prow homerow"><span style="font-size:28px;text-align:center">${p.icon}</span><span class="nm">${p.namn}<br><small class="sp">${p.text}</small></span>${knapp}</div>`;
-  }).join('');
-  const dlg = openModal(TITEL, `<p style="font-size:var(--f2);margin-top:0">${$t('Köpen betalas med riktiga pengar via Apple och landar direkt i spelet.')} ${g && !bara ? `💰 <b>${fmt(g.money)}</b>` : ''}</p>
-    <div class="plist">${rows}</div>
+      : `<button class="btn btn-small kop-knapp ${pris && !laddar ? 'btn-go' : ''}" data-kop="${p.id}" ${!pris || laddar ? 'disabled' : ''}>${laddar === p.id ? $t('Köper …') : pris || (fel ? '–' : '…')}</button>`;
+    return `<div class="prow homerow kop-rad"><span class="kop-ik">${p.icon}</span><span class="nm">${p.namn}<br><small class="sp">${p.text}</small></span>${knapp}</div>`;
+  };
+  const ordning = (L) => [...L].sort((a, b) => { const ia = DJUR_FORST.indexOf(a.id), ib = DJUR_FORST.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const flikar = `<div class="kop-flikar" role="tablist">${FLIKAR.map((f) => `<button type="button" role="tab" class="btn btn-small kop-flik${f.id === flik ? ' btn-gold' : ''}" data-tab="${f.id}" aria-selected="${f.id === flik}">${f.namn}</button>`).join('')}${g ? `<span class="kop-saldo">💰 <b>${fmt(g.money)}</b></span>` : ''}</div>`;
+  const paneler = FLIKAR.map((f) => `<div class="plist" data-flik="${f.id}"${f.id === flik ? '' : ' hidden'}>${ordning(PRODUKTER.filter((p) => flikFor(p) === f.id)).map(rad).join('')}</div>`).join('');
+  const dlg = openModal(TITEL, `${flikar}${paneler}
     ${fel ? `<p class="bad" style="font-size:var(--f2);margin-bottom:0">${$t('Priserna gick inte att hämta just nu. Kolla att du har internet och öppna butiken igen.')}</p>` : ''}
-    <p class="sp" style="font-size:var(--f2);margin-bottom:0">${$t('Köpta pengar räknas inte mot livsmålet Rikedom. En bostad du köpt följer med ditt Apple-konto – tryck Återställ köp på en ny telefon.')} ${$t('En köpt present hamnar i 🎁 Presenter i mobilen.')}</p>`, [
+    <p class="sp kop-fot">${$t('Köpen betalas med riktiga pengar via Apple och landar direkt i spelet.')} ${$t('Köpta pengar räknas inte mot livsmålet Rikedom. En bostad du köpt följer med ditt Apple-konto – tryck Återställ köp på en ny telefon.')} ${$t('En köpt present hamnar i 🎁 Presenter i mobilen.')}</p>`, [
     { label: $t('Återställ köp'), onClick: () => aterstall(A) },
     { label: $t('Stäng'), onClick: closeModal },
   ]);
+  dlg.classList.add('dlg-butik');
+  dlg.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { play('click'); visaFlik(dlg, b.dataset.tab); }));
   dlg.querySelectorAll('[data-kop]').forEach((b) => (b.onclick = () => kopa(A, PRODUKTER.find((p) => p.id === b.dataset.kop))));
   return dlg;
 }

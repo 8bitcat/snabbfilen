@@ -967,3 +967,19 @@ html.foto-lage #emotes, html.foto-lage #chat, html.foto-lage #startguide, html.f
 .sms-skriv { display: flex; gap: 6px; }
 .sms-skriv input { flex: 1; min-width: 0; font: var(--f2) var(--font); padding: 6px; border: 3px solid var(--ink); background: #fff; color: var(--ink); }
 .sms-tips { font-size: var(--f1); margin: 6px 0 0; }
+
+/* 🛍️ Butiken i flikar (js/core/kop.js, apprapporten 17 dec): Djur, Bostäder, Presenter, Dockskåpet, För alltid, Pengar */
+.kop-topp { font-size: var(--f2); margin-top: 0; }
+.kop-saldo { white-space: nowrap; margin-left: auto; align-self: center; font-size: var(--f2); }
+.kop-flikar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.kop-ik { font-size: 28px; text-align: center; }
+.kop-fot { font-size: var(--f2); margin-bottom: 0; }
+/* telefonen: köpknappar och flikar 44 punkter höga (66 px i den 1 266 px breda sidan), beskrivningar minst 11 punkter */
+html.desk-mobil .dlg.dlg-butik { width: min(1180px, 96vw); }
+html.desk-mobil .kop-flikar { flex-wrap: nowrap; }
+html.desk-mobil .kop-flik { min-height: 66px; font-size: var(--f15); padding: 4px 10px; white-space: nowrap; }
+html.desk-mobil .kop-knapp { min-height: 66px; min-width: 132px; font-size: var(--f2); }
+html.desk-mobil .dlg-butik .prow .nm { font-size: var(--f2); }
+html.desk-mobil .dlg-butik .prow .sp, html.desk-mobil .dlg-butik .kop-fot { font-size: var(--f15); line-height: 1.1; }
+html.desk-mobil .dlg-butik .kop-ik { font-size: 40px; }
+.dlg-butik .plist[hidden] { display: none; }

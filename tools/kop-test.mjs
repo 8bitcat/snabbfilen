@@ -49,7 +49,7 @@ async function boot({ app = false, purchases = [], kop = null } = {}) {
       I.emit = (tx) => I.listeners.forEach((f) => f(tx));
     }, { SKU, PRIS, purchases });
   }
-  await p.goto(`http://localhost:${PORT}/index.html?nomenu&world=kop${Date.now().toString(36)}`);
+  await p.goto(`http://localhost:${PORT}/index.html?nomenu&world=kop${Date.now().toString(36)}`, { waitUntil: 'domcontentloaded' });
   await p.evaluate((kop) => {
     localStorage.clear(); localStorage.setItem('snabbfilen_tips_hus', '1'); localStorage.setItem('snabbfilen_startguide_erbjuden', '1');
     localStorage.setItem('snabbfilen_avatar', JSON.stringify({ name: 'Köpis', look: { skin: '#e0a97f', hair: '#3b2619', style: 'long' }, color: '#ffd23f' }));
@@ -64,7 +64,14 @@ async function boot({ app = false, purchases = [], kop = null } = {}) {
   return { ctx, p };
 }
 const D = (p, fn, a) => p.evaluate(fn, a);
-const modalText = (p) => D(p, () => (document.querySelector('#modal:not(.hidden)')?.innerText || '').replace(/\s+/g, ' '));
+// (hela rutans text, också flikarna som inte syns just nu – Butiken i flikar, 17 dec)
+const modalText = (p) => D(p, () => { const m = document.querySelector('#modal:not(.hidden)'); if (!m) return ''; const c = m.cloneNode(true); c.querySelectorAll('[hidden]').forEach((e) => e.removeAttribute('hidden')); c.style.cssText = 'position:absolute;left:-9999px;top:0'; c.querySelectorAll('.plist').forEach((e) => (e.style.display = 'block')); document.body.append(c); const t = c.innerText; c.remove(); return t.replace(/\s+/g, ' '); });
+// (Butiken i flikar, 17 dec: tryck på varans flik först, sedan på köpknappen)
+async function kopKnapp(p, id) {
+  const tab = await D(p, (id) => document.querySelector(`#modal [data-kop="${id}"]`)?.closest('[data-flik]')?.dataset.flik, id);
+  if (tab) { await p.click(`#modal [data-tab="${tab}"]`); await sleep(150); }
+  await p.click(`#modal [data-kop="${id}"]`);
+}
 const toasts = (p) => D(p, () => [...document.querySelectorAll('#toasts .toast')].map((t) => t.className.replace('toast', '').trim() + ':' + t.textContent));
 const stang = (p) => D(p, () => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; });
 const kopLage = (p) => D(p, () => JSON.parse(localStorage.getItem('snabbfilen_kop') || 'null'));
@@ -100,7 +107,7 @@ async function oppnaButik(p) {
 
   // 3. pengapåsen
   const m0 = await D(p, () => SF.game.money), r0 = await rik(p);
-  await p.click('#modal [data-kop="pengar1000"]'); await sleep(600);
+  await kopKnapp(p, 'pengar1000'); await sleep(600);
   const m1 = await D(p, () => SF.game.money), r1 = await rik(p), L1 = await kopLage(p);
   ok(m1 === m0 + 1000, `Pengapåse 1 000 kr: handkassan ${m0} → ${m1}`);
   ok(L1?.pengar === 1000 && L1.tx?.length === 1 && L1.logg?.length === 1, 'köpet är bokfört i snabbfilen_kop (pengar 1000, en transaktion, en rad i loggen)');
@@ -116,7 +123,7 @@ async function oppnaButik(p) {
 
   // 5. villan utan hyra
   await oppnaButik(p);
-  await p.click('#modal [data-kop="villa"]'); await sleep(600);
+  await kopKnapp(p, 'villa'); await sleep(600);
   ok(await D(p, () => window.__iap.calls.at(-1)?.isConsumable === false), 'Villan köps som engångsköp (inte förbrukningsvara)');
   ok(/✓ Din/.test(await modalText(p)) && !(await D(p, () => !!document.querySelector('#modal [data-kop="villa"]'))), 'Villan visar ✓ Din i stället för en köpknapp');
   ok(await D(p, () => SF.game.insats('villa') === 0 && SF.game.hyraFor('villa') === 0 && SF.game.insats('takvaning') === 20000), 'villan: insats 0 och hyra 0 – takvåningen kostar som vanligt');
@@ -132,7 +139,7 @@ async function oppnaButik(p) {
   // 6. Be om att få köpa
   await D(p, () => { window.__iap.mode = 'pending'; SF.game.money = 500; });
   await oppnaButik(p);
-  await p.click('#modal [data-kop="pengar10000"]'); await sleep(500);
+  await kopKnapp(p, 'pengar10000'); await sleep(500);
   ok((await D(p, () => SF.game.money)) === 500 && (await toasts(p)).some((t) => /väntar på att bli godkänt/.test(t)), 'Be om att få köpa: inga pengar än, rutan säger att köpet väntar på godkännande');
   await D(p, () => window.__iap.emit({ transactionId: 'tx-godkant', productIdentifier: 'io.eightbitcat.pixelcity.pengar.10000', purchaseDate: new Date().toISOString() })); await sleep(300);
   ok((await D(p, () => SF.game.money)) === 10500, 'när föräldern godkänt kommer 10 000 kr in i spelet');
@@ -140,7 +147,7 @@ async function oppnaButik(p) {
   // 7. avbrutet
   await D(p, () => { window.__iap.mode = 'cancel'; document.querySelector('#toasts').innerHTML = ''; });
   await oppnaButik(p);
-  await p.click('#modal [data-kop="pengar1000"]'); await sleep(500);
+  await kopKnapp(p, 'pengar1000'); await sleep(500);
   ok((await D(p, () => SF.game.money)) === 10500 && !(await toasts(p)).some((t) => /^bad:/.test(t)), 'avbrutet köp: inga pengar och inget felbesked');
   ok(await D(p, () => [...document.querySelectorAll('#modal [data-kop]')].every((b) => !b.disabled)), 'knapparna är aktiva igen efter ett avbrutet köp');
   await ctx.close();
@@ -153,7 +160,7 @@ async function oppnaButik(p) {
   const t7 = await modalText(p);
   ok(/Liten present/.test(t7) && /Mellanlådan/.test(t7) && /Stora lådan/.test(t7) && /Alltid: 500 kr, ett plagg och ett kortpaket/.test(t7) && /alla lika troliga/.test(t7), 'butiken visar de tre lådorna med innehållet (och att slumpen är lika för allt man inte har)');
   const m7 = await D(p, () => SF.game.money);
-  await p.click('#modal [data-kop="present-mellan"]'); await sleep(600);
+  await kopKnapp(p, 'present-mellan'); await sleep(600);
   ok(await D(p, () => window.__iap.calls.at(-1)?.productIdentifier === 'io.eightbitcat.pixelcity.present.mellan' && window.__iap.calls.at(-1)?.isConsumable === true), 'Apple fick rätt produkt-ID och att lådan är en förbrukningsvara');
   const ko7 = await D(p, () => SF.game.presenter.ko.map((x) => x.typ + ':' + (x.storlek || '')));
   ok(ko7.includes('kop:mellan') && (await D(p, () => SF.game.money)) === m7 && (await toasts(p)).some((t) => /Presenten ligger i mobilen/.test(t)), `köpet lade Mellanlådan i 🎁 Presenter (${ko7.join(', ')}) och sa till – inga pengar direkt`);
@@ -184,7 +191,7 @@ async function oppnaButik(p) {
   const { ctx, p } = await boot({ app: true });
   await oppnaButik(p);
   ok(/Trädgården i Dockskåpet/.test(await modalText(p)) && !(await kopLage(p))?.dock?.length, 'butiken visar Trädgården i Dockskåpet – inte köpt än');
-  await p.click('#modal [data-kop="dock-tradgard"]'); await sleep(600);
+  await kopKnapp(p, 'dock-tradgard'); await sleep(600);
   ok(await D(p, () => window.__iap.calls.at(-1)?.productIdentifier === 'io.eightbitcat.pixelcity.dock.tradgard' && window.__iap.calls.at(-1)?.isConsumable === false), 'Apple fick rätt produkt-ID och att rummet är ett engångsköp');
   ok((await kopLage(p))?.dock?.includes('tradgard') && /✓ Din/.test(await modalText(p)) && (await toasts(p)).some((t) => /upplåst/.test(t)), 'köpet: dock ["tradgard"] i snabbfilen_kop, ✓ Din i butiken, rutan säger att rummet är upplåst');
   await stang(p);
@@ -208,10 +215,11 @@ async function oppnaButik(p) {
   await oppnaButik(p);
   const t9 = await modalText(p);
   ok(/Motorbåten – din för alltid/.test(t9) && /Röda stugan på Solön – din för alltid/.test(t9) && /Djurparkens årskort/.test(t9), 'butiken visar motorbåten, Röda stugan och Djurparkens årskort');
-  for (const id of ['motorbat', 'stuga', 'arskort']) { await p.click(`#modal [data-kop="${id}"]`); await sleep(500); }
+  await D(p, () => { window.__tl = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__tl.push(n.textContent)))).observe(document.querySelector('#toasts'), { childList: true }); });
+  for (const id of ['motorbat', 'stuga', 'arskort']) { await kopKnapp(p, id); await sleep(500); }
   ok(await D(p, () => window.__iap.calls.slice(-3).every((c) => c.isConsumable === false) && window.__iap.calls.slice(-3).map((c) => c.productIdentifier.split('.').pop()).join() === 'motorbat,stuga,arskort'), 'Apple fick evig.motorbat, evig.stuga, evig.arskort – engångsköp');
   ok(JSON.stringify((await kopLage(p))?.evigt) === '["motorbat","stuga","arskort"]' && (await modalText(p)).match(/✓ Din/g)?.length >= 3, 'köpen: evigt [motorbat, stuga, arskort] i snabbfilen_kop, ✓ Din på alla tre');
-  ok((await D(p, () => SF.game.bat)) === 'motor' && (await toasts(p)).some((t) => /Motorbåten är din/.test(t)), 'motorbåten är din direkt (game.bat = motor) och rutan säger var den ligger');
+  ok((await D(p, () => SF.game.bat)) === 'motor' && (await D(p, () => window.__tl)).some((t) => /Motorbåten är din/.test(t)), 'motorbåten är din direkt (game.bat = motor) och rutan säger var den ligger');
   await stang(p);
   // djurparken: fri entré och fri ponnyridning
   await D(p, () => { SF.game.min = 12 * 60; SF.game.money = 3; SF.go('djurparken'); });
