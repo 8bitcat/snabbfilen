@@ -107,8 +107,10 @@ export function offerGuide(A) {
   }, 4000);
 }
 export function stopGuide() {
+  const varPa = !!S?.on;
   if (S) { S.on = false; save(); }
   render();
+  if (varPa) A0?.onGuideKlar?.();   // 🎯 livsmålen (main.js) när guiden hoppas över
 }
 
 function complete(id) {
@@ -131,6 +133,7 @@ function finish() {
   openModal($t('🎉 Bra jobbat!'), `<p style="font-size:var(--f2);margin-top:0">${$t('Nu kan du klara dig själv i Pixelstaden!')}</p>
     <p style="font-size:var(--f2)">${$t('I mobilen 📱 nere till höger hittar du alla jobb under Jobb, vägen hem under Hem, och kartan, kompisarna och livsmålen. Ju mer du jobbar, desto bättre betalt.')}</p>`,
   [{ label: $t('Tack, Doris!'), cls: 'btn-go', onClick: closeModal }]);
+  A0?.onGuideKlar?.();   // 🎯 sedan livsmålen (main.js väntar tills ingen ruta är öppen)
 }
 
 // Varje bildruta från main.js (läser läget fyra gånger i sekunden)

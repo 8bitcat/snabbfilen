@@ -84,7 +84,7 @@ import { startWorld, worldTick, worldInfo, playersList, visitPlayer, sendEmote, 
 import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js';
 import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot } from './core/menu.js';
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
-import { guideTick, startGuide, resumeGuide, offerGuide } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
+import { guideTick, startGuide, resumeGuide, offerGuide, guideOn } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
 import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
 import { vanFraga, vanAppInit, openSpelarkort, openNaraLista } from './core/vannerapp.js'; // 💛 vänner: förfrågan, appen i mobilen, spelarkortet (Carl 2026-10-12/14)
 import { selfPos } from './scenes/walkable.js';   // 👥 var den egna figuren står – kompisknappen vid emote-raden
@@ -881,15 +881,21 @@ function boot() {
       openModal($t('🌆 Välkommen till Pixelstaden!'), `<div class="who">${''}<div>
         <p style="font-size:var(--f2);margin-top:0">${$t`Här börjar ditt nya liv, <b>${A.avatar.name}</b>! Du har <b>${fmt(A.game.money)}</b> på fickan.`}</p>
         <p style="font-size:var(--f2)">${$t('Alla börjar i en rostig husvagn ute i förorten. Tjäna pengar på stadens jobb, köp mat så du orkar, klä dig snyggt – och spara ihop till en bättre bostad hos bostadsbyrån!')}</p></div></div>`,
-        [{ label: $t('🚐 Till husvagnen'), cls: 'btn-go', onClick: () => { closeModal(); A.game.home = 'husvagn'; A.game.save(); A.go('room'); startGuide(A); goalsFirst(weekFirst); } }],
+        // apprapporten 17 dec (Carls val 4, 7 och 8): välkomsten leder rakt in i husvagnen och guiden. Livsmålen kommer
+        // när guiden är klar (A.onGuideKlar) och veckan från dag 2 – förut var det fyra rutor innan man fick göra något.
+        [{ label: $t('🚐 Till husvagnen'), cls: 'btn-go', onClick: () => { closeModal(); A.game.home = 'husvagn'; A.game.save(); A.go('room'); startGuide(A); if (!guideOn()) goalsLater(); } }],
         { closable: false });
     } else {
       A.go('room');
       resumeGuide(A); // (påbörjad första dag – sidan laddades om)
       offerGuide(A); // 🧭 aldrig haft guiden (började före v0.96): fråga en gång
-      goalsFirst(weekFirst);
+      // första dagen: inga livsmål eller vecka medan guiden pågår (de kommer när den är klar, och veckan från dag 2)
+      if ((A.game.day | 0) >= 2 || !guideOn()) goalsFirst(weekFirst);
     }
   };
+  // 🎯 livsmålen när guiden är klar eller överhoppad (startguide.js anropar A.onGuideKlar) – en gång, om de inte är valda
+  const goalsLater = () => { if (!A.game.mal) goalsFirst(() => {}); };
+  A.onGuideKlar = () => setTimeout(() => { if (!modalOpen()) goalsLater(); else { const v = setInterval(() => { if (!modalOpen()) { clearInterval(v); goalsLater(); } }, 500); } }, 400);
   // Livsmålen väljs innan veckan visas: nya spelare direkt efter välkomsten, sparfiler från före
   // livsmålen första gången de kommer in. (Testrobotar slipper rutan, utom med ?mal i adressen.)
   const goalsFirst = (then) => {
@@ -902,6 +908,7 @@ function boot() {
     let quiet = false;
     try { quiet = !!sessionStorage.getItem('sf_quiet_start'); sessionStorage.removeItem('sf_quiet_start'); } catch { /* ok */ }
     if (quiet || (navigator.webdriver && !new URLSearchParams(location.search).has('week'))) return;
+    if ((A.game.day | 0) < 2) return;   // dag 1 har veckan inget att säga (apprapporten 17 dec, Carls val 8)
     openWeek(A);
   };
 

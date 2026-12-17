@@ -1,12 +1,13 @@
-// Regressionstest för FIGURSKAPAREN STEG FÖR STEG (js/core/figursteg.js) – en ny spelare skapar sin figur:
-//   • första start utan figur → figurskaparen med elva steg (namn, hud, frisyr … klar) och figuren till vänster
-//   • namnet syns på namnskylten, Tillbaka är nedtonad på första steget
-//   • frisyren: alla 151 frisyrer finns i sidorna, bläddringspilarna är gula på mörk list (Carl: "hon såg
-//     inte dem"), FLER-pilen hoppar tills man bläddrat, → på tangentbordet bläddrar, grupperna hoppar
-//   • ett klick på en ruta väljer (bocken flyttar), tärningen byter, Barn i Storlek, randig tröja + färg
-//   • Fler detaljer → den stora redigeraren med figuren, Avbryt där → tillbaka till sista steget
+// Regressionstest för FIGURSKAPAREN (js/core/figursteg.js) – en ny spelare skapar sin figur. Sedan apprapporten 17 dec
+// (Carls val 4) är det tre steg: Namn, Utseende (frisyr, hårfärg) och Kläder (överdel, underdel).
+//   • första start utan figur → figurskaparen med tre steg och figuren till vänster, namnet redan ifyllt med ett förslag
+//   • «Spela!», «Slumpa utseende» och «Fler detaljer» syns på varje steg
+//   • frisyren: alla frisyrer finns i sidorna, bläddringspilarna är gula på mörk list, FLER-pilen hoppar tills man
+//     bläddrat, → på tangentbordet bläddrar, grupperna hoppar
+//   • ett klick på en ruta väljer, Slumpa utseende byter, randig tröja + färg
+//   • Fler detaljer → den stora redigeraren med figuren (Barn väljs där), Avbryt där → tillbaka till samma steg
 //   • Spela utan namn → tillbaka till namnet med ett besked; Spela → figuren sparas och välkomstrutan visas
-//   • telefonen liggande (iPhone 13 mini): allt ryms, frisyrerna visas i två rader
+//   • telefonen liggande (iPhone 13 mini): allt ryms, frisyrerna visas i två rader, knapparna minst 28 pt
 //   • inga fel i konsolen
 // Kör: node tools/figursteg-test.mjs   (servern på 8788, eller SMOKE_PORT / PORT)
 import { createRequire } from 'module';
@@ -31,17 +32,24 @@ async function boot(opts = {}) {
   return { ctx, p };
 }
 const D = (p, fn, a) => p.evaluate(fn, a);
-const steg = (p, id) => p.click(`.fs-steg[data-steg="${id}"]`).then(() => p.waitForTimeout(200));
+const DEL = { namn: 'namn', style: 'utseende', hair: 'utseende', top: 'klader', bottom: 'klader' };
+async function steg(p, id) {
+  await p.click(`.fs-del3[data-d="${DEL[id]}"]`); await p.waitForTimeout(200);
+  if (await p.$(`.fs-under [data-steg="${id}"]`)) { await p.click(`.fs-under [data-steg="${id}"]`); await p.waitForTimeout(200); }
+}
+const nuSteg = (p) => D(p, () => document.querySelector('.fs-under .fs-flik.nu')?.dataset.steg || (document.querySelector('.fs-del3.nu')?.dataset.d === 'namn' ? 'namn' : ''));
 const vald = (p) => D(p, () => document.querySelector('.fs-ruta.vald')?.title || '');
 
 // ---- datorn ----
 const { ctx, p } = await boot();
-ok(await D(p, () => document.querySelectorAll('.fs-steg').length === 11 && !!document.querySelector('.fs-stall canvas')), 'första start: figurskaparen med elva steg och figuren till vänster');
-ok(await D(p, () => document.querySelector('[data-b="tillbaka"]').disabled && document.querySelector('.fs-steg.nu')?.dataset.steg === 'namn'), 'första steget är namnet, Tillbaka är nedtonad');
+ok(await D(p, () => document.querySelectorAll('.fs-del3').length === 3 && !!document.querySelector('.fs-stall canvas')), 'första start: figurskaparen med tre steg och figuren till vänster');
+ok(await D(p, () => document.querySelector('[data-b="tillbaka"]').disabled && document.querySelector('.fs-del3.nu')?.dataset.d === 'namn'), 'första steget är namnet, Tillbaka är nedtonad');
+ok(await D(p, () => document.querySelector('#fs-namn').value.length > 1 && document.querySelector('.fs-skylt').textContent === document.querySelector('#fs-namn').value), 'namnet är redan ifyllt med ett förslag');
+ok(await D(p, () => !!document.querySelector('[data-b="spela"]') && !!document.querySelector('[data-b="slump"]') && !!document.querySelector('[data-b="mer"]')), 'Spela!, Slumpa utseende och Fler detaljer syns redan på första steget');
 await p.fill('#fs-namn', 'Lily');
 ok(await D(p, () => document.querySelector('.fs-skylt').textContent === 'Lily'), 'namnet syns på namnskylten');
 await p.click('[data-b="nasta"]'); await p.waitForTimeout(200);
-ok(await D(p, () => document.querySelector('.fs-steg.nu')?.dataset.steg === 'skin' && document.querySelectorAll('.fs-ruta').length >= 9), 'Nästa → Hudton med rutor');
+ok((await nuSteg(p)) === 'style' && await D(p, () => document.querySelectorAll('.fs-ruta').length >= 6), 'Nästa → Utseende: Frisyr med rutor');
 
 await steg(p, 'style');
 const pil = await D(p, () => {
@@ -73,32 +81,30 @@ for (let n = 0; n < 60; n++) {
   await p.click('.fs-pil[data-p="1"]', { force: true }); await p.waitForTimeout(120);
 }
 ok(summa === antal, `alla ${antal} frisyrer finns i sidorna (${summa} rutor på ${sidor} sidor, ${av} enligt räknaren)`);
-await steg(p, 'eyes');
-const ogon = await vald(p);
+await steg(p, 'hair');
+const harFore = await D(p, () => document.querySelector('.fs-stall canvas').toDataURL());
 await p.click('[data-b="slump"]'); await p.waitForTimeout(200);
-ok((await vald(p)) !== ogon, `tärningen byter ögonen (${ogon} → ${await vald(p)})`);
-await steg(p, 'kropp');
-await p.click('.fs-ruta[title="Barn"]'); await p.waitForTimeout(200);
-ok((await vald(p)) === 'Barn', 'Storlek: Barn väljs');
+ok(await D(p, (f) => document.querySelector('.fs-stall canvas').toDataURL() !== f, harFore), 'Slumpa utseende byter figurens utseende');
+ok(await D(p, () => document.querySelectorAll('.fs-ruta').length >= 6), 'Utseende: Hårfärg med rutor');
 await steg(p, 'top');
 await p.click('.fs-ruta[title="Randig tröja"]'); await p.waitForTimeout(200);
 await p.click('.fs-farg[data-c="#3a7bd5"], .fs-farg >> nth=1'); await p.waitForTimeout(200);
-ok((await vald(p)) === 'Randig tröja' && await D(p, () => !!document.querySelector('.fs-farg.vald')), 'Överdel: randig tröja och en färg');
-// Fler detaljer → stora redigeraren → Avbryt → tillbaka
-await steg(p, 'klart');
-ok(await D(p, () => /Lily/.test(document.querySelector('.fs-klart h3')?.textContent || '')), 'sista steget säger Snyggt, Lily!');
+ok((await vald(p)) === 'Randig tröja' && await D(p, () => !!document.querySelector('.fs-farg.vald')), 'Kläder: randig tröja och en färg');
+await steg(p, 'bottom');
+ok(await D(p, () => !document.querySelector('[data-b="nasta"]') && !!document.querySelector('.fs-spela')), 'sista steget (Underdel): ingen Nästa, bara Spela!');
+// Fler detaljer → stora redigeraren (Barn) → Avbryt → tillbaka
 await p.click('[data-b="mer"]'); await p.waitForTimeout(400);
 ok(await D(p, () => !!document.querySelector('.dlg-avatar') && document.querySelector('#av-name')?.value === 'Lily'), 'Fler detaljer öppnar den stora redigeraren med figuren');
 await p.click('.dlg-avatar .dlg-foot .av-cancel'); await p.waitForTimeout(400);
-ok(await D(p, () => !!document.querySelector('.dlg-steg') && document.querySelector('.fs-steg.nu')?.dataset.steg === 'klart' && document.querySelector('.fs-skylt').textContent === 'Lily'), 'Avbryt där → tillbaka till sista steget, figuren kvar');
+ok(await D(p, () => !!document.querySelector('.dlg-steg') && document.querySelector('.fs-skylt').textContent === 'Lily') && (await nuSteg(p)) === 'bottom', 'Avbryt där → tillbaka till samma steg, figuren kvar');
 // Spela utan namn → tillbaka till namnet
-await steg(p, 'namn'); await p.fill('#fs-namn', ''); await steg(p, 'klart');
+await steg(p, 'namn'); await p.fill('#fs-namn', ''); await steg(p, 'top');
 await p.click('.fs-spela'); await p.waitForTimeout(300);
-ok(await D(p, () => document.querySelector('.fs-steg.nu')?.dataset.steg === 'namn' && !!document.querySelector('.fs-namnfalt.fel')), 'Spela utan namn → tillbaka till namnet med ett besked');
-await p.fill('#fs-namn', 'Lily'); await steg(p, 'klart');
+ok((await nuSteg(p)) === 'namn' && await D(p, () => !!document.querySelector('.fs-namnfalt.fel')), 'Spela utan namn → tillbaka till namnet med ett besked');
+await p.fill('#fs-namn', 'Lily');
 await p.click('.fs-spela'); await p.waitForTimeout(800);
 const sparad = await D(p, () => JSON.parse(localStorage.getItem('snabbfilen_avatar') || '{}'));
-ok(sparad.name === 'Lily' && sparad.look?.kid === true && sparad.look?.top === 'stripes', `Spela! sparar figuren (${sparad.name}, barn: ${sparad.look?.kid}, tröja: ${sparad.look?.top})`);
+ok(sparad.name === 'Lily' && sparad.look?.top === 'stripes', `Spela! sparar figuren (${sparad.name}, tröja: ${sparad.look?.top})`);
 ok(await D(p, () => !document.querySelector('.dlg-steg') && /Välkommen|Welcome/.test(document.querySelector('#modal:not(.hidden) .dlg-head h2')?.textContent || '')), 'figurskaparen stängs och välkomstrutan visas');
 await ctx.close();
 
@@ -108,7 +114,7 @@ await steg(M.p, 'style');
 const fit = await D(M.p, () => {
   const W = innerWidth, H = innerHeight, sk = 812 / W;
   const synlig = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= W + 1 && r.bottom <= H + 1; };
-  const knappar = [...document.querySelectorAll('.fs-steg, .fs-pil, [data-b], .fs-x')];
+  const knappar = [...document.querySelectorAll('.fs-del3, .fs-flik, .fs-pil, [data-b], .fs-x')];
   const rader = new Set([...document.querySelectorAll('.fs-ruta')].map((r) => Math.round(r.getBoundingClientRect().top))).size;
   const minPt = Math.min(...knappar.map((b) => b.getBoundingClientRect().height * sk));
   return { alla: knappar.every(synlig), rader, minPt: Math.round(minPt), W, H };

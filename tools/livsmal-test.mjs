@@ -54,7 +54,11 @@ await clickIn('[data-mal="rik"][data-niva="svar"]');
 await clickBtn(/siktar jag på/);
 const mal = await page.evaluate(() => window.SF.game.mal);
 ok(mal && mal.rik === 'svar' && mal.lycka === 'latt' && mal.utb === 'latt' && mal.karr === 'latt', `valet sparas: ${JSON.stringify(mal)}`);
-ok(await waitFor(() => /Vecka|God morgon/.test(document.querySelector('#modal .dlg-head h2')?.textContent || ''), 4000), 'sedan veckan');
+// apprapporten 17 dec (Carls val 8): dag 1 kommer ingen veckoruta – den visas från dag 2
+await page.waitForTimeout(1500);
+ok(!/Vecka|God morgon/.test(await modalTitle()), 'dag 1: ingen veckoruta efter livsmålen');
+await page.evaluate(async () => { const m = await import('/js/core/week.js'); m.openWeek(window.SF); });
+ok(await waitFor(() => /Vecka|God morgon/.test(document.querySelector('#modal .dlg-head h2')?.textContent || ''), 4000), 'veckan öppnas från mobilen');
 ok(await page.evaluate(() => document.querySelectorAll('#modal .lm-mini > span').length === 4), 'veckan visar de fyra livsmålen');
 ok(/Lycka/.test(await modalText()), 'veckans läge visar lyckan');
 await page.screenshot({ path: OUT + 'veckan.png' });

@@ -988,3 +988,10 @@ html.desk-mobil .dlg-butik .prow .nm { font-size: var(--f2); }
 html.desk-mobil .dlg-butik .prow .sp, html.desk-mobil .dlg-butik .kop-fot { font-size: var(--f15); line-height: 1.1; }
 html.desk-mobil .dlg-butik .kop-ik { font-size: 40px; }
 .dlg-butik .plist[hidden] { display: none; }
+/* 🎯 livsmålen på telefonen (apprapporten 17 dec, Carls val 7): alla fyra raderna syns utan att rulla, och valen är större */
+html.desk-mobil .dlg.dlg-goals { width: min(1180px, 96vw); max-width: min(1180px, 96vw); }
+html.desk-mobil .dlg-goals .lm > p:first-child { font-size: var(--f15); line-height: 1.15; margin-bottom: 6px; }
+html.desk-mobil .dlg-goals .lm-presets { margin-bottom: 6px; }
+html.desk-mobil .dlg-goals .lm-row { padding: 3px 8px; margin-bottom: 6px; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+html.desk-mobil .dlg-goals .lm-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--f15); }
+html.desk-mobil .dlg-goals .lm-chip { min-height: 58px; font-size: var(--f15); }

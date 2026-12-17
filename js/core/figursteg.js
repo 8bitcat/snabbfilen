@@ -21,18 +21,21 @@ import { cleanLook, cleanName, saveAvatar, MARKER_COLORS, NAME_MAX, avatarTagCol
 
 const ik = (namn, px, cls = '') => `<img class="fs-ik ${cls}" src="${ikonURL(namn)}" width="${px}" height="${px}" alt="">`;
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+// Apprapporten 17 dec (Carls val 4, «Kortare första start»): förut elva steg och «Spela!» bara på det sista – man tryckte
+// Nästa tio gånger. Nu tre steg (Namn, Utseende, Kläder) med «Slumpa utseende» och «Spela!» synliga hela tiden, och namnet
+// är redan ifyllt med ett förslag. Hudton, ögon, mun, storlek och skor finns kvar under «Fler detaljer» (den stora
+// redigeraren) – och allt går att ändra sen i garderoben och hos frisören.
 const STEG = [
-  { id: 'namn', ik: 'penna', namn: $t('Namn') },
-  { id: 'skin', ik: 'hud', namn: $t('Hudton'), typ: 'farg', falt: 'skin', vy: 'huvud' },
-  { id: 'style', ik: 'frisyr', namn: $t('Frisyr'), typ: 'reg', falt: 'style', vy: 'huvud' },
-  { id: 'hair', ik: 'palett', namn: $t('Hårfärg'), typ: 'farg', falt: 'hair', vy: 'huvud' },
-  { id: 'eyes', ik: 'ogon', namn: $t('Ögon'), typ: 'reg', falt: 'eyes', vy: 'ansikte' },
-  { id: 'mouth', ik: 'mun', namn: $t('Mun'), typ: 'reg', falt: 'mouth', vy: 'ansikte' },
-  { id: 'kropp', ik: 'kropp', namn: $t('Storlek'), typ: 'kropp', vy: 'hel' },
-  { id: 'top', ik: 'troja', namn: $t('Överdel'), typ: 'plagg', slot: 'top', farg: () => 'shirt', vy: 'overkropp' },
-  { id: 'bottom', ik: 'byxor', namn: $t('Underdel'), typ: 'plagg', slot: 'bottom', farg: (L) => entryOf('bottom', L.bottom)?.colorField || 'pants', vy: 'ben' },
-  { id: 'shoes', ik: 'skor', namn: $t('Skor'), typ: 'plagg', slot: 'shoes', farg: (L) => (L.shoeType === 'barefoot' ? null : 'shoes'), vy: 'ben' },
-  { id: 'klart', ik: 'bock', namn: $t('Klar') },
+  { id: 'namn', ik: 'penna', namn: $t('Namn'), del: 'namn' },
+  { id: 'style', ik: 'frisyr', namn: $t('Frisyr'), typ: 'reg', falt: 'style', vy: 'huvud', del: 'utseende' },
+  { id: 'hair', ik: 'palett', namn: $t('Hårfärg'), typ: 'farg', falt: 'hair', vy: 'huvud', del: 'utseende' },
+  { id: 'top', ik: 'troja', namn: $t('Överdel'), typ: 'plagg', slot: 'top', farg: () => 'shirt', vy: 'overkropp', del: 'klader' },
+  { id: 'bottom', ik: 'byxor', namn: $t('Underdel'), typ: 'plagg', slot: 'bottom', farg: (L) => entryOf('bottom', L.bottom)?.colorField || 'pants', vy: 'ben', del: 'klader' },
+];
+const DELAR = [
+  { id: 'namn', namn: $t('Namn') },
+  { id: 'utseende', namn: $t('Utseende') },
+  { id: 'klader', namn: $t('Kläder') },
 ];
 // utsnitt ur spriten (24×41, fötterna vid 12,39) i "rutenheter" om 20×24 – ansiktet förstoras dubbelt
 const VY = {
@@ -87,6 +90,14 @@ function injectStyle() {
 .fs-steg { width: 46px; height: 46px; padding: 0; border: 3px solid var(--ink); background: #f4f1ea; cursor: pointer; display: grid; place-items: center; box-shadow: 2px 2px 0 #000; }
 .fs-steg.klar { background: var(--green2); }
 .fs-steg.nu { background: var(--gold); transform: translateY(-3px); box-shadow: 2px 5px 0 #000; }
+.fs-del3 { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 14px; border: 3px solid var(--ink); background: #f4f1ea; cursor: pointer; box-shadow: 2px 2px 0 #000; font: var(--f2) var(--font); color: var(--ink); }
+.fs-del3 b { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; background: var(--ink); color: #fff; font-weight: 400; }
+.fs-del3.klar { background: var(--green2); }
+.fs-del3.nu { background: var(--gold); transform: translateY(-3px); box-shadow: 2px 5px 0 #000; }
+.fs-under { display: flex; gap: 10px; flex: none; }
+.fs-flik { font: var(--f2) var(--font); line-height: 1; padding: 4px 14px 3px; border: 2px solid #000; background: var(--paper2); color: var(--ink); cursor: pointer; white-space: nowrap; box-shadow: 2px 2px 0 #000; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.fs-flik.nu { background: var(--gold); transform: translate(1px, 1px); box-shadow: none; }
+.fs-tips { font: var(--f2) var(--font); line-height: 1.15; margin: 0; color: var(--muted); max-width: 34em; }
 .fs-x { margin-left: auto; font-size: var(--f2); min-height: 44px !important; }
 .fs-kort { background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 /* listen överst i kortet: mörk, med rubriken och de gula bläddringspilarna */
@@ -131,6 +142,7 @@ function injectStyle() {
 .fs-klart p { font: var(--f2) var(--font); line-height: 1.15; margin: 0; max-width: 34em; color: var(--ink); }
 .fs-botten { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .fs-tarning { background: var(--gold) !important; min-width: 76px; }
+.fs-botten .fs-hogerknappar { display: flex; gap: 10px; align-items: center; margin-left: auto; }
 .fs-nasta { min-width: 160px; }
 @media (max-width: 760px), (max-height: 470px) {
   .fs { gap: 10px; padding: 8px 10px; }
@@ -147,8 +159,8 @@ function injectStyle() {
 export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
   injectStyle();
   const cur = init ? { name: init.name || '', look: cleanLook(init.look), color: init.color || rnd(MARKER_COLORS) }
-    : { name: '', look: nyLook(), color: rnd(MARKER_COLORS) };
-  let i = init?.steg ?? 0, sida = 0, bladdrat = false;
+    : { name: rnd(FIRST_NAMES), look: nyLook(), color: rnd(MARKER_COLORS) };
+  let i = Math.max(0, Math.min(STEG.length - 1, init?.steg ?? 0)), sida = 0, bladdrat = false;
   const dlg = openModal($t('Skapa din figur'), `<div class="fs">
       <div class="fs-vanster">
         <div class="fs-stall" title="${esc($t('Vrid åt höger'))}"><div class="fs-skugga"></div><canvas></canvas></div>
@@ -243,27 +255,29 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
   function render() {
     const st = STEG[i], forsta = i === 0, sista = i === STEG.length - 1;
     if (sistaSteg !== i) { sistaSteg = i; bladdrat = false; }
-    H.innerHTML = `<div class="fs-stegrad">${STEG.map((s, n) => `<button type="button" class="fs-steg ${n === i ? 'nu' : n < i ? 'klar' : ''}" data-n="${n}" data-steg="${s.id}" title="${esc(s.namn)}" aria-label="${esc(s.namn)}" ${n === i ? 'aria-current="step"' : ''}>${ik(s.ik, 32)}</button>`).join('')}
+    const dn = DELAR.findIndex((d) => d.id === st.del), under = STEG.filter((x) => x.del === st.del);
+    H.innerHTML = `<div class="fs-stegrad">${DELAR.map((d, n) => `<button type="button" class="fs-del3 ${n === dn ? 'nu' : n < dn ? 'klar' : ''}" data-d="${d.id}" ${n === dn ? 'aria-current="step"' : ''}><b>${n + 1}</b>${esc(d.namn)}</button>`).join('')}
         <button type="button" class="btn btn-small fs-x" data-close title="${esc($t('Avbryt'))}" aria-label="${esc($t('Avbryt'))}">✕</button></div>
-      <div class="fs-kort"><div class="fs-list"><div class="fs-rubrik">${ik(st.ik, 40)}<span>${esc(st.namn)}</span></div></div><div class="fs-yta"></div></div>
+      <div class="fs-kort"><div class="fs-list">${under.length > 1 ? `<div class="fs-under">${under.map((x) => `<button type="button" class="fs-flik ${x === st ? 'nu' : ''}" data-steg="${x.id}">${ik(x.ik, 32)}${esc(x.namn)}</button>`).join('')}</div>` : `<div class="fs-rubrik">${ik(st.ik, 40)}<span>${esc(st.namn)}</span></div>`}</div><div class="fs-yta"></div></div>
       <div class="fs-botten">
         <button type="button" class="btn" data-b="tillbaka" ${forsta ? 'disabled' : ''}>${ik('pilVm', 24)}${esc($t('Tillbaka'))}</button>
-        ${st.typ ? `<button type="button" class="btn fs-tarning" data-b="slump" title="${esc($t('Slumpa'))}" aria-label="${esc($t('Slumpa'))}">${ik('tarning', 40)}</button>` : ''}
-        ${sista ? `<span class="fs-rad"><button type="button" class="btn" data-b="mer">${ik('penna', 24)}${esc($t('Fler detaljer'))}</button><button type="button" class="btn btn-go fs-nasta fs-spela" data-b="spela">${ik('pilH', 24)}${esc($t('Spela!'))}</button></span>`
-          : `<button type="button" class="btn btn-go fs-nasta" data-b="nasta">${esc($t('Nästa'))}${ik('pilH', 24)}</button>`}
+        <button type="button" class="btn fs-tarning" data-b="slump">${ik('tarning', 32)}${esc($t('Slumpa utseende'))}</button>
+        <button type="button" class="btn" data-b="mer">${ik('penna', 24)}${esc($t('Fler detaljer'))}</button>
+        <span class="fs-hogerknappar">${sista ? '' : `<button type="button" class="btn fs-nasta" data-b="nasta">${esc($t('Nästa'))}${ik('pilH', 24)}</button>`}
+        <button type="button" class="btn btn-go fs-nasta fs-spela" data-b="spela">${esc($t('Spela!'))}${ik('pilH', 24)}</button></span>
       </div>`;
     const yta = $('.fs-yta'), list = $('.fs-list');
     if (st.id === 'namn') namnSteg(yta);
-    else if (st.id === 'klart') klartSteg(yta);
     else if (st.typ === 'plagg') plaggSteg(st, yta);
     else valSteg(st, yta, list);
-    H.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => ga(+b.dataset.n)));
+    H.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => ga(STEG.findIndex((x) => x.del === b.dataset.d))));
+    H.querySelectorAll('.fs-under [data-steg]').forEach((b) => (b.onclick = () => ga(STEG.findIndex((x) => x.id === b.dataset.steg))));
     $('[data-close]').onclick = avbryt;
     $('[data-b="tillbaka"]').onclick = () => ga(i - 1);
     $('[data-b="nasta"]')?.addEventListener('click', () => ga(i + 1));
-    $('[data-b="slump"]')?.addEventListener('click', () => slumpa(st));
-    $('[data-b="spela"]')?.addEventListener('click', spela);
-    $('[data-b="mer"]')?.addEventListener('click', merDetaljer);
+    $('[data-b="slump"]').onclick = slumpaAllt;
+    $('[data-b="spela"]').onclick = spela;
+    $('[data-b="mer"]').onclick = merDetaljer;
   }
   function ga(n) { i = Math.max(0, Math.min(STEG.length - 1, n)); sida = -1; render(); }
 
@@ -326,9 +340,11 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
         <div class="fs-fel" aria-live="polite"></div>
         <div class="fs-del">${esc($t('Namnskylt'))}</div>
         <div class="fs-farger">${MARKER_COLORS.map((c) => `<button type="button" class="fs-farg ${c === cur.color ? 'vald' : ''}" style="--c:${c}" data-m="${c}" aria-label="${esc($t('Namnskylt'))} ${c}" aria-pressed="${c === cur.color}"></button>`).join('')}</div>
+        <p class="fs-tips">${esc($t('Allt annat går att ändra sen i garderoben och hos frisören. Vill du börja direkt? Tryck Spela!'))}</p>
       </div>`;
     const inp = yta.querySelector('input'), fel = yta.querySelector('.fs-fel');
     inp.value = cur.name;
+    inp.addEventListener('focus', () => inp.select());
     inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ga(i + 1); } });
     inp.addEventListener('keyup', (e) => e.stopPropagation());
     inp.oninput = () => { cur.name = inp.value; if (cleanName(cur.name)) { fel.textContent = ''; inp.classList.remove('fel'); } rita(); };
@@ -338,22 +354,12 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
   }
   let namnFel = false;
 
-  function klartSteg(yta) {
-    const n = cleanName(cur.name);
-    yta.innerHTML = `<div class="fs-klart"><h3>${esc(n ? $t`Snyggt, ${n}!` : $t('Snyggt!'))}</h3><p>${esc($t('Så här ser du ut. Fler kläder köper du i klädaffären och frisyren byter du hos frisören. Hemma i garderoben kan du byta när du vill.'))}</p></div>`;
+  // 🎲 Slumpa utseende: hud, frisyr, hårfärg och gratiskläder (namnet och storleken står kvar)
+  function slumpaAllt() {
+    const N = nyLook();
+    cur.look = cleanLook({ ...N, kid: cur.look.kid, build: cur.look.build });
+    sida = -1; rita(); render();
   }
-
-  function slumpa(st) {
-    const val = st.typ === 'plagg' ? null : valFor(st);
-    const andra = val?.filter((v) => !v.vald) || [];
-    if (andra.length) { sida = -1; satt(rnd(andra).patch); return; }
-    if (st.typ === 'plagg') {
-      let L = lookForItem(rnd(GRATIS(st.slot)), cur.look);
-      const ff = st.farg(L); if (ff) L = { ...L, [ff]: rnd(AVATAR_PAL[ff] || AVATAR_PAL.shirt) };
-      cur.look = cleanLook(L); rita(); render();
-    }
-  }
-
   function spela() {
     const name = cleanName(cur.name);
     if (!name) { namnFel = true; ga(0); return; }
@@ -365,7 +371,7 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
     stang();
     openAvatarEditor({
       fresh: true, full: true, init: { name: cur.name, look: cur.look, color: cur.color },
-      onDone, onCancel: () => openFigurSteg({ onDone, onCancel, init: { ...cur, steg: STEG.length - 1 } }),
+      onDone, onCancel: () => openFigurSteg({ onDone, onCancel, init: { ...cur, steg: i } }),
     });
   }
   function avbryt() { stang(); closeModal(); onCancel?.(); }
