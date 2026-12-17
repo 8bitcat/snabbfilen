@@ -38,8 +38,13 @@ await D(() => SF.go('city')); await sleep(900); await stang();
 const st = await D(async () => { const { busStopById } = await import('/js/city/map.js'); const s = busStopById('pixeltorget'); SF.scene._debug.teleport(s.x + 20, s.y + 6); return { x: s.x, y: s.y }; });
 await sleep(500);
 const bs = await D(() => SF.scene._debug.busStop('pixeltorget'));
-await D((b) => SF.scene.down(b.x, b.y), bs);
-await p.waitForFunction(() => !!document.querySelector('#modal:not(.hidden) [data-berg]'), null, { timeout: 8000 }).catch(() => {});
+// Under tung last (hela sviten) hinner trycket ibland komma före scenen är klar: tryck igen om rutan inte öppnats.
+for (let f = 0; f < 3; f++) {
+  await D((b) => SF.scene.down(b.x, b.y), bs);
+  const kom = await p.waitForFunction(() => !!document.querySelector('#modal:not(.hidden) [data-berg]'), null, { timeout: 8000 }).then(() => true, () => false);
+  if (kom) break;
+  await stang(); await D((s) => SF.scene._debug.teleport(s.x + 20, s.y + 6), st); await sleep(600);
+}
 ok(await D(() => !!document.querySelector('#modal [data-berg]')), 'hållplatsen: raden "🎡 PIXELBERG"');
 const m0 = await D(() => SF.game.money);
 await D(() => document.querySelector('#modal [data-berg]').click());

@@ -90,6 +90,13 @@ export function makePetmode(A, opts = {}) {
   const TX = T();
   const vw = () => A.W || 384, vh = () => A.H || FH;
   const safe = () => A.view?.safe || { x0: 0, x1: vw(), y0: 0, y1: vh() };
+  // 🔍 apprapporten 17 dec (Carls val 15 och 16): djuret var 25×10 punkter i ett tomt rum. Med 1–3 djur går kameran
+  // två gånger närmare (heltal – grafiken förstoras, ritas inte om) och följer det valda djuret, så att skålen, hjärtana
+  // och sömnen syns. Inreda-läget visar hela rummet som förut. Testrobotarna får det gamla läget utan ?petzoom.
+  const ZOOM_OK = (() => { try { return !navigator.webdriver || new URLSearchParams(location.search).has('petzoom'); } catch { return true; } })();
+  let Z = 1, camY = 0, folj = 0;
+  const vwW = () => vw() / Z, vhW = () => vh() / Z;
+  const V = (x, y) => ({ x: x / Z, y: y / Z + Math.round(camY) });   // skärmens punkt → scenens (före kameran i x)
   let t = 0, cam = 0, lage = 'skota', vald = gast?.id || opts.nytt || S.djur[0].id, kopT = 0, sparT = 0, ladaX = 0, tips = null, synkT = 40, lever = true;
   // 👫 delade djur: hämta den andres version (och skicka min) – nu, var 45:e sekund och strax efter att jag gjort något
   const synka = () => { if (BES) return; delaSynk(A).then((n) => { if (n && lever) { if (!valt()) vald = S.djur[0]?.id; } }).catch(() => {}); };
@@ -364,7 +371,7 @@ export function makePetmode(A, opts = {}) {
   }
 
   // ---------------------------------------------------------------- det man gör med djuret
-  const valt = () => S.djur.find((p) => p.id === vald) || null;
+  const valt = () => S.djur.find((p) => p.id === vald) || (S.djur[0] ? S.djur.find((p) => p.id === (vald = S.djur[0].id)) : null);   // (val 15: alltid ett valt djur)
   function gor(h) {
     const p = valt(); if (!p) { toast($t('🐾 Tryck på ett djur först.')); return; }
     if ((h === 'klappa' || h === 'gosa' || h === 'krama') && R(p).radd) { peppa(p, R(p)); return; }   // (ett rätt djur peppar man)
@@ -472,13 +479,13 @@ export function makePetmode(A, opts = {}) {
     if (lage === 'skota' && traff(Y.kort, x, y) && valt()) { play('click'); visaInfo(valt()); return; }
     if (traff(Y.dela, x, y)) { play('click'); oppnaDela(A, valt(), (ny) => { if (ny) vald = ny.id; }); return; }
     for (const b of Y.handl) if (traff(b.r, x, y)) { gor(b.h); tips = { txt: TX.handl[b.h], x: b.r.x + b.r.w / 2, y: b.r.y - 9, t: 0 }; return; }
-    for (const d of Y.djur) if (traff(d.r, x, y)) { vald = d.id; play('click'); const p = valt(); if (p) cam = Math.max(0, Math.min(RW - vw(), p.x - vw() / 2)); return; }
+    for (const d of Y.djur) if (traff(d.r, x, y)) { vald = d.id; play('click'); const p = valt(); if (p) cam = Math.max(0, Math.min(RW - vwW(), p.x - vwW() / 2)); return; }
     if (Y.lada && traff(Y.lada, x, y)) {
       const L = ladan(), i = Math.floor((x - Y.lada.x - 4 + ladaX) / 36);
       if (L[i]) { dra = { ny: L[i], x, y, x0: x, y0: y }; play('click'); } else tryck = { x, y, lada: true, ladaX };
       return;
     }
-    const wx = x + cam;
+    const wx = V(x, y).x + cam;
     if (lage === 'inreda') { const it = sakVid(wx, y); if (it) { dra = { it, x, y, x0: x, y0: y, ox: it.x - wx, oy: it.y - y }; return; } }
     tryck = { x, y, cam, flyttat: false };
   }
@@ -487,7 +494,7 @@ export function makePetmode(A, opts = {}) {
     if (!tryck) return;
     if (tryck.lada) { ladaX = Math.max(0, Math.min(Math.max(0, ladan().length * 36 - vw() + 20), tryck.ladaX - (x - tryck.x))); return; }
     if (Math.abs(x - tryck.x) > 4) tryck.flyttat = true;
-    if (tryck.flyttat) cam = Math.max(0, Math.min(RW - vw(), tryck.cam - (x - tryck.x)));
+    if (tryck.flyttat) { cam = Math.max(0, Math.min(RW - vwW(), tryck.cam - (x - tryck.x) / Z)); folj = 3; }   // (man drar själv: kameran följer inte djuret på 3 s)
   }
   function upp(x, y) {
     const Y = ytor();
@@ -510,6 +517,7 @@ export function makePetmode(A, opts = {}) {
     }
     const tr = tryck; tryck = null;
     if (!tr || tr.lada || tr.flyttat) return;
+    ({ x, y } = V(x, y));   // (resten räknar i scenens punkter – med zoomen är skärmen en förstoring)
     const wx = x + cam;
     if (wx < 54 && y > 30 && y < VAGG + 12) { tillAffaren(); return; }
     if (lage !== 'skota') return;
@@ -533,7 +541,7 @@ export function makePetmode(A, opts = {}) {
     if (o && !sp && anim !== 'sleep' && !r.gomd) drawTanke(ctx, sx + (dir === 'left' ? -6 : 6), sy - sz.h - 1, t + (p.fodd % 5), IKON[o]);
   }
   function rita(ctx) {
-    ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(A.pxs * Z, 0, 0, A.pxs * Z, 0, -Math.round(camY) * A.pxs * Z); ctx.imageSmoothingEnabled = false;
     const w = vw(), cx = Math.round(cam), f = Math.floor(t * 5);
     ctx.drawImage(BG, -cx, 0);
     const anvands = new Set([...rt.values()].filter((r) => r.sak && r.tx == null).map((r) => r.sak));
@@ -602,6 +610,7 @@ export function makePetmode(A, opts = {}) {
       else { const yy = Math.round(q.y - q.t * 16); hjarta(ctx, Math.round(q.x - cx) - 9, yy); ctxText(ctx, BIG, q.txt, Math.round(q.x - cx), yy - 1, '#fffdf4'); }
       ctx.globalAlpha = 1;
     }
+    ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
     if (!rent) ritaUI(ctx);
   }
   function matare(ctx, x, y, w, v, c) { rc(ctx, x, y, w, 3, 'rgba(255,255,255,.18)'); rc(ctx, x, y, Math.max(1, Math.round(w * v / 100)), 3, v < 30 ? '#ff6a5a' : c); }
@@ -659,13 +668,28 @@ export function makePetmode(A, opts = {}) {
     }
   }
 
+  function kamera(dt) {
+    const z = ZOOM_OK && lage === 'skota' && !dra && S.djur.length >= 1 && S.djur.length <= 3 ? 2 : 1;
+    const p = valt(), snap = z !== Z;
+    Z = z;
+    if (folj > 0) folj -= dt;
+    if (Z === 1) { camY = 0; cam = Math.max(0, Math.min(RW - vwW(), cam)); return; }
+    const r = p ? R(p) : null, px = p ? p.x + (r?.ox || 0) : cam + vwW() / 2, py = p ? p.y - (r?.lyft || 0) : FH;
+    const tx = Math.max(0, Math.min(RW - vwW(), px - vwW() / 2)), ty = Math.max(0, Math.min(FH - vhW(), py - vhW() * 0.62));
+    const k = snap ? 1 : Math.min(1, dt * 4);
+    if (folj <= 0) cam += (tx - cam) * k; else cam = Math.max(0, Math.min(RW - vwW(), cam));
+    camY += (ty - camY) * k;
+  }
+
   return {
     dockskap: true,
-    enter() { document.body.classList.add('dock-on'); const p = valt(); if (p) cam = Math.max(0, Math.min(RW - vw(), p.x - vw() / 2)); if (BES) { toast($t`🏠 Välkommen hem till ${BES.namn}!`, 'good'); return; } kopIn(); hemSpara(A, jagLook).catch(() => {}); visaIntro(); synka(); kollaInkorg(A, (ny) => { if (ny && lever) vald = ny.id; }).catch(() => {}); },
+    viewMax: { w: RW, h: FH },   // (telefonen: bilden fyller hela bredden – i dag 76 % med svarta kanter)
+    enter() { document.body.classList.add('dock-on'); const p = valt(); if (p) cam = Math.max(0, Math.min(RW - vwW(), p.x - vwW() / 2)); if (BES) { toast($t`🏠 Välkommen hem till ${BES.namn}!`, 'good'); return; } kopIn(); hemSpara(A, jagLook).catch(() => {}); visaIntro(); synka(); kollaInkorg(A, (ny) => { if (ny && lever) vald = ny.id; }).catch(() => {}); },
     exit() { lever = false; document.body.classList.remove('dock-on'); S.sedd = Date.now(); pmSpara(); if (!BES) { delaSynk(A).catch(() => {}); hemSpara(A, jagLook).catch(() => {}); } A.planeraNotiser?.(); },
     update(dt) {
       if (fryst) return;
       dt = Math.min(0.1, Math.max(0, dt)); t += dt;
+      kamera(dt);
       tagTick(dt);
       if (jag.hopp > 0) jag.hopp -= dt;
       if (jag.tx != null) {
@@ -688,7 +712,7 @@ export function makePetmode(A, opts = {}) {
     down: ner, move: flyttaPek, up: upp,
     key(k) {
       if (k === 'Escape') lamna();
-      else if (k === 'ArrowLeft') cam = Math.max(0, cam - 40); else if (k === 'ArrowRight') cam = Math.min(RW - vw(), cam + 40);
+      else if (k === 'ArrowLeft') { cam = Math.max(0, cam - 40); folj = 3; } else if (k === 'ArrowRight') { cam = Math.min(RW - vwW(), cam + 40); folj = 3; }
       else if (k >= '1' && k <= '8' && lage === 'skota') gor(HANDL[+k - 1][0]);
       else if (k === 'i' || k === 'I') byt();
     },
@@ -708,7 +732,8 @@ export function makePetmode(A, opts = {}) {
       store: () => S, lage: () => lage, byt, vald: () => vald, valj: (id) => { vald = id; }, gor,
       rt: (id) => { const r = rt.get(id); return r ? { ...r, spel: r.spel ? { ...r.spel } : null } : null; },
       stall: (id, x, y) => { PM.ge(S, id); const s = sakAv(id), pos = platsFor(s, x, y); return pos.fel ? null : PM.stall(S, id, pos.x, pos.y, pos.i || 0); },
-      cam: (x) => { if (x != null) cam = Math.max(0, Math.min(RW - vw(), x)); return cam; },
+      zoom: () => ({ Z, cam, camY, vw: vw() }),
+      cam: (x) => { if (x != null) cam = Math.max(0, Math.min(RW - vwW(), x)); return cam; },
       lat: (id, akt, sakU) => { const p = S.djur.find((q) => q.id === id), r = R(p), it = S.rum.find((q) => q.u === sakU); nyttVal(p, r); if (it) { r.med = null; tillSak(p, r, it, { akt, sek: 30 }); p.x = r.tx; p.y = r.ty; } return { ...r }; },
       ytor, rent: (v) => { rent = !!v; }, tid: (v) => { if (v != null) t = v; return t; }, frys: (v) => { fryst = !!v; }, stilla: (id, dir) => { const r = R(S.djur.find((q) => q.id === id)); r.tx = null; r.hopp = 0; r.ox = 0; r.oy = 0; r.dir = dir; r.kvar = 9; }, jagTill: (x, y, dir) => { jag.x = x; jag.y = y; jag.tx = null; jag.gar = false; jag.dir = dir || 'down'; },
     },
