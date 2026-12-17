@@ -389,8 +389,9 @@ function fit() {
     // Scenen kan ange sin verkliga innehållsruta (t.ex. lokalens bredd i rummet):
     // då beskärs canvasen till den och DEN fyller skärmen – ingen död yta i bild.
     const cb = (A.scene && A.scene.contentBox) || null;
-    const cbx = cb ? cb.x | 0 : 0, cby = cb ? cb.y | 0 : 0;
-    const cbw = cb ? Math.max(64, Math.min(A.W, cb.w | 0)) : A.W;
+    const E = !cb && phone && kantJobb() ? Math.max(0, (v.w - A.W) >> 1) : 0;   // 📱 jobben fyller skärmen (val 11, se ritaKanter)
+    const cbx = cb ? cb.x | 0 : -E, cby = cb ? cb.y | 0 : 0;
+    const cbw = cb ? Math.max(64, Math.min(A.W, cb.w | 0)) : A.W + 2 * E;
     const cbh = cb ? Math.max(64, Math.min(A.H, cb.h | 0)) : A.H;
     v.boxX = -cbx; v.boxY = -cby; v.boxed = false; // vyn (v.w/v.h) lämnas orörd
     if (cv.width !== cbw * s) cv.width = cbw * s;
@@ -478,6 +479,81 @@ ctx.setTransform = (a, b, c, d, e, f) => {
   const v = A.view;
   rawSetTransform(a, b, c, d, (e || 0) + v.boxX * A.pxs, (f || 0) + v.boxY * A.pxs);
 };
+// 📱 JOBBEN FYLLER SKÄRMEN (apprapporten 17 dec, val 11 – backloggens «Mobilen steg 2»): på telefonen var de
+// fasta jobben 384 punkter breda med mörka band på sidorna (Burgarbaren 76 % av bredden). Canvasen blir nu lika
+// bred som skärmen (fit: boxX = bandets bredd) och banden målas med jobbets egen vägg och eget golv: bilden tas
+// en gång när scenen börjat, varje rad fortsätter i sitt eget mönster (perioden mäts i bilden), en rad med en sak
+// vid kanten fortsätter i kantens färg, och banden mörknar i steg utåt. Scenerna ritar som förut inom sina 384
+// punkter (setTransform-förskjutningen nedan), så tryck, HUD och logik är orörda. Robotar: bara med ?mobfill.
+const KANT_INTE = new Set(['jobbvard']);   // (vårdcentralen har en egen bred vy)
+function kantJobb() {
+  const n = A.sceneName || '';
+  return phoneScale() && !A.attract && n.startsWith('jobb') && !KANT_INTE.has(n) && !(A.scene && (A.scene.viewMax || A.scene.contentBox));
+}
+let kantBild = null;   // { scen, E, s, H, n (ritade bildrutor), cv (banden i spelpixlar, kärnan genomskinlig) }
+function byggKanter(E, W, H, s) {
+  const smp = document.createElement('canvas'); smp.width = W; smp.height = H;
+  const g = smp.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  g.drawImage(cv, E * s, 0, W * s, H * s, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const BW = W + 2 * E, out = document.createElement('canvas'); out.width = BW; out.height = H;
+  const og = out.getContext('2d'), img = og.createImageData(BW, H), o = img.data;
+  // (de två yttersta kolumnerna kan vara scenens ram – mönstret mäts innanför, och banden målas över dem)
+  const M = 2, SEG = 2, PMAX = 96, MORK = [20, 18, 26];
+  const sida = (hoger) => {
+    const px = (x, y) => (y * W + (hoger ? W - 1 - x : x)) * 4;   // x räknat inåt från kanten
+    const diff = (a, b) => Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]);
+    // mönstrets period (golvrutor, väggpaneler): den som stämmer bäst över hela höjden
+    const errs = []; let best = 6, bestE = Infinity;
+    for (let P = 6; P <= PMAX; P++) {
+      let e = 0;
+      for (let y = 0; y < H; y += 2) for (let x = M; x < M + 48; x++) e += diff(px(x, y), px(x + P, y));
+      errs[P] = e; if (e < bestE) { bestE = e; best = P; }
+    }
+    let P = best;
+    for (let q = 6; q < best; q++) if (errs[q] <= bestE * 1.12) { P = q; break; }   // (minsta perioden som håller – inte en multipel)
+    // en rad fortsätter i sitt mönster från en REN bit: P punkter där varje bit om 8 punkter upprepar sig en
+    // period längre in. Står en sak (skylt, disk, kruka, bord) i vägen letar raden längre in – mönstret är
+    // periodiskt, så fasen stämmer ändå. Finns ingen ren bit fortsätter raden i färgen vid kanten.
+    const segMax = (a, y) => {   // (en bit räknas som ren om den upprepar sig en ELLER två perioder in – ett bord en period in stoppar inte raden)
+      let mx = 0;
+      for (let x0 = a; x0 < a + P; x0 += SEG) {
+        const x1 = Math.min(a + P, x0 + SEG); let e1 = 0, e2 = 0, n = 0; const tva = x1 - 1 + 2 * P < W;
+        for (let x = x0; x < x1; x++, n++) { e1 += diff(px(x, y), px(x + P, y)); if (tva) e2 += diff(px(x, y), px(x + 2 * P, y)); }
+        mx = Math.max(mx, tva ? Math.min(e1, e2) / n : e1 / n);
+      }
+      return mx;
+    };
+    const radE = []; for (let y = 0; y < H; y++) radE[y] = segMax(M, y);
+    const tak = Math.max(36, [...radE].sort((a, b) => a - b)[H >> 1] * 2.5);
+    for (let y = 0; y < H; y++) {
+      let a0 = radE[y] <= tak ? M : -1;
+      for (let a = M + 4; a0 < 0 && a <= M + 140 && a + 2 * P <= W; a += 4) if (segMax(a, y) <= tak) a0 = a;
+      for (let xc = M - 1; xc >= -E; xc--) {   // xc = kolumnen räknad från scenens kant (negativ = i bandet)
+        const src = a0 >= 0 ? px(a0 + ((((xc - a0) % P) + P) % P), y) : px(M, y);
+        const f = xc >= 0 ? 0 : Math.min(4, Math.floor((-1 - xc) / 12)) * 0.1;
+        const oi = (y * BW + (hoger ? E + W - 1 - xc : E + xc)) * 4;
+        o[oi] = d[src] + (MORK[0] - d[src]) * f; o[oi + 1] = d[src + 1] + (MORK[1] - d[src + 1]) * f; o[oi + 2] = d[src + 2] + (MORK[2] - d[src + 2]) * f; o[oi + 3] = 255;
+      }
+    }
+  };
+  sida(false); sida(true);
+  og.putImageData(img, 0, 0);
+  return out;
+}
+function ritaKanter() {
+  const v = A.view, E = v.boxX, s = A.pxs;
+  if (!(E > 0) || !kantJobb()) { kantBild = null; return; }
+  let k = kantBild;
+  if (!k || k.scen !== A.scene || k.E !== E || k.s !== s || k.H !== A.H) k = kantBild = { scen: A.scene, E, s, H: A.H, n: 0, cv: null };
+  if (++k.n === 3) { try { k.cv = byggKanter(E, A.W, A.H, s); } catch { k.cv = null; } }   // (tredje bildrutan: scenens bakgrund är ritad)
+  if (!k.cv) return;
+  rawSetTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(k.cv, 0, 0, k.cv.width * s, A.H * s);
+}
+A.kantInfo = () => ({ E: A.view.boxX, klar: !!kantBild?.cv, bredd: cv.width / A.pxs });   // (för testerna)
+
 // pixelramen runt fasta scener: mörkt schackmönster + svart kant
 let surPat = null, surKey = '';
 function drawSurround() {
@@ -1057,6 +1133,7 @@ function tick(now) {
       ctx.restore();
     } else {
       A.scene.draw(ctx);
+      ritaKanter();
     }
     if (isPixHud() && !A.attract && !A.scene.dockskap) drawPixHud(ctx, A);
   }
