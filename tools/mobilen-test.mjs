@@ -48,6 +48,24 @@ ok(await D(p, () => !document.querySelector('#mobilen').classList.contains('hidd
 ok(await D(p, () => /\d\d:\d\d/.test(document.querySelector('[data-mob="klocka"]').textContent) && /dag \d/.test(document.querySelector('[data-mob="dag"]').textContent)), 'mobilen visar klockan och dagen');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 ok(await D(p, () => document.querySelector('#mobilen').classList.contains('hidden')), 'Esc stänger mobilen');
+// 📱 (val 19) mobilen glider: upp ur knappen när den öppnas, ner när den stängs – och är borta efter 0,15 s
+const glid = await D(p, async () => {
+  const m = document.querySelector('#mobilen'), cs = () => getComputedStyle(m);
+  document.querySelector('#hud-mobil').click(); await new Promise((r) => setTimeout(r, 260));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const ner = { anim: cs().animationName, disp: cs().display };
+  await new Promise((r) => setTimeout(r, 260));
+  const borta = cs().display;
+  document.querySelector('#hud-mobil').click();
+  const upp = cs().animationName;
+  await new Promise((r) => setTimeout(r, 260));
+  const sen = cs().animationName;
+  document.querySelector('#hud-mobil').click();
+  await new Promise((r) => setTimeout(r, 260));
+  return { ner, borta, upp, sen };
+});
+ok(glid.ner.anim === 'mob-ner' && glid.ner.disp !== 'none' && glid.borta === 'none', `mobilen glider ner när den stängs och är sedan borta (${JSON.stringify(glid.ner)} → ${glid.borta})`);
+ok(glid.upp === 'mob-upp' && glid.sen === 'none', `mobilen glider upp när den öppnas (${glid.upp} → ${glid.sen})`);
 await p.click('#hud-mobil'); await p.waitForTimeout(150);
 await p.mouse.click(200, 300); await p.waitForTimeout(150);
 ok(await D(p, () => document.querySelector('#mobilen').classList.contains('hidden')), 'ett tryck utanför stänger mobilen');

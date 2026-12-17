@@ -75,8 +75,21 @@ const SNABB = ['hud-fordon', 'hud-fest', 'hud-drakt'];   // knapparna som byts e
 let A = null, knapp = null, panel = null, skugga = null, snabb = null, oppen = false;
 
 export const mobilOppen = () => oppen;
-export function openMobil() { if (!panel || oppen) return; oppen = true; play('click'); uppdatera(); panel.classList.remove('hidden'); skugga.classList.remove('hidden'); knapp.classList.add('on'); }
-export function closeMobil() { if (!oppen) return; oppen = false; panel.classList.add('hidden'); skugga.classList.add('hidden'); knapp.classList.remove('on'); }
+// 📱 apprapporten 17 dec (Carls val 19): mobilen glider upp ur knappen på 0,15 s och ner igen när den stängs.
+// .hidden sätts direkt (det är läget), och .glid-ut håller den synlig medan den glider ner.
+let glidT = 0;
+export function openMobil() {
+  if (!panel || oppen) return; oppen = true; play('click'); uppdatera();
+  clearTimeout(glidT); panel.classList.remove('hidden', 'glid-ut'); panel.classList.add('glid-in');
+  glidT = setTimeout(() => panel.classList.remove('glid-in'), 170);
+  skugga.classList.remove('hidden'); knapp.classList.add('on');
+}
+export function closeMobil() {
+  if (!oppen) return; oppen = false;
+  clearTimeout(glidT); panel.classList.remove('glid-in'); panel.classList.add('hidden', 'glid-ut');
+  glidT = setTimeout(() => panel.classList.remove('glid-ut'), 160);
+  skugga.classList.add('hidden'); knapp.classList.remove('on');
+}
 
 function app(a) {
   closeMobil();

@@ -1061,3 +1061,11 @@ html.desk-mobil #mobilen .mob-app { gap: 2px; }
 html.desk-mobil #mobilen .mob-ruta .pix-ik { width: 40px; height: 40px; }
 html.desk-mobil #mobilen .mob-hem { display: none; }
 html.desk-mobil #mobilen .mob-mer { font-size: var(--f15); }
+/* 📱 mobilen glider upp ur knappen nere till höger (0,15 s) och ner igen (apprapporten 17 dec, val 19) */
+#mobilen { transform-origin: 100% 100%; }
+#mobilen.glid-in { animation: mob-upp .15s ease-out; }
+#mobilen.hidden.glid-ut { display: grid !important; pointer-events: none; animation: mob-ner .15s ease-in forwards; }
+@keyframes mob-upp { from { transform: translate(18px, 48px) scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mob-ner { from { transform: none; opacity: 1; } to { transform: translate(18px, 48px) scale(.86); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #mobilen.glid-in, #mobilen.hidden.glid-ut { animation: none; } #mobilen.hidden.glid-ut { display: none !important; } }
+body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #mobilen.glid-ut { display: none !important; }
