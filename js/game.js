@@ -583,6 +583,9 @@ export const FORDON = [
   { id: 'elspark', typ: 'spark', icon: '🛴', name: $t('Elsparkcykel'), den: $t('elsparkcykeln'), price: 2900, fart: 1.9, colors: ['#2f3440', '#e8e3d6', '#2aa39a'], blurb: $t('Stå på och glid tyst genom stan – inga pedaler, bara gasreglaget.') },
   { id: 'racer', typ: 'racer', icon: '🚴', name: $t('Racercykel'), den: $t('racercykeln'), price: 3800, fart: 2.1, colors: ['#d9433b', '#1d1714', '#f0b429', '#2aa39a'], blurb: $t('Lätt som en fjäder, med böjt styre. Snabbast utan motor.') },
   { id: 'moppe', typ: 'moppe', icon: '🛵', name: $t('Moppe'), den: $t('moppen'), price: 8900, fart: 2.6, colors: ['#e0a02a', '#d9433b', '#3a7bd5', '#46a35a', '#1d1714'], blurb: $t('Klassisk moped med blank tank, krom och backspegel. Hjälmen ingår. Brum brum!') },
+  // 🚗 bilarna (spelarönskemål 18 dec: «cars») – man sitter inne och syns genom rutorna
+  { id: 'mopedbil', typ: 'bil', icon: '🚙', name: $t('Mopedbil'), den: $t('mopedbilen'), price: 19900, fart: 2.8, colors: ['#e8e3d6', '#d9433b', '#3a7bd5', '#f0b429', '#46a35a', '#c65fa0'], blurb: $t('En liten fyrkantig bil med tak och värme – perfekt när det regnar. Plats för en.') },
+  { id: 'sportbil', typ: 'bil', icon: '🏎️', name: $t('Elsportbil Blixt GT'), den: $t('sportbilen'), price: 39900, fart: 3.2, colors: ['#d9433b', '#1d1714', '#f0b429', '#2aa39a', '#f4f1ea'], blurb: $t('Låg, blank och tyst – med spoiler och racingränder. Snabbast i hela stan.') },
 ];
 export const fordonOf = (id) => FORDON.find((x) => x.id === id) || null;
 export const OMLACK = 150;   // måla om ett fordon man redan har

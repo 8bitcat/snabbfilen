@@ -5,7 +5,8 @@
 // Från vänster: rullporten (dagsljuset och förortsgatan utanför), hyllan med hjälmar och
 // oljedunkar, den målade skylten GARAGET, verktygstavlan med nycklar, hammare och skruvmejslar
 // och arbetsbänken med skruvstycket. På golvet: oljefatet och kompressorn, fordonen i rad med
-// prislappar (game.js FORDON – begagnad herrcykel, stadscykel, elsparkcykel, racer, moppe),
+// prislappar (game.js FORDON – begagnad herrcykel, stadscykel, elsparkcykel, racer, moppe, och längst fram
+// mopedbilen och elsportbilen),
 // lyften där mekanikern Kenta skruvar på en röd moppe, och däckstapeln.
 //
 // Klick på ett fordon → köpdialogen: stor bild med DIG på fordonet, färgerna, farten och priset.
@@ -43,6 +44,8 @@ const SHOW = [
   { id: 'elspark', x: 192, y: 126 },
   { id: 'racer', x: 234, y: 126 },
   { id: 'moppe', x: 254, y: 182 },
+  { id: 'mopedbil', x: 116, y: 186 },   // 🚗 bilarna (spelarönskemål 18 dec)
+  { id: 'sportbil', x: 186, y: 186 },
 ];
 const KENTA = { skin: '#e0a97f', hair: '#6b4226', style: 'short', beard: 'stubble', hat: 'cap', cap: '#d9433b',
   top: 'tee', shirt: '#2d3a5c', accent: '#f0b429', bottom: 'pants', pants: '#2d3a5c', shoes: '#1c1c1c' };
@@ -50,6 +53,7 @@ const KENTA_POS = { x: 300, y: 172 };
 const SKYLT = { x: 74, y: 126 };   // griffeltavlan: FOODTRUCK TILL SALU
 const KENTA_SAY = [
   $t('Hej! Kolla in fordonen – klicka på det du gillar. 🔧'),
+  $t('Nyhet: bilar! Mopedbilen har tak, och sportbilen är snabbast i hela stan. 🚗'),
   $t('Med cykel kommer du fram nästan dubbelt så fort genom stan!'),
   $t('Moppen är snabbast. Hjälmen ingår, så klart! 🛵'),
   $t('Tryck på 🚲-knappen uppe till höger när du vill gå i stället.'),

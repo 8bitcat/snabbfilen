@@ -53,8 +53,8 @@ ok(await until(() => SF.sceneName === 'fordon', 15000), 'in i GARAGET');
 await sleep(1200);
 ok(!!(await D(() => SF.scene._debug.kenta())), `Kenta hälsar (${await D(() => SF.scene._debug.kenta())})`);
 await shot('01-garaget');
-const ids = ['begcykel', 'stadscykel', 'elspark', 'racer', 'moppe'];
-ok((await D((ids) => ids.every((id) => !!SF.scene._debug.spot(id)), ids)), 'fem fordon står uppställda');
+const ids = ['begcykel', 'stadscykel', 'elspark', 'racer', 'moppe', 'mopedbil', 'sportbil'];
+ok((await D((ids) => ids.every((id) => !!SF.scene._debug.spot(id)), ids)), 'sju fordon står uppställda (med mopedbilen och sportbilen)');
 
 // ---------- 2. köp ----------
 await D(() => { const s = SF.scene._debug.spot('stadscykel'); SF.scene.down(s.x, s.y); });
@@ -153,7 +153,7 @@ const drawn = await D(async () => {
   }
   return out;
 });
-ok(drawn.length === 40 && drawn.every((n) => n > 150), `alla fem fordon ritas åt alla fyra håll, stilla och i rörelse (minst ${Math.min(...drawn)} px)`);
+ok(drawn.length === 56 && drawn.every((n) => n > 150), `alla sju fordon ritas åt alla fyra håll, stilla och i rörelse (minst ${Math.min(...drawn)} px)`);
 // ---------- garaget stängt på kvällen ----------
 await D(() => { SF.game.min = 20 * 60; SF.go('city'); }); await sleep(1000);
 await D(() => SF.scene._debug.enter('garage'));

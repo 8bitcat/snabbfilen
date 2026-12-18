@@ -23,6 +23,10 @@ export const RIDE_ART = {
   racer: { typ: 'racer', lift: 8, dx: -1, frame: 5 },
   elspark: { typ: 'spark', lift: 5, dx: -2, frame: 0 },
   moppe: { typ: 'moppe', lift: 8, dx: -3, frame: 5, hjalm: true },
+  // 🚗 bilarna (spelarönskemål 18 dec: «cars»): figuren sitter INNE – syns bara genom rutorna (klipps vid
+  // karossens överkant kaross). roof = takets rad, top = karossens överkant; lift = −roof − 33 (huvudet under taket)
+  mopedbil: { typ: 'bil', roof: -27, top: -15, lift: -6, dx: 3, frame: 5 },
+  sportbil: { typ: 'bil', sport: true, roof: -22, top: -11, lift: -11, dx: 0, frame: 5 },
 };
 export const rideLift = (id) => RIDE_ART[id]?.lift || 0;
 
@@ -185,6 +189,56 @@ function moppeSide(B, F, R, c, ph) {
   f.rect(3, -23, 2, 2, BLACK);
 }
 
+// bilen från sidan: mopedbilen är kort och hög med rakt tak, sportbilen låg och lång med spoiler.
+// B = bakom figuren (kupéns mörka insida och stolsryggen), F = framför (karossen, rutorna, hjulen)
+function bilSide(B, F, R, c, ph) {
+  const b = kit(B), f = kit(F), sp = !!R.sport;
+  const x0 = sp ? -22 : -19, x1 = sp ? 22 : 19, top = R.top, roof = R.roof;
+  const wr = sp ? 5 : 5, wx = sp ? 14 : 12, wy = -5;
+  const cab0 = sp ? -10 : -15, cab1 = sp ? 8 : 9;       // kupén (takets bakkant/framkant vid taket)
+  const glas0 = sp ? -14 : -16, glas1 = sp ? 15 : 13;   // rutornas ytterkanter vid karossens överkant
+  const inCab = (x, y) => { const u = (y - roof) / (top - roof); const a = cab0 + (glas0 - cab0) * u, z = cab1 + (glas1 - cab1) * u; return x >= a && x <= z; };
+  // kupéns insida (bakom figuren) och stolsryggen
+  for (let y = roof + 1; y < top; y++) for (let x = glas0; x <= glas1; x++) if (inCab(x, y)) b.px(x, y, mix(0x232838, 0x343a4c, (y - roof) / (top - roof)));
+  b.rect(sp ? -9 : -9, top - 7, 3, 7, SEAT); b.rect(sp ? -9 : -9, top - 8, 3, 1, SEAT_HI);
+  // karossen: rundade hörn, hjulhusen urgröpta
+  for (let y = top; y <= -3; y++) for (let x = x0; x <= x1; x++) {
+    const hjulhus = [-wx, wx].some((cx) => Math.hypot(x - cx, (y - wy) * 1.05) < wr + 1.6);
+    if (hjulhus) continue;
+    const corner = (y === top && (x === x0 || x === x1)) || (y === -3 && (x === x0 || x === x1));
+    if (corner) continue;
+    let col = y === top ? c.hi : y >= -4 ? c.lo : c.base;
+    if (sp && y < top + 3 && x > 6) col = y === top + (x > 14 ? 1 : 0) ? c.hi : c.base;       // den långa motorhuven
+    if (x === x0 || x === x1) col = c.lo;
+    f.px(x, y, col);
+  }
+  for (const cx of [-wx, wx]) for (let a = 200; a <= 340; a += 10) { const t = a * Math.PI / 180; f.px(Math.round(cx + Math.cos(t) * (wr + 1.6)), Math.round(wy + Math.sin(t) * (wr + 1.6)), c.dk); }
+  // taket och stolparna; rutorna halvgenomskinliga så att figuren syns
+  for (let x = cab0; x <= cab1; x++) { f.px(x, roof, c.hi); f.px(x, roof + 1, c.base); }
+  for (let y = roof + 2; y < top; y++) {
+    const u = (y - roof) / (top - roof), a = Math.round(cab0 + (glas0 - cab0) * u), z = Math.round(cab1 + (glas1 - cab1) * u), mid = sp ? -2 : -2;
+    f.px(a, y, c.base); f.px(a + 1, y, c.lo); f.px(z, y, c.base); f.px(z - 1, y, c.lo); f.px(mid, y, c.lo); f.px(mid + 1, y, c.base);
+    for (let x = a + 2; x <= z - 2; x++) if (x !== mid && x !== mid + 1) f.px(x, y, (x - a + y) % 9 === 0 ? 0xffffff : 0xbfe4f4, (x - a + y) % 9 === 0 ? 0.5 : 0.22);
+  }
+  // dörren, handtaget, backspegeln, lyktorna och stötfångarna
+  for (let y = top + 1; y <= -5; y++) f.px(-3, y, c.dk);
+  f.rect(0, top + 3, 3, 1, CHROME); f.px(0, top + 3, 0xffffff);
+  f.rect(cab1 + 2, top - 2, 2, 2, c.dk); f.px(cab1 + 3, top - 2, CHROME);
+  f.rect(x1 - 1, top + 2, 2, 2, LENS); f.px(x1, top + 2, 0xffffff); f.px(x1 - 2, top + 4, AMBER);
+  f.rect(x0, top + 2, 2, 3, RED_L); f.px(x0, top + 2, 0xff8a8a);
+  f.rect(x1 - 3, -4, 5, 2, CHROME_LO); f.rect(x1 - 3, -4, 5, 1, CHROME); f.rect(x0 - 1, -4, 5, 2, CHROME_LO); f.rect(x0 - 1, -4, 5, 1, CHROME);
+  if (sp) {                                                                     // sportbilen: spoiler, ränder och luftintag
+    f.rect(x0 - 1, top - 3, 6, 1, c.dk); f.rect(x0, top - 2, 1, 2, c.dk); f.rect(x0 + 3, top - 2, 1, 2, c.dk);
+    for (let x = x0 + 2; x < x1 - 2; x++) f.px(x, top + 4, 0xf4f1ea, 0.85);
+    f.rect(4, -8, 6, 2, 0x26232c);
+  } else {
+    f.rect(-13, top + 4, 4, 1, 0xf4f1ea, 0.7);                                    // mopedbilens lilla emblem och den runda framrutan
+    f.rect(x0 + 1, top + 6, 2, 1, 0x26232c);
+  }
+  wheelSide(F, -wx, wy, wr, ph, { thick: 2, solid: true });
+  wheelSide(F, wx, wy, wr, ph, { thick: 2, solid: true });
+}
+
 // ---------------------------------------------------------------- framifrån / bakifrån
 function front(B, F, R, c, ph, back) {
   const b = kit(B), f = kit(F);
@@ -216,6 +270,37 @@ function front(B, F, R, c, ph, back) {
       b.rect(-7, -21, 2, 1, BLACK); b.rect(5, -21, 2, 1, BLACK);
       f.rect(-2, -7, 4, 2, 0x3a3a42); f.rect(-1, -8, 2, 1, RED_L);
     }
+  } else if (R.typ === 'bil') {
+    const sp = !!R.sport, hw = sp ? 18 : 16, top = R.top, roof = R.roof, cw = sp ? 11 : 12;
+    // insidan bakom figuren
+    for (let y = roof + 1; y < top; y++) { const w = Math.round(cw + (hw - 2 - cw) * (y - roof) / (top - roof)); for (let x = -w; x <= w; x++) b.px(x, y, mix(0x232838, 0x343a4c, (y - roof) / (top - roof))); }
+    // karossen
+    for (let y = top; y <= -2; y++) for (let x = -hw; x <= hw; x++) {
+      if ((y === top || y === -2) && Math.abs(x) === hw) continue;
+      f.px(x, y, y === top ? c.hi : y >= -4 ? c.lo : Math.abs(x) === hw ? c.lo : c.base);
+    }
+    // taket, stolparna och rutan
+    for (let x = -cw; x <= cw; x++) { f.px(x, roof, c.hi); f.px(x, roof + 1, c.base); }
+    for (let y = roof + 2; y < top; y++) {
+      const w = Math.round(cw + (hw - 2 - cw) * (y - roof) / (top - roof));
+      f.px(-w, y, c.base); f.px(-w + 1, y, c.lo); f.px(w, y, c.base); f.px(w - 1, y, c.lo);
+      for (let x = -w + 2; x <= w - 2; x++) f.px(x, y, ((x + y) % 11 === 0) ? 0xffffff : 0xbfe4f4, ((x + y) % 11 === 0) ? 0.45 : 0.2);
+    }
+    // hjulen syns under karossen
+    for (const sx of [-hw + 1, hw - 3]) { for (let y = -3; y <= 0; y++) for (let i = 0; i < 3; i++) f.px(sx + i, y, ((y + ph) & 1) && i === 0 ? TIRE_HI : TIRE); }
+    if (!back) {
+      f.rect(-hw + 2, top + 2, 4, 2, LENS); f.rect(hw - 5, top + 2, 4, 2, LENS); f.px(-hw + 2, top + 2, 0xffffff); f.px(hw - 5, top + 2, 0xffffff);
+      f.rect(-5, top + 3, 11, 3, 0x26232c); for (let x = -4; x <= 4; x += 2) f.px(x, top + 4, 0x4a4652);           // grillen
+      f.rect(-hw, -4, hw * 2 + 1, 1, CHROME); f.rect(-hw, -3, hw * 2 + 1, 1, CHROME_LO);
+      f.rect(-hw - 2, top - 3, 2, 2, c.dk); f.rect(hw + 1, top - 3, 2, 2, c.dk);                                     // backspeglarna
+    } else {
+      f.rect(-hw + 2, top + 2, 4, 2, RED_L); f.rect(hw - 5, top + 2, 4, 2, RED_L); f.px(-hw + 2, top + 2, 0xff8a8a);
+      f.rect(-4, top + 3, 9, 3, 0xf0f0e8); f.px(-2, top + 4, 0x3a3a42); f.px(0, top + 4, 0x3a3a42); f.px(2, top + 4, 0x3a3a42);   // skylten
+      f.rect(-hw, -4, hw * 2 + 1, 1, CHROME_LO);
+      if (sp) { f.rect(-hw + 1, top - 3, hw * 2 - 1, 1, c.dk); f.rect(-hw + 3, top - 2, 1, 2, c.dk); f.rect(hw - 3, top - 2, 1, 2, c.dk); }
+      if (!sp) f.rect(hw - 6, -3, 3, 2, CHROME);                                                                      // avgasröret
+    }
+    if (sp) for (let y = top + 1; y <= -5; y++) { f.px(-2, y, 0xf4f1ea, 0.8); f.px(2, y, 0xf4f1ea, 0.8); }
   } else if (R.typ === 'moppe') {
     tread(-1, -12, -1, 3);
     f.rect(-2, -15, 5, 3, c.base); f.rect(-2, -15, 5, 1, c.hi);
@@ -249,7 +334,7 @@ function build(id, color, dir, ph) {
   const c = ramp(hex(color, 0x3a7bd5));
   const B = new Pix(SW, SH), F = new Pix(SW, SH);
   if (dir === 'left' || dir === 'right') {
-    ({ cykel: cykelSide, racer: racerSide, spark: sparkSide, moppe: moppeSide }[R.typ])(B, F, R, c, ph);
+    ({ cykel: cykelSide, racer: racerSide, spark: sparkSide, moppe: moppeSide, bil: bilSide }[R.typ])(B, F, R, c, ph);
   } else front(B, F, R, c, ph, dir === 'up');
   const out = { back: B.flush(), front: F.flush() };
   if (dir === 'left') { out.back = mirror(out.back); out.front = mirror(out.front); }
@@ -293,12 +378,13 @@ function helmet(look, dir, color) {
 export function drawVehicle(ctx, id, x, y, dir = 'right', color = '#3a7bd5', ph = 0) {
   if (!RIDE_ART[id]) return;
   const s = sprite(id, color, dir, ph & 3), X = Math.round(x), Y = Math.round(y);
-  shadow(ctx, X, Y, dir);
+  shadow(ctx, X, Y, dir, RIDE_ART[id].typ === 'bil');
   ctx.drawImage(s.back, X - AX, Y - AY);
   ctx.drawImage(s.front, X - AX, Y - AY);
 }
-function shadow(ctx, X, Y, dir) {
+function shadow(ctx, X, Y, dir, bil = false) {
   ctx.fillStyle = 'rgba(20,12,30,.28)';
+  if (bil) { if (dir === 'left' || dir === 'right') { ctx.fillRect(X - 22, Y - 1, 44, 2); ctx.fillRect(X - 19, Y + 1, 38, 1); } else { ctx.fillRect(X - 17, Y - 1, 34, 2); ctx.fillRect(X - 15, Y + 1, 30, 1); } return; }
   if (dir === 'left' || dir === 'right') { ctx.fillRect(X - 16, Y - 1, 32, 2); ctx.fillRect(X - 13, Y + 1, 26, 1); }
   else { ctx.fillRect(X - 5, Y - 1, 10, 2); ctx.fillRect(X - 3, Y + 1, 6, 1); }
 }
@@ -309,13 +395,21 @@ export function drawRide(ctx, id, x, y, dir, t, moving, look, color) {
   if (!['down', 'up', 'left', 'right'].includes(dir)) dir = 'down';
   const ph = moving ? Math.floor(t * 14) & 3 : 0;
   const s = sprite(id, color, dir, ph), X = Math.round(x), Y = Math.round(y);
-  shadow(ctx, X, Y, dir);
+  shadow(ctx, X, Y, dir, R.typ === 'bil');
   ctx.drawImage(s.back, X - AX, Y - AY);
   const side = dir === 'left' || dir === 'right';
   const pdx = side ? (dir === 'right' ? R.dx : -R.dx) : 0;
   // (mopeden puttrar: figuren skakar en pixel ibland)
   const shake = R.typ === 'moppe' && Math.floor(t * 9) % 5 === 0 ? 1 : 0;
-  const py = Y - R.lift - shake;
+  const py = Y - R.lift - shake - (R.typ === 'bil' && look?.kid ? 8 : 0);   // (barnen sitter på en kudde i bilen)
+  if (R.typ === 'bil') {
+    // i bilen syns figuren bara genom rutorna – det som sticker upp över taket eller ner under dörren klipps bort
+    ctx.save(); ctx.beginPath(); ctx.rect(X - 30, Y + R.roof + 2, 60, R.top - R.roof - 2); ctx.clip();   // (hatten under taket, benen under dörren)
+    ctx.drawImage(personSprite(look, dir, R.frame), X + pdx - 12, py - 39);
+    ctx.restore();
+    ctx.drawImage(s.front, X - AX, Y - AY);
+    return true;
+  }
   ctx.drawImage(personSprite(look, dir, R.frame), X + pdx - 12, py - 39);
   if (R.hjalm) ctx.drawImage(helmet(look, dir, color), X + pdx - 12, py - 39);
   ctx.drawImage(s.front, X - AX, Y - AY);
