@@ -10,6 +10,12 @@
 //   rosett  – en rosett mitt på huvudet
 //   slingor – färgslingor: ränder i svansen, färgade öron och en slinga på hjässan
 //   gepard, zebra, tiger, giraff – exotiska pälsmönster över kroppen (spelarönskemål 18 dec), med djurets skuggning kvar
+//   teddy   – nallebjörnsklipp: jämn kort päls (mönstret tonas ner), runda kinder och rundade kattöron
+//   mohikan – lång mohikan: en hög bakåtstruken kam från pannan längs nacken och ryggen
+//   flator  – flätor: två små flätor vid öronen/huvudets sidor med en färgad snodd och en tofs
+//   krona   – kronfrisyr: en uppfönad topp med tre spetsar och ett guldband (med en sten)
+//   lockar  – lockigt: små lockar över päls och huvud, och en bucklig kant runt kroppen
+// (de sex första visas i bokväggen i salongen – nya stilar läggs till sist i listan)
 // pet.frisyr = { s: stil, f: färg ('natur' | FARGER-id), d: dagen den gjordes }.
 // Allt är deterministiskt (hash per pixel) så att bildrutorna inte flimrar.
 import { BW, BH, G, AX, GY } from './pet-canvas.js';
@@ -28,6 +34,11 @@ export const FRISYRER = [
   { id: 'zebra', namn: $t('Zebramönster'), icon: '🦓', pris: 320, farg: true, text: $t('Vit päls med svarta ränder – ränder runt benen också.') },
   { id: 'tiger', namn: $t('Tigermönster'), icon: '🐯', pris: 320, farg: true, text: $t('Orange päls med mörka ränder och ljus nos.') },
   { id: 'giraff', namn: $t('Giraffmönster'), icon: '🦒', pris: 320, farg: true, text: $t('Bruna fläckar med ljusa linjer emellan, som en giraff.') },
+  { id: 'teddy', namn: $t('Nallebjörnsklipp'), icon: '🧸', pris: 200, farg: true, text: $t('Kort och jämn päls, runda kinder och runda öron – som en nallebjörn.') },
+  { id: 'mohikan', namn: $t('Lång mohikan'), icon: '⚡', pris: 270, farg: true, text: $t('En hög, bakåtstruken kam från pannan hela vägen ner längs ryggen.') },
+  { id: 'flator', namn: $t('Flätor'), icon: '🪢', pris: 230, farg: true, text: $t('Två små flätor vid öronen med en färgad snodd längst ner.') },
+  { id: 'krona', namn: $t('Kronfrisyr'), icon: '👑', pris: 250, farg: true, text: $t('En uppfönad topp formad som en liten krona, med ett guldband runt.') },
+  { id: 'lockar', namn: $t('Lockigt'), icon: '🌀', pris: 210, farg: true, text: $t('Permanent! Små lockar över hela pälsen och en lockig kant.') },
 ];
 export const FARGER = [
   { id: 'natur', namn: $t('Naturlig'), c: null },
@@ -204,6 +215,123 @@ export function trimma(B, R, fr, view) {
       tint(heads.filter((k) => grp[k] === G.ear || grp[k] === G.earFar), 0.65, sc);
       // en slinga på hjässan
       for (const k of head) { const [i, j] = ij(k); if (j <= top + 1 && Math.abs(i - cx) <= 1) col[k] = mix(col[k], sc, 0.7); }
+      break;
+    }
+    case 'teddy': {
+      // jämn kort päls: ränder och fläckar tonas ner mot grundfärgen (formens ljus och skugga finns kvar)
+      const tc = dye != null ? mix(coat, dye, 0.45) : coat;
+      for (const k of cells(new Set([...BODYG, ...TAILG, G.head, G.thigh, G.leg, G.ear, G.earFar]))) col[k] = mix(col[k], tc, 0.55);
+      // runda kattöron: spetsen (översta raden på örat) klipps bort – bara om örat ändå sticker upp
+      // minst en rad över hjässan efteråt (kattungens små öron får vara kvar)
+      if (R.sp === 'katt') for (const g of [G.ear, G.earFar]) {
+        const ear = cells(new Set([g]));
+        let t0 = BH; for (const k of ear) t0 = Math.min(t0, ij(k)[1]);
+        if (t0 < top - 1) for (const k of ear) if (ij(k)[1] === t0) { col[k] = -1; grp[k] = 0; }
+      }
+      // runda, gosiga kinder: huvudet växer en pixel åt sidorna och nedåt (inte uppåt – öronen ska synas)
+      grow(head, 1, 1, (c) => mix(c, 0xfff4e2, 0.12), G.head, [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]);
+      break;
+    }
+    case 'mohikan': {
+      const mc = dye ?? mul(coat, 0.62), mt = mix(mc, 0xffffff, 0.35), md = mul(mc, 0.82);
+      const side = view === 'side';
+      const topOf = (ks) => { const m = new Map(); for (const k of ks) { const [i, j] = ij(k); if (!m.has(i) || m.get(i) > j) m.set(i, j); } return m; };
+      // ett strå: stannar vid öron och ansikte (kaninens långa öron står kvar framför kammen)
+      const put = (x, y, c) => { if (!inb(x, y)) return false; const q = at(x, y); if (col[q] >= 0 && grp[q] !== G.head && grp[q] !== G.body && grp[q] !== G.neck && grp[q] !== G.mane) return false; col[q] = c; grp[q] = G.mane; return true; };
+      const H = [2, 3, 4][R.age] ?? 4;
+      if (side) {
+        // från sidan: kammen går från pannan (huvudets främre del) bakåt över hjässan, nacken och ryggen
+        // och blir lägre mot svansen. Varje strå lutar bakåt (x minskar uppåt) – bakåtstruken.
+        const ht = topOf(head), bt = topOf(body.filter((k) => grp[k] !== G.thigh));
+        const hx0 = Math.min(...ht.keys()), hx1 = Math.max(...ht.keys());
+        const bx0 = bt.size ? Math.min(...bt.keys()) : hx0;
+        const x1 = hx1 - 1, x0 = bx0 + 1;
+        for (let i = x1; i >= x0; i--) {
+          const j = ht.has(i) ? ht.get(i) : bt.get(i);
+          if (j == null) continue;
+          const onHead = ht.has(i) && i >= hx0 + 1;
+          const fall = onHead ? 0 : (hx0 - i) / Math.max(1, hx0 - x0);   // 0 vid nacken → 1 vid svansroten
+          const h = onHead ? H : Math.max(1, Math.round(H * (1 - fall * 0.75)) - ((i & 1) ? 0 : 1));
+          for (let y = 1; y <= h; y++) if (!put(i - ((y - 1) >> 1), j - y, y === h ? mt : (i & 1) ? mc : md)) break;
+        }
+      } else {
+        // framifrån/bakifrån: en hög solfjäder mitt på huvudet (högre och bredare än tuppkammen)
+        const ht = topOf(head);
+        const hf = H + 1;
+        for (const [dx, h] of [[0, hf], [-1, hf - 2], [1, hf - 2]]) {
+          const i = cx + dx, j = ht.get(i);
+          if (j == null || h < 1) continue;
+          for (let y = 1; y <= h; y++) if (!put(i, j - y, y === h ? mt : dx ? md : mc)) break;
+        }
+        // bakifrån fortsätter kammen ner längs ryggen
+        if (view === 'back') for (const k of body) { const [i] = ij(k); if (Math.abs(i - cx) === 0) col[k] = mix(col[k], mc, 0.8); }
+      }
+      break;
+    }
+    case 'flator': {
+      const hc = dye != null ? mix(coat, dye, 0.45) : mix(coat, 0xfff4e2, 0.4), hd = mul(dye != null ? hc : coat, 0.62);
+      const tie = dye ?? 0xe0484a;
+      let y0 = BH; for (const k of head) y0 = Math.min(y0, ij(k)[1]);
+      const L = R.age === 0 || R.sp === 'kanin' ? 1 : R.age === 1 ? 2 : 3;
+      // en fläta: L rader omväxlande ljus/mörk (flätans "knutar"), snodden och en liten tofs
+      const set = (x, y, c) => { if (!inb(x, y)) return; col[at(x, y)] = c; grp[at(x, y)] = G.mane; };
+      // (bred = 2 px med rutmönster, från sidan där flätan ligger mot pälsen)
+      const braid = (x, ya, bred = false) => {
+        for (let y = 0; y < L; y++) { set(x, ya + y, (y & 1) ? hd : hc); if (bred) set(x - 1, ya + y, (y & 1) ? hc : hd); }
+        set(x, ya + L, tie); if (bred) set(x - 1, ya + L, mul(tie, 0.8));
+        set(x, ya + L + 1, hc);
+      };
+      if (view === 'side') {
+        // från sidan syns den närmaste flätan: den hänger från örats bakkant ner över kinden
+        const ear = cells(new Set([G.ear]));
+        let ex = BW, ey = -1; for (const k of ear) { const [i, j] = ij(k); ex = Math.min(ex, i); ey = Math.max(ey, j); }
+        if (!ear.length) { ex = cx - 1; ey = y0; }
+        braid(ex, Math.max(ey, y0) + 1, L > 1);
+      } else {
+        // framifrån/bakifrån: en fläta på var sida från hjässans höjd, precis utanför huvudet och öronen
+        const ya = y0;
+        let lx = BW, rx = -1;
+        for (const k of heads) { const [i, j] = ij(k); if (j >= ya && j <= ya + L + 1) { lx = Math.min(lx, i); rx = Math.max(rx, i); } }
+        if (rx >= 0) { braid(lx - 1, ya); braid(rx + 1, ya); }
+      }
+      break;
+    }
+    case 'krona': {
+      const kc = dye != null ? mix(coat, dye, 0.65) : mix(coat, 0xfff4e2, 0.25), kt = mix(kc, 0xffffff, 0.3);
+      const gd = 0xf0c040, gk = 0xc8902a, sten = dye != null && dye !== 0xe0484a ? 0xe0484a : 0x6ab4f0;
+      // ungar och kaniner: en liten krona (två spetsar + band), så att kaninens långa öron och ögat syns
+      const liten = R.age === 0 || R.sp === 'kanin';
+      const rows = liten ? ['t.t', 'gsg'] : ['t.t.t', 'aaaaa', 'gkskg'];
+      // från sidan sitter den bakåt på hjässan (kaninen: bakom de stora ögonen)
+      const x0 = cx - (rows[0].length >> 1) - (view === 'side' ? (R.sp === 'kanin' ? 2 : 1) : 0);
+      stamp(rows, x0, top - rows.length + 1, { t: kt, a: kc, g: gd, k: gk, s: sten });
+      break;
+    }
+    case 'lockar': {
+      const lk = cells(new Set([...BODYG, ...TAILG, G.thigh, G.leg, G.head]));
+      if (dye != null) tint(lk, 0.38, dye);
+      else tint(lk, 0.12, 0xfff4e2);
+      // bucklig kant: tomma grannar på var annan pixel (ett regelbundet mönster ger runda lockar, inte brus)
+      const edge = new Map();
+      for (const k of [...body, ...head]) {
+        if (grp[k] === G.thigh) continue;
+        const [i, j] = ij(k);
+        for (const [dx, dy] of N4) {
+          const x = i + dx, y = j + dy;
+          if (!inb(x, y) || y >= GY - 1 || ((x + y) & 1)) continue;
+          const q = at(x, y);
+          if (col[q] >= 0 || edge.has(q)) continue;
+          edge.set(q, [col[k], grp[k]]);
+        }
+      }
+      for (const [q, [c, g]] of edge) { col[q] = mul(c, 0.94); grp[q] = g; }
+      // lockarna: ljusa prickar med en mörk skugga snett under – ett rutmönster som förskjuts varannan rad
+      for (const k of cells(new Set([...BODYG, ...TAILG, G.thigh, G.head]))) {
+        const [i, j] = ij(k);
+        const a = (i + ((j >> 1) & 1) * 2) & 3;
+        if (!(j & 1) && a === 0) col[k] = mix(col[k], 0xfff4e2, 0.42);
+        else if ((j & 1) && a === 1) col[k] = mul(col[k], 0.74);
+      }
       break;
     }
   }

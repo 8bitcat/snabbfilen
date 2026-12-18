@@ -4,7 +4,7 @@
 //   • västerut förbi stadsgränsen på Pixelgatan → Tassbacken (och österut tillbaka till stan)
 //   • ens katt på promenad följer med in i Tassbacken
 //   • djurtrimmaren: välj frisyr + färg, betala, trimningen spelas upp och frisyren sparas på djuret
-//   • alla sex frisyrer ger en annan bild än den naturliga pälsen (katt, hund och kanin)
+//   • alla frisyrer ger en annan bild än den naturliga pälsen (katt, hund och kanin – vuxen och unge)
 //   • frisyren finns kvar efter omladdning; okända stilar rensas bort ur sparfilen
 // Kör: node tools/tassbacken-test.mjs   (servern på 8788, eller SMOKE_PORT / PORT). SHOTS=1 sparar bilder.
 import { createRequire } from 'module';
@@ -72,7 +72,8 @@ await shot('trimmaren');
 const pengar0 = await p.evaluate(() => SF.game.money);
 await p.evaluate(() => SF.scene._debug.act('bord'));
 await p.waitForFunction(() => /Klipp & Klo/.test(document.querySelector('#modal:not(.hidden) .dlg-head h2')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
-ok(await p.evaluate(() => document.querySelectorAll('#modal [data-stil]').length === 7), 'dialogen visar sex frisyrer + Naturlig');
+const antalStil = await p.evaluate(async () => [document.querySelectorAll('#modal [data-stil]').length, (await import('/js/pets/trim.js')).FRISYRER.length]);
+ok(antalStil[1] >= 11 && antalStil[0] === antalStil[1] + 1, `dialogen visar alla ${antalStil[1]} frisyrer + Naturlig (${antalStil[0]} rader)`);
 await p.evaluate(() => document.querySelector('#modal [data-stil="lejon"]').click()); await sleep(150);
 await p.evaluate(() => document.querySelector('#modal [data-farg="rosa"]').click()); await sleep(150);
 const knapp = await p.evaluate(() => document.querySelector('#modal .btn-go')?.textContent || '');
@@ -95,12 +96,14 @@ const olika = await p.evaluate(async () => {
   const sig = (pet, dir) => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); drawPet(g, 32, 56, pet, 'idle', 0, dir); const d = g.getImageData(0, 0, 64, 64).data; let s = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) s = (s * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + i) % 1e9; return s; };
   const fel = [];
   for (const [sp, br] of [['katt', 'tigrerad'], ['hund', 'labrador'], ['kanin', 'brun']]) for (const dir of ['right', 'down']) {
-    const bas = { id: 'x-' + sp, species: sp, breed: br, sex: 'hona', stage: 'vuxen', seed: 'q' }, s0 = sig(bas, dir);
-    for (const F of FRISYRER) if (sig({ ...bas, frisyr: { s: F.id, f: 'bla' } }, dir) === s0) fel.push(`${sp}/${dir}/${F.id}`);
+    for (const stage of ['vuxen', 'unge']) {
+      const bas = { id: 'x-' + sp + stage, species: sp, breed: br, sex: 'hona', stage, seed: 'q' }, s0 = sig(bas, dir);
+      for (const F of FRISYRER) for (const f of ['natur', 'bla']) if (!(F.maste && f === 'natur') && sig({ ...bas, frisyr: { s: F.id, f } }, dir) === s0) fel.push(`${sp}/${stage}/${dir}/${F.id}/${f}`);
+    }
   }
   return fel;
 });
-ok(!olika.length, `alla sex frisyrer syns på katt, hund och kanin${olika.length ? ' – SAKNAS: ' + olika.join(', ') : ''}`);
+ok(!olika.length, `alla frisyrer syns på katt, hund och kanin (vuxen och unge, naturlig och färgad)${olika.length ? ' – SAKNAS: ' + olika.join(', ') : ''}`);
 
 // ---- ut igen och tillbaka till stan ----
 await p.evaluate(() => SF.scene._debug.act('dorr'));
