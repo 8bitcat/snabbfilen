@@ -1,5 +1,8 @@
-// 🕵️ MYSTERIET I PIXELSTADEN – fall i tur och ordning (FALL nedan): «Kattstatyns krona», «Spöket på museet» och «Brevet
-// utan avsändare» (spelarönskemål 18 dec: «förnyas»). Efter det sista börjar det första om. Fall 1: sju kapitel, ett
+// 🕵️ MYSTERIET I PIXELSTADEN – tio fall i tur och ordning över hela staden (FALL nedan; spelarönskemål 18 dec: «förnyas»,
+// Carl: «gör 10 mysterier över hela staden»): Kattstatyns krona, Spöket på museet, Brevet utan avsändare, Den gyllene
+// karusellhästen, Pingvinen som rymde, Filmrullen som försvann, Fyrens släckta ljus, Bollen från 1958, Den vinnande
+// teckningen och Kaninen som skulle flyga. Ett steg ligger i en scen ('bio') eller en stadsdel ('d:villa', 'parken').
+// Efter det sista börjar det första om. Fall 1: sju kapitel, ett
 // nytt varje dag från kl. 6 (samma dygn som presenterna, js/core/presenter.js dagNu) – så att man vill komma tillbaka.
 //   Kronan på bronskatten i Tassbacken är borta. Ledtrådarna leder via kattcaféet, BLING BLING, Sjöboden och
 //   pantbanken till de höga träden i Parken – där en skata samlar allt som glittrar i sitt bo. Ingen skurk: man byter
@@ -41,11 +44,37 @@ const VEM = {
   // fall 3: Brevet utan avsändare
   ture: { namn: 'Ture', titel: $t('fyrvaktaren på Solön'), look: { skin: '#d89a72', hair: '#f4f1ea', style: 'short', top: 'tee', shirt: '#2a5aa8', cap: '#1e1a24', beard: true, pants: '#1e1a24' } },
   bertil: { namn: 'Bertil', titel: $t('bagaren på kvällsmarknaden'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, pants: '#4a4452' } },
+  // fall 4–10
+  rut: { namn: 'Rut', titel: $t('tivolichefen på Pixelberg'), look: { skin: '#f1c7a3', hair: '#e04848', style: 'curly', top: 'tee', shirt: '#9a6ad8', pants: '#1e1a24' } },
+  kenta: { namn: 'Kenta', titel: $t('mekanikern i GARAGET'), look: { skin: '#d89a72', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#2a5aa8', cap: '#d9433b', pants: '#2a5aa8' } },
+  ivar: { namn: 'Ivar', titel: $t('karusellbyggaren i Villaområdet'), look: { skin: '#f1c7a3', hair: '#f4f1ea', style: 'short', top: 'tee', shirt: '#a8703e', beard: true, glasses: true, pants: '#4a4452' } },
+  ali: { namn: 'Ali', titel: $t('djurskötaren i Djurparken'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#2f7a3e', cap: '#2f7a3e', pants: '#7a4a2a' } },
+  goran: { namn: 'Göran', titel: $t('fiskhandlaren i Fiskehamnen'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, beard: true, pants: '#2a5aa8' } },
+  linnea: { namn: 'Linnea', titel: $t('badvakten i simhallen'), look: { skin: '#e0a97f', hair: '#d19a1c', style: 'ponytail', top: 'tee', shirt: '#e04848', pants: '#e04848' } },
+  stina: { namn: 'Stina', titel: $t('liftskötaren i skidbacken'), look: { skin: '#f1c7a3', hair: '#7a3a1a', style: 'long', top: 'tee', shirt: '#2a5aa8', cap: '#e04848', pants: '#1e1a24' } },
+  bosse: { namn: 'Bosse', titel: $t('maskinisten på bion'), look: { skin: '#f1c7a3', hair: '#4a2c18', style: 'short', top: 'tee', shirt: '#26222c', glasses: true, pants: '#1e1a24' } },
+  mehmet: { namn: 'Mehmet', titel: $t('på kebaben'), look: { skin: '#d89a72', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, beard: true, pants: '#4a4452' } },
+  nadia: { namn: 'Nadia', titel: $t('i filmklubben på Pixelhögskolan'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'curly', top: 'tee', shirt: '#f08a2a', glasses: true, pants: '#2d3a5c' } },
+  kim: { namn: 'Kim', titel: $t('i elektronikbutiken'), look: { skin: '#f1c7a3', hair: '#4a8de0', style: 'short', top: 'tee', shirt: '#26222c', pants: '#2d3a5c' } },
+  rolf: { namn: 'Rolf', titel: $t('vaktmästaren på Arenan'), look: { skin: '#f1c7a3', hair: '#8a8494', style: 'short', top: 'tee', shirt: '#46a35a', cap: '#46a35a', pants: '#1e1a24' } },
+  sune: { namn: 'Sune', titel: $t('på bänken vid lekplatsen'), look: { skin: '#f1c7a3', hair: '#f4f1ea', style: 'short', top: 'tee', shirt: '#7a4a2a', cap: '#4a4452', glasses: true, pants: '#4a4452' } },
+  jonna: { namn: 'Jonna', titel: $t('i närbutiken'), look: { skin: '#e0a97f', hair: '#ff9cc4', style: 'ponytail', top: 'tee', shirt: '#d9433b', pants: '#1e1a24' } },
+  leo: { namn: 'Leo', titel: $t('vid fotbollsburen'), look: { skin: '#d89a72', hair: '#4a2c18', style: 'short', top: 'tee', shirt: '#46a35a', pants: '#1e1a24' } },
+  ella: { namn: 'Ella', titel: $t('i Leksakslådan'), look: { skin: '#f1c7a3', hair: '#d19a1c', style: 'bun', top: 'tee', shirt: '#f0a030', pants: '#2d3a5c' } },
+  holm: { namn: 'Holm', titel: $t('marknadshandlaren i Linnéstaden'), look: { skin: '#f1c7a3', hair: '#7a4a2a', style: 'short', top: 'tee', shirt: '#2f7a3e', apron: true, beard: true, pants: '#4a4452' } },
+  amira: { namn: 'Amira', titel: $t('vid incheckningen på flygplatsen'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'bun', top: 'tee', shirt: '#2a5aa8', pants: '#2a5aa8' } },
+  gustav: { namn: 'Gustav', titel: $t('bonden ute på landet'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#d9433b', cap: '#2f7a3e', beard: true, pants: '#2a5aa8' } },
+  lova: { namn: 'Lova', titel: $t('i Villaområdet'), look: { skin: '#f1c7a3', hair: '#e0a02a', style: 'ponytail', top: 'tee', shirt: '#ff9cc4', pants: '#4a8de0' } },
 };
 const PLATS = { tassbacken: $t('Tassbacken'), kattcafe: $t('kattcaféet i Tassbacken'), bling: $t('BLING BLING i Linnéstaden'), sjoboden: $t('Sjöboden vid piren'), pantbank: $t('pantbanken'), parken: $t('Parken (fontänen och de höga träden)') };
 const SAK_NAMN = { fjader: $t('En svartvit fjäder'), glitter: $t('Glitter på fönsterbrädan'), parla: $t('En tappad pärla'), spar: $t('Fågelspår i sanden'), knapp: $t('Glitterknappen'), krona: $t('Kattstatyns krona'),
   notskal: $t('Nötskal vid riddarhjälmen'), tugg: $t('Ett gnagt papper'), tass: $t('Små spår på taket'), holk: $t('Holken från djurhemmet'),
-  kuvert: $t('Det rosa kuvertet'), mjol: $t('Mjöl på lånekortet'), blomma: $t('En strandviol'), penna: $t('Den rosa pennan') };
+  kuvert: $t('Det rosa kuvertet'), mjol: $t('Mjöl på lånekortet'), blomma: $t('En strandviol'), penna: $t('Den rosa pennan'),
+  guldflaga: $t('En flaga guldfärg'), pensel: $t('En pensel med guldfärg'), sagspan: $t('Sågspån från Ivars garage'),
+  simfot: $t('Blöta spår med simhud'), fjall: $t('Fiskfjäll på marken'), sill: $t('En sill från Göran'),
+  filmbit: $t('En remsa film'), kvitto: $t('Budets kvitto'), ugglefj: $t('En brunprickig fjäder'), lock: $t('Locket till strömbrytaren'),
+  grasfla: $t('Gräsfläckar på glaset'), snore: $t('Ett läderskosnöre'), krita: $t('Färg och tejp på dörrkarmen'),
+  riven: $t('Ett hörn av teckningen'), teckning: $t('Vinnarteckningen'), morot: $t('En halväten morot'), pals: $t('Vit päls med en brun fläck') };
 const SKRAP_NAMN = { lov: $t('🍂 Bara ett löv.'), sten: $t('🪨 Bara en sten.'), papper: $t('📄 Bara ett skrynkligt papper.') };
 
 // ---------- kapitlen ----------
@@ -180,6 +209,235 @@ const KAPITEL_BREVET = [
   ] },
 ];
 
+// 🎠 FALL 4 – «Den gyllene karusellhästen» (Pixelberg → Garaget → pantbanken → Villaområdet): den gamla
+// karusellbyggaren Ivar har lånat hästen för att måla om den till tivolits 50-årsdag.
+const KAPITEL_KARUSELL = [
+  { titel: $t('Hästen som försvann'), steg: [
+    { typ: 'prata', plats: 'pixelberg', vem: 'rut', mal: $t('Åk till tivolit Pixelberg och prata med tivolichefen Rut.'),
+      text: [$t('Har du hört? Den gyllene hästen på karusellen är BORTA!'), $t('Den har stått där i femtio år. I går kväll fanns den, i morse var det bara ett tomt hål.'), $t('Snälla, titta dig omkring vid karusellen.')] },
+    { typ: 'leta', plats: 'pixelberg', sak: 'guldflaga', mal: $t('Leta efter ledtrådar vid karusellen.') },
+    { typ: 'svara', mal: $t('Fundera på guldflagan.'), fraga: $t('En liten flaga gammal guldfärg. Var tar man med sig saker som ska målas om?'),
+      svar: [$t('Till en verkstad'), $t('Till simhallen'), $t('Till bion')], sen: $t('En verkstad! Någon kanske vill måla om hästen. Garaget i förorten har stora verktyg …') },
+  ] },
+  { titel: $t('Färg i garaget'), steg: [
+    { typ: 'prata', plats: 'fordon', vem: 'kenta', mal: $t('Gå till GARAGET i förorten och fråga mekanikern Kenta.'),
+      text: [$t('En häst? Haha, nej, jag lagar mopeder. Men vänta …'), $t('I går kväll lånade en gammal farbror min stora kärra. Han luktade nymålat och hade sågspån i skägget.'), $t('Han glömde något på bänken.')] },
+    { typ: 'leta', plats: 'fordon', sak: 'pensel', mal: $t('Leta efter det farbrorn glömde i garaget.') },
+    { typ: 'svara', mal: $t('Vem är farbrorn?'), fraga: $t('En pensel med guldfärg och sågspån i skägget. Vem tror du att farbrorn är?'),
+      svar: [$t('Någon som bygger saker av trä'), $t('En astronaut'), $t('En kock')], sen: $t('En snickare! Kanske den som en gång byggde karusellen? Pelle på pantbanken vet allt om gamla saker.') },
+  ] },
+  { titel: $t('Karusellbyggaren'), steg: [
+    { typ: 'prata', plats: 'pantbank', vem: 'pelle', mal: $t('Gå till pantbanken och fråga Pelle om den som byggde karusellen.'),
+      text: [$t('Karusellen på Pixelberg? Den byggde Ivar för femtio år sedan. Varje häst snidade han för hand.'), $t('Han kommer hit ibland och tittar på gamla verktyg. Han älskar den gyllene hästen mest av alla.'), $t('Ivar bor i ett gult hus i Villaområdet.')] },
+    { typ: 'svara', mal: $t('Var finns Ivar?'), fraga: $t('Var ska vi leta efter Ivar?'),
+      svar: [$t('I Villaområdet'), $t('På flygplatsen'), $t('Under bron')], sen: $t('Villaområdet! Där bor han i ett gult hus.') },
+  ] },
+  { titel: $t('Det gula huset'), steg: [
+    { typ: 'prata', plats: 'd:villa', vem: 'ivar', mal: $t('Gå till Villaområdet och leta upp Ivar.'),
+      text: [$t('Oj, du har hittat mig! Ja, hästen står här i mitt garage.'), $t('Tivolit fyller femtio år på söndag. Jag ville måla om den i guld, som den var när den var ny – en överraskning!'), $t('Men jag glömde visst att säga till Rut …')] },
+    { typ: 'leta', plats: 'd:villa', sak: 'sagspan', mal: $t('Titta på hästen i Ivars garage.') },
+    { typ: 'svara', mal: $t('Vad gör vi nu?'), fraga: $t('Hästen glänser som ny. Vad gör vi nu?'),
+      svar: [$t('Berättar för Rut och kör tillbaka den i tid'), $t('Gömmer den ännu bättre'), $t('Säljer den på pantbanken')], sen: $t('Vi berättar för Rut! Då blir det ingen oro – bara en överraskning.') },
+  ] },
+  { titel: $t('Femtioårsdagen'), steg: [
+    { typ: 'prata', plats: 'pixelberg', vem: 'rut', mal: $t('Åk tillbaka till Pixelberg och berätta för Rut.'), slut: true, knapp: $t('🎠 Berätta för Rut'),
+      text: [$t('Ivar? Gamla Ivar som byggde karusellen? Och han har gjort den guldig igen?'), $t('Vi ställer hästen längst fram på femtioårsfesten – och Ivar får åka först!'), $t('Tack, detektiv. Du får åka gratis hela kvällen.')] },
+  ] },
+];
+
+// 🐧 FALL 5 – «Pingvinen som rymde» (Djurparken → Fiskehamnen → Simhallen → Skidbacken): pingvinen Pingo längtade
+// efter snö och is och tog sig till pulkabacken.
+const KAPITEL_PINGVIN = [
+  { titel: $t('En pingvin fattas'), steg: [
+    { typ: 'prata', plats: 'djurparken', vem: 'ali', mal: $t('Åk till Djurparken och prata med djurskötaren Ali.'),
+      text: [$t('Det är kris! Vår minsta pingvin, Pingo, är borta från pingvinhuset.'), $t('Grinden stod på glänt i morse. Han är nyfiken – han har alltid velat se världen.'), $t('Titta vid pingvinhuset, det kanske finns spår.')] },
+    { typ: 'leta', plats: 'djurparken', sak: 'simfot', mal: $t('Leta efter spår i Djurparken.') },
+    { typ: 'svara', mal: $t('Titta på spåren.'), fraga: $t('Blöta spår med simhud mellan tårna. Vad är Pingo för slags djur?'),
+      svar: [$t('En fågel som simmar men inte flyger'), $t('En fisk med ben'), $t('En liten björn')], sen: $t('En fågel som simmar! Pingviner äter fisk. Var finns det mycket fisk i stan?') },
+  ] },
+  { titel: $t('Sillen i hamnen'), steg: [
+    { typ: 'prata', plats: 'hamnen', vem: 'goran', mal: $t('Åk till Fiskehamnen och fråga fiskhandlaren Göran.'), ger: 'sill',
+      text: [$t('Fisk? I morse var tre sillar borta ur lådan, och det låg fjäll ända bort till bussen!'), $t('Något svartvitt vaggade iväg – jag trodde att det var en servitör.'), $t('Här, ta en sill. Den som letar efter en pingvin kan behöva den.')] },
+    { typ: 'leta', plats: 'hamnen', sak: 'fjall', mal: $t('Leta efter fjällen i Fiskehamnen.') },
+    { typ: 'svara', mal: $t('Vad vill Pingo?'), fraga: $t('Pingo har ätit sig mätt. Vad längtar en pingvin efter mest av allt?'),
+      svar: [$t('Kallt vatten och is'), $t('En varm filt'), $t('En glass med strössel')], sen: $t('Kallt vatten och is! Kanske badade han någonstans först …') },
+  ] },
+  { titel: $t('Simmaren i simhallen'), steg: [
+    { typ: 'prata', plats: 'simhall', vem: 'linnea', mal: $t('Gå till simhallen och fråga badvakten Linnea.'),
+      text: [$t('Det är så konstigt. I morse simmade en liten svartvit simmare i bassängen, snabbare än alla andra!'), $t('Men vattnet var för varmt, tror jag. Han hoppade upp, skakade sig och vaggade ut.'), $t('Han gick mot bussen med skylten SKIDBACKEN.')] },
+    { typ: 'svara', mal: $t('Vart tog Pingo vägen?'), fraga: $t('Var i stan finns det snö och is året om?'),
+      svar: [$t('I skidbacken'), $t('På stranden'), $t('I bageriet')], sen: $t('Skidbacken! Dit måste vi – och sillen tar vi med oss.') },
+  ] },
+  { titel: $t('Pingvinen i pulkabacken'), steg: [
+    { typ: 'prata', plats: 'skidbacken', vem: 'stina', mal: $t('Åk till skidbacken och prata med liftskötaren Stina.'),
+      text: [$t('En pingvin? Ja! Han åker magpulka nerför backen, om och om igen!'), $t('Alla barnen skrattar, men han vill inte komma när man ropar.'), $t('Han kanske kommer om man har något gott?')] },
+    { typ: 'gora', plats: 'skidbacken', sak: 'sill', tar: 'sill', mal: $t('Locka till dig Pingo med sillen i skidbacken.'), rubrik: $t('🐧 Pingvinen i pulkabacken'),
+      text: $t('Pingo glider nerför backen på magen och bromsar i snön framför dig. Han tittar nyfiket på din ficka.'), knapp: $t('🐟 Locka med sillen'),
+      sen: $t('Pingo nappar sillen, kväker belåtet och vaggar fram till dig. Han låter dig bära honom!'), senKnapp: $t('🐧 Nu går vi hem') },
+  ] },
+  { titel: $t('Hemma i pingvinhuset'), steg: [
+    { typ: 'prata', plats: 'djurparken', vem: 'ali', mal: $t('Åk tillbaka till Djurparken med Pingo och ge honom till Ali.'), slut: true, knapp: $t('🐧 Lämna Pingo till Ali'),
+      text: [$t('PINGO! Du hittade honom! Var var han?'), $t('I skidbacken? Han ville bara ha snö. Vi bygger en isrutschkana åt honom i pingvinhuset.'), $t('Tack, detektiv. Pingo får heta Detektivpingvinen från och med i dag.')] },
+  ] },
+];
+
+// 🎬 FALL 6 – «Filmrullen som försvann» (bion → kebaben → Pixelhögskolan): premiärfilmen hamnade hos filmklubben
+// när budet blandade ihop två lådor.
+const KAPITEL_FILM = [
+  { titel: $t('Ingen film till premiären'), steg: [
+    { typ: 'prata', plats: 'bio', vem: 'bosse', mal: $t('Gå till bion på Söder och prata med maskinisten Bosse.'),
+      text: [$t('Katastrof! Filmrullen till kvällens premiär är borta!'), $t('Den kom i en rund plåtlåda i går. Jag ställde den här, och nu är den försvunnen.'), $t('Titta dig omkring – premiären börjar i kväll!')] },
+    { typ: 'leta', plats: 'bio', sak: 'filmbit', mal: $t('Leta efter ledtrådar på bion.') },
+    { typ: 'svara', mal: $t('Vad är det du hittade?'), fraga: $t('En liten remsa med små bilder i rad och hål längs kanten. Vad är det?'),
+      svar: [$t('En bit av filmrullen'), $t('En tågbiljett'), $t('Ett band till en present')], sen: $t('En bit av filmen! Och bredvid låg en doft av … vitlökssås?') },
+  ] },
+  { titel: $t('Vitlök och budcykel'), steg: [
+    { typ: 'prata', plats: 'kebab', vem: 'mehmet', mal: $t('Gå till kebaben och fråga Mehmet.'),
+      text: [$t('Ja, bion beställde mat i går kväll. Mitt bud hämtade två runda lådor samtidigt …'), $t('En var kebabtallrikar till bion. Den andra skulle till filmklubben på Pixelhögskolan.'), $t('Oj. Tänk om han blandade ihop dem? Kvittot ligger kvar här.')] },
+    { typ: 'leta', plats: 'kebab', sak: 'kvitto', mal: $t('Leta efter kvittot på kebaben.') },
+    { typ: 'svara', mal: $t('Vart tog filmen vägen?'), fraga: $t('Kvittot visar två adresser. Vart hamnade den runda plåtlådan med filmen?'),
+      svar: [$t('På Pixelhögskolan'), $t('I simhallen'), $t('På flygplatsen')], sen: $t('Pixelhögskolan! Filmklubben fick filmen – och bion fick bara kebabtallrikar.') },
+  ] },
+  { titel: $t('Filmklubben'), steg: [
+    { typ: 'prata', plats: 'universitet', vem: 'nadia', mal: $t('Gå till Pixelhögskolan och fråga Nadia i filmklubben.'),
+      text: [$t('Vänta … den runda lådan var inte de gamla filmerna vi beställt?'), $t('Vi trodde att det var en överraskning och började titta i går kväll. Den var jättebra!'), $t('Oj, då är det ju bions premiärfilm. Förlåt!')] },
+    { typ: 'svara', mal: $t('Vad gör vi nu?'), fraga: $t('Premiären börjar snart. Vad gör vi?'),
+      svar: [$t('Springer tillbaka med filmen till bion'), $t('Tittar klart först'), $t('Låter den ligga kvar')], sen: $t('Tillbaka till bion – snabbt! Nadia följer med och ber om ursäkt.') },
+  ] },
+  { titel: $t('Premiären'), steg: [
+    { typ: 'prata', plats: 'bio', vem: 'bosse', mal: $t('Gå tillbaka till bion med filmen till Bosse.'), slut: true, knapp: $t('🎬 Ge filmen till Bosse'),
+      text: [$t('FILMEN! Med fem minuter kvar!'), $t('En budcykel och två runda lådor? Ha! Det är ju nästan en film i sig.'), $t('Filmklubben får sitta längst fram i kväll – och du med, detektiv.')] },
+  ] },
+];
+
+// 🦉 FALL 7 – «Fyrens släckta ljus» (Solön → Sjöboden → elektronikbutiken): ugglungar i fyrens lamprum trycker på
+// strömbrytaren varje natt.
+const KAPITEL_FYREN = [
+  { titel: $t('Mörkt i fyren'), steg: [
+    { typ: 'prata', plats: 'solon', vem: 'ture', mal: $t('Åk färjan till Solön och prata med fyrvaktaren Ture.'),
+      text: [$t('Varje natt, precis vid midnatt, slocknar fyren. Båtarna ser ingenting!'), $t('Jag tänder den igen, och en timme senare – mörkt igen.'), $t('Någonting är där uppe. Titta dig omkring vid fyren.')] },
+    { typ: 'leta', plats: 'solon', sak: 'ugglefj', mal: $t('Leta efter ledtrådar vid fyren.') },
+    { typ: 'svara', mal: $t('Fundera på fjädern.'), fraga: $t('En mjuk, brunprickig fjäder. Vilken fågel flyger mest på natten?'),
+      svar: [$t('En uggla'), $t('En mås'), $t('En papegoja')], sen: $t('En uggla! Men varför skulle en uggla släcka en fyr?') },
+  ] },
+  { titel: $t('Ljud över vattnet'), steg: [
+    { typ: 'prata', plats: 'sjoboden', vem: 'saga', mal: $t('Gå till Sjöboden vid piren och fråga Saga.'),
+      text: [$t('Jag fiskar ofta sent på kvällen. Över vattnet från Solön hör jag «hoo-hoo» – och små pip!'), $t('Det låter som en hel familj. Pipen kommer uppifrån, där fyrens lampa sitter.'), $t('Ugglungar som lär sig flyga, kanske?')] },
+    { typ: 'svara', mal: $t('Varför fyren?'), fraga: $t('Varför har ugglorna valt fyren till sitt bo?'),
+      svar: [$t('Den är hög, varm och trygg'), $t('De gillar att titta på båtar'), $t('De är rädda för mörker')], sen: $t('Hög, varm och trygg! Och små ugglungar som hoppar omkring kan råka trampa på strömbrytaren …') },
+  ] },
+  { titel: $t('Ett lock till brytaren'), steg: [
+    { typ: 'prata', plats: 'elektronik', vem: 'kim', mal: $t('Gå till elektronikbutiken och fråga Kim om hjälp.'), ger: 'lock',
+      text: [$t('Ugglor som trycker på strömbrytaren? Det har jag aldrig hört – men det går att lösa!'), $t('Här är ett genomskinligt lock. Ugglorna kan inte trycka genom det, men Ture kan fälla upp det.'), $t('Och en uggleholk bredvid lampan, så får de bo kvar i lugn och ro.')] },
+    { typ: 'svara', mal: $t('Vad är bäst för ugglorna?'), fraga: $t('Ska vi jaga bort ugglorna från fyren?'),
+      svar: [$t('Nej, de får bo kvar i en holk bredvid'), $t('Ja, skrämma iväg dem'), $t('Ja, släcka fyren för alltid')], sen: $t('De får bo kvar! Med locket över brytaren och en egen holk blir alla glada.') },
+  ] },
+  { titel: $t('Fyren lyser igen'), steg: [
+    { typ: 'gora', plats: 'solon', sak: 'lock', tar: 'lock', mal: $t('Åk till Solön och sätt locket på fyrens strömbrytare.'), rubrik: $t('🦉 Uppe i fyren'),
+      text: $t('Uppe i lamprummet sitter tre fluffiga ugglungar och blinkar mot dig. Strömbrytaren sitter precis där de hoppar.'), knapp: $t('🔒 Sätt på locket och häng upp holken'),
+      sen: $t('Klick! Locket sitter. Ugglungarna flyttar in i holken och mamma uggla hoar nöjt. Fyren lyser över havet.'), senKnapp: $t('🦉 Vad fint!') },
+    { typ: 'prata', plats: 'solon', vem: 'ture', mal: $t('Berätta för Ture vid fyren.'), slut: true, knapp: $t('💡 Berätta för Ture'),
+      text: [$t('Ugglungar?! I min fyr? Och de tryckte på brytaren varje natt?'), $t('Nu har fyren både ljus och ugglor. Båtarna är trygga och ugglorna med.'), $t('Tack, detektiv. Jag döper den minsta till Detektiven.')] },
+  ] },
+];
+
+// ⚽ FALL 8 – «Bollen från 1958» (Arenan → Parken → närbutiken → Förorten): Leo lånade farfars gamla matchboll – farfar
+// spelade i KBK-laget 1958.
+const KAPITEL_BOLLEN = [
+  { titel: $t('Tomt i prisskåpet'), steg: [
+    { typ: 'prata', plats: 'arenan', vem: 'rolf', mal: $t('Åk till Arenan och prata med vaktmästaren Rolf.'),
+      text: [$t('Matchbollen från 1958 är borta ur prisskåpet! KBK:s finaste minne!'), $t('Skåpet var inte ens låst. Någon har bara … tagit den.'), $t('Titta vid skåpet, det kanske finns något.')] },
+    { typ: 'leta', plats: 'arenan', sak: 'grasfla', mal: $t('Leta efter ledtrådar vid prisskåpet.') },
+    { typ: 'svara', mal: $t('Fundera på gräset.'), fraga: $t('Små gräsfläckar på glaset, låga ner. Vem tror du har varit här?'),
+      svar: [$t('Ett barn som spelar fotboll'), $t('En jätte'), $t('En fisk')], sen: $t('Ett barn som spelar fotboll! Var spelar barnen boll i stan?') },
+  ] },
+  { titel: $t('Lekplatsen'), steg: [
+    { typ: 'prata', plats: 'parken', vem: 'sune', mal: $t('Gå till Parken och fråga Sune på bänken vid lekplatsen.'),
+      text: [$t('En gammal läderboll? Ja! En pojke sparkade med en sådan här i går. Han heter Leo.'), $t('Bollen var trasig – snöret som håller ihop den hade gått av.'), $t('Han sa att han skulle köpa ett nytt snöre.')] },
+    { typ: 'svara', mal: $t('Var köper man snöre?'), fraga: $t('Var kan Leo ha köpt ett nytt snöre?'),
+      svar: [$t('I närbutiken i förorten'), $t('På tivolit'), $t('På bion')], sen: $t('Närbutiken i förorten! Den har allt och är öppen dygnet runt.') },
+  ] },
+  { titel: $t('Ett nytt snöre'), steg: [
+    { typ: 'prata', plats: 'narbutik', vem: 'jonna', mal: $t('Gå till närbutiken i förorten och fråga Jonna i kassan.'),
+      text: [$t('Leo? Han köpte ett läderskosnöre i morse och satt och knöt utanför i en timme.'), $t('Han sa att bollen var hans farfars och att farfar skulle bli glad.'), $t('Han tappade något när han gick.')] },
+    { typ: 'leta', plats: 'narbutik', sak: 'snore', mal: $t('Leta efter det Leo tappade i närbutiken.') },
+    { typ: 'svara', mal: $t('Varför tog Leo bollen?'), fraga: $t('Varför tror du att Leo tog bollen från prisskåpet?'),
+      svar: [$t('Han ville laga den åt sin farfar'), $t('Han ville sälja den'), $t('Han ville gömma den')], sen: $t('Han ville laga den! Leo spelar nog i fotbollsburen i förorten.') },
+  ] },
+  { titel: $t('Fotbollsburen'), steg: [
+    { typ: 'prata', plats: 'd:fororten', vem: 'leo', mal: $t('Gå till Förorten och leta upp Leo vid fotbollsburen.'),
+      text: [$t('Ja … det är jag som tog bollen. Förlåt.'), $t('Min farfar gjorde målet med den bollen 1958! Men den var trasig, och han är så ledsen att han inte kan spela längre.'), $t('Jag ville laga den och visa honom. Nu är den hel igen!')] },
+    { typ: 'svara', mal: $t('Vad gör vi nu?'), fraga: $t('Bollen är lagad. Vad är det bästa att göra nu?'),
+      svar: [$t('Lämna tillbaka den och berätta om farfar'), $t('Behålla den i hemlighet'), $t('Sparka den i floden')], sen: $t('Vi lämnar tillbaka den tillsammans och berättar allt för Rolf.') },
+  ] },
+  { titel: $t('Avspark'), steg: [
+    { typ: 'prata', plats: 'arenan', vem: 'rolf', mal: $t('Åk tillbaka till Arenan med Leo och bollen.'), slut: true, knapp: $t('⚽ Ge bollen till Rolf'),
+      text: [$t('Bollen! Och den är lagad, snyggare än på femtio år.'), $t('Leos farfar gjorde målet 1958? Då ska Leo och farfar göra avsparken på nästa match!'), $t('Tack, detektiv. Du får sitta i hedersläktaren.')] },
+  ] },
+];
+
+// 🖍️ FALL 9 – «Den vinnande teckningen» (Leksakslådan → skidbacken → Stora bron → Linnéstaden): vinnarteckningen i
+// ritartävlingen blåste iväg, och marknadshandlaren Holm har torkat den åt den som äger den.
+const KAPITEL_TECKNING = [
+  { titel: $t('Vinnaren som blåste bort'), steg: [
+    { typ: 'prata', plats: 'leksaker', vem: 'ella', mal: $t('Gå till Leksakslådan och prata med Ella i kassan.'),
+      text: [$t('Hjälp! Vinnarteckningen i vår ritartävling är borta – prisutdelningen är i morgon!'), $t('Jag öppnade dörren för att vädra, och – VISCH – blåste den rakt ut.'), $t('Det fastnade lite tejp och färg på dörrkarmen. Titta!')] },
+    { typ: 'leta', plats: 'leksaker', sak: 'krita', mal: $t('Leta efter ledtrådar i Leksakslådan.') },
+    { typ: 'svara', mal: $t('Vart blåste den?'), fraga: $t('Vinden blåste kraftigt i går. Vart flyger ett papper när det blåser mycket?'),
+      svar: [$t('Högt upp och långt bort med vinden'), $t('Rakt ner i en pöl'), $t('In i ett kylskåp')], sen: $t('Högt upp och långt bort! Någon högt uppe kanske såg den flyga förbi.') },
+  ] },
+  { titel: $t('Högt uppe i liften'), steg: [
+    { typ: 'prata', plats: 'skidbacken', vem: 'stina', mal: $t('Åk till skidbacken och fråga liftskötaren Stina.'),
+      text: [$t('Ett papper med en målad drake på? Ja, det flög förbi liften i går eftermiddag!'), $t('Det seglade ner mot floden, mot den stora hängbron.'), $t('Kolla där!')] },
+    { typ: 'svara', mal: $t('Var landade det?'), fraga: $t('Teckningen seglade mot floden. Var ska vi leta?'),
+      svar: [$t('Vid Stora bron'), $t('I simhallen'), $t('På tivolit')], sen: $t('Stora bron! Hängbron över Pixelfloden.') },
+  ] },
+  { titel: $t('Fastnad på bron'), steg: [
+    { typ: 'leta', plats: 'd:bron', sak: 'riven', mal: $t('Gå till Stora bron och leta efter teckningen.') },
+    { typ: 'svara', mal: $t('Titta på biten.'), fraga: $t('Bara ett hörn av teckningen satt fast i räcket. På baksidan står «Linnéstadens marknad». Vad betyder det?'),
+      svar: [$t('Någon på marknaden i Linnéstaden har resten'), $t('Teckningen är såld'), $t('Draken har flugit iväg')], sen: $t('Någon på marknaden har resten! Till Linnéstaden.') },
+  ] },
+  { titel: $t('Marknaden i Linnéstaden'), steg: [
+    { typ: 'prata', plats: 'd:linne', vem: 'holm', mal: $t('Gå till Linnéstaden och fråga marknadshandlaren Holm.'), ger: 'teckning',
+      text: [$t('En teckning med en drake? Den flög rakt in i min äppellåda i går!'), $t('Den var lite blöt, så jag har torkat den under en tung bok. Nu är den slät igen.'), $t('Varsågod – den är för fin för att slänga.')] },
+    { typ: 'svara', mal: $t('Vad gör vi med teckningen?'), fraga: $t('Holm har räddat teckningen. Vad gör vi nu?'),
+      svar: [$t('Lämnar den till Ella före prisutdelningen'), $t('Hänger upp den hemma'), $t('Ritar en ny själva')], sen: $t('Till Ella, och det fort!') },
+  ] },
+  { titel: $t('Prisutdelningen'), steg: [
+    { typ: 'prata', plats: 'leksaker', vem: 'ella', mal: $t('Gå tillbaka till Leksakslådan och ge teckningen till Ella.'), slut: true, knapp: $t('🖍️ Ge teckningen till Ella'),
+      text: [$t('Teckningen! Den flög till skidbacken, bron och marknaden? Vilken resa!'), $t('Vinnaren blir så glad. Vi ramar in den och hänger den i fönstret.'), $t('Tack, detektiv. Du får välja en leksak på hyllan som tack!')] },
+  ] },
+];
+
+// 🐰 FALL 10 – «Kaninen som skulle flyga» (flygterminalen → landet → djurhemmet → Villaområdet): kaninen Kalle rymde ur
+// sin bur på flygplatsen innan Lova skulle flyga till sin mormor.
+const KAPITEL_KANIN = [
+  { titel: $t('En tom resebur'), steg: [
+    { typ: 'prata', plats: 'terminal', vem: 'amira', mal: $t('Åk till flygplatsen och prata med Amira vid incheckningen.'),
+      text: [$t('Åh nej, en liten flicka grät här i går. Hennes kanin Kalle rymde ur reseburen precis innan planet!'), $t('Hon fick åka hem utan honom. Vi har letat överallt i terminalen.'), $t('Titta vid incheckningen – han kanske lämnade något efter sig.')] },
+    { typ: 'leta', plats: 'terminal', sak: 'morot', mal: $t('Leta efter ledtrådar i flygterminalen.') },
+    { typ: 'svara', mal: $t('Vad letar Kalle efter?'), fraga: $t('En halväten morot. Vad letar en rymd kanin efter?'),
+      svar: [$t('Mat och gräs att gnaga på'), $t('Ett flygplan att köra'), $t('En simbassäng')], sen: $t('Mat och gräs! Var finns det massor av grönsaker utanför stan? Ute på landet!') },
+  ] },
+  { titel: $t('Salladen på landet'), steg: [
+    { typ: 'prata', plats: 'landet', vem: 'gustav', mal: $t('Åk till landet och fråga bonden Gustav.'),
+      text: [$t('Någon har ätit upp halva salladslandet! Små, små tuggor.'), $t('I morse såg jag något vitt skutta in bakom ladan. Sedan kom en bil och stannade, och sedan var det borta.'), $t('Det satt lite päls kvar på staketet.')] },
+    { typ: 'leta', plats: 'landet', sak: 'pals', mal: $t('Leta efter pälsen vid staketet på landet.') },
+    { typ: 'svara', mal: $t('Vem tog Kalle?'), fraga: $t('Vit päls med en brun fläck – och en bil som stannade. Vem kan ha tagit med sig en vilsen kanin?'),
+      svar: [$t('Någon snäll som lämnade den på djurhemmet'), $t('En rymdvarelse'), $t('En hungrig räv med bil')], sen: $t('Någon snäll! Hittade djur brukar lämnas på djurhemmet i Tassbacken.') },
+  ] },
+  { titel: $t('Djurhemmet'), steg: [
+    { typ: 'prata', plats: 'djurhem', vem: 'maja', mal: $t('Gå till djurhemmet i Tassbacken och fråga Maja.'),
+      text: [$t('En vit kanin med en brun fläck? Ja! En snäll dam lämnade honom här i morse.'), $t('Han har ett litet halsband med ett namn: KALLE – och en adress i Villaområdet.'), $t('Han äter morötter som en mästare.')] },
+    { typ: 'svara', mal: $t('Vem äger Kalle?'), fraga: $t('Halsbandet har en adress. Vart ska Kalle?'),
+      svar: [$t('Hem till Lova i Villaområdet'), $t('Till flygplatsen igen'), $t('Till Djurparken')], sen: $t('Hem till Lova i Villaområdet! Maja lånar ut en bärbur.') },
+  ] },
+  { titel: $t('Hem till Lova'), steg: [
+    { typ: 'prata', plats: 'd:villa', vem: 'lova', mal: $t('Gå till Villaområdet och lämna Kalle hos Lova.'), slut: true, knapp: $t('🐰 Lämna Kalle till Lova'),
+      text: [$t('KALLE!! Du hittade honom! Var var han?'), $t('På landet och äta sallad? Och sedan på djurhemmet? Han har rest mer än jag!'), $t('Mormor kommer hit i stället nu, så Kalle slipper flyga. Tack, detektiv!')] },
+  ] },
+];
+
 // Fallen i tur och ordning – efter det sista börjar det första om (dagen efter, från kl. 6). Meriten bara första gången.
 export const FALL = [
   { id: 'krona', titel: $t('Kattstatyns krona'), merit: 'mysterium', kapitel: KAPITEL,
@@ -197,6 +455,41 @@ export const FALL = [
     start: $t('🕵️ Ett nytt fall! Fia på kattcaféet får hemliga brev – öppna 🔍 Mysteriet i mobilen.'),
     lost: $t('🕵️ Fallet är löst – breven var ett tack från bagarlärlingen Elsa.'),
     slut: $t('Elsa och Fia fikar tillsammans, och katten Morris får komma på besök.') },
+  { id: 'karusell', titel: $t('Den gyllene karusellhästen'), merit: 'mysterium4', kapitel: KAPITEL_KARUSELL,
+    intro: $t('Den gyllene hästen på karusellen i Pixelberg har försvunnit. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! Karusellhästen på Pixelberg är borta – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – Ivar hade lånat hästen för att måla den guldig till tivolits 50-årsdag.'),
+    slut: $t('Den gyllene hästen glänser längst fram på karusellen, och Ivar fick åka först.') },
+  { id: 'pingvin', titel: $t('Pingvinen som rymde'), merit: 'mysterium5', kapitel: KAPITEL_PINGVIN,
+    intro: $t('Den lilla pingvinen Pingo har rymt från Djurparken. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! En pingvin har rymt från Djurparken – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – Pingo längtade efter snö och åkte magpulka i skidbacken.'),
+    slut: $t('Pingo är hemma i pingvinhuset och får en egen isrutschkana.') },
+  { id: 'film', titel: $t('Filmrullen som försvann'), merit: 'mysterium6', kapitel: KAPITEL_FILM,
+    intro: $t('Filmrullen till bions premiär är borta – och premiären är i kväll. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! Bions premiärfilm har försvunnit – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – budet blandade ihop två runda lådor, och filmklubben fick premiärfilmen.'),
+    slut: $t('Premiären blev av, och filmklubben satt längst fram.') },
+  { id: 'fyren', titel: $t('Fyrens släckta ljus'), merit: 'mysterium7', kapitel: KAPITEL_FYREN,
+    intro: $t('Fyren på Solön slocknar varje natt vid midnatt. Varför? Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! Fyren på Solön slocknar om nätterna – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – ugglungar i lamprummet tryckte på strömbrytaren.'),
+    slut: $t('Fyren lyser över havet, och ugglorna bor kvar i en egen holk.') },
+  { id: 'bollen', titel: $t('Bollen från 1958'), merit: 'mysterium8', kapitel: KAPITEL_BOLLEN,
+    intro: $t('KBK:s matchboll från 1958 är borta ur prisskåpet på Arenan. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! Den gamla matchbollen på Arenan är borta – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – Leo lånade bollen för att laga den åt sin farfar.'),
+    slut: $t('Bollen är lagad, och Leo och farfar gör avsparken på nästa match.') },
+  { id: 'teckning', titel: $t('Den vinnande teckningen'), merit: 'mysterium9', kapitel: KAPITEL_TECKNING,
+    intro: $t('Vinnarteckningen i Leksakslådans ritartävling har blåst iväg. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! En vinnarteckning har blåst bort – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – teckningen flög över skidbacken och bron till marknaden i Linnéstaden.'),
+    slut: $t('Teckningen hänger inramad i Leksakslådans fönster.') },
+  { id: 'kanin', titel: $t('Kaninen som skulle flyga'), merit: 'mysterium10', kapitel: KAPITEL_KANIN,
+    intro: $t('Kaninen Kalle rymde på flygplatsen precis innan planet. Ett nytt kapitel varje dag.'),
+    start: $t('🕵️ Ett nytt fall! En kanin har rymt på flygplatsen – öppna 🔍 Mysteriet i mobilen.'),
+    lost: $t('🕵️ Fallet är löst – Kalle åt sallad på landet och hamnade på djurhemmet.'),
+    slut: $t('Kalle är hemma hos Lova igen, och mormor kommer på besök.') },
 ];
 const MYST_KLAR = 1000, KAPITEL_PENGAR = 100;
 
@@ -228,6 +521,7 @@ export function kapitelVantar(A0) {
 function platsOk(s) {
   if (!s?.plats || !A) return false;
   if (s.plats === 'parken') return A.sceneName === 'city' && A.scene?.distrikt?.() === 'parken';
+  if (s.plats.startsWith('d:')) return A.sceneName === 'city' && A.scene?.distrikt?.() === s.plats.slice(2);   // (en stadsdel: d:villa, d:bron …)
   return A.sceneName === s.plats;
 }
 function framat() { const m = M(); m.steg += 1; A.game.save(); if (m.steg >= KAP()[m.kap].steg.length) kapitelKlart(); else nasta(); }
@@ -413,7 +707,7 @@ export function openMysteriet(A0) {
     <div class="my-kapitel">${kap}</div>
     <p class="my-nu">${esc(nuText)}</p>
     ${m.hittat.length ? `<div class="bl-lbl">${$t('🔍 Ledtrådar')}</div><div class="my-ledtradar">${m.hittat.map((id) => `<span><img src="${sakURL(id, 3)}" alt=""><small>${esc(SAK_NAMN[id] || '')}</small></span>`).join('')}</div>` : ''}
-    ${losta ? `<p class="sp" style="font-size:var(--f1)">${$t`🕵️ Lösta fall: ${losta}`}</p>` : ''}`,
+    <p class="sp" style="font-size:var(--f1)">${$t`📁 Fall ${(m.fall | 0) % FALL.length + 1} av ${FALL.length}`}${losta ? ` · ${$t`🕵️ Lösta fall: ${losta}`}` : ''}</p>`,
   [
     { label: s?.typ === 'svara' ? $t('🕵️ Svara') : s?.typ === 'leta' ? $t('🔍 Leta här') : s?.typ === 'skatan' ? $t('✨ Byt med skatan') : s?.typ === 'gora' ? s.knapp : $t('💬 Prata'), cls: 'btn-go', hidden: !hjalp, onClick: () => { closeModal(); gor(s); } },
     { label: $t('Stäng'), onClick: closeModal },

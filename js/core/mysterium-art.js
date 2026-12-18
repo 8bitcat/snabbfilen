@@ -28,6 +28,30 @@ export const SAKER = {
   mjol: ['............', '.kkkkkkkkk..', '.kccccccck..', '.kcWkWkWck..', '.kcWkWkWkWk.', '.kcWWWWWkWk.', '.kcWWWWWWWk.', '.kcWWgWWWk..', '.kccWWWWWk..', '.kkkkWWWk...', '.....kkk....', '............'],
   blomma: ['............', '....kk......', '...kuuk.kk..', '..kuUuukuuk.', '..kuuykuUuk.', '...kkukkuk..', '.....kNk....', '.....kNk.kk.', '...kkkNkknk.', '..knnkNknk..', '...kkkNkk...', '......k.....'],
   penna: ['..........kk', '.........kPk', '........kpPk', '.......kpPk.', '......kpPk..', '.....kpPk...', '....kpPk....', '...kpPk.....', '..kwgk......', '..kgk.......', '.kPk........', '.kk.........'],
+  // fall 4 (karusellhästen): guldflaga, pensel med guldfärg, sågspån
+  guldflaga: ['............', '............', '.....kk.....', '....kyYk....', '...kyyYYk...', '..kWyyyYk...', '..kyyyYYYk..', '...kyYYYk...', '....kYYk....', '.....kk.....', '............', '............'],
+  pensel: ['..........kk', '.........kyk', '........kyYk', '.......kYYk.', '......kGGk..', '.....kGgk...', '....kjjk....', '...kjjk.....', '..kjhk......', '.kjhk.......', '.khk........', '.kk.........'],
+  sagspan: ['............', '............', '...t...j....', '.j...tt...t.', '...tj....j..', '.t.....t....', '....jtt...j.', '..tt..j.t...', '.....t...tj.', '.jt.t..j....', '............', '............'],
+  // fall 5 (pingvinen): simfotsspår, fiskfjäll, sillen
+  simfot: ['............', '.c.c.c......', '..ccc.......', '...c........', '...c...c.c.c', '........ccc.', '.........c..', '.c.c.c...c..', '..ccc.......', '...c........', '...c........', '............'],
+  fjall: ['............', '....W.......', '...WcW..c...', '....W..cWc..', '........c...', '..c.........', '.cWc....W...', '..c....WcW..', '........W...', '....c.......', '...cWc......', '....c.......'],
+  sill: ['............', '............', '............', '.k.....kkkk.', 'kgk..kkgggWk', 'kggkkgggggkk', 'kgggggggcgGk', 'kggkkGGGGGk.', 'kgk..kkkkk..', '.k..........', '............', '............'],
+  // fall 6 (filmrullen): en remsa film, budets kvitto
+  filmbit: ['............', 'kkkkkkkkkkkk', 'kwkwkwkwkwkw', 'kkkkkkkkkkkk', 'kccckccckcck', 'kcbckcyckcbk', 'kccckccckcck', 'kkkkkkkkkkkk', 'kwkwkwkwkwkw', 'kkkkkkkkkkkk', '............', '............'],
+  kvitto: ['..kkkkkkk...', '..kwwwwwk...', '..kwgggwk...', '..kwwwwwk...', '..kwggwwk...', '..kwwwwwk...', '..kwgggwk...', '..kwwwwwk...', '..kwrrwwk...', '..kwwwwwk...', '..kwkwkwk...', '..k.k.k.k...'],
+  // fall 7 (fyren): uggelfjädern, locket till strömbrytaren
+  ugglefj: ['........kk..', '.......kTjk.', '......kTjjk.', '.....kTjEjk.', '....kTjjjk..', '...kTjEjjk..', '...kTjjjk...', '..kTEjjk....', '..kjjjk.....', '.kkkk.......', 'kk..........', '............'],
+  lock: ['............', '..kkkkkkkk..', '.kcWccccWck.', '.kWccccccck.', '.kcckkkkcck.', '.kcckggkcck.', '.kcckgGkcck.', '.kcckkkkcck.', '.kcccccccck.', '..kkkkkkkk..', '....kgk.....', '............'],
+  // fall 8 (bollen): gräsfläckar, läderskosnöret
+  grasfla: ['............', '.ccccccccc..', '.cWcccccWc..', '.cccccccc...', '.ccnccccc...', '.cnlncccc...', '.ccnccnc....', '.ccccnlnc...', '.cccccnc....', '.ccccccc....', '............', '............'],
+  snore: ['............', '.hh.........', 'h..h........', 'h...h..hh...', '.h...hh..h..', '..h......h..', '...hh...h...', '.....hhh....', '.......h....', '........h...', '........kk..', '........kk..'],
+  // fall 9 (teckningen): färg och tejp, ett rivet hörn, vinnarteckningen
+  krita: ['............', '..cccc......', '..cWWc......', '..cccc......', '......r.....', '.....rrr....', '......r..b..', '........bbb.', '..y......b..', '.yyy........', '..y.........', '............'],
+  riven: ['kkkkkkk.....', 'kwwwwwk.....', 'kwnnwwwk....', 'kwnNnwwk....', 'kwwnwwwwk...', 'kwwwwwrwk...', 'kwwwwrrrwk..', 'kwwwwwrwk...', 'kwwwwwwk....', 'kwwwwk.k....', 'kwwk........', 'kk..........'],
+  teckning: ['kkkkkkkkkkkk', 'kwwwwwwwwwck', 'kwwnnwwwyywk', 'kwnNNnwyyywk', 'kwwnnwwwwwwk', 'kwwwnwwrrwwk', 'kwwwnwrRRrwk', 'kwwwwwwrrwwk', 'kwwwwwwwwwwk', 'kllllllllllk', 'kkkkkkkkkkkk', '............'],
+  // fall 10 (kaninen): halväten morot, päls med brun fläck
+  morot: ['.........n..', '........nNn.', '.......kNnk.', '......kook..', '.....koook..', '....kooRk...', '...kooook...', '..k.k.ok....', '..kk.kk.....', '............', '............', '............'],
+  pals: ['............', '....W.......', '...WWW..W...', '..WWwWW.W...', '.WWWWhhW....', '.WwWhhhWW...', '..WWWhWWw...', '...WWWWW....', '....WWW.W...', '.....W......', '............', '............'],
 };
 // de falska spåren i letaspelet
 export const SKRAP = {

@@ -23,6 +23,13 @@ export const MERIT = {
   mysterium: { icon: '🕵️', namn: $t('Mästerdetektiv – Kattstatyns krona'), form: 'medalj' },
   mysterium2: { icon: '🐿️', namn: $t('Mästerdetektiv – Spöket på museet'), form: 'medalj' },
   mysterium3: { icon: '💌', namn: $t('Mästerdetektiv – Brevet utan avsändare'), form: 'medalj' },
+  mysterium4: { icon: '🎠', namn: $t('Mästerdetektiv – Den gyllene karusellhästen'), form: 'medalj' },
+  mysterium5: { icon: '🐧', namn: $t('Mästerdetektiv – Pingvinen som rymde'), form: 'medalj' },
+  mysterium6: { icon: '🎬', namn: $t('Mästerdetektiv – Filmrullen som försvann'), form: 'medalj' },
+  mysterium7: { icon: '🦉', namn: $t('Mästerdetektiv – Fyrens släckta ljus'), form: 'medalj' },
+  mysterium8: { icon: '⚽', namn: $t('Mästerdetektiv – Bollen från 1958'), form: 'medalj' },
+  mysterium9: { icon: '🖍️', namn: $t('Mästerdetektiv – Den vinnande teckningen'), form: 'medalj' },
+  mysterium10: { icon: '🐰', namn: $t('Mästerdetektiv – Kaninen som skulle flyga'), form: 'medalj' },
   fiske: { icon: '🎣', namn: $t('Fiskemästare – alla arter på Solön'), form: 'pokal' },
   uppfodare: { icon: '🐾', namn: $t('Uppfödare – fem djur sålda på djurNET'), form: 'stjarna' },
 };

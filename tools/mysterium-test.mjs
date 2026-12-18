@@ -145,6 +145,7 @@ await stang();
 // spela ett helt fall: läser stegen ur FALL och gör det spelaren gör
 const ga = async (plats) => {
   if (plats === 'parken') { await D(() => SF.go('city')); await sleep(800); await stang(); await D(() => SF.scene._debug.teleport(934, 420)); }
+  else if (plats.startsWith('d:')) { await D(() => SF.go('city')); await sleep(800); await stang(); await D(async (id) => { const d = (await import('/js/city/map.js')).DISTRICTS.find((x) => x.id === id); SF.scene._debug.teleport(d.spawn.x, d.spawn.y); }, plats.slice(2)); }
   else { await D(() => SF.go('city')); await sleep(400); await stang(); await D((pl) => SF.go(pl), plats); }
   await sleep(1600);
 };
@@ -180,6 +181,16 @@ await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
 ok(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF) && SF.game.mysterium.fall === 2), 'nästa dag: fall 3 «Brevet utan avsändare» väntar');
 await spelaFall(2, 'Brevet utan avsändare');
 ok(await D(() => (SF.game.meriter || []).some((x) => x.typ === 'mysterium3')), 'fall 3 löst: meriten Mästerdetektiv – Brevet utan avsändare');
+// fall 4–10 över hela staden (Carl 18 dec: «gör 10 mysterier över hela staden»)
+const ANTAL = await D(() => import('/js/core/mysterium.js').then((m) => m.FALL.length));
+ok(ANTAL === 10, `tio fall i serien (${ANTAL})`);
+for (let fi = 3; fi < ANTAL; fi++) {
+  await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
+  const info = await D((fi) => import('/js/core/mysterium.js').then((m) => ({ ok: m.kapitelVantar(SF) && SF.game.mysterium.fall === fi, titel: m.FALL[fi].titel, merit: m.FALL[fi].merit })), fi);
+  ok(info.ok, `nästa dag: fall ${fi + 1} «${info.titel}» väntar`);
+  await spelaFall(fi, info.titel);
+  ok(await D((t) => (SF.game.meriter || []).some((x) => x.typ === t), info.merit), `fall ${fi + 1} löst: meriten ${info.merit}`);
+}
 await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
 ok(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF) && SF.game.mysterium.fall === 0 && SF.game.mysterium.kap === 0), 'efter sista fallet börjar Kattstatyns krona om');
 if (SHOTS) { await D(async () => (await import('/js/core/mysterium.js')).openMysteriet(SF)); await sleep(300); await p.screenshot({ path: 'tools/out/mysterium-omstart.png' }); }
