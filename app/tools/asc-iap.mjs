@@ -126,6 +126,32 @@ const PRODUKTER = [
   const NOT = 'Main menu → "Pet mode" → adopt the first pet (free) → open the pet shop (shop button, top left) → tap the shopping-bag button in the top bar. It lists the Pet mode packs with StoreKit prices. All are consumables with fixed contents stated in the description: hearts (the pet-mode currency) and/or pet items that are placed in the player item drawer.';
   for (const [k, loc] of Object.entries(T)) PRODUKTER.push({ namn: ('Pet mode: ' + loc.sv[0]).slice(0, 60), sku: SKU + k, typ: 'CONSUMABLE', pris: PRIS[k], loc, review: NOT });
 }
+// 🥇🥈 hjärtan till önskemålen (spelet v0.194, 2026-12-19 – Carl: «köpa ett guldhjärta och ett silverhjärta»): förbrukningsvaror
+// (kop.js typ 'onske') som bara köps från ett önskemål i 💌 Önskemål. Pris enligt rekommendationen: silver som Liten present,
+// guld som Mellanlådan. Egen granskningsbild (köpen utfällda i kön) och egna Review Notes.
+{
+  const BILD = 'D:/GamesProjects/snabbfilen/app/store/iap/onske-sv.png';
+  const NOT = 'Start screen (main menu) → "💌 Wishes" (bottom, next to "More games") → tab "Queue" → tap "🥇 Move up" on a wish (also shown on your own wish after sending one in the "Wish" tab) → "Silver Heart" or "Gold Heart" with StoreKit prices. Consumables: the chosen wish gets a silver or gold heart, which moves it up in the shared wish queue, and the developer is notified to prioritize building it. The StoreKit 2 transaction (jwsRepresentation) is verified on our server. Shown only in the iOS app, only when the player opens Wishes – never as a pop-up.';
+  const L = (pt) => pt;
+  PRODUKTER.push({ namn: 'Silverhjärta', sku: SKU + 'onske.silver', typ: 'CONSUMABLE', pris: 9, bild: BILD, review: NOT, loc: {
+    sv: ['Silverhjärta', 'Ett önskemål går före vanliga hjärtan.'], en: ['Silver Heart', 'Moves a wish ahead of regular hearts.'],
+    es: ['Corazón de plata', 'Un deseo pasa delante de corazones normales.'], de: ['Silberherz', 'Rückt einen Wunsch vor die normalen Herzen.'],
+    fr: ["Cœur d'argent", 'Un souhait passe devant les cœurs normaux.'], pl: ['Srebrne serce', 'Przesuwa życzenie przed zwykłe serca.'],
+    it: ["Cuore d'argento", 'Un desiderio sale sopra i cuori normali.'], pt: ['Coração de prata', 'Um desejo passa à frente de corações normais.'],
+    nl: ['Zilveren hart', 'Zet een wens voor de gewone hartjes.'], nb: ['Sølvhjerte', 'Flytter et ønske foran vanlige hjerter.'],
+    da: ['Sølvhjerte', 'Rykker et ønske foran almindelige hjerter.'], id: ['Hati Perak', 'Menaikkan keinginan di atas hati biasa.'],
+    tr: ['Gümüş Kalp', 'Dileği normal kalplerin önüne geçirir.'], vi: ['Trái tim bạc', 'Đưa điều ước lên trước tim thường.'],
+    ptbr: L(['Coração de prata', 'Um desejo passa à frente de corações normais.']) } });
+  PRODUKTER.push({ namn: 'Guldhjärta', sku: SKU + 'onske.guld', typ: 'CONSUMABLE', pris: 29, bild: BILD, review: NOT, loc: {
+    sv: ['Guldhjärta', 'Sätter ett önskemål först i kön.'], en: ['Gold Heart', 'Puts a wish first in the queue.'],
+    es: ['Corazón de oro', 'Pone un deseo el primero de la cola.'], de: ['Goldherz', 'Setzt einen Wunsch an die Spitze.'],
+    fr: ["Cœur d'or", 'Met un souhait en tête de la file.'], pl: ['Złote serce', 'Stawia życzenie na początku kolejki.'],
+    it: ["Cuore d'oro", 'Mette un desiderio in cima alla coda.'], pt: ['Coração de ouro', 'Põe um desejo no início da fila.'],
+    nl: ['Gouden hart', 'Zet een wens vooraan in de rij.'], nb: ['Gullhjerte', 'Setter et ønske først i køen.'],
+    da: ['Guldhjerte', 'Sætter et ønske først i køen.'], id: ['Hati Emas', 'Menaruh keinginan di depan antrean.'],
+    tr: ['Altın Kalp', 'Dileği sıranın en başına koyar.'], vi: ['Trái tim vàng', 'Đưa điều ước lên đầu hàng chờ.'],
+    ptbr: L(['Coração de ouro', 'Põe um desejo no início da fila.']) } });
+}
 // Carl 2026-12-02: "kolla så vi har alla köp på alla språk appen finns på". De tio första produkterna fick bara åtta
 // språk – resten ligger i asc-iap-fler-sprak.json. Brasilien (pt-BR) får den portugisiska texten.
 {
@@ -251,7 +277,7 @@ if (cmd === 'allt') {
     if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder`); }
     // granskningsbilden
     const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
-    if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, PNG));
+    if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, P.bild || PNG));
   }
   console.log('--- läget nu:');
   for (const iap of await befintliga()) console.log(await status(iap));
