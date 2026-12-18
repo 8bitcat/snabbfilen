@@ -18,7 +18,7 @@
 // steget när man står på rätt plats. "NY" på appen när ett kapitel väntar. Sista kapitlet: 1 000 kr och meriten
 // 🕵️ Mästerdetektiv i troféskåpet (game.js merit 'mysterium').
 // Sparas i g.mysterium = { kap, steg, klar (dagen då senaste kapitlet blev klart), hittat: [ledtrådar] }.
-import { $t } from './i18n.js';
+import { $t, $n } from './i18n.js';
 import { openModal, closeModal, toast, esc, modalOpen } from './ui.js';
 import { play } from './sound.js';
 import { avatarPortrait } from './avatar.js';
@@ -29,24 +29,27 @@ import { SAKER, SKRAP, ritaKarta, sakURL, ritaBoet } from './mysterium-art.js';
 import { fmt } from '../game.js';
 
 // ---------- vittnena ----------
+// lok: vittnet har ett eget namn på andra språk (tools/i18n/namn.<lang>.json – samma person som i resten av spelet,
+// t.ex. Fia = Sophie på engelska). De andra heter samma sak överallt (Sixten är taxen i namnlistorna, därför inte han).
+const vemNamn = (v) => (v.lok ? $t(v.namn) : v.namn);
 const VEM = {
-  gunnel: { namn: 'Gunnel', titel: $t('parkvakten i Tassbacken'), look: { skin: '#f1c7a3', hair: '#c8c4cf', style: 'bun', top: 'tee', shirt: '#2f7a3e', cap: '#2f7a3e', glasses: true, pants: '#4a4452' } },
-  fia: { namn: 'Fia', titel: $t('på kattcaféet'), look: { skin: '#d89a72', hair: '#d19a1c', style: 'ponytail', top: 'tee', shirt: '#f08a2a', apron: true, pants: '#2d3a5c' } },
+  gunnel: { namn: $n('Gunnel'), lok: true, titel: $t('parkvakten i Tassbacken'), look: { skin: '#f1c7a3', hair: '#c8c4cf', style: 'bun', top: 'tee', shirt: '#2f7a3e', cap: '#2f7a3e', glasses: true, pants: '#4a4452' } },
+  fia: { namn: $n('Fia'), lok: true, titel: $t('på kattcaféet'), look: { skin: '#d89a72', hair: '#d19a1c', style: 'ponytail', top: 'tee', shirt: '#f08a2a', apron: true, pants: '#2d3a5c' } },
   nova: { namn: 'Nova', titel: $t('i BLING BLING-ateljén'), look: { skin: '#f1c7a3', hair: '#ff9cc4', style: 'long', top: 'tee', shirt: '#9a6ad8', pants: '#2d3a5c' } },
-  saga: { namn: 'Saga', titel: $t('fiskar vid Sjöboden'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'curly', top: 'tee', shirt: '#f4f1ea', cap: '#2a5aa8', pants: '#4a8de0' } },
+  saga: { namn: $n('Saga'), lok: true, titel: $t('fiskar vid Sjöboden'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'curly', top: 'tee', shirt: '#f4f1ea', cap: '#2a5aa8', pants: '#4a8de0' } },
   pelle: { namn: 'Pelle', titel: $t('på pantbanken'), look: { skin: '#f1c7a3', hair: '#4a2c18', style: 'short', top: 'tee', shirt: '#7a4a2a', glasses: true, beard: true, pants: '#1e1a24' } },
   // fall 2: Spöket på museet
   holger: { namn: 'Holger', titel: $t('vakten på museet'), look: { skin: '#f1c7a3', hair: '#8a8494', style: 'short', top: 'tee', shirt: '#2a3a6a', cap: '#2a3a6a', beard: true, pants: '#1e1a24' } },
   lisen: { namn: 'Lisen', titel: $t('på biblioteket'), look: { skin: '#e0a97f', hair: '#7a3a1a', style: 'bun', top: 'tee', shirt: '#4a8a5a', glasses: true, pants: '#4a4452' } },
   sixten: { namn: 'Sixten', titel: $t('sotaren i Gamla stan'), look: { skin: '#f1c7a3', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#26222c', cap: '#26222c', pants: '#26222c' } },
   vera: { namn: 'Vera', titel: $t('veterinären i Tassbacken'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'ponytail', top: 'tee', shirt: '#f4f1ea', glasses: true, pants: '#4a8de0' } },
-  maja: { namn: 'Maja', titel: $t('på djurhemmet'), look: { skin: '#f1c7a3', hair: '#d19a1c', style: 'curly', top: 'tee', shirt: '#e04848', apron: true, pants: '#2d3a5c' } },
+  maja: { namn: $n('Maja'), lok: true, titel: $t('på djurhemmet'), look: { skin: '#f1c7a3', hair: '#d19a1c', style: 'curly', top: 'tee', shirt: '#e04848', apron: true, pants: '#2d3a5c' } },
   // fall 3: Brevet utan avsändare
   ture: { namn: 'Ture', titel: $t('fyrvaktaren på Solön'), look: { skin: '#d89a72', hair: '#f4f1ea', style: 'short', top: 'tee', shirt: '#2a5aa8', cap: '#1e1a24', beard: true, pants: '#1e1a24' } },
-  bertil: { namn: 'Bertil', titel: $t('bagaren på kvällsmarknaden'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, pants: '#4a4452' } },
+  bertil: { namn: $n('Bertil'), lok: true, titel: $t('bagaren på kvällsmarknaden'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, pants: '#4a4452' } },
   // fall 4–10
   rut: { namn: 'Rut', titel: $t('tivolichefen på Pixelberg'), look: { skin: '#f1c7a3', hair: '#e04848', style: 'curly', top: 'tee', shirt: '#9a6ad8', pants: '#1e1a24' } },
-  kenta: { namn: 'Kenta', titel: $t('mekanikern i GARAGET'), look: { skin: '#d89a72', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#2a5aa8', cap: '#d9433b', pants: '#2a5aa8' } },
+  kenta: { namn: $n('Kenta'), lok: true, titel: $t('mekanikern i GARAGET'), look: { skin: '#d89a72', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#2a5aa8', cap: '#d9433b', pants: '#2a5aa8' } },
   ivar: { namn: 'Ivar', titel: $t('karusellbyggaren i Villaområdet'), look: { skin: '#f1c7a3', hair: '#f4f1ea', style: 'short', top: 'tee', shirt: '#a8703e', beard: true, glasses: true, pants: '#4a4452' } },
   ali: { namn: 'Ali', titel: $t('djurskötaren i Djurparken'), look: { skin: '#a0643c', hair: '#1e1a24', style: 'short', top: 'tee', shirt: '#2f7a3e', cap: '#2f7a3e', pants: '#7a4a2a' } },
   goran: { namn: 'Göran', titel: $t('fiskhandlaren i Fiskehamnen'), look: { skin: '#f1c7a3', hair: '#c8a070', style: 'short', top: 'tee', shirt: '#f4f1ea', apron: true, beard: true, pants: '#2a5aa8' } },
@@ -546,7 +549,7 @@ function vittne(s) {
   let i = 0;
   const visa = () => {
     const sista = i >= s.text.length - 1;
-    const dlg = openModal(`💬 ${esc(v.namn)}`, `<div class="my-vittne"><span class="my-portratt"></span><div><small class="sp">${esc(v.namn)}, ${esc(v.titel)}</small><p class="my-repl">${esc(s.text[i])}</p></div></div>`, [
+    const dlg = openModal(`💬 ${esc(vemNamn(v))}`, `<div class="my-vittne"><span class="my-portratt"></span><div><small class="sp">${esc(vemNamn(v))}, ${esc(v.titel)}</small><p class="my-repl">${esc(s.text[i])}</p></div></div>`, [
       { label: sista ? (s.knapp || (s.slut ? $t('🕵️ Lös fallet') : KAP()[M().kap].steg[M().steg + 1]?.typ === 'leta' ? $t('🔍 Leta efter ledtrådar') : $t('OK'))) : $t('Vidare ▶'), cls: 'btn-go', onClick: () => {
         if (!sista) { i += 1; play('click'); visa(); return; }
         closeModal();
@@ -554,7 +557,7 @@ function vittne(s) {
         framat();
       } },
     ], { closable: false });
-    dlg.querySelector('.my-portratt').replaceWith(avatarPortrait({ name: v.namn, look: v.look }, 56));
+    dlg.querySelector('.my-portratt').replaceWith(avatarPortrait({ name: vemNamn(v), look: v.look }, 56));
   };
   play('knock');
   visa();
