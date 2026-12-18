@@ -392,6 +392,7 @@ export function pickMusic(s = {}) {
     case 'bostad': return { track: 'klader', fx: 'inne', lvl: 0.75 };
     case 'kafe': case 'jobbkafe': return { track: 'kafe', fx: 'inne', lvl: 1 };
     case 'burgarbar': return { track: 'jukebox', fx: 'jukebox', lvl: 1 };
+    case 'disco': return { track: 'jukebox', fx: 'jukeboxHog', lvl: 1 };   // 🪩 discot: stora högtalare
     case 'jobbburgare': case 'jobbkok': return { track: 'jukebox', fx: 'vagg', lvl: 0.9 };
     case 'djur': case 'leksaker': return { track: 'parken', fx: 'inne', lvl: 0.85 };
     case 'jobbtvatt': return { track: 'kafe', fx: 'radio', lvl: 1 };

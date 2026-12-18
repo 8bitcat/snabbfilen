@@ -304,7 +304,7 @@ export const FREESTANDING = [
   F('PARKEN', 'kiosk', 392, 40, 452, 24, 34, { x0: 404, x1: 420, type: 'swing' }, { sign: $t('GLASS'), icon: '🍦', open: [10, 21], enter: 'glass' }), // glasståndet (props.js ritar det öppna ståndet på kioskens plats)
   F('PARKEN', 'toalett', 762, 36, 452, 24, 30, { x0: 772, x1: 786, type: 'swing' }, { sign: $t('WC'), icon: '🚻', soon: $t('Upptaget! Försök igen om en stund.') }),
   F('PARKEN', 'lekforrad', 1150, 32, 452, 22, 28, { x0: 1158, x1: 1174, type: 'swing' }, { sign: $t('LEKFÖRRÅD'), icon: '🧸', soon: $t('Låst – nyckeln har parkvakten.') }),
-  F('PARKEN', 'paviljong', 1296, 88, 444, 36, 44, { x0: 1328, x1: 1352, type: 'open' }, { sign: $t('MUSIKPAVILJONGEN'), icon: '🎺', soon: $t('Ingen konsert just nu – kom tillbaka en annan dag!') }),
+  F('PARKEN', 'paviljong', 1296, 88, 444, 36, 44, { x0: 1328, x1: 1352, type: 'open' }, { sign: $t('MUSIKPAVILJONGEN'), icon: '🎺', soon: $t('Ingen konsert just nu – kom tillbaka en annan dag!'), enter: 'disco', open: [19, 23], oppnar: $t('🪩 Discokväll i paviljongen varje kväll kl 19–23: dansgolv, DJ och saftbar.') }),
   // förorten (v2-koordinater + SUB_DX)
   F('FÖRORTEN', 'lamell', 2200 + SX, 200, 452, 40, 84, subDoor({ x0: 2288, x1: 2312, type: 'swing' }), { sign: $t('BETONGVÄGEN 7'), icon: '🏢', soon: $t('Porten är låst och kodlåset är sönderslaget. Du bor inte här.') }),
   F('FÖRORTEN', 'husvagn', 2646 + SX, 48, 628, 22, 28, subDoor({ x0: 2656, x1: 2668, type: 'swing' }), { sign: $t('HUSVAGNEN'), icon: '🚐', enter: 'bostad:husvagn', homes: ['husvagn'], lot: 'vagnsplatsen' }),
@@ -838,7 +838,7 @@ export const isNightHour = (h) => h >= 19.5 || h < 6.5;
 // Alla enter-värden som scenen (city.js enter()) känner. Scennamnen i andra raden leder in i en egen
 // scen (city.js SCENE_DOORS → main.js): butikerna i downtown, Pixelhögskolan, bion, kebaben, pantbanken och garaget.
 export const ENTER_RE = new RegExp('^(hem|bostad|mat|klader|mobler|kafe|djur|burgare|frukt|flyg|glass|narbutik|leksaker'
-  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym'
+  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco'
   + '|jobb:[a-z]+|bostad:[a-z]+)$');
 
 // Kontroll av kontraktet: returnerar en lista med problem (tom = allt stämmer).

@@ -4850,6 +4850,11 @@ function pavGlow(ctx, b, st, k, m) {
   }
   ctx.fillStyle = rgba(0xffc878, (0.07 * k).toFixed(3)); ctx.fillRect(ox + 36, oy + 84, 32, 15);   // ljuspölen på trappan
   if (pavLage(st) !== 'tom') { ctx.fillStyle = rgba(0xffd8a0, (0.1 * k).toFixed(3)); ctx.fillRect(ox + 12, oy + 47, 80, 44); } // scenljus under konserten
+  const h = st.hour ?? 12;
+  if (h >= 19 && h < 23) {                                                           // 🪩 discokvällen (js/scenes/disco.js): färgade ljus som byter i takt
+    const DL = [0xff4fa3, 0x4fd8ff, 0xffe14f, 0x7cff6b, 0xb06bff], b = Math.floor((st.t || 0) * 2);
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = rgba(DL[(i + b) % 5], (0.16 * Math.max(0.4, k)).toFixed(3)); ctx.fillRect(ox + 14 + i * 15, oy + 50 + ((i + b) % 3) * 12, 12, 10); }
+  }
   if (p.glod) { ctx.globalAlpha = clamp(k * 0.9, 0, 1); ctx.drawImage(p.glod, ox + PAV.SKYLT[0], oy + PAV.SKYLT[1]); ctx.globalAlpha = 1; }
 }
 

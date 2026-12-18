@@ -212,6 +212,7 @@ const SCENE_DOORS = {
   fordon: 'fordon',                                                                                  // GARAGET i förorten (cyklar och mopeder)
   bling: 'bling',                                                                                    // 💎 BLING BLING i Linnéstaden (smycken, väskor, egen design)
   maskerad: 'maskerad',                                                                              // MASKERADBUTIKEN i förorten (Halloween)
+  disco: 'disco',                                                                                    // 🪩 DISCOT i Musikpaviljongen (kvällar 19–23)
 };
 // Kameran på STORA BRON: på däcket lyfts kameran så att tornens spetsbågar, krönen och kablarnas
 // båge kommer med (mjukt in och ut vid brofästena) – figuren hålls ändå minst BRIDGE_FOOT px ovanför
@@ -404,9 +405,11 @@ export function makeCity(A) {
     const hour = g.min / 60;
     if (b.open && (hour < b.open[0] || hour >= b.open[1])) {
       if (hour < b.open[0]) {
-        openModal(`🔒 ${esc(b.sign)}`, `<p style="font-size:var(--f2);margin-top:0">${$t`Stängt just nu – öppnar ${clock(b.open[0] * 60)}.`}</p>`, [
+        // (paviljongen: dagens besked om musikkåren först, sedan discokvällens tider – b.oppnar)
+        let bes = null; if (b.oppnar) { try { bes = ART()[b.kind]?.besked?.(env, hour) || null; } catch { bes = null; } }
+        openModal(`${b.oppnar ? b.icon || '🔒' : '🔒'} ${esc(b.sign)}`, `${bes ? `<p style="margin-top:0">${esc(bes)}</p>` : ''}<p style="font-size:var(--f2);margin-top:0">${b.oppnar ? esc(b.oppnar) : $t`Stängt just nu – öppnar ${clock(b.open[0] * 60)}.`}</p>`, [
           { label: $t('Gå därifrån'), onClick: closeModal },
-          { label: $t('⏩ Vänta tills det öppnar'), cls: 'btn-go', onClick: () => { closeModal(); g.waitUntil(b.open[0] * 60); enter(b); } },
+          { label: b.oppnar ? $t`⏩ Vänta till ${clock(b.open[0] * 60)}` : $t('⏩ Vänta tills det öppnar'), cls: 'btn-go', onClick: () => { closeModal(); g.waitUntil(b.open[0] * 60); enter(b); } },
         ]);
       } else toast($t`🔒 ${b.sign} har stängt för i dag – öppnar ${clock(b.open[0] * 60)} i morgon.`, 'bad');
       return;

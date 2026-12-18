@@ -788,6 +788,7 @@ export class Game {
     this.mysterium = { fall: 0, kap: 0, steg: 0, klar: '', hittat: [], losta: 0 };
     this.fiske = { spo: false, arter: {} };
     this.djurnet = rensaDjurnet(null);   // 🐾 djurNET (js/pets/djurnet.js): annonserna, buden, hälsningarna, sålda djur
+    this.disco = { best: 0, dag: 0 };   // 🪩 discot i Musikpaviljongen (js/scenes/disco.js): bästa dansbattlen, dagen man fick glädjen
     this.tivoli = { band: 0 };   // 🎡 Pixelberg (js/scenes/pixelberg.js): dagen man har åkband   // 🎣 fisket på Solön (js/solon/fiske.js): metspöet och fångstboken { [art]: { n, rekord } }   // 🕵️ mysteriet (js/core/mysterium.js): kapitel, steg, dagen förra kapitlet blev klart, ledtrådarna
     // 💪 PIXEL GYM (js/scenes/shop-gym.js): träningspoäng per gren, dagen man köpte dagskortet (kort) och passen per
     // gren i dag (dag + pass – de två första passen per gren ger fulla poäng)
@@ -1000,6 +1001,7 @@ export class Game {
         { const Q = p.fiske && typeof p.fiske === 'object' ? p.fiske : {}, arter = {};
           for (const [k, v] of Object.entries(Q.arter && typeof Q.arter === 'object' ? Q.arter : {})) if (/^[a-z]{2,12}$/.test(k) && v && (v.n | 0) > 0) arter[k] = { n: Math.min(9999, v.n | 0), rekord: Math.max(0, Math.min(99, Number(v.rekord) || 0)) };
           g.fiske = { spo: !!Q.spo, arter }; }
+        { const Q = p.disco && typeof p.disco === 'object' ? p.disco : {}; g.disco = { best: Math.max(0, Math.min(99, Q.best | 0)), dag: Math.max(0, Q.dag | 0) }; }
         g.tivoli = { band: Math.max(0, (p.tivoli && typeof p.tivoli === 'object' ? p.tivoli.band : 0) | 0), ...(p.tivoli?.ballong && typeof p.tivoli.ballong === 'object' ? { ballong: { dag: p.tivoli.ballong.dag | 0, f: Math.max(0, p.tivoli.ballong.f | 0) } } : {}) };   // (🎈 dagens ballong från Pixelberg)
         g.djurnet = rensaDjurnet(p.djurnet);
         g.meriter = (Array.isArray(p.meriter) ? p.meriter : []).filter((m) => m && typeof m.typ === 'string' && /^[a-z]{2,12}$/.test(m.typ)).slice(-150)
