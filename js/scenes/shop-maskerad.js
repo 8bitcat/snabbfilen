@@ -5,8 +5,8 @@
 // 640 px bred, kameran följer figuren. Från vänster: dörren UT, HATTVÄGGEN med masker och öron på
 // byster, DRÄKTERNA på dockor i två rader (häxa, trollkarl, vampyr, pirat – superhjälte, djävul,
 // fé, ängel), provhytten. I mitten KASSAN där häxan Hilda står, den stora kitteln som bubblar och
-// SPÖKLÅDAN (klicka – om du vågar). Efter kassan NYA DRÄKTER (prinsessa, enhörning, katt, kanin, dino, astronaut,
-// viking, cowboy – spelarönskemål 18 dec). Till höger PUMPOR & PYNT: pumphögen, väggen med spindelnät
+// SPÖKLÅDAN (klicka – om du vågar). Efter kassan VECKANS TEMA: åtta dräkter som byter varje vecka (DJUR, SAGOR,
+// ÄVENTYR – och JUL hela december; spelarönskemål 18 dec, se TEMAN). Till höger PUMPOR & PYNT: pumphögen, väggen med spindelnät
 // och fladdermöss, gravstenarna, skelettet, fågelskrämmorna, gargoylen och spökträdet.
 //
 // Dräkterna köps som hela dräkter (openKit, klader/buy.js) – det man redan har tar man bara på
@@ -47,7 +47,7 @@ const PYNT = [
 // dräkterna: namn, plats (x, fot-y), delarna [id, färger, valfri?] och dockans utseende
 const MANNE = { skin: '#ece6ee', style: 'bald', hair: '#ecd489', beard: false, glasses: false, phones: false, bag: null, blush: false, hat: null, top: 'tee', shirt: '#f4f1ea', accent: '#f4f1ea', bottom: 'jeans', pants: '#3f5f8f', shoes: '#1c1c1c', cap: '#d9433b', build: 5 };
 const doll = (o) => ({ ...MANNE, ...o });
-const DRAKTER = [
+const BAS = [
   { id: 'haxa', namn: $t('HÄXA'), x: 80, y: 116, parts: [['hat-witch', { cap: '#26242c', accent: '#8e5bd1' }], ['top-robe', { shirt: '#26242c' }]],
     look: doll({ style: 'long', hair: '#3b2619', hat: 'witch', cap: '#26242c', accent: '#8e5bd1', top: 'robe', shirt: '#26242c', bottom: 'skirt', pants: '#26242c', shoes: '#1c1c1c', build: 4 }) },
   { id: 'trollkarl', namn: $t('TROLLKARL'), x: 124, y: 116, parts: [['hat-wizard', { cap: '#3f4fa8' }], ['top-robe-stars', { shirt: '#3f4fa8', print2: '#f8d860' }]],
@@ -71,24 +71,74 @@ const DRAKTER = [
     look: doll({ style: 'buzz', hair: '#1d1714', top: 'hoodie', topPrint: 'skeleton', shirt: '#1c1c22', print2: '#f4f1ea', bottom: 'leggings', bottomPrint: 'skeleton', pants: '#1c1c22', pants2: '#f4f1ea' }) },
   { id: 'pumpa', namn: $t('PUMPA'), x: 276, y: 176, parts: [['top-puffer-pumpkin', { shirt: '#e0701c', print2: '#1c1820' }]],
     look: doll({ style: 'messy', hair: '#6b4226', top: 'puffer', topPrint: 'pumpkin', shirt: '#e0701c', print2: '#1c1820', bottom: 'pants', pants: '#2f6a2a', hat: 'beanie', cap: '#2f8f46' }) },
-  // NYA DRÄKTER (spelarönskemål 18 dec: «Can you add more costumes!») – i spelets egna plagg, två rader om fyra
-  { id: 'prinsessa', namn: $t('PRINSESSA'), x: 462, y: 116, parts: [['bottom-princess', { shirt: '#f28bb3', pants2: '#f0b429' }], ['hat-tiara', {}]],
-    look: doll({ style: 'long', hair: '#ecd489', bottom: 'princess', shirt: '#f28bb3', pants2: '#f0b429', hat: 'tiara', blush: true, build: 4 }) },
-  { id: 'enhorning', namn: $t('ENHÖRNING'), x: 510, y: 116, parts: [['hat-unicorn', { cap: '#f2a0b8' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-tutu-rainbow', { pants: '#f4f1ea' }]],
-    look: doll({ style: 'wavy', hair: '#c8a0e8', hat: 'unicorn', cap: '#f2a0b8', top: 'hoodie', shirt: '#f4f1ea', bottom: 'tutu', bottomPrint: 'rainbow', pants: '#f4f1ea', blush: true, build: 4 }) },
-  { id: 'katt', namn: $t('KATT'), x: 558, y: 116, parts: [['hat-catears', { cap: '#2f3440' }], ['top-turtleneck', { shirt: '#2b2b30' }], ['bottom-leggings', { pants: '#2b2b30' }]],
-    look: doll({ style: 'long', hair: '#1d1714', hat: 'catEars', cap: '#2f3440', top: 'turtleneck', shirt: '#2b2b30', bottom: 'leggings', pants: '#2b2b30', build: 4 }) },
-  { id: 'kanin', namn: $t('KANIN'), x: 606, y: 116, parts: [['hat-bunnyears', { cap: '#f4f1ea' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-joggers', { pants: '#f4f1ea' }]],
-    look: doll({ style: 'short', hair: '#a8743e', hat: 'bunnyEars', cap: '#f4f1ea', top: 'hoodie', shirt: '#f4f1ea', bottom: 'joggers', pants: '#f4f1ea', blush: true }) },
-  { id: 'dino', namn: $t('DINOSAURIE'), x: 462, y: 176, parts: [['hat-dinobeanie', { cap: '#5cc070' }], ['top-hoodie', { shirt: '#5cc070' }], ['bottom-joggers', { pants: '#3f9a52' }]],
-    look: doll({ style: 'short', hair: '#3b2619', hat: 'dinoBeanie', cap: '#5cc070', top: 'hoodie', shirt: '#5cc070', bottom: 'joggers', pants: '#3f9a52' }) },
-  { id: 'astronaut', namn: $t('ASTRONAUT'), x: 510, y: 176, parts: [['top-astronaut', { shirt: '#f4f1ea', accent: '#d9433b' }], ['bottom-joggers', { pants: '#e4e6ee' }], ['bag-jetpack', {}, true]],
-    look: doll({ style: 'short', hair: '#1d1714', top: 'astronaut', shirt: '#f4f1ea', accent: '#d9433b', bottom: 'joggers', pants: '#e4e6ee', bag: 'jetpack' }) },
-  { id: 'viking', namn: $t('VIKING'), x: 558, y: 176, parts: [['hat-viking', { cap: '#9aa0aa' }], ['top-armor', { shirt: '#8a5a33', accent: '#f0b429' }], ['bottom-joggers', { pants: '#5a3a20' }]],
-    look: doll({ style: 'long', hair: '#d0702a', beard: 'long', hat: 'viking', cap: '#9aa0aa', top: 'armor', shirt: '#8a5a33', accent: '#f0b429', bottom: 'joggers', pants: '#5a3a20' }) },
-  { id: 'cowboy', namn: $t('COWBOY'), x: 606, y: 176, parts: [['hat-cowboy', { cap: '#8a5a33' }], ['top-western', { shirt: '#5f7f99', accent: '#e8e3d6' }], ['bottom-jeans', {}]],
-    look: doll({ style: 'short', hair: '#6b4226', hat: 'cowboy', cap: '#8a5a33', top: 'western', shirt: '#5f7f99', accent: '#e8e3d6', bottom: 'jeans', pants: '#3f5f8f' }) },
 ];
+// VECKANS TEMA (spelarönskemål 18 dec: «Maybe try and do a weekly variation of different costumes. Animals, Fox, wolf …
+// Fairy tale … Gingerbread costume, Elf costume!»): åtta dräkter efter kassan som byter tema varje vecka – DJUR, SAGOR och
+// ÄVENTYR turas om efter veckonumret, och hela december (från 25 nov) är det JUL. Allt i spelets egna plagg.
+const SLOTS = [[462, 116], [510, 116], [558, 116], [606, 116], [462, 176], [510, 176], [558, 176], [606, 176]];
+const D = (id, namn, parts, look) => ({ id, namn, parts, look: doll(look) });
+const TEMAN = {
+  djur: { namn: $t('DJUR'), drakter: [
+  { id: 'katt', namn: $t('KATT'), parts: [['hat-catears', { cap: '#2f3440' }], ['top-turtleneck', { shirt: '#2b2b30' }], ['bottom-leggings', { pants: '#2b2b30' }]],
+    look: doll({ style: 'long', hair: '#1d1714', hat: 'catEars', cap: '#2f3440', top: 'turtleneck', shirt: '#2b2b30', bottom: 'leggings', pants: '#2b2b30', build: 4 }) },
+  { id: 'kanin', namn: $t('KANIN'), parts: [['hat-bunnyears', { cap: '#f4f1ea' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-joggers', { pants: '#f4f1ea' }]],
+    look: doll({ style: 'short', hair: '#a8743e', hat: 'bunnyEars', cap: '#f4f1ea', top: 'hoodie', shirt: '#f4f1ea', bottom: 'joggers', pants: '#f4f1ea', blush: true }) },
+  { id: 'dino', namn: $t('DINOSAURIE'), parts: [['hat-dinobeanie', { cap: '#5cc070' }], ['top-hoodie', { shirt: '#5cc070' }], ['bottom-joggers', { pants: '#3f9a52' }]],
+    look: doll({ style: 'short', hair: '#3b2619', hat: 'dinoBeanie', cap: '#5cc070', top: 'hoodie', shirt: '#5cc070', bottom: 'joggers', pants: '#3f9a52' }) },
+    D('rav', $t('RÄV'), [['hat-catears', { cap: '#e8762a' }], ['top-hoodie', { shirt: '#e8762a' }], ['bottom-joggers', { pants: '#f4f1ea' }]], { style: 'short', hair: '#c8642a', hat: 'catEars', cap: '#e8762a', top: 'hoodie', shirt: '#e8762a', bottom: 'joggers', pants: '#f4f1ea' }),
+    D('varg', $t('VARG'), [['hat-catears', { cap: '#8a8e96' }], ['top-hoodie', { shirt: '#8a8e96' }], ['bottom-joggers', { pants: '#5f6670' }]], { style: 'messy', hair: '#5f6670', hat: 'catEars', cap: '#8a8e96', top: 'hoodie', shirt: '#8a8e96', bottom: 'joggers', pants: '#5f6670' }),
+    D('bjorn', $t('BJÖRN'), [['hat-bearbeanie', { cap: '#a8743e' }], ['top-hoodie', { shirt: '#a8743e' }], ['bottom-joggers', { pants: '#7a5230' }]], { style: 'short', hair: '#6b4226', hat: 'bearBeanie', cap: '#a8743e', top: 'hoodie', shirt: '#a8743e', bottom: 'joggers', pants: '#7a5230' }),
+    D('panda', $t('PANDA'), [['hat-bearbeanie', { cap: '#f4f1ea' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-joggers', { pants: '#2b2b30' }]], { style: 'bun', hair: '#1d1714', hat: 'bearBeanie', cap: '#f4f1ea', top: 'hoodie', shirt: '#f4f1ea', bottom: 'joggers', pants: '#2b2b30', blush: true, build: 4 }),
+    D('groda', $t('GRODA'), [['hat-frogbeanie', { cap: '#46a35a' }], ['top-hoodie', { shirt: '#46a35a' }], ['bottom-joggers', { pants: '#3f9a52' }]], { style: 'short', hair: '#3b2619', hat: 'frogBeanie', cap: '#46a35a', top: 'hoodie', shirt: '#46a35a', bottom: 'joggers', pants: '#3f9a52' }),
+  ] },
+  sagor: { namn: $t('SAGOR'), drakter: [
+  { id: 'prinsessa', namn: $t('PRINSESSA'), parts: [['bottom-princess', { shirt: '#f28bb3', pants2: '#f0b429' }], ['hat-tiara', {}]],
+    look: doll({ style: 'long', hair: '#ecd489', bottom: 'princess', shirt: '#f28bb3', pants2: '#f0b429', hat: 'tiara', blush: true, build: 4 }) },
+  { id: 'enhorning', namn: $t('ENHÖRNING'), parts: [['hat-unicorn', { cap: '#f2a0b8' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-tutu-rainbow', { pants: '#f4f1ea' }]],
+    look: doll({ style: 'wavy', hair: '#c8a0e8', hat: 'unicorn', cap: '#f2a0b8', top: 'hoodie', shirt: '#f4f1ea', bottom: 'tutu', bottomPrint: 'rainbow', pants: '#f4f1ea', blush: true, build: 4 }) },
+    D('riddare', $t('RIDDARE'), [['top-armor', { shirt: '#9aa0aa', accent: '#f0b429' }], ['bottom-pants', { pants: '#5f6670' }]], { style: 'short', hair: '#a8743e', top: 'armor', shirt: '#9aa0aa', accent: '#f0b429', bottom: 'pants', pants: '#5f6670' }),
+    D('rodluvan', $t('RÖDLUVAN'), [['hat-headscarf', { cap: '#c9323a' }], ['top-blouse', { shirt: '#f4f1ea', accent: '#c9323a' }], ['bottom-skirt', { pants: '#c9323a' }]], { style: 'long', hair: '#ecd489', hat: 'headscarf', cap: '#c9323a', top: 'blouse', shirt: '#f4f1ea', accent: '#c9323a', bottom: 'skirt', pants: '#c9323a', blush: true, build: 4 }),
+    D('kung', $t('KUNG'), [['hat-crown', { cap: '#f0b429' }], ['top-robe', { shirt: '#b8262e', accent: '#f0b429' }]], { style: 'short', hair: '#6b4226', beard: 'long', hat: 'crown', cap: '#f0b429', top: 'robe', shirt: '#b8262e', accent: '#f0b429', bottom: 'pants', pants: '#3a2a1a' }),
+    D('drottning', $t('DROTTNING'), [['bottom-gown', { shirt: '#7a3ad1', pants2: '#f0b429' }], ['hat-tiara', {}]], { style: 'bun', hair: '#1d1714', bottom: 'gown', shirt: '#7a3ad1', pants2: '#f0b429', hat: 'tiara', build: 4 }),
+    D('drake', $t('DRAKE'), [['hat-dinobeanie', { cap: '#d9433b' }], ['top-hoodie', { shirt: '#d9433b' }], ['bottom-joggers', { pants: '#a8262e' }]], { style: 'short', hair: '#1d1714', hat: 'dinoBeanie', cap: '#d9433b', top: 'hoodie', shirt: '#d9433b', bottom: 'joggers', pants: '#a8262e' }),
+    D('grodprins', $t('GRODPRINS'), [['hat-frogbeanie', { cap: '#46a35a' }], ['top-waistcoat', { shirt: '#2f8f46', accent: '#f0b429' }], ['bottom-pants', { pants: '#2d3a5c' }]], { style: 'side', hair: '#3b2619', hat: 'frogBeanie', cap: '#46a35a', top: 'waistcoat', shirt: '#2f8f46', accent: '#f0b429', bottom: 'pants', pants: '#2d3a5c' }),
+  ] },
+  aventyr: { namn: $t('ÄVENTYR'), drakter: [
+  { id: 'astronaut', namn: $t('ASTRONAUT'), parts: [['top-astronaut', { shirt: '#f4f1ea', accent: '#d9433b' }], ['bottom-joggers', { pants: '#e4e6ee' }], ['bag-jetpack', {}, true]],
+    look: doll({ style: 'short', hair: '#1d1714', top: 'astronaut', shirt: '#f4f1ea', accent: '#d9433b', bottom: 'joggers', pants: '#e4e6ee', bag: 'jetpack' }) },
+  { id: 'viking', namn: $t('VIKING'), parts: [['hat-viking', { cap: '#9aa0aa' }], ['top-armor', { shirt: '#8a5a33', accent: '#f0b429' }], ['bottom-joggers', { pants: '#5a3a20' }]],
+    look: doll({ style: 'long', hair: '#d0702a', beard: 'long', hat: 'viking', cap: '#9aa0aa', top: 'armor', shirt: '#8a5a33', accent: '#f0b429', bottom: 'joggers', pants: '#5a3a20' }) },
+  { id: 'cowboy', namn: $t('COWBOY'), parts: [['hat-cowboy', { cap: '#8a5a33' }], ['top-western', { shirt: '#5f7f99', accent: '#e8e3d6' }], ['bottom-jeans', {}]],
+    look: doll({ style: 'short', hair: '#6b4226', hat: 'cowboy', cap: '#8a5a33', top: 'western', shirt: '#5f7f99', accent: '#e8e3d6', bottom: 'jeans', pants: '#3f5f8f' }) },
+    D('brandman', $t('BRANDMAN'), [['top-firefighter', { shirt: '#2b2b30' }], ['hat-hardhat', { cap: '#d9433b' }]], { style: 'short', hair: '#6b4226', top: 'firefighter', shirt: '#2b2b30', hat: 'hardhat', cap: '#d9433b', bottom: 'pants', pants: '#2b2b30' }),
+    D('pilot', $t('PILOT'), [['top-pilot', { shirt: '#f4f1ea' }], ['hat-captain', {}]], { style: 'short', hair: '#1d1714', top: 'pilot', shirt: '#f4f1ea', hat: 'captain', bottom: 'suitPants', pants: '#2d3a5c' }),
+    D('sjoman', $t('SJÖMAN'), [['top-sailor', { shirt: '#f4f1ea', accent: '#2d3a5c' }], ['hat-sailor', {}]], { style: 'short', hair: '#ecd489', top: 'sailor', shirt: '#f4f1ea', accent: '#2d3a5c', hat: 'sailor', bottom: 'pants', pants: '#f4f1ea' }),
+    D('detektiv', $t('DETEKTIV'), [['top-trench', { shirt: '#c8a878', accent: '#f4f1ea' }], ['hat-fedora', { cap: '#4a3a2e' }], ['glasses-monocle', {}, true]], { style: 'side', hair: '#3b2619', top: 'trench', shirt: '#c8a878', accent: '#f4f1ea', hat: 'fedora', cap: '#4a3a2e', glasses: 'monocle', bottom: 'pants', pants: '#4a3a2e' }),
+    D('kock', $t('KOCK'), [['top-chef', { shirt: '#f4f1ea', accent: '#26242c' }], ['hat-chef', {}]], { style: 'short', hair: '#c8642a', top: 'chef', shirt: '#f4f1ea', accent: '#26242c', hat: 'chef', bottom: 'pants', pants: '#26242c' }),
+  ] },
+  jul: { namn: $t('JUL'), drakter: [
+    D('tomte', $t('TOMTE'), [['hat-santa', { cap: '#c9323a' }], ['top-santa', { shirt: '#c9323a' }], ['bottom-pants', { pants: '#c9323a' }]], { style: 'short', hair: '#f4f1ea', beard: 'long', hat: 'santa', cap: '#c9323a', top: 'santa', shirt: '#c9323a', bottom: 'pants', pants: '#c9323a' }),
+    D('nisse', $t('TOMTENISSE'), [['hat-santa', { cap: '#c9323a' }], ['top-nordic', { shirt: '#c9323a', accent: '#f4f1ea' }], ['bottom-joggers', { pants: '#5f6670' }]], { style: 'messy', hair: '#ecd489', hat: 'santa', cap: '#c9323a', top: 'nordic', shirt: '#c9323a', accent: '#f4f1ea', bottom: 'joggers', pants: '#5f6670', blush: true }),
+    D('julalv', $t('JULALV'), [['hat-santa', { cap: '#2f8f46' }], ['top-tunic', { shirt: '#2f8f46', accent: '#c9323a' }], ['bottom-leggings', { pants: '#c9323a' }]], { style: 'long', hair: '#c8642a', hat: 'santa', cap: '#2f8f46', top: 'tunic', shirt: '#2f8f46', accent: '#c9323a', bottom: 'leggings', pants: '#c9323a', blush: true, build: 4 }),
+    D('pepparkaka', $t('PEPPARKAKA'), [['top-cardigan-dots', { shirt: '#a8642a', accent: '#f4f1ea', print2: '#f4f1ea' }], ['bottom-joggers', { pants: '#a8642a' }]], { style: 'short', hair: '#6b4226', top: 'cardigan', topPrint: 'dots', shirt: '#a8642a', accent: '#f4f1ea', print2: '#f4f1ea', bottom: 'joggers', pants: '#a8642a', blush: true }),
+    D('ren', $t('REN'), [['hat-catears', { cap: '#7a5230' }], ['top-hoodie', { shirt: '#a8743e' }], ['bottom-joggers', { pants: '#7a5230' }]], { style: 'short', hair: '#6b4226', hat: 'catEars', cap: '#7a5230', top: 'hoodie', shirt: '#a8743e', bottom: 'joggers', pants: '#7a5230', blush: true }),
+    D('lucia', $t('LUCIA'), [['top-lucia', { shirt: '#f4f1ea', accent: '#c9323a' }], ['bottom-lucia', { shirt: '#f6f3ec', pants2: '#c9323a' }]], { style: 'long', hair: '#ecd489', top: 'lucia', shirt: '#f4f1ea', accent: '#c9323a', bottom: 'lucia', pants2: '#c9323a', build: 4 }),
+    D('snogubbe', $t('SNÖGUBBE'), [['hat-tophat', {}], ['top-puffer', { shirt: '#f4f6fa' }], ['bottom-snowsuit', { pants: '#f4f6fa' }]], { style: 'short', hair: '#1d1714', hat: 'tophat', top: 'puffer', shirt: '#f4f6fa', bottom: 'snowsuit', pants: '#f4f6fa' }),
+    D('isprinsessa', $t('ISPRINSESSA'), [['bottom-gown', { shirt: '#a8d8f0', pants2: '#f4f6fa' }], ['hat-tiara', {}]], { style: 'long', hair: '#f4f1ea', bottom: 'gown', shirt: '#a8d8f0', pants2: '#f4f6fa', hat: 'tiara', blush: true, build: 4 }),
+  ] },
+};
+const ROTERA = ['djur', 'sagor', 'aventyr'];
+const veckaAv = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dag); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
+let temaTvang = null;   // (tools/maskerad-test.mjs: setTema)
+export function temaNu(d = new Date()) {
+  if (temaTvang && TEMAN[temaTvang]) return temaTvang;
+  if (d.getMonth() === 11 || (d.getMonth() === 10 && d.getDate() >= 25)) return 'jul';
+  return ROTERA[veckaAv(d) % ROTERA.length];
+}
+export function setTema(id) { temaTvang = id && TEMAN[id] ? id : null; }
+export const temaLista = () => Object.keys(TEMAN);
+export const temaDrakter = (id) => (TEMAN[id]?.drakter || []).map((d) => ({ id: d.id, parts: d.parts.map(([pid]) => pid) }));
+const drakterFor = (tema) => [...BAS, ...TEMAN[tema].drakter.map((d, i) => ({ ...d, x: SLOTS[i][0], y: SLOTS[i][1] }))];
 // hattväggen: byster på två hyllor
 const HATTAR = [['hat-witch', '#26242c'], ['hat-catears', '#1d1d22'], ['hat-bunnyears', '#f4f1ea'], ['hat-unicorn', '#f2a0b8'],
   ['hat-viking', '#8a5a33'], ['glasses-heromask', null]];
@@ -103,8 +153,8 @@ const HILDA_SAY = [
 ];
 
 // ================= bakgrunden =================
-let BG = null;
-function paintBg() {
+let BG = null, BG_TEMA = null;
+function paintBg(tema) {
   const P = new Pix(W, H);
   // väggen: mörklila tapet med orange fladdermusmönster
   const BAT = ['#.....#', '##.#.##', '.#####.', '..#.#..'];
@@ -131,7 +181,7 @@ function paintBg() {
   // skyltarna
   bigSign(P, $t('DRÄKTER'), 200, 4, 0x1e1228, 0xe8762a, 0xffb060);
   bigSign(P, $t('KASSA'), DESK.x + DESK.w / 2, 4, 0x1e1228, 0x8af08a, 0xc8ffc8);
-  bigSign(P, $t('NYA DRÄKTER'), (NYA.x0 + NYA.x1) / 2, 4, 0x1e1228, 0xf07ab8, 0xffc0e0);
+  bigSign(P, $t`VECKANS TEMA: ${TEMAN[tema].namn}`, (NYA.x0 + NYA.x1) / 2, 4, 0x1e1228, tema === 'jul' ? 0x46c85a : 0xf07ab8, tema === 'jul' ? 0xc8ffc8 : 0xffc0e0);
   bigSign(P, $t('PUMPOR + PYNT'), 730, 4, 0x1e1228, 0xe8762a, 0xffb060);
   // hattväggen: två hyllor
   const hw = HATWALL;
@@ -169,7 +219,10 @@ function bigSign(P, lbl, cx, y, board, trim, neon) {
 // ================= scenen =================
 export function makeShopMaskerad(A) {
   const g = A.game;
-  if (!BG) BG = paintBg();
+  const tema = temaNu(), DRAKTER = drakterFor(tema);
+  if (!BG || BG_TEMA !== tema) { BG = paintBg(tema); BG_TEMA = tema; }
+  const nasta = temaNu(new Date(Date.now() + 7 * 864e5));
+  const SAY = [HILDA_SAY[0], nasta === tema ? $t`Veckans tema är ${TEMAN[tema].namn} – titta efter kassan! Det står kvar hela december.` : $t`Veckans tema är ${TEMAN[tema].namn} – titta efter kassan! Nästa vecka kommer ${TEMAN[nasta].namn}.`, ...HILDA_SAY.slice(1)];
   let VW = 384;
   const syncView = () => { VW = Math.max(384, Math.min(A.W || 384, W)); };
   const walker = createWalker({ W, H, left: 6, right: W - 6, top: WALL_Y + 6, bottom: H - 4, spawn: [(DOOR.x0 + DOOR.x1) / 2, WALL_Y + 12] });
@@ -203,7 +256,7 @@ export function makeShopMaskerad(A) {
     ...DRAKTER.map((d) => ({ id: 'drakt-' + d.id, drakt: d, r: [d.x - 12, d.y - 40, d.x + 12, d.y + 14], go: [d.x + 20, d.y + 2], label: $t`${d.namn} · DRÄKT`, act: () => { play('click'); openKit(A, kitOf(d)); } })),
     ...HATTAR.map(([id, cap], i) => ({ id: 'hatt-' + id, hatt: i, r: [hatX(i) - 12, hatY(i) - 24, hatX(i) + 12, hatY(i) + 2], go: [hatX(i), WALL_Y + 12], label: (itemById(id)?.name || id).replace(/­/g, '').toUpperCase(), act: () => { play('click'); openBuy(A, itemById(id), { dept: 'halloween', colors: cap ? { cap } : {}, fromDoll: true }); } })),
     { id: 'provhytt', r: [FITTING.x, 18, FITTING.x + FITTING.w, WALL_Y], go: [FITTING.x + FITTING.w / 2, WALL_Y + 12], label: $t('PROVHYTTEN'), act: () => talk.say($t('🪞 Klicka på en dräkt så ser du dig själv i den innan du köper!'), () => ({ x: walker.px, y: walker.py - 44 }), 3, { self: true }) },
-    { id: 'hilda', r: [DESK.x, DESK.y - 34, DESK.x + DESK.w, DESK.y + DESK.h], go: [DESK.x + DESK.w / 2, DESK.y + DESK.h + 10], label: $t('HÄXAN HILDA'), act: () => hSay(HILDA_SAY[sayIdx++ % HILDA_SAY.length]) },
+    { id: 'hilda', r: [DESK.x, DESK.y - 34, DESK.x + DESK.w, DESK.y + DESK.h], go: [DESK.x + DESK.w / 2, DESK.y + DESK.h + 10], label: $t('HÄXAN HILDA'), act: () => hSay(SAY[sayIdx++ % SAY.length]) },
     { id: 'kittel', r: [KITTEL.x - 16, KITTEL.y - 22, KITTEL.x + 16, KITTEL.y + 2], go: [KITTEL.x, KITTEL.y + 12], label: $t('TROLLDRYCK'), act: () => { play('slide'); hSay($t('Rör inte min trolldryck! … Nåja, lukta får du. 🧪'), 3); } },
     { id: 'kista', r: [KISTA.x - 12, KISTA.y - 16, KISTA.x + 12, KISTA.y + 1], go: [KISTA.x, KISTA.y + 10], label: $t('SPÖKLÅDAN'), act: () => { if (kista > 0) return; kista = 2.4; play('fel'); talk.say($t('BUUU! 👻'), () => ({ x: KISTA.x, y: KISTA.y - 40 }), 1.6); setTimeout(() => toast($t('😱 Spöket skrämde dig! Spökdräkten hänger bland dräkterna – med den kan DU skrämmas (🎭-knappen).'), 'good'), 600); } },
     ...PYNT.map((p) => { const d = dims(p); return { id: `pynt-${p.k}${p.v}`, pynt: p, r: [p.x - 1, p.y - d.h - 1, p.x + d.w + 1, p.y + 1], go: p.wall ? [p.x + d.w / 2, WALL_Y + 12] : [p.x + d.w / 2, p.y + 10], label: (katalogOf(p.k)?.name || p.k).toUpperCase(), act: () => { play('click'); openFurnBuy(A, p.k); } }; }),
@@ -300,7 +353,7 @@ export function makeShopMaskerad(A) {
       dt = Math.min(0.1, Math.max(0, dt));
       t += dt; syncView(); walker.update(dt);
       if (kista > 0) kista = Math.max(0, kista - dt);
-      if (!greeted && t > 0.8) { greeted = true; hSay(HILDA_SAY[0], 5); sayIdx = 1; }
+      if (!greeted && t > 0.8) { greeted = true; hSay(SAY[0], 5); sayIdx = 1; }
       const k = lockedCam !== null ? 1 : Math.min(1, dt * 6);
       cam.x += (camTarget() - cam.x) * k;
     },
@@ -341,6 +394,7 @@ export function makeShopMaskerad(A) {
     move(sx, sy) { hover = { x: sx + cam.x, y: sy }; hoverT = t; },
     exit() { talk.clear(); },
     _debug: {
+      tema: () => tema,
       spots: () => spots().map((s) => s.id),
       spot: (id) => {
         const s = spots().find((q) => q.id === id);

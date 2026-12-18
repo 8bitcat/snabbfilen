@@ -59,15 +59,35 @@ const m1 = await D(() => SF.game.money);
 ok(m0 - m1 > 0, `dräkten kostade ${m0 - m1} kr`);
 await closeDlg();
 
-// ---------- 2b. NYA DRÄKTER (spelarönskemål 18 dec: «more costumes») ----------
-const NYA = ['prinsessa', 'enhorning', 'katt', 'kanin', 'dino', 'astronaut', 'viking', 'cowboy'];
-ok(NYA.every((id) => spots.includes('drakt-' + id)), `de åtta nya dräkterna står på dockor (${NYA.length} st)`);
-ok(await D(async () => { const { itemById } = await import('/js/data/wardrobe.js'); return SF.scene._debug.spots().filter((s) => s.startsWith('drakt-')).length >= 19 && !!itemById('bottom-princess') && !!itemById('hat-dinobeanie'); }), 'alla plagg i de nya dräkterna finns i garderobskatalogen');
-await clickSpot('drakt-dino');
-ok(await until(() => !document.querySelector('#modal').classList.contains('hidden'), 15000), 'dinodockan → dräktdialogen');
+// ---------- 2b. VECKANS TEMA (spelarönskemål 18 dec: «more costumes … a weekly variation … animals, fairy tale, gingerbread, elf») ----------
+const T = await D(async () => {
+  const M = await import('/js/scenes/shop-maskerad.js'), { itemById } = await import('/js/data/wardrobe.js');
+  const teman = M.temaLista(), saknas = [];
+  for (const id of teman) for (const d of M.temaDrakter(id)) for (const p of d.parts) if (!itemById(p)) saknas.push(`${id}/${d.id}/${p}`);
+  const veckor = new Set([0, 7, 14].map((n) => M.temaNu(new Date(2027, 1, 1 + n))));
+  return { teman, saknas, antal: teman.map((id) => M.temaDrakter(id).length), dec: M.temaNu(new Date(2026, 11, 18)), nov: M.temaNu(new Date(2026, 10, 26)), veckor: [...veckor], nu: M.temaNu(), scen: SF.scene._debug.tema(), jul: M.temaDrakter('jul').map((d) => d.id) };
+});
+ok(T.teman.join() === 'djur,sagor,aventyr,jul' && T.antal.every((n) => n === 8), `fyra teman med åtta dräkter var (${T.teman.join(', ')})`);
+ok(!T.saknas.length, `alla plagg i temadräkterna finns i garderoben${T.saknas.length ? ': ' + T.saknas.join(' ') : ''}`);
+ok(T.dec === 'jul' && T.nov === 'jul', 'december (och från 25 nov) är det JUL');
+ok(T.veckor.length === 3 && !T.veckor.includes('jul'), `tre veckor i rad i februari ger tre olika teman (${T.veckor.join(', ')})`);
+ok(T.scen === T.nu, `butiken visar veckans tema (${T.scen})`);
+ok(['pepparkaka', 'julalv', 'nisse'].every((id) => T.jul.includes(id)), 'julen har pepparkakan, julalven och tomtenissen');
+const temaSpots = await D(() => SF.scene._debug.spots());
+ok((await D(async () => { const M = await import('/js/scenes/shop-maskerad.js'); return M.temaDrakter(M.temaNu()).map((d) => d.id); })).every((id) => temaSpots.includes('drakt-' + id)), 'veckans åtta dräkter står på dockor');
+// djurveckan: räven köps hel
+await D(async () => { const M = await import('/js/scenes/shop-maskerad.js'); M.setTema('djur'); SF.go('maskerad'); });
+ok(await until(() => SF.sceneName === 'maskerad' && SF.scene._debug?.tema?.() === 'djur', 15000), 'djurveckan: butiken byter tema');
+await sleep(800); await closeDlg();
+for (const id of ['rav', 'varg', 'bjorn', 'katt']) ok(await D((id) => SF.scene._debug.spots().includes('drakt-' + id), id), `djurveckan har ${id}`);
+await clickSpot('drakt-rav');
+ok(await until(() => !document.querySelector('#modal').classList.contains('hidden'), 15000), 'rävdockan → dräktdialogen');
 await clickBtn(/Köp/);
-ok(await until(() => SF.game.wardrobe.includes('hat-dinobeanie') && SF.game.wardrobe.includes('top-hoodie')), 'dinodräkten är köpt (dinomössa + huvtröja + joggers)');
+ok(await until(() => SF.game.wardrobe.includes('hat-catears') && SF.game.wardrobe.includes('top-hoodie')), 'rävdräkten är köpt (öron + huvtröja + joggers)');
 await closeDlg();
+if (process.env.SHOT) for (const tm of ['djur', 'sagor', 'aventyr', 'jul']) { await D(async (tm) => { const M = await import('/js/scenes/shop-maskerad.js'); M.setTema(tm); SF.go('maskerad'); }, tm); await sleep(1500); await closeDlg(); await D(() => SF.scene._debug.teleport(540, 200)); await sleep(900); await p.screenshot({ path: `${process.env.SHOT}/mask-tema-${tm}.png` }); }
+await D(async () => { const M = await import('/js/scenes/shop-maskerad.js'); M.setTema(null); SF.go('maskerad'); });
+await sleep(1200); await closeDlg();
 
 // ---------- 3. kattöronen ----------
 await clickSpot('hatt-hat-catears');
