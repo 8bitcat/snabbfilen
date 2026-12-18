@@ -431,6 +431,7 @@ async function onskemal(vad, d, env) {
       { metadata: { s, t, n: namn, h: 0, o: text.slice(0, 140), v: text, x: rensa(d.svar, 200), ver: rensa(d.ver, 12) } });
     return svar({ ok: true, oid });
   }
+  if (vad === 'mejltest') return svar({ ok: await mejla(env, '✉️ Pixelcity: testmejl från önskemålen', 'Det här är ett testmejl från pixelcity-kbk. Kommer det fram, kommer mejlen om guld- och silverhjärtan också fram.') });
   if (vad === 'kop') {   // alla köpta guld- och silverhjärtan, nyast först
     const ut = []; let cursor;
     do { const sida = await env.KBK.list({ prefix: 'owk:', cursor }); for (const k of sida.keys) { const v = await env.KBK.get(k.name, 'json'); if (v) ut.push({ tx: k.name.slice(4), ...v }); } cursor = sida.list_complete ? null : sida.cursor; } while (cursor);

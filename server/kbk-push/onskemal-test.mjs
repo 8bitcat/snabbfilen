@@ -110,6 +110,8 @@ ok(alla.ok && alla.alla.length >= 5 && alla.alla.some((o) => o.original === 'A p
   const kl = await post('kop', { nyckel: 'hemlig-prov' });
   ok(kl.ok && kl.kop.length === 3 && kl.kop.every((k) => k.mejlad), 'granskningen ser alla tre köpen, alla mejlade');
   ok((await post('kop', { nyckel: 'fel' })).status === 403, 'köplistan kräver nyckeln');
+  ok((await post('mejltest', { nyckel: 'hemlig-prov' })).ok === true && mejl.length === 4, 'mejltest skickar ett mejl');
+  ok((await post('mejltest', { nyckel: 'fel' })).status === 403 && mejl.length === 4, 'mejltest kräver nyckeln');
   delete env.MEJL;
   const g3 = await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000009')) });
   ok(g3.ok && g3.guld === 2 && !(await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000009').mejlad, 'utan mejlbindning: köpet räknas och sparas ändå (mejlad: false)');
