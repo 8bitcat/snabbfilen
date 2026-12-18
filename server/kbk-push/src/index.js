@@ -431,7 +431,7 @@ async function onskemal(vad, d, env) {
       { metadata: { s, t, n: namn, h: 0, o: text.slice(0, 140), v: text, x: rensa(d.svar, 200), ver: rensa(d.ver, 12) } });
     return svar({ ok: true, oid });
   }
-  if (vad === 'mejltest') return svar({ ok: await mejla(env, '✉️ Pixelcity: testmejl från önskemålen', 'Det här är ett testmejl från pixelcity-kbk. Kommer det fram, kommer mejlen om guld- och silverhjärtan också fram.') });
+  if (vad === 'mejltest') { const ok = await mejla(env, '✉️ Pixelcity: testmejl från önskemålen', 'Det här är ett testmejl från pixelcity-kbk. Kommer det fram, kommer mejlen om guld- och silverhjärtan också fram.'); return svar({ ok, ...(ok ? {} : { fel: mejlFel }) }); }
   if (vad === 'kop') {   // alla köpta guld- och silverhjärtan, nyast först
     const ut = []; let cursor;
     do { const sida = await env.KBK.list({ prefix: 'owk:', cursor }); for (const k of sida.keys) { const v = await env.KBK.get(k.name, 'json'); if (v) ut.push({ tx: k.name.slice(4), ...v }); } cursor = sida.list_complete ? null : sida.cursor; } while (cursor);
@@ -485,8 +485,9 @@ async function guldHjarta(d, vem, env) {
   return svar({ ok: true, niva, oid: post.oid, guld: m?.g | 0, silver: m?.si | 0 });
 }
 // ✉️ ett mejl till 8bitcat via Cloudflare Email Routing (bindningen MEJL i wrangler.toml, avsändaren på 8bitcat.io)
+let mejlFel = '';   // (senaste felet – visas av /onskemal/mejltest)
 async function mejla(env, amne, text) {
-  if (!env.MEJL || !env.MEJL_TILL) return false;
+  if (!env.MEJL || !env.MEJL_TILL) { mejlFel = 'ingen bindning'; return false; }
   try {
     const EM = env.__EmailMessage || (await import('cloudflare:email')).EmailMessage;
     const fran = env.MEJL_FRAN || 'onskemal@8bitcat.io';
@@ -496,8 +497,9 @@ async function mejla(env, amne, text) {
       `Message-ID: <${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}@8bitcat.io>`, 'MIME-Version: 1.0',
       'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', kropp].join('\r\n');
     await env.MEJL.send(new EM(fran, env.MEJL_TILL, raw));
+    mejlFel = '';
     return true;
-  } catch { return false; }
+  } catch (e) { mejlFel = String(e?.message || e).slice(0, 200); return false; }
 }
 
 export default {
