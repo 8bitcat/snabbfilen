@@ -111,13 +111,14 @@ export function catItems(cat) {
   if (!c) return [];
   if (catCache.has(c.id)) return catCache.get(c.id);
   const inGroup = (it) => (c.match ? c.match(it) : c.groups.includes(groupOf(it))) || (c.ids || []).includes(it.id);
+  // nya plagg (ny: true i katalogen) hänger först, så att de syns på galgarna utan att man bläddrar
   const pool = itemsForSlot(c.slot).filter((it) => !it.free && inGroup(it));
   let out;
   if (c.all) out = pool;
   else {
     const own = pool.filter((it) => it.dept === c.dept && !(SPORT_GROUPS[c.slot] || []).includes(groupOf(it)));
     const uni = pool.filter((it) => it.dept === 'unisex' && !(SPORT_GROUPS[c.slot] || []).includes(groupOf(it)));
-    out = [...own, ...uni];
+    out = [...own, ...uni].sort((a, b) => (b.ny ? 1 : 0) - (a.ny ? 1 : 0));   // stabil: ordningen i övrigt behålls
   }
   catCache.set(c.id, out);
   return out;

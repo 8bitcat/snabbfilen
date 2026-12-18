@@ -161,4 +161,13 @@ export const WARDROBE_TOPS = [
   { id: 'top-santa', slot: 'top', look: { top: 'santa' }, name: $t('Tomte\u00adjacka'), price: 690, dept: 'unisex', icon: '🎅', colors: { shirt: '#c9323a' } },
   { id: 'top-lucia', slot: 'top', look: { top: 'lucia' }, name: $t('Luciasärk'), price: 490, dept: 'tjej', icon: '🕯️', colors: { shirt: '#f4f1ea', accent: '#c9323a' } },
   { id: 'top-folk', slot: 'top', look: { top: 'folk' }, name: $t('Folk\u00addräkts\u00adliv'), price: 1490, dept: 'tjej', icon: '🌼', colors: { shirt: '#2f5aa0', accent: '#c9323a' } },
+
+  // ======== nya överdelar (2026-12-18, Cheyennes önskemål «fler kläder»; ny = hänger först i klädaffären) ========
+  { id: 'top-tee-dino', slot: 'top', look: { top: 'tee', topPrint: 'dino' }, name: $t('Dino-t-shirt'), price: 160, dept: 'kille', icon: '🦖', colors: { shirt: '#f0b429', print2: '#46a35a' }, group: $n('Tryckta t-shirts'), ny: true },
+  { id: 'top-tee-butterfly', slot: 'top', look: { top: 'tee', topPrint: 'butterfly' }, name: $t('Fjäril-t-shirt'), price: 160, dept: 'tjej', icon: '🦋', colors: { shirt: '#f4f1ea', print2: '#8e5bd1' }, group: $n('Tryckta t-shirts'), ny: true },
+  { id: 'top-tee-strawberry', slot: 'top', look: { top: 'tee', topPrint: 'strawberry' }, name: $t('Jordgubbs-t-shirt'), price: 150, dept: 'tjej', icon: '🍓', colors: { shirt: '#f2b8c9' }, group: $n('Tryckta t-shirts'), ny: true },
+  { id: 'top-college-rainbow', slot: 'top', look: { top: 'college', topPrint: 'rainbowArc' }, name: $t('Regnbågs\u00adtröja'), price: 349, dept: 'unisex', icon: '🌈', colors: { shirt: '#f4f1ea' }, ny: true },
+  { id: 'top-hoodie-planet', slot: 'top', look: { top: 'hoodie', topPrint: 'planet' }, name: $t('Planet\u00adhuvtröja'), price: 429, dept: 'unisex', icon: '🪐', colors: { shirt: '#2d3a5c', print2: '#e07a2e' }, ny: true },
+  { id: 'top-shirt-waves', slot: 'top', look: { top: 'shirt', topPrint: 'waves' }, name: $t('Vågmönstrad skjorta'), price: 349, dept: 'kille', icon: '🌊', colors: { shirt: '#8fc4e8', accent: '#f4f1ea', print2: '#2f6fc8' }, ny: true },
+  { id: 'top-blouse-cherries', slot: 'top', look: { top: 'blouse', topPrint: 'cherries' }, name: $t('Körsbärs\u00adblus'), price: 369, dept: 'tjej', icon: '🍒', colors: { shirt: '#f4f1ea', accent: '#d83a3a', print2: '#d83a3a' }, ny: true },
 ];

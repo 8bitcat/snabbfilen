@@ -1281,4 +1281,16 @@ export const TOP_PRINT_REG = {
   num10: numberPrint($t('Nummer 10'), '10'),
   num23: numberPrint($t('Nummer 23'), '23'),
   num99: numberPrint($t('Nummer 99'), '99'),
+
+  // ---------------- nya tryck (Cheyennes önskemål «fler kläder», 2026-12-18) ----------------
+  dino: motif($t('Dinosaurie'), ['...xx', 'o.xxx', 'oxxx.', '.xxx.', '.x.x.'], ['..xx', 'oxxx', '.x.x']),
+  butterfly: motif($t('Fjäril'), ['xx.xx', 'xokox', '..k..', 'xokox', 'xx.xx'], ['xx.xx', 'xxkxx', '.x.x.']),
+  rainbowArc: motif($t('Regnbågsbåge'), ['.rrrrr.', 'ryyyyyr', 'ryg.gyr', 'ryg.gyr'], ['.rrr.', 'ryyyr', 'ry.yr'], { hint: 'r' }),
+  planet: motif($t('Planet'), ['..xxx..', '.xxxxx.', 'yyyyyyy', '.xxxxx.', '..xxx..'], ['.xxx.', 'yyyyy', '.xxx.']),
+  strawberry: motif($t('Jordgubbe'), ['.ggg.', 'rrrrr', 'ryrry', '.ryr.', '..r..'], ['.g.', 'rrr', 'ryr', '.r.'], { hint: 'r' }),
+  waves: overall($t('Vågor'), (R) => (x, yy) => (yy > 0 && md(yy + [0, 1, 1, 0][md(x, 4)], 3) === 0 ? R.print : null)),
+  cherries: overall($t('Körsbär'), (R) => (x, yy) => {
+    const u = md(x + (md((yy / 5) | 0, 2) ? 2 : 0), 5), v = md(yy, 5);
+    return v === 3 && (u === 1 || u === 3) ? R.print : (v === 1 && u === 2) || (v === 2 && (u === 1 || u === 3)) ? GREEN : null;
+  }),
 };

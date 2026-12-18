@@ -1007,7 +1007,17 @@ export const BOTTOM_PRINT_REG = {
     return RAINBOW[Math.max(0, Math.min(5, Math.floor((y - top) * 6 / Math.max(1, end - top))))];
   }),
   tiedye: printEntry($t('Batik'), $n('Effekter'), (R, x, y) => { const d = ((x - 12) * (x - 12) + (y - 30) * (y - 30)) >> 3; return d % 3 === 1 ? TIEDYE[(d >> 2) % 3] : d % 3 === 2 ? R.pants2 : null; }),
+  // ---- nya mönster (Cheyennes önskemål «fler kläder», 2026-12-18) ----
+  cherries: printEntry($t('Körsbär'), $n('Små motiv'), (R, x, y) => { // två körsbär på gröna skaft
+    const [lx, ly] = cell(x, y, 6, 5);
+    return ly === 3 && (lx === 1 || lx === 3) ? R.pants2 : (ly === 1 && lx === 2) || (ly === 2 && (lx === 1 || lx === 3)) ? CHERRY_STEM : null;
+  }),
+  sideStripe: printEntry($t('Sidorand'), $n('Rutor & ränder'), (R, x, y) => { // rand längs benens utsida, från midjan ner
+    if (y <= R.hy || y >= R.shoeTop) return null;
+    return (x < 12 ? R.tagAt(x - 1, y) !== TAG.pants : R.tagAt(x + 1, y) !== TAG.pants) ? R.pants2 : null;
+  }),
 };
+const CHERRY_STEM = ramp(0x46a35a);
 
 // ---------- skor (look.shoeType, färg look.shoes → R.shoe, andra färg look.shoes2 → R.shoe2) ----------
 // Skor ritas per fot med ett andra argument s:

@@ -163,13 +163,14 @@ const CSS = `
   .klb-wear{font-size:var(--f2);display:flex;gap:8px;align-items:center;cursor:pointer}
   .klb-wear input{width:20px;height:20px}
   .klg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-  .klg-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 5px;border:3px solid var(--ink);background:var(--bg,#fbf6ea);box-shadow:2px 2px 0 var(--ink);cursor:pointer;font:inherit;color:inherit}
+  .klg-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 5px;border:3px solid var(--ink);background:var(--bg,#fbf6ea);box-shadow:2px 2px 0 var(--ink);cursor:pointer;font:inherit;color:inherit}
   .klg-card:hover,.klg-card:focus-visible{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);outline:none}
   .klg-card canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   .klg-name{font-size:var(--f1);line-height:1;text-align:center;min-height:32px;display:flex;align-items:center;hyphens:manual}
   .klg-price{font-size:var(--f2);line-height:1;background:#f0d048;border:2px solid var(--ink);padding:1px 5px 0}
   .klg-card.own .klg-price{background:#45b964;color:#fff}
   .klg-card.rea .klg-price{background:#ff8a80}
+  .klg-ny{position:absolute;top:-6px;right:-6px;padding:1px 4px;background:#d9433b;color:#fff;border:2px solid var(--ink);font-size:10px;font-weight:700;transform:rotate(6deg)}
   .klg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 8px}
   .klk-parts{display:flex;flex-direction:column;gap:5px}
   .klk-part{display:flex;align-items:center;gap:8px;font-size:var(--f2);cursor:pointer}
@@ -313,7 +314,7 @@ export function openBrowse(A, cat, items, opts = {}) {
     <p class="klb-hint" style="margin:0 0 8px">${$t('Så här ser du ut i dem – klicka på ett plagg så provar du det och väljer färg.')}</p>
     <div class="klg">${items.map((it, i) => {
     const o = owns(g, it), p = priceOf(g, it);
-    return `<button class="klg-card ${o ? 'own' : ''} ${!o && p !== it.price ? 'rea' : ''}" data-i="${i}" title="${esc(nameOf(it))}"><i></i><span class="klg-name">${esc(it.name)}</span><span class="klg-price">${o ? $t('✓ DIN') : $t`${p} kr`}</span></button>`;
+    return `<button class="klg-card ${o ? 'own' : ''} ${!o && p !== it.price ? 'rea' : ''}" data-i="${i}" title="${esc(nameOf(it))}"><i></i>${it.ny && !o ? `<span class="klg-ny">${$t('NYTT!')}</span>` : ''}<span class="klg-name">${esc(it.name)}</span><span class="klg-price">${o ? $t('✓ DIN') : $t`${p} kr`}</span></button>`;
   }).join('')}</div>`;
   const dlg = compact(openModal(`${cat.icon || '👕'} ${esc(cat.name)}`, body, [{ label: $t('Stäng'), onClick: closeModal }]));
   // figurerna ritas lite i taget så att dialogen öppnas direkt

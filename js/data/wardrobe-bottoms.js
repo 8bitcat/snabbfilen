@@ -111,6 +111,11 @@ export const WARDROBE_BOTTOMS = [
   { id: 'bottom-skiPants', slot: 'bottom', look: { bottom: 'skiPants' }, name: $t('Täckbyxor'), price: 599, dept: 'unisex', icon: '⛷️', colors: { pants: '#2d3a5c' } },
   { id: 'bottom-coverall', slot: 'bottom', look: { bottom: 'coverall' }, name: $t('Overall'), price: 699, dept: 'unisex', icon: '🔧', colors: { pants: '#e07a2e' } },
   { id: 'bottom-snowsuit', slot: 'bottom', look: { bottom: 'snowsuit' }, name: $t('Vinter\u00adoverall'), price: 899, dept: 'unisex', icon: '❄️', colors: { pants: '#c9323a' } },
+
+  // ======== nya underdelar (2026-12-18, Cheyennes önskemål «fler kläder»; ny = hänger först i klädaffären) ========
+  { id: 'bottom-skirt-cherries', slot: 'bottom', look: { bottom: 'skirt', bottomPrint: 'cherries' }, name: $t('Körsbärs\u00adkjol'), price: 289, dept: 'tjej', icon: '🍒', colors: { pants: '#f4f1ea', pants2: '#d83a3a' }, ny: true },
+  { id: 'bottom-dress-cherries', slot: 'bottom', look: { bottom: 'dress', bottomPrint: 'cherries' }, name: $t('Körsbärs\u00adklänning'), price: 479, dept: 'tjej', icon: '🍒', colors: { shirt: '#8fc4e8', pants2: '#d83a3a' }, ny: true },
+  { id: 'bottom-pants-sideStripe', slot: 'bottom', look: { bottom: 'pants', bottomPrint: 'sideStripe' }, name: $t('Byxor med sidorand'), price: 329, dept: 'unisex', icon: '👖', colors: { pants: '#2b2b30', pants2: '#f4f1ea' }, ny: true },
 ];
 
 export const WARDROBE_SHOES = [
