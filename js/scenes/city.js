@@ -213,6 +213,7 @@ const SCENE_DOORS = {
   bling: 'bling',                                                                                    // 💎 BLING BLING i Linnéstaden (smycken, väskor, egen design)
   maskerad: 'maskerad',                                                                              // MASKERADBUTIKEN i förorten (Halloween)
   disco: 'disco',                                                                                    // 🪩 DISCOT i Musikpaviljongen (kvällar 19–23)
+  klubb: 'klubb',                                                                                    // 🪩 NEONKLUBBEN på Kajgatan (liveband, bar, dansgolv)
 };
 // Kameran på STORA BRON: på däcket lyfts kameran så att tornens spetsbågar, krönen och kablarnas
 // båge kommer med (mjukt in och ut vid brofästena) – figuren hålls ändå minst BRIDGE_FOOT px ovanför

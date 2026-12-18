@@ -332,7 +332,7 @@ export const BUILDINGS_L = [
   LS('ls_hus1', -1192, 112, 112, sw(-1136), { sign: $t('KAJGATAN 2'), icon: '🏡', soon: $t('Ett hus vid kajen med båtar utanför. Här bor andra.') }),
   LS('ls_glass', -1064, 80, 88, sw(-1000), { sign: $t('GLASSKIOSKEN'), icon: '🍦', soon: $t('Glasskiosken har stängt för säsongen – vi ses i vår!') }),
   LS('ls_loppis', -930, 100, 96, sw(-880), { sign: $t('LOPPISEN'), icon: '🧸', soon: $t('Loppisen öppnar på lördag – fynd i varenda låda.') }),
-  LS('ls_hus2', -814, 120, 120, sw(-754), { sign: $t('KAJGATAN 8'), icon: '🏡', soon: $t('Ett landshövdingehus med cyklar på gården. Här bor andra.') }),
+  LS('ls_hus2', -814, 120, 120, sw(-754), { sign: $t('NEONKLUBBEN'), icon: '🪩', enter: 'klubb', open: [16, 24], soon: $t('Neonklubben på Kajgatan: liveband, stort dansgolv och en bar med alkoholfria drinkar. Öppet kl 16–24.') }),   // 🪩 Carl 19 dec (förr KAJGATAN 8)
   LS('ls_cykel', -678, 80, 92, sw(-638), { sign: $t('CYKELVERKSTAN'), icon: '🚲', soon: $t('Cykelverkstan: "Tillbaka om fem minuter" står det på lappen.') }),
   LS('ls_hus3', -582, 120, 124, sw(-522), { sign: $t('KAJGATAN 14'), icon: '🏡', soon: $t('Ett hus med balkonger fulla av växter. Här bor andra.') }),
   LS('ls_hus4', -446, 100, 104, sw(-396), { sign: $t('POLISEN'), icon: '👮', enter: 'jobb:polis', open: [8, 20], soon: $t('Polisstationen på Kajgatan. Här jobbar man i konfrontationen: jämför signalementet och peka ut rätt person.') }),   // 👮 spelarönskemål 18 dec (förr KAJGATAN 18)
@@ -838,7 +838,7 @@ export const isNightHour = (h) => h >= 19.5 || h < 6.5;
 // Alla enter-värden som scenen (city.js enter()) känner. Scennamnen i andra raden leder in i en egen
 // scen (city.js SCENE_DOORS → main.js): butikerna i downtown, Pixelhögskolan, bion, kebaben, pantbanken och garaget.
 export const ENTER_RE = new RegExp('^(hem|bostad|mat|klader|mobler|kafe|djur|burgare|frukt|flyg|glass|narbutik|leksaker'
-  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco'
+  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb'
   + '|jobb:[a-z]+|bostad:[a-z]+)$');
 
 // Kontroll av kontraktet: returnerar en lista med problem (tom = allt stämmer).
