@@ -5,7 +5,8 @@
 // 640 px bred, kameran följer figuren. Från vänster: dörren UT, HATTVÄGGEN med masker och öron på
 // byster, DRÄKTERNA på dockor i två rader (häxa, trollkarl, vampyr, pirat – superhjälte, djävul,
 // fé, ängel), provhytten. I mitten KASSAN där häxan Hilda står, den stora kitteln som bubblar och
-// SPÖKLÅDAN (klicka – om du vågar). Till höger PUMPOR & PYNT: pumphögen, väggen med spindelnät
+// SPÖKLÅDAN (klicka – om du vågar). Efter kassan NYA DRÄKTER (prinsessa, enhörning, katt, kanin, dino, astronaut,
+// viking, cowboy – spelarönskemål 18 dec). Till höger PUMPOR & PYNT: pumphögen, väggen med spindelnät
 // och fladdermöss, gravstenarna, skelettet, fågelskrämmorna, gargoylen och spökträdet.
 //
 // Dräkterna köps som hela dräkter (openKit, klader/buy.js) – det man redan har tar man bara på
@@ -26,7 +27,8 @@ import { katalogOf } from '../game.js';
 import { FRAMES } from '../data/frames.js';
 import { $t } from '../core/i18n.js';
 
-const W = 640, H = 216, WALL_Y = 72;
+const W = 840, H = 216, WALL_Y = 72;   // (840 sedan NYA DRÄKTER, spelarönskemål 18 dec: «more costumes»)
+const NYA = { x0: 440, x1: 640 };    // NYA DRÄKTER mellan kassan och pyntet – pyntet flyttades 200 åt höger
 const DOOR = { x0: 18, x1: 50 };
 const HATWALL = { x: 62, y: 18, w: 160 };
 const FITTING = { x: 276, w: 40 };
@@ -36,11 +38,11 @@ const KISTA = { x: 420, y: 196 };
 const GRAN = (k, v, x, y, wall = false) => ({ k, v, x, y, wall });
 // pyntet: väggsakerna [underkant] och golvsakerna [fot]
 const PYNT = [
-  GRAN('spindelnat', 0, 440, 34, true), GRAN('fladdermoss', 0, 470, 30, true), GRAN('spindelnat', 0, 604, 34, true),
-  GRAN('pumpa', 0, 448, 112), GRAN('pumpa', 1, 470, 112), GRAN('pumplykta', 0, 494, 112), GRAN('pumplykta', 1, 516, 112), GRAN('pumplykta', 2, 538, 112),
-  GRAN('gravsten', 0, 566, 112), GRAN('gravsten', 2, 586, 112),
-  GRAN('skelett', 0, 450, 176), GRAN('haxkittel', 0, 478, 176), GRAN('fagelskramma', 2, 502, 180), GRAN('fagelskramma', 0, 538, 180),
-  GRAN('gargoyl', 0, 574, 180), GRAN('spoktrad', 1, 604, 184),
+  GRAN('spindelnat', 0, 640, 34, true), GRAN('fladdermoss', 0, 670, 30, true), GRAN('spindelnat', 0, 804, 34, true),
+  GRAN('pumpa', 0, 648, 112), GRAN('pumpa', 1, 670, 112), GRAN('pumplykta', 0, 694, 112), GRAN('pumplykta', 1, 716, 112), GRAN('pumplykta', 2, 738, 112),
+  GRAN('gravsten', 0, 766, 112), GRAN('gravsten', 2, 786, 112),
+  GRAN('skelett', 0, 650, 176), GRAN('haxkittel', 0, 678, 176), GRAN('fagelskramma', 2, 702, 180), GRAN('fagelskramma', 0, 738, 180),
+  GRAN('gargoyl', 0, 774, 180), GRAN('spoktrad', 1, 804, 184),
 ];
 // dräkterna: namn, plats (x, fot-y), delarna [id, färger, valfri?] och dockans utseende
 const MANNE = { skin: '#ece6ee', style: 'bald', hair: '#ecd489', beard: false, glasses: false, phones: false, bag: null, blush: false, hat: null, top: 'tee', shirt: '#f4f1ea', accent: '#f4f1ea', bottom: 'jeans', pants: '#3f5f8f', shoes: '#1c1c1c', cap: '#d9433b', build: 5 };
@@ -69,6 +71,23 @@ const DRAKTER = [
     look: doll({ style: 'buzz', hair: '#1d1714', top: 'hoodie', topPrint: 'skeleton', shirt: '#1c1c22', print2: '#f4f1ea', bottom: 'leggings', bottomPrint: 'skeleton', pants: '#1c1c22', pants2: '#f4f1ea' }) },
   { id: 'pumpa', namn: $t('PUMPA'), x: 276, y: 176, parts: [['top-puffer-pumpkin', { shirt: '#e0701c', print2: '#1c1820' }]],
     look: doll({ style: 'messy', hair: '#6b4226', top: 'puffer', topPrint: 'pumpkin', shirt: '#e0701c', print2: '#1c1820', bottom: 'pants', pants: '#2f6a2a', hat: 'beanie', cap: '#2f8f46' }) },
+  // NYA DRÄKTER (spelarönskemål 18 dec: «Can you add more costumes!») – i spelets egna plagg, två rader om fyra
+  { id: 'prinsessa', namn: $t('PRINSESSA'), x: 462, y: 116, parts: [['bottom-princess', { shirt: '#f28bb3', pants2: '#f0b429' }], ['hat-tiara', {}]],
+    look: doll({ style: 'long', hair: '#ecd489', bottom: 'princess', shirt: '#f28bb3', pants2: '#f0b429', hat: 'tiara', blush: true, build: 4 }) },
+  { id: 'enhorning', namn: $t('ENHÖRNING'), x: 510, y: 116, parts: [['hat-unicorn', { cap: '#f2a0b8' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-tutu-rainbow', { pants: '#f4f1ea' }]],
+    look: doll({ style: 'wavy', hair: '#c8a0e8', hat: 'unicorn', cap: '#f2a0b8', top: 'hoodie', shirt: '#f4f1ea', bottom: 'tutu', bottomPrint: 'rainbow', pants: '#f4f1ea', blush: true, build: 4 }) },
+  { id: 'katt', namn: $t('KATT'), x: 558, y: 116, parts: [['hat-catears', { cap: '#2f3440' }], ['top-turtleneck', { shirt: '#2b2b30' }], ['bottom-leggings', { pants: '#2b2b30' }]],
+    look: doll({ style: 'long', hair: '#1d1714', hat: 'catEars', cap: '#2f3440', top: 'turtleneck', shirt: '#2b2b30', bottom: 'leggings', pants: '#2b2b30', build: 4 }) },
+  { id: 'kanin', namn: $t('KANIN'), x: 606, y: 116, parts: [['hat-bunnyears', { cap: '#f4f1ea' }], ['top-hoodie', { shirt: '#f4f1ea' }], ['bottom-joggers', { pants: '#f4f1ea' }]],
+    look: doll({ style: 'short', hair: '#a8743e', hat: 'bunnyEars', cap: '#f4f1ea', top: 'hoodie', shirt: '#f4f1ea', bottom: 'joggers', pants: '#f4f1ea', blush: true }) },
+  { id: 'dino', namn: $t('DINOSAURIE'), x: 462, y: 176, parts: [['hat-dinobeanie', { cap: '#5cc070' }], ['top-hoodie', { shirt: '#5cc070' }], ['bottom-joggers', { pants: '#3f9a52' }]],
+    look: doll({ style: 'short', hair: '#3b2619', hat: 'dinoBeanie', cap: '#5cc070', top: 'hoodie', shirt: '#5cc070', bottom: 'joggers', pants: '#3f9a52' }) },
+  { id: 'astronaut', namn: $t('ASTRONAUT'), x: 510, y: 176, parts: [['top-astronaut', { shirt: '#f4f1ea', accent: '#d9433b' }], ['bottom-joggers', { pants: '#e4e6ee' }], ['bag-jetpack', {}, true]],
+    look: doll({ style: 'short', hair: '#1d1714', top: 'astronaut', shirt: '#f4f1ea', accent: '#d9433b', bottom: 'joggers', pants: '#e4e6ee', bag: 'jetpack' }) },
+  { id: 'viking', namn: $t('VIKING'), x: 558, y: 176, parts: [['hat-viking', { cap: '#9aa0aa' }], ['top-armor', { shirt: '#8a5a33', accent: '#f0b429' }], ['bottom-joggers', { pants: '#5a3a20' }]],
+    look: doll({ style: 'long', hair: '#d0702a', beard: 'long', hat: 'viking', cap: '#9aa0aa', top: 'armor', shirt: '#8a5a33', accent: '#f0b429', bottom: 'joggers', pants: '#5a3a20' }) },
+  { id: 'cowboy', namn: $t('COWBOY'), x: 606, y: 176, parts: [['hat-cowboy', { cap: '#8a5a33' }], ['top-western', { shirt: '#5f7f99', accent: '#e8e3d6' }], ['bottom-jeans', {}]],
+    look: doll({ style: 'short', hair: '#6b4226', hat: 'cowboy', cap: '#8a5a33', top: 'western', shirt: '#5f7f99', accent: '#e8e3d6', bottom: 'jeans', pants: '#3f5f8f' }) },
 ];
 // hattväggen: byster på två hyllor
 const HATTAR = [['hat-witch', '#26242c'], ['hat-catears', '#1d1d22'], ['hat-bunnyears', '#f4f1ea'], ['hat-unicorn', '#f2a0b8'],
@@ -102,7 +121,7 @@ function paintBg() {
   for (let x = 0; x < W; x++) for (let y = WALL_Y - 12; y < WALL_Y; y++) P.px(x, y, y === WALL_Y - 12 ? 0xe8762a : y === WALL_Y - 11 ? 0xffa060 : y >= WALL_Y - 2 ? 0x1a1020 : (x % 20 === 0 ? 0x1e1228 : 0x2a1a34));
   P.rect(0, 0, W, 3, 0x1a1020); P.hl(0, 3, W, 0x5a3a6a);
   // spindelnät i taket här och där
-  for (const cx of [2, 230, 330, 636]) for (let r = 2; r < 12; r++) { P.px(cx + (cx > 600 ? -r : r), 4, 0xe8ecf0, 0.4); P.px(cx, 4 + r, 0xe8ecf0, 0.4); P.px(cx + (cx > 600 ? -1 : 1) * Math.round(r * 0.7), 4 + Math.round(r * 0.7), 0xe8ecf0, 0.4); }
+  for (const cx of [2, 230, 330, 836]) for (let r = 2; r < 12; r++) { P.px(cx + (cx > 800 ? -r : r), 4, 0xe8ecf0, 0.4); P.px(cx, 4 + r, 0xe8ecf0, 0.4); P.px(cx + (cx > 800 ? -1 : 1) * Math.round(r * 0.7), 4 + Math.round(r * 0.7), 0xe8ecf0, 0.4); }
   // dörren UT
   P.rect(DOOR.x0 - 3, 20, DOOR.x1 - DOOR.x0 + 6, WALL_Y - 20, 0x1a1020);
   for (let y = 22; y < WALL_Y; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) P.px(x, y, mix(0x6a3a22, 0x4a2a16, ((x - DOOR.x0) % 8 === 0 ? 0.6 : 0) + hash(x >> 2, y, 3) * 0.2));
@@ -112,7 +131,8 @@ function paintBg() {
   // skyltarna
   bigSign(P, $t('DRÄKTER'), 200, 4, 0x1e1228, 0xe8762a, 0xffb060);
   bigSign(P, $t('KASSA'), DESK.x + DESK.w / 2, 4, 0x1e1228, 0x8af08a, 0xc8ffc8);
-  bigSign(P, $t('PUMPOR + PYNT'), 530, 4, 0x1e1228, 0xe8762a, 0xffb060);
+  bigSign(P, $t('NYA DRÄKTER'), (NYA.x0 + NYA.x1) / 2, 4, 0x1e1228, 0xf07ab8, 0xffc0e0);
+  bigSign(P, $t('PUMPOR + PYNT'), 730, 4, 0x1e1228, 0xe8762a, 0xffb060);
   // hattväggen: två hyllor
   const hw = HATWALL;
   P.rect(hw.x, hw.y + 8, hw.w, 34, 0x24142e); P.box(hw.x, hw.y + 8, hw.w, 34, 0xe8762a);
@@ -131,10 +151,10 @@ function paintBg() {
     if ((y - WALL_Y) % 7 === 6) c = mul(c, 0.75); else if (pin === 0) c = mul(c, 0.8);
     P.px(x, y, c);
   }
-  for (let y = 128; y < 142; y++) for (let x = 60; x < 620; x++) P.px(x, y, y === 128 || y === 141 ? 0xc85a1a : mix(0x8a2a1a, 0x9a3a1a, hash(x >> 1, y >> 1, 11) * 0.4));
+  for (let y = 128; y < 142; y++) for (let x = 60; x < 820; x++) P.px(x, y, y === 128 || y === 141 ? 0xc85a1a : mix(0x8a2a1a, 0x9a3a1a, hash(x >> 1, y >> 1, 11) * 0.4));
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.75 + i * 0.05);
   // ljuspölar från takets lampor (lila och orange)
-  for (const x of [120, 200, 372, 480, 570]) P.ell(x, 150, 40, 14, x === 372 ? 0x8af08a : 0xffb060, 0.12, 4);
+  for (const x of [120, 200, 372, 540, 680, 770]) P.ell(x, 150, 40, 14, x === 372 ? 0x8af08a : 0xffb060, 0.12, 4);
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
 }

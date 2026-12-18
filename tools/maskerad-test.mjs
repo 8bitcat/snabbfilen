@@ -59,6 +59,16 @@ const m1 = await D(() => SF.game.money);
 ok(m0 - m1 > 0, `dräkten kostade ${m0 - m1} kr`);
 await closeDlg();
 
+// ---------- 2b. NYA DRÄKTER (spelarönskemål 18 dec: «more costumes») ----------
+const NYA = ['prinsessa', 'enhorning', 'katt', 'kanin', 'dino', 'astronaut', 'viking', 'cowboy'];
+ok(NYA.every((id) => spots.includes('drakt-' + id)), `de åtta nya dräkterna står på dockor (${NYA.length} st)`);
+ok(await D(async () => { const { itemById } = await import('/js/data/wardrobe.js'); return SF.scene._debug.spots().filter((s) => s.startsWith('drakt-')).length >= 19 && !!itemById('bottom-princess') && !!itemById('hat-dinobeanie'); }), 'alla plagg i de nya dräkterna finns i garderobskatalogen');
+await clickSpot('drakt-dino');
+ok(await until(() => !document.querySelector('#modal').classList.contains('hidden'), 15000), 'dinodockan → dräktdialogen');
+await clickBtn(/Köp/);
+ok(await until(() => SF.game.wardrobe.includes('hat-dinobeanie') && SF.game.wardrobe.includes('top-hoodie')), 'dinodräkten är köpt (dinomössa + huvtröja + joggers)');
+await closeDlg();
+
 // ---------- 3. kattöronen ----------
 await clickSpot('hatt-hat-catears');
 ok(await until(() => !document.querySelector('#modal').classList.contains('hidden'), 15000), 'kattöronen → plaggdialogen');
