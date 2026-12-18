@@ -10,6 +10,19 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.194.0] – 2026-12-19 – Önskemål, tio mysterier, polisjakt och disco
+- 💌 Önskemål på första sidan: läs vad andra spelare har önskat och fått, ge hjärtan till det du också vill ha och skriv ett eget önskemål. Allt läses igenom innan det syns för andra.
+- 🔍 Tio mysterier över hela staden. Ett nytt fall börjar dagen efter att det förra är löst.
+- 🚓 Polisjobbet på Kajgatan: jämför signalementet och peka ut rätt person. Efter passet kan du jaga tjuvar ute i staden – fem fångade ger meriten Tjuvfångare.
+- 🪩 Discokväll i Musikpaviljongen varje kväll 19–23, med dansgolv, DJ och dansbattle.
+- 🚗 Två bilar i Garaget att köra runt i staden: mopedbil och sportbil.
+- 🎭 Åtta nya dräkter och ett nytt tema varje vecka i maskeradbutiken – jul hela december.
+- 🐆 Gepard, zebra, tiger och giraff i trimmaren, och fem nya frisyrer.
+- 👕 Tio nya plagg i klädaffären: dino, fjäril, jordgubbe, regnbåge, planet, vågor och körsbär.
+- 🐾 Djuren försvinner inte längre när du byter figur eller trycker Nytt spel. Djur som försvann förut hittas – spelet frågar om de ska hem igen.
+- 🥇 I appen kan ett önskemål få ett guld- eller silverhjärta som flyttar fram det i kön.
+
+
 ## [0.193.1] – 2026-12-17 – Kanterna fortsätter väggen i Burgarbaren
 - 📱 På telefonen fortsätter kanterna i Burgarbaren nu väggen hela vägen – menytavlan syns inte längre ute i kanten.
 - Golvet på vänster sida i Burgarbaren fortsätter i rätt rutmönster, utan ljus rand.

@@ -1,5 +1,14 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-19 – v0.194.0, spelaren Cheyennes (4EHIS) önskemål från mejlen 18 dec: tio mysterier, pälsmönster och fem
+  frisyrer, disco, polisjobbet med tjuvjakt, bilar, maskeradens veckotema, tio nya plagg och 💌 Önskemål på första
+  sidan (kö, egna önskemål, granskning med tools/onskemal.mjs). Hennes bugg: djuren delades av alla figurer och lades
+  undan vid byte av figur eller Nytt spel – nu följer de figuren och de undanlagda kan hämtas hem. Guld- och
+  silverhjärtan (Carl 19 dec) med kvittokontroll på servern och mejl. Rekommenderade val: pris 9 kr och 29 kr,
+  smeknamn i stället för förnamn (App Privacy utan Namn), avslag raderas efter två veckor. Carls ok till släppet kom via
+  sessionen snabbfilen-f5 («Carl vill att allt med polisjakten släpps nu»). Byggt ur ren worktree på 36969ba eftersom
+  bilarna ritas om ocommittat i arbetskatalogen.
+
 - 2026-12-17 – v0.193.1 (d93d17b), Carl: «fixa de sakerna». Jobbens kantband i js/main.js: en rad tar bara en ren bit
   som också stämmer med scenens punkter närmast kanten (menytavlans enfärgade yta hamnade annars i bandet). Perioden
   mäts på de 70 % renaste raderna (bord gav 96 i stället för 32 och en ljus rand till vänster). Banden byggs vid bildruta
