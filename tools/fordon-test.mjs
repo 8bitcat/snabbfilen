@@ -17,7 +17,8 @@ const { chromium } = require('playwright');
 
 const PORT = process.env.SMOKE_PORT || process.env.PORT || 8788;
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', 'fordon') + path.sep;
-fs.mkdirSync(OUT, { recursive: true });
+const BILAR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', 'bilar') + path.sep;   // 🚗 bilarna i staden
+fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(BILAR, { recursive: true });
 let fails = 0;
 const ok = (c, m) => { console.log(c ? `ok: ${m}` : `FEL: ${m}`); if (!c) fails++; };
 const errs = [];
@@ -53,8 +54,9 @@ ok(await until(() => SF.sceneName === 'fordon', 15000), 'in i GARAGET');
 await sleep(1200);
 ok(!!(await D(() => SF.scene._debug.kenta())), `Kenta hälsar (${await D(() => SF.scene._debug.kenta())})`);
 await shot('01-garaget');
-const ids = ['begcykel', 'stadscykel', 'elspark', 'racer', 'moppe', 'mopedbil', 'sportbil'];
-ok((await D((ids) => ids.every((id) => !!SF.scene._debug.spot(id)), ids)), 'sju fordon står uppställda (med mopedbilen och sportbilen)');
+const ids = ['begcykel', 'stadscykel', 'elspark', 'racer', 'moppe', 'kombi', 'mopedbil', 'sportbil', 'cabbe'];
+ok((await D((ids) => ids.every((id) => !!SF.scene._debug.spot(id)), ids)), 'nio fordon står uppställda (med kombin, mopedbilen, sportbilen och cabben)');
+await shot('01-garaget'); fs.copyFileSync(OUT + '01-garaget.png', BILAR + 'garaget.png');
 
 // ---------- 2. köp ----------
 await D(() => { const s = SF.scene._debug.spot('stadscykel'); SF.scene.down(s.x, s.y); });
@@ -143,17 +145,54 @@ ok((await D(() => JSON.stringify(SF.game.fordon))) === '[]' && (await D(() => SF
 // alla fordon åt alla håll ritas utan fel och syns
 const drawn = await D(async () => {
   const F = await import('./js/core/fordon-art.js'); const G = await import('./js/game.js');
-  const cv = document.createElement('canvas'); cv.width = 60; cv.height = 50; const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = 90; cv.height = 60; const c = cv.getContext('2d');
   const out = [];
   for (const fd of G.FORDON) for (const dir of ['left', 'right', 'up', 'down']) for (const mv of [false, true]) {
-    c.clearRect(0, 0, 60, 50);
-    F.drawRide(c, fd.id, 30, 46, dir, 0.4, mv, SF.avatar.look, fd.colors[1] || fd.colors[0]);
-    const d = c.getImageData(0, 0, 60, 50).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+    c.clearRect(0, 0, 90, 60);
+    F.drawRide(c, fd.id, 45, 56, dir, 0.4, mv, SF.avatar.look, fd.colors[1] || fd.colors[0]);
+    const d = c.getImageData(0, 0, 90, 60).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
     out.push(n);
   }
   return out;
 });
-ok(drawn.length === 56 && drawn.every((n) => n > 150), `alla sju fordon ritas åt alla fyra håll, stilla och i rörelse (minst ${Math.min(...drawn)} px)`);
+ok(drawn.length === 72 && drawn.every((n) => n > 150), `alla nio fordon ritas åt alla fyra håll, stilla och i rörelse (minst ${Math.min(...drawn)} px)`);
+// ---------- 🚗 de nya bilarna: köp i garaget, farten, ritade åt alla håll i staden (dag och natt) ----------
+await start(SAVE({ money: 80000 }));
+await D(() => SF.go('city')); await sleep(1000);
+await D(() => SF.scene._debug.enter('garage'));
+await until(() => SF.sceneName === 'fordon', 15000); await sleep(800);
+await D(() => { const s = SF.scene._debug.spot('cabbe'); SF.scene.down(s.x, s.y); });
+ok(await until(() => /Röda cabben/.test(document.querySelector('#modal:not(.hidden) .dlg-head h2')?.textContent || '')), 'klick på cabben: köpdialogen');
+ok(/3,5 × så fort/.test(await modalText()) && /59\s900\skr/.test(await modalText()), 'cabben: 3,5 × så fort, 59 900 kr');
+await p.locator('#modal .fd-big').screenshot({ path: BILAR + 'kop-cabben.png' });
+await clickBtn(/Köp/); await sleep(200);
+ok((await D(() => SF.game.hasFordon('cabbe'))) && (await D(() => SF.game.money)) === 80000 - 59900, 'cabben köpt för 59 900 kr');
+await closeDlg();
+await D(() => SF.scene._debug.act('kombi')); await sleep(200);
+ok(/2,4 × så fort/.test(await modalText()) && /9\s900\skr/.test(await modalText()), 'kombin: 2,4 × så fort, 9 900 kr');
+await p.locator('#modal .fd-big').screenshot({ path: BILAR + 'kop-kombin.png' });
+await clickBtn(/Köp/); await sleep(200);
+ok((await D(() => SF.game.akerMed)) === 'kombi', 'kombin köpt – man åker på den');
+await closeDlg();
+await shot('05-garaget-bilar'); fs.copyFileSync(OUT + '05-garaget-bilar.png', BILAR + 'garaget-kopt.png');
+await D(() => { const s = SF.scene._debug.spot('dorr'); SF.scene.down(s.x, s.y); });
+await until(() => SF.sceneName === 'city', 15000); await sleep(800);
+f = await D(() => SF.scene._debug.fordon());
+ok(f.id === 'kombi' && Math.round(f.speed) === 264, `i kombin: 110 × 2,4 = 264 (${Math.round(f.speed)})`);
+const stanBilder = async (natt) => {
+  for (const [id, c] of [['kombi', '#7a8a6a'], ['mopedbil', '#e8e3d6'], ['sportbil', '#d9433b'], ['cabbe', '#d9433b']]) {
+    await D(([id, c, natt]) => { SF.game.fordon = [{ id: 'kombi', c: '#7a8a6a' }, { id: 'mopedbil', c: '#e8e3d6' }, { id: 'sportbil', c: '#2aa39a' }, { id: 'cabbe', c }].map((x) => (x.id === id ? { id, c } : x)); SF.game.setAker(id); SF.game.min = natt ? 22 * 60 : 13 * 60; SF.go('city'); }, [id, c, natt]);
+    await sleep(1300);
+    for (const [dx, dy, dir] of [[60, 0, 'right'], [-60, 0, 'left'], [0, 40, 'down'], [0, -40, 'up']]) {
+      await D(([dx, dy]) => { const s = SF.scene._debug.pos(); SF.scene._debug.walkTo(s.x + dx, s.y + dy); }, [dx, dy]);
+      await sleep(900);
+      const bb = await p.locator('#scene').boundingBox();
+      await p.screenshot({ path: `${BILAR}stan-${natt ? 'natt' : 'dag'}-${id}-${dir}.png`, clip: { x: bb.x + bb.width * 0.3, y: bb.y + bb.height * 0.3, width: bb.width * 0.4, height: bb.height * 0.45 } });
+    }
+  }
+};
+await stanBilder(false);
+await stanBilder(true);
 // ---------- garaget stängt på kvällen ----------
 await D(() => { SF.game.min = 20 * 60; SF.go('city'); }); await sleep(1000);
 await D(() => SF.scene._debug.enter('garage'));
