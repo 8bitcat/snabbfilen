@@ -18,6 +18,16 @@ export const SAKER = {
   krona: ['............', '............', '.k...k...k..', 'kYk.kYk.kYk.', 'kyYkyYykYyk.', 'kyyYyyyYyyk.', 'kyyyyyyyyyk.', 'kyrryWyrryk.', 'kyyyyyyyyyk.', 'kYYYYYYYYYk.', '.kkkkkkkkk..', '............'],
   // fiskedraget (blankt skeddrag med röd prick)
   drag: ['............', '.........kk.', '........kgk.', '.......kWk..', '.....kkWgk..', '...kkWWggk..', '..kWWgrgk...', '.kWggrrgk...', '.kgggggk....', '..kkGkk.....', '....k.......', '...k.k......'],
+  // fall 2 (Spöket på museet): nötskal, ett gnagt papper, ekorrspår och holken från djurhemmet
+  notskal: ['............', '....kkk.....', '...kjjtk....', '..kjjjjtk...', '..kjjjjjk...', '..khjjjhk...', '...khhhk....', '....kkk.....', '.......kkkk.', '......kEjjEk', '.......kkkk.', '............'],
+  tugg: ['............', '.kkkkkkkk...', '.kwwwwwwwk..', '.kwggwgwwk..', '.kwwwwwwk...', '.kwgwgwk....', '.kwwwwwwk...', '.kwwggwwwk..', '.kwwwwwwk...', '.kwwwwk.....', '.kkkkk......', '............'],
+  tass: ['.H.H........', '..H.........', '.HHH........', '.....H.H....', '......H.....', '.....HHH....', '.H.H........', '..H.........', '.HHH....H.H.', '.........H..', '........HHH.', '............'],
+  holk: ['.....kk.....', '....kTTk....', '...kTTTTk...', '..kTTTTTTk..', '.kkkkkkkkkk.', '..kjjjjjjk..', '..kjjkkjjk..', '..kjkHHkjk..', '..kjjkkjjk..', '..kjjjjjjk..', '..kjjhjjjk..', '..kkkkkkkk..'],
+  // fall 3 (Brevet utan avsändare): det rosa kuvertet, mjöl på lånekortet, strandviolen och den rosa pennan
+  kuvert: ['............', '............', 'kkkkkkkkkkkk', 'kPppppppppPk', 'kpPppppppPpk', 'kppPppppPppk', 'kpppPrrPpppk', 'kppppRRppppk', 'kppppppppppk', 'kkkkkkkkkkkk', '............', '............'],
+  mjol: ['............', '.kkkkkkkkk..', '.kccccccck..', '.kcWkWkWck..', '.kcWkWkWkWk.', '.kcWWWWWkWk.', '.kcWWWWWWWk.', '.kcWWgWWWk..', '.kccWWWWWk..', '.kkkkWWWk...', '.....kkk....', '............'],
+  blomma: ['............', '....kk......', '...kuuk.kk..', '..kuUuukuuk.', '..kuuykuUuk.', '...kkukkuk..', '.....kNk....', '.....kNk.kk.', '...kkkNkknk.', '..knnkNknk..', '...kkkNkk...', '......k.....'],
+  penna: ['..........kk', '.........kPk', '........kpPk', '.......kpPk.', '......kpPk..', '.....kpPk...', '....kpPk....', '...kpPk.....', '..kwgk......', '..kgk.......', '.kPk........', '.kk.........'],
 };
 // de falska spåren i letaspelet
 export const SKRAP = {

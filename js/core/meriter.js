@@ -21,6 +21,8 @@ export const MERIT = {
   hopp: { icon: '🏇', namn: $t('Hinderbanan'), form: 'rosett' },
   kort: { icon: '🃏', namn: $t('Pixelkort – komplett serie'), form: 'stjarna' },
   mysterium: { icon: '🕵️', namn: $t('Mästerdetektiv – Kattstatyns krona'), form: 'medalj' },
+  mysterium2: { icon: '🐿️', namn: $t('Mästerdetektiv – Spöket på museet'), form: 'medalj' },
+  mysterium3: { icon: '💌', namn: $t('Mästerdetektiv – Brevet utan avsändare'), form: 'medalj' },
   fiske: { icon: '🎣', namn: $t('Fiskemästare – alla arter på Solön'), form: 'pokal' },
   uppfodare: { icon: '🐾', namn: $t('Uppfödare – fem djur sålda på djurNET'), form: 'stjarna' },
 };

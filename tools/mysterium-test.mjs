@@ -132,6 +132,58 @@ await p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
 await sleep(1200);
 ok(await D(async () => SF.game.mysterium.kap === 7 && !(await import('/js/core/mysterium.js')).kapitelVantar(SF)), 'efter omladdning: mysteriet är löst, inget mer väntar');
 
+// ---- fallen förnyas (spelarönskemål 18 dec: «mysterierna tog slut efter skatan») ----
+// en gammal sparfil: Kattstatyns krona löst, inget fall-fält → nästa dag börjar «Spöket på museet»
+await D(() => { SF.game.mysterium = { kap: 7, steg: 0, klar: '2000-01-01', hittat: ['krona'] }; SF.game.save(); });
+await p.reload().catch(() => {});
+await p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
+await sleep(1200); await stang();
+ok(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF) && SF.game.mysterium.fall === 1 && SF.game.mysterium.kap === 0 && !SF.game.mysterium.hittat.length), 'gammal sparfil med löst mysterium: nästa dag väntar fall 2');
+await D(async () => (await import('/js/core/mysterium.js')).openMysteriet(SF)); await sleep(300);
+ok(/Spöket på museet/.test(await rubrik()) && await D(() => /Holger/.test(document.querySelector('#modal .my-nu')?.textContent || '')), 'anteckningsboken: «Spöket på museet», prata med Holger');
+await stang();
+// spela ett helt fall: läser stegen ur FALL och gör det spelaren gör
+const ga = async (plats) => {
+  if (plats === 'parken') { await D(() => SF.go('city')); await sleep(800); await stang(); await D(() => SF.scene._debug.teleport(934, 420)); }
+  else { await D(() => SF.go('city')); await sleep(400); await stang(); await D((pl) => SF.go(pl), plats); }
+  await sleep(1600);
+};
+async function spelaFall(fi, namn) {
+  const F = await D((fi) => import('/js/core/mysterium.js').then((m) => m.FALL[fi].kapitel.map((K) => K.steg.map((s) => ({ typ: s.typ, plats: s.plats, rubrik: s.rubrik || '' })))), fi);
+  for (let k = 0; k < F.length; k++) {
+    await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
+    const pengar = await D(() => SF.game.money);
+    let klart = '', varv = 0, sett = new Set();
+    while (!klart && varv++ < 40) {
+      const h = await rubrik();
+      if (/Leta efter ledtrådar/.test(h)) { await sleep(300); sett.add('leta:' + await klick(0)); continue; }
+      if (/En ledtråd|Rätt!/.test(h)) { await knapp('Vidare'); await sleep(300); continue; }
+      if (/Vad tror du/.test(h)) { await D(() => document.querySelector('#modal [data-mysvar="0"]').click()); await sleep(300); continue; }
+      if (/Kapitel \d+ klart|Mysteriet är löst/.test(h)) { klart = h; break; }
+      if (/^💬/.test(h) || F[k].some((s) => s.rubrik && s.rubrik === h)) { sett.add(h); await D(() => document.querySelector('#modal:not(.hidden) .dlg-foot .btn-go')?.click()); await sleep(400); continue; }
+      if (h) { await stang(); continue; }
+      const s = await D(() => import('/js/core/mysterium.js').then(() => { const m = SF.game.mysterium; return { kap: m.kap, steg: m.steg }; }));
+      const st = F[k][s.steg];
+      if (st?.plats) await ga(st.plats);
+      if (!(await rubrik()) && st) { await D(async () => (await import('/js/core/mysterium.js')).openMysteriet(SF)); await sleep(300); await D(() => document.querySelector('#modal:not(.hidden) .dlg-foot .btn-go:not([hidden])')?.click()); await sleep(600); }
+    }
+    const m = await M(), plus = (await D(() => SF.game.money)) - pengar;
+    const sist = k === F.length - 1;
+    ok(!!klart && m.kap === k + 1 && plus === (sist ? 1000 : 100), `${namn} kapitel ${k + 1}: ${klart || 'fastnade'} (+${plus} kr; ${[...sett].join(', ')})`);
+    await stang();
+  }
+}
+await spelaFall(1, 'Spöket på museet');
+ok(await D(() => (SF.game.meriter || []).some((x) => x.typ === 'mysterium2') && SF.game.mysterium.losta >= 1), 'fall 2 löst: meriten Mästerdetektiv – Spöket på museet');
+ok(!(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF))), 'samma dag: inget nytt fall än');
+await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
+ok(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF) && SF.game.mysterium.fall === 2), 'nästa dag: fall 3 «Brevet utan avsändare» väntar');
+await spelaFall(2, 'Brevet utan avsändare');
+ok(await D(() => (SF.game.meriter || []).some((x) => x.typ === 'mysterium3')), 'fall 3 löst: meriten Mästerdetektiv – Brevet utan avsändare');
+await D(() => { SF.game.mysterium.klar = '2000-01-01'; });
+ok(await D(async () => (await import('/js/core/mysterium.js')).kapitelVantar(SF) && SF.game.mysterium.fall === 0 && SF.game.mysterium.kap === 0), 'efter sista fallet börjar Kattstatyns krona om');
+if (SHOTS) { await D(async () => (await import('/js/core/mysterium.js')).openMysteriet(SF)); await sleep(300); await p.screenshot({ path: 'tools/out/mysterium-omstart.png' }); }
+
 await browser.close();
 ok(!errs.length, `inga fel i sidan${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
 console.log(fails ? `\n✗ ${fails} FEL` : '\nALLT GRÖNT');

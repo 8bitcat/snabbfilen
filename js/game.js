@@ -785,7 +785,7 @@ export class Game {
     this.kort = {};          // 🃏 pixelkorten: { id: antal } (js/core/pixelkort.js)
     this.kortSerier = [];    // 🃏 serierna man fått belöningen för (komplett serie = 500 kr + guldpokal)
     this.meriter = [];       // 🏆 det man har vunnit [{ typ, plats, klass, vem, dag, t }] (js/core/meriter.js, merit())
-    this.mysterium = { kap: 0, steg: 0, klar: '', hittat: [] };
+    this.mysterium = { fall: 0, kap: 0, steg: 0, klar: '', hittat: [], losta: 0 };
     this.fiske = { spo: false, arter: {} };
     this.djurnet = rensaDjurnet(null);   // 🐾 djurNET (js/pets/djurnet.js): annonserna, buden, hälsningarna, sålda djur
     this.tivoli = { band: 0 };   // 🎡 Pixelberg (js/scenes/pixelberg.js): dagen man har åkband   // 🎣 fisket på Solön (js/solon/fiske.js): metspöet och fångstboken { [art]: { n, rekord } }   // 🕵️ mysteriet (js/core/mysterium.js): kapitel, steg, dagen förra kapitlet blev klart, ledtrådarna
@@ -995,7 +995,7 @@ export class Game {
         g.kort = {}; for (const [k, v] of Object.entries(p.kort && typeof p.kort === 'object' ? p.kort : {})) if (/^[a-z][a-z0-9-]{1,23}$/.test(k) && (v | 0) > 0) g.kort[k] = Math.min(99, v | 0);
         g.kortSerier = (Array.isArray(p.kortSerier) ? p.kortSerier : []).filter((s) => typeof s === 'string' && /^[a-z]{2,12}$/.test(s)).slice(0, 20);
         { const Q = p.mysterium && typeof p.mysterium === 'object' ? p.mysterium : {};
-          g.mysterium = { kap: Math.max(0, Math.min(7, Q.kap | 0)), steg: Math.max(0, Math.min(5, Q.steg | 0)), klar: /^\d{4}-\d{2}-\d{2}$/.test(String(Q.klar || '')) ? String(Q.klar) : '',
+          g.mysterium = { fall: Math.max(0, Math.min(9, Q.fall | 0)), losta: Math.max(0, Math.min(999, Q.losta | 0)), kap: Math.max(0, Math.min(9, Q.kap | 0)), steg: Math.max(0, Math.min(9, Q.steg | 0)), klar: /^\d{4}-\d{2}-\d{2}$/.test(String(Q.klar || '')) ? String(Q.klar) : '',
             hittat: (Array.isArray(Q.hittat) ? Q.hittat : []).filter((s) => typeof s === 'string' && /^[a-z]{2,10}$/.test(s)).slice(0, 12) }; }
         { const Q = p.fiske && typeof p.fiske === 'object' ? p.fiske : {}, arter = {};
           for (const [k, v] of Object.entries(Q.arter && typeof Q.arter === 'object' ? Q.arter : {})) if (/^[a-z]{2,12}$/.test(k) && v && (v.n | 0) > 0) arter[k] = { n: Math.min(9999, v.n | 0), rekord: Math.max(0, Math.min(99, Number(v.rekord) || 0)) };
