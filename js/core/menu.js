@@ -19,9 +19,16 @@ import { kbkNr, kbkTaBort, kbkEtikett } from '../net/kbk.js'; // ⚽ lagkompisar
 import { openKbkApp } from './kbklag.js';
 import { openFlerspel } from './flerspel.js'; // 🎮 Fler spel från 8bitcat
 import { openOnskemal } from './onskemal.js'; // 💌 önskemålen: uppfyllda, kön och ett eget
+import { PETS_SAVE_KEY, petStoreFrys } from '../pets/sim.js'; // 🐾 djuren följer figuren
+import { borttappade, openBorttappade, skaFraga } from '../pets/aterfinna.js'; // 🐾 djur som försvann vid ett figurbyte
 
 const SKIP = 'sf_menu_skip';
 const saveKeyOf = (id) => 'snabbfilen_save:' + id;
+// 🐾 Djuren följer figuren (spelarbugg 18 dec: «all my pets disappeared»). Djuren har en egen sparnyckel
+// (js/pets/sim.js PETS_SAVE_KEY) som förut delades av alla figurer: ett byte till en ny figur, eller till en figur
+// vars klocka låg tidigare, fick djurlagret att tro att ett nytt spel börjat, och då lades alla djur undan.
+// Nu parkeras djuren under figuren (snabbfilen_pets:<id>) precis som sparfilen, och byts tillsammans med den.
+const petKeyOf = (id) => 'snabbfilen_pets:' + id;
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* ok */ } },
@@ -34,6 +41,9 @@ export function parkCurrentSave() {
   const av = loadAvatar();
   const raw = ls.get(SAVE_KEY);
   if (av.name && av.id && raw) ls.set(saveKeyOf(av.id), raw);
+  const djur = ls.get(PETS_SAVE_KEY);
+  if (av.name && av.id && djur) ls.set(petKeyOf(av.id), djur);
+  return !!(av.name && av.id);   // true = figurens djur ligger parkerade (eller det fanns inga)
 }
 function summaryOf(id, isCurrent) {
   let raw = isCurrent ? ls.get(SAVE_KEY) : ls.get(saveKeyOf(id));
@@ -67,26 +77,36 @@ function reloadInto() {
 }
 
 // ---------- byten ----------
+// Djuren i det gamla spelet läggs undan i stället för att raderas (sim.js hittar dem; 🐾 Borttappade djur
+// i js/pets/aterfinna.js erbjuder bara dem som försvann av misstag, inte dem efter Börja om).
+function lagUndanDjur() {
+  const djur = ls.get(PETS_SAVE_KEY);
+  if (djur) ls.set(`${PETS_SAVE_KEY}_undanlagd_omstart_${Date.now()}`, djur);
+  ls.del(PETS_SAVE_KEY);
+}
 function switchTo(av) {
-  parkCurrentSave();
+  const parkerat = parkCurrentSave();
+  petStoreFrys();   // (djuren i minnet tillhör den gamla figuren – de får inte sparas över den nya)
   const raw = ls.get(saveKeyOf(av.id));
   if (raw) ls.set(SAVE_KEY, raw); else ls.del(SAVE_KEY);
+  const djur = ls.get(petKeyOf(av.id));
+  if (djur) ls.set(PETS_SAVE_KEY, djur); else if (parkerat) ls.del(PETS_SAVE_KEY);
   saveAvatar(av);
   reloadInto();
 }
 // Nytt spel = alltid en ny person med eget id och eget liv, även om namnet redan finns.
 function newGame() {
-  parkCurrentSave(); // innan redigeraren sparar den nya figuren som den aktiva
+  const parkerat = parkCurrentSave(); // innan redigeraren sparar den nya figuren som den aktiva
   openAvatarEditor({
     fresh: true,
-    onDone: (av) => { ls.del(SAVE_KEY); ls.del(saveKeyOf(av.id)); reloadInto(); },
+    onDone: (av) => { petStoreFrys(); ls.del(SAVE_KEY); ls.del(saveKeyOf(av.id)); ls.del(petKeyOf(av.id)); if (parkerat) ls.del(PETS_SAVE_KEY); reloadInto(); },
     onCancel: () => render(),
   });
 }
 function restartCurrent(av) {
   openModal($t('🔄 Börja om från början?'), $t`<p><b>${esc(av.name)}</b> börjar om i husvagnen med startpengarna. Pengar, kläder, möbler och allt annat försvinner.</p><p>En säkerhetskopia läggs under versionsknappen om du ångrar dig.</p>`, [
     { label: $t('Avbryt'), onClick: () => closeModal() },
-    { label: $t('🔄 Börja om'), cls: 'btn-red', onClick: () => { makeBackup($t`före omstart av ${av.name}`); ls.del(SAVE_KEY); ls.del(saveKeyOf(av.id)); closeModal(); reloadInto(); } },
+    { label: $t('🔄 Börja om'), cls: 'btn-red', onClick: () => { makeBackup($t`före omstart av ${av.name}`); petStoreFrys(); ls.del(SAVE_KEY); ls.del(saveKeyOf(av.id)); ls.del(petKeyOf(av.id)); lagUndanDjur(); closeModal(); reloadInto(); } },
   ]);
 }
 function removeAvatar(av, isCurrent) {
@@ -95,7 +115,8 @@ function removeAvatar(av, isCurrent) {
     { label: $t('Ta bort'), cls: 'btn-red', onClick: () => {
       makeBackup($t`före borttagning av ${av.name}`);
       ls.del(saveKeyOf(av.id));
-      if (isCurrent) ls.del(SAVE_KEY);
+      ls.del(petKeyOf(av.id));
+      if (isCurrent) { petStoreFrys(); ls.del(SAVE_KEY); lagUndanDjur(); }
       deleteAvatar(av.id);
       closeModal();
       if (isCurrent) reloadInto(); else render();
@@ -154,6 +175,7 @@ function render() {
       <div class="menu-row"><span>📊 ${$t('Mätare')}</span><button class="btn btn-small" data-hud>${hudMode() === 'pix' ? $t('PIXEL uppe till vänster') : $t('RAD överst')}</button></div>
       ${opts.pause ? `<div class="menu-row"><span>🧭 ${$t('Startguiden')}</span><button class="btn btn-small ${guideOn() ? 'btn-go' : ''}" data-guide>${guideOn() ? $t('PÅ') : $t('Börja om')}</button></div>` : ''}
       ${notiserFinns() ? `<div class="menu-row"><span>🔔 ${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
+      ${A?.game?.home && borttappade().length ? `<div class="menu-row"><span>🐾 ${$t('Borttappade djur')}</span><button class="btn btn-small btn-go" data-aterfinna>${$t('Hämta hem')}</button></div>` : ''}
       ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
     </div>
@@ -175,6 +197,8 @@ function render() {
   root.querySelector('[data-petmode]').onclick = () => { play('click'); close(); A?.openPetmode?.(); };
   root.querySelector('[data-news]').onclick = () => openNews();
   root.querySelector('[data-flerspel]').onclick = () => { play('click'); openFlerspel(); };   // 🎮 js/core/flerspel.js
+  const af = root.querySelector('[data-aterfinna]');
+  if (af) af.onclick = () => { play('click'); openBorttappade(A, { namn: cur.name, klar: () => render() }); };   // 🐾 js/pets/aterfinna.js
   root.querySelector('[data-onskemal]').onclick = () => { play('click'); openOnskemal({ namn: (list.find((a) => a.id === selected) || cur)?.name }); };   // 💌 js/core/onskemal.js
   root.querySelector('[data-sound]')?.addEventListener('click', () => { const m = toggleMute(); musicTick(); const b = document.getElementById('hud-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; render(); });
   root.querySelector('[data-music]')?.addEventListener('click', () => { setMusic(!isMusicOn()); play('click'); render(); });
@@ -220,6 +244,8 @@ export function openMenu(app, o = {}) {
   document.body.classList.toggle('menu-boot', !o.pause);
   root.classList.remove('hidden');
   render();
+  // 🐾 djur som försvann vid ett figurbyte (förr): fråga en gång om de ska hem igen
+  try { if (A?.game?.home && skaFraga()) setTimeout(() => { if (open) openBorttappade(A, { namn: loadAvatar().name, klar: () => render() }); }, 500); } catch (e) { console.error('borttappade djur', e); }
 }
 export function close() {
   open = false;

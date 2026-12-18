@@ -1153,6 +1153,9 @@ function withOk(p) {
 const cleanName = (s) => String(s ?? '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 
 let _store = null;
+// Byte av figur (js/core/menu.js): djuren i minnet tillhör den gamla figuren och får inte sparas över den nya
+// figurens djur medan sidan laddas om. Butiken slutar spara tills sidan har laddats om.
+export function petStoreFrys() { if (_store) _store.storage = null; }
 export function petStore() {
   if (!_store) {
     let storage = null;
