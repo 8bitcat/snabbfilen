@@ -91,7 +91,7 @@ export function openBorttappade(A, { namn = '', klar = null } = {}) {
     <p style="font-size:var(--f2);margin-top:0">${$t('Ett fel i spelet fick djur att försvinna när man bytte figur eller började ett nytt spel. Felet är rättat – och djuren fanns kvar.')}</p>
     <ul style="columns:2;font-size:var(--f2);margin:6px 0 10px;padding-left:18px">${lista}</ul>
     <p style="font-size:var(--f2)">${namn ? $t`Vill du att de flyttar hem till ${esc(namn)}?` : $t('Vill du ha hem dem?')}</p>
-    ${alla.length > plats ? `<p class="sp" style="font-size:var(--f1)">${$t`Det får plats ${plats} djur till hemma. De andra väntar kvar här tills det finns plats.`}</p>` : ''}`, [
+    ${alla.length > plats ? `<p style="font-size:var(--f2);color:var(--red2)">${$t`Det får plats ${plats} djur till hemma. De andra väntar kvar här tills det finns plats.`}</p>` : ''}`, [
     { label: $t('🐾 Hämta hem dem'), cls: 'btn-go', disabled: !A?.game?.home || plats < 1, onClick: () => {
       const r = hamtaHem(A.game.home);
       closeModal(); play('coin');

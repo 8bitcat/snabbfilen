@@ -168,39 +168,39 @@ function stil() {
   s.id = 'ow-stil';
   s.textContent = `
 .dlg.dlg-ow { width: min(560px, 100%); }
-.ow-flikar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
-.ow-flik { flex: 1 1 0; font-size: var(--f2); min-height: 40px; }
+.ow-flikar { display: flex; gap: 6px; flex-wrap: nowrap; margin: 0 0 10px; }
+.ow-flik { flex: 1 1 0; min-width: 0; font-size: var(--f15, 18px); min-height: 44px; padding: 4px 6px; white-space: nowrap; }
 .ow-yta { max-height: min(58vh, 520px); overflow-y: auto; padding: 0 4px 4px 0; -webkit-overflow-scrolling: touch; }
 .ow-intro { margin: 0 0 10px; font-size: var(--f2); }
 .ow-saga { background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px 10px; margin: 0 0 12px; }
 .ow-saga h3 { font: var(--f3) var(--head); margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; letter-spacing: .3px; }
-.ow-saga h3 small { font: var(--f1) var(--body, inherit); color: var(--muted); }
+.ow-saga h3 small { font: var(--f15, 18px) var(--body, inherit); color: var(--muted); }
 .ow-citat { margin: 0 0 8px; padding: 6px 10px; background: #fff4c7; border-left: 5px solid var(--gold); font-style: italic; font-size: var(--f2); line-height: 1.25; }
 .ow-onskan { margin: 0 0 8px; padding-left: 20px; font-size: var(--f2); }
 .ow-fick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
 .ow-fick figure { margin: 0; border: 2px solid var(--ink); background: #fffbef; }
 .ow-fick img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; image-rendering: pixelated; border-bottom: 2px solid var(--ink); background: var(--ink); }
-.ow-fick figcaption { font-size: var(--f1); padding: 4px 6px 5px; line-height: 1.15; }
-.ow-ver { margin: 8px 0 0; font-size: var(--f1); color: var(--muted); }
-.ow-tips, .ow-liten, .ow-gammal { font-size: var(--f1); color: var(--muted); margin: 6px 0 10px; }
+.ow-fick figcaption { font-size: var(--f15, 18px); padding: 4px 6px 5px; line-height: 1.15; }
+.ow-ver { margin: 8px 0 0; font-size: var(--f15, 18px); color: var(--muted); }
+.ow-tips, .ow-liten, .ow-gammal { font-size: var(--f15, 18px); color: var(--muted); margin: 6px 0 10px; }
 .ow-gammal { color: var(--red2); }
 .ow-lista { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px; }
 .ow-kort { position: relative; background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 70px 6px 8px; min-height: 52px; }
 .ow-kort.ow-byggs { background: #fff4c7; }
 .ow-kort.ow-klart { background: #e9f7df; }
 .ow-kort.ow-granskas, .ow-kort.ow-nej { padding-right: 8px; border-style: dashed; box-shadow: none; }
-.ow-chip { display: inline-block; font: var(--f1) var(--head); letter-spacing: .3px; background: var(--ink); color: #fff; padding: 1px 6px; }
+.ow-chip { display: inline-block; font: var(--f15, 18px) var(--head); letter-spacing: .3px; background: var(--ink); color: #fff; padding: 1px 6px; }
 .ow-text { margin: 4px 0 0; font-size: var(--f2); line-height: 1.2; overflow-wrap: anywhere; }
-.ow-namn { display: block; color: var(--muted); font-size: var(--f1); margin-top: 2px; }
-.ow-svar { margin: 4px 0 0; font-size: var(--f1); }
+.ow-namn { display: block; color: var(--muted); font-size: var(--f15, 18px); margin-top: 2px; }
+.ow-svar { margin: 4px 0 0; font-size: var(--f15, 18px); }
 .ow-hjarta { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-width: 56px; min-height: 44px; font-size: var(--f2); }
 .ow-hjarta.mitt { background: #ffd9df; }
 .ow-hjarta:disabled { opacity: .55; }
 .ow-falt { display: block; margin: 0 0 10px; font-size: var(--f2); }
 .ow-falt span { display: block; font: var(--f2) var(--head); margin-bottom: 3px; letter-spacing: .3px; }
 .ow-falt textarea, .ow-falt input { width: 100%; box-sizing: border-box; border: 3px solid var(--ink); padding: 6px 8px; font: var(--f2) inherit; background: #fff; color: var(--ink); resize: vertical; }
-.ow-rakna { display: block; text-align: right; color: var(--muted); font-size: var(--f1); }
-.ow-skydd { font-size: var(--f1); background: #eef3ff; border: 2px solid var(--ink); padding: 6px 8px; margin: 0; }
+.ow-rakna { display: block; white-space: nowrap; text-align: right; color: var(--muted); font-size: var(--f15, 18px); }
+.ow-skydd { font-size: var(--f15, 18px); background: #eef3ff; border: 2px solid var(--ink); padding: 6px 8px; margin: 0; }
 `;
   document.head.append(s);
 }
