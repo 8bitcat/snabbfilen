@@ -1,0 +1,31 @@
+// 💌 Uppfyllda önskemål som ligger i spelet (js/core/onskemal.js). Servern (kbk.8bitcat.io /onskemal/lista) har samma
+// berättelser och kan lägga till fler utan ny version (tools/onskemal.mjs uppfylld). Den här listan visas utan nät,
+// och för en berättelse som finns på båda ställena vinner serverns.
+// Bilderna ligger i assets/onskemal/ (servern godtar bara bilder därifrån).
+import { $t } from '../core/i18n.js';
+
+export function inbyggdaUppfyllda() {
+  return [
+    {
+      id: 'cheyenne',
+      namn: 'Cheyenne',
+      datum: '2026-12-18',
+      t: Date.UTC(2026, 11, 18),
+      // hennes egna ord, oöversatta (två mejl 18 dec)
+      citat: 'I enjoyed the mystery tasks everyday! I thought it would renew after i finished the magpie one but it was really fun!!! … more animal grooming designs! Like a cheetah? … maybe add a club? A music club? Disco night or something! … you should add a Cop job! Or maybe add cars? … Can you add more costumes! … Animals, Fox, wolf etc. Fairy tale type maybe? … Gingerbread costume, Elf costume!',
+      onskan: [$t('Fler mysterier när skatans fall är löst'), $t('Exotiska pälsmönster, som gepard och zebra'), $t('En klubb eller en discokväll'),
+        $t('Ett polisjobb'), $t('Bilar'), $t('Fler maskeraddräkter – djur, sagor och jul')],
+      fick: [
+        { text: $t('Tio mysterier över hela staden – ett nytt fall börjar dagen efter att det förra är löst'), bild: 'assets/onskemal/mysterier.jpg' },
+        { text: $t('Gepard, zebra, tiger och giraff i trimmaren'), bild: 'assets/onskemal/trim.jpg' },
+        { text: $t('Fem nya frisyrer: nallebjörn, mohikan, flätor, krona och lockar'), bild: 'assets/onskemal/frisyrer.jpg' },
+        { text: $t('Discokväll i Musikpaviljongen varje kväll – dansgolv, DJ och dansbattle'), bild: 'assets/onskemal/disco.jpg' },
+        { text: $t('Polisjobbet: jämför signalementet och peka ut rätt person'), bild: 'assets/onskemal/polis.jpg' },
+        { text: $t('Två bilar i Garaget att köra runt i staden'), bild: 'assets/onskemal/bilar.jpg' },
+        { text: $t('Åtta nya dräkter i maskeradbutiken'), bild: 'assets/onskemal/maskerad.jpg' },
+        { text: $t('Veckans tema i maskeradbutiken: djur, sagor, äventyr – och jul hela december'), bild: 'assets/onskemal/jul.jpg' },
+      ],
+      ver: '0.194.0',
+    },
+  ];
+}

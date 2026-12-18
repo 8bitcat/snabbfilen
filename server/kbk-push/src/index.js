@@ -337,6 +337,104 @@ async function allaTelefoner(env) {
   return ut;
 }
 
+// 💌 ÖNSKEMÅLEN (Carl 18 dec: «en knapp på första sidan med önskemål … en kö med önskemål, att man kan skapa ett eget»).
+// Spelarna skickar in ett önskemål (js/core/onskemal.js). Det syns för andra först när det är granskat (tools/onskemal.mjs
+// med nyckeln ONSKE_NYCKEL) – spelet är för barn, så fri text visas aldrig ogranskad. Kön visar de granskade med status
+// (I kön → Byggs → Klart) och hjärtan. «Uppfyllda» är berättelser med bilder: vem som önskade och vad hen fick.
+//   ow:<oid>   – ett önskemål, metadata { s: status, t, n: namn, h: hjärtan, v: visad text, x: svar, ver } (värdet = originaltexten + vem)
+//   owh:<vem>:<oid> – ett hjärta · owm:<vem>:<oid> – mitt eget · owr:<vem>:<dag> – antal inskickade i dag · ou:<id> – en
+//   uppfylld berättelse (JSON). Metadata får vara högst 1 kB, så texten där är kortad (o: 140, v: 200 tecken).
+const OSTAT = ['granskas', 'ko', 'byggs', 'klart', 'nej'];
+const VEM_RE = /^[a-z0-9-]{6,64}$/i;
+const rensa = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+async function onskeLista(env) {
+  const ut = []; let cursor;
+  do {
+    const sida = await env.KBK.list({ prefix: 'ow:', cursor });
+    for (const k of sida.keys) ut.push({ oid: k.name.slice(3), ...(k.metadata || {}) });
+    cursor = sida.list_complete ? null : sida.cursor;
+  } while (cursor);
+  return ut;
+}
+async function uppfyllda(env) {
+  const ut = []; const sida = await env.KBK.list({ prefix: 'ou:' });
+  for (const k of sida.keys) { const u = await env.KBK.get(k.name, 'json'); if (u) ut.push(u); }
+  return ut.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+async function onskemal(vad, d, env) {
+  const vem = VEM_RE.test(String(d.vem || '')) ? String(d.vem) : '';
+  if (vad === 'lista') {
+    const alla = await onskeLista(env);
+    const mina = vem ? new Set((await env.KBK.list({ prefix: `owm:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
+    const hjartan = vem ? new Set((await env.KBK.list({ prefix: `owh:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
+    const ko = alla.filter((o) => ['ko', 'byggs', 'klart'].includes(o.s)).map((o) => ({ oid: o.oid, text: o.v, namn: o.n, status: o.s, hjartan: o.h | 0, mitt: hjartan.has(o.oid), svar: o.x || '', ver: o.ver || '', t: o.t }));
+    const egna = alla.filter((o) => mina.has(o.oid)).map((o) => ({ oid: o.oid, text: o.v || o.o || '', status: o.s, svar: o.x || '', t: o.t }));
+    return svar({ ok: true, ko, mina: egna, uppfyllda: await uppfyllda(env) });
+  }
+  if (vad === 'ny') {
+    const text = rensa(d.text, 280), namn = rensa(d.namn, 20);
+    if (!vem) return svar({ ok: false, fel: 'saknar vem' }, 400);
+    if (text.length < 4) return svar({ ok: false, fel: 'för kort' }, 400);
+    const dag = new Date().toISOString().slice(0, 10), rk = `owr:${vem}:${dag}`, n = +(await env.KBK.get(rk)) || 0;
+    if (n >= 3) return svar({ ok: false, fel: 'max tre om dagen' }, 429);
+    await env.KBK.put(rk, String(n + 1), { expirationTtl: 172800 });
+    const oid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t = Date.now();
+    await env.KBK.put(`ow:${oid}`, JSON.stringify({ text, namn, vem, sprak: rensa(d.sprak, 5), t }), { metadata: { s: 'granskas', t, n: namn, h: 0, o: text.slice(0, 140) } });
+    await env.KBK.put(`owm:${vem}:${oid}`, '1');
+    return svar({ ok: true, oid });
+  }
+  if (vad === 'hjarta') {
+    const oid = rensa(d.oid, 20), k = `ow:${oid}`;
+    if (!vem) return svar({ ok: false, fel: 'saknar vem' }, 400);
+    const o = await env.KBK.getWithMetadata(k);
+    if (!o.value || !['ko', 'byggs'].includes(o.metadata?.s)) return svar({ ok: false, fel: 'finns inte' }, 404);
+    const hk = `owh:${vem}:${oid}`, har = await env.KBK.get(hk);
+    const m = { ...o.metadata, h: Math.max(0, (o.metadata.h | 0) + (har ? -1 : 1)) };
+    if (har) await env.KBK.delete(hk); else await env.KBK.put(hk, '1');
+    await env.KBK.put(k, o.value, { metadata: m });
+    return svar({ ok: true, hjartan: m.h, mitt: !har });
+  }
+  // granskning (tools/onskemal.mjs): kräver nyckeln
+  if (!env.ONSKE_NYCKEL || d.nyckel !== env.ONSKE_NYCKEL) return svar({ ok: false, fel: 'nekad' }, 403);
+  if (vad === 'alla') {
+    const alla = await onskeLista(env);
+    for (const o of alla) { const v = await env.KBK.get(`ow:${o.oid}`, 'json'); o.original = v?.text || ''; o.sprak = v?.sprak || ''; }
+    return svar({ ok: true, alla, uppfyllda: await uppfyllda(env) });
+  }
+  if (vad === 'satt') {
+    const oid = rensa(d.oid, 20), k = `ow:${oid}`, o = await env.KBK.getWithMetadata(k);
+    if (!o.value) return svar({ ok: false, fel: 'finns inte' }, 404);
+    const m = { ...o.metadata };
+    if (d.status) { if (!OSTAT.includes(d.status)) return svar({ ok: false, fel: 'okänd status' }, 400); m.s = d.status; }
+    if (d.text != null) m.v = rensa(d.text, 200);
+    if (d.namn != null) m.n = rensa(d.namn, 20);
+    if (d.svar != null) m.x = rensa(d.svar, 200);
+    if (d.ver != null) m.ver = rensa(d.ver, 12);
+    if (m.s !== 'granskas' && !m.v) m.v = rensa(JSON.parse(o.value).text, 200);   // (godkänt utan omskrivning: originaltexten visas)
+    await env.KBK.put(k, o.value, { metadata: m });
+    return svar({ ok: true, oid, ...m });
+  }
+  if (vad === 'skapa') {   // ett önskemål som kom på annat sätt (mejl, recension) – läggs in färdiggranskat
+    const text = rensa(d.text, 200), namn = rensa(d.namn, 20), s = OSTAT.includes(d.status) ? d.status : 'ko';
+    if (text.length < 4) return svar({ ok: false, fel: 'för kort' }, 400);
+    const oid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t = +d.t || Date.now();
+    await env.KBK.put(`ow:${oid}`, JSON.stringify({ text, namn, vem: 'granskare', sprak: rensa(d.sprak, 5), t }),
+      { metadata: { s, t, n: namn, h: 0, o: text.slice(0, 140), v: text, x: rensa(d.svar, 200), ver: rensa(d.ver, 12) } });
+    return svar({ ok: true, oid });
+  }
+  if (vad === 'bort') { const oid = rensa(d.oid, 20); await env.KBK.delete(`ow:${oid}`); return svar({ ok: true }); }
+  if (vad === 'uppfylld') {   // en berättelse: { id, namn, datum, onskan: [text], fick: [{ text, bild }], ver, t }
+    const u = d.uppfylld || {}, id = rensa(u.id, 32);
+    if (!/^[a-z0-9-]{2,32}$/.test(id)) return svar({ ok: false, fel: 'id' }, 400);
+    if (d.bort) { await env.KBK.delete(`ou:${id}`); return svar({ ok: true }); }
+    await env.KBK.put(`ou:${id}`, JSON.stringify({ id, namn: rensa(u.namn, 20), datum: rensa(u.datum, 20), citat: rensa(u.citat, 600),
+      onskan: (u.onskan || []).slice(0, 12).map((x) => rensa(x, 120)), fick: (u.fick || []).slice(0, 12).map((f) => ({ text: rensa(f.text, 160), bild: /^assets\/onskemal\/[a-z0-9-]+\.(jpg|png)$/.test(f.bild || '') ? f.bild : '' })),
+      ver: rensa(u.ver, 12), t: +u.t || Date.now() }));
+    return svar({ ok: true, id });
+  }
+  return svar({ ok: false, fel: 'okänd väg' }, 404);
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -346,6 +444,7 @@ export default {
     if (req.method !== 'POST') return svar({ ok: false, fel: 'bara POST' }, 405);
     let d = {};
     try { d = await req.json(); } catch { return svar({ ok: false, fel: 'trasig JSON' }, 400); }
+    if (url.pathname.startsWith('/onskemal/')) return onskemal(url.pathname.slice(10), d, env);
 
     if (url.pathname === '/registrera') {
       const p = spelare(d.nr, d.namn);

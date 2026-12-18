@@ -1,0 +1,206 @@
+// 💌 ÖNSKEMÅL (Carl 2026-12-18: «en knapp på första sidan med önskemål … så vi kan visa att Cheyenne gjorde ett önskemål
+// och sen bilder på det hon fick … en kö med önskemål, att man kan skapa ett eget önskemål»). Knappen sitter i
+// huvudmenyns fot bredvid 🎮 Fler spel (js/core/menu.js). Rutan har tre flikar:
+//   ✨ Uppfyllda – berättelser: vem som önskade, med egna ord, och vad hen fick, med bilder (js/data/onskemal.js + servern)
+//   📋 Kön       – de granskade önskemålen med status (I kön → Byggs → Klart) och hjärtan; överst spelarens egna
+//   ✍️ Önska    – skriv ett eget (högst 280 tecken, förnamn frivilligt)
+// Servern är Pixelcitys Cloudflare-worker (server/kbk-push, /onskemal/…). Spelet är för barn, så ingenting en spelare
+// skriver syns för andra innan det är granskat (tools/onskemal.mjs). Spelaren känns igen med ett slumpat id i
+// localStorage, inget annat. Kön sparas lokalt, så den syns (som den var) utan nät.
+// Test: tools/onskemal-test.mjs
+import { openModal, closeModal, esc, toast } from './ui.js';
+import { play } from './sound.js';
+import { $t, LANG } from './i18n.js';
+import { pushPost } from '../net/kbkpush.js';
+import { inbyggdaUppfyllda } from '../data/onskemal.js';
+
+const K_VEM = 'pixelcity:onskemal:vem', K_LISTA = 'pixelcity:onskemal:lista';
+export function onskeVem() {
+  let v = '';
+  try { v = localStorage.getItem(K_VEM) || ''; } catch { /* privat läge */ }
+  if (!/^[a-z0-9-]{6,64}$/.test(v)) {
+    const r = new Uint8Array(10); (globalThis.crypto || {}).getRandomValues?.(r);
+    v = 'p-' + [...r].map((b, i) => ((b || Math.random() * 256 | 0) ^ i).toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem(K_VEM, v); } catch { /* går inte att spara – nytt id nästa gång */ }
+  }
+  return v;
+}
+const sparad = () => { try { return JSON.parse(localStorage.getItem(K_LISTA) || 'null'); } catch { return null; } };
+
+let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '';
+
+const STATUS = () => ({
+  granskas: { ikon: '⏳', text: $t('Granskas') },
+  ko: { ikon: '📋', text: $t('I kön') },
+  byggs: { ikon: '🔨', text: $t('Byggs') },
+  klart: { ikon: '✅', text: $t('Klart') },
+  nej: { ikon: '💭', text: $t('Inte just nu') },
+});
+const datumText = (d) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return esc(d || '');
+  try { return new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T12:00:00')); } catch { return d; }
+};
+
+function uppfyllda() {
+  const egna = inbyggdaUppfyllda(), fran = Array.isArray(lista?.uppfyllda) ? lista.uppfyllda : [];
+  const ids = new Set(fran.map((u) => u.id));
+  // (serverns berättelse vinner, men den inbyggda har texterna på spelarens språk – de tas när servern inte har egna)
+  return [...fran.map((u) => { const e = egna.find((x) => x.id === u.id); return e && LANG !== 'sv' ? { ...u, onskan: e.onskan, fick: (u.fick || []).map((f, i) => ({ ...f, text: e.fick[i]?.bild === f.bild ? e.fick[i].text : f.text })) } : u; }),
+    ...egna.filter((u) => !ids.has(u.id))].sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+
+function vyUppfyllda() {
+  return `<p class="ow-intro">${$t('Här är önskemål från spelare som har blivit en del av spelet.')}</p>` + uppfyllda().map((u) => `
+    <article class="ow-saga" data-saga="${esc(u.id)}">
+      <h3>💌 ${$t`${esc(u.namn || $t('En spelare'))} önskade`}<small>${datumText(u.datum)}</small></h3>
+      ${u.citat ? `<blockquote class="ow-citat">«${esc(u.citat)}»</blockquote>` : ''}
+      ${u.onskan?.length ? `<ul class="ow-onskan">${u.onskan.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+      <div class="bl-lbl">${$t`🎁 Det här fick ${esc(u.namn || $t('spelaren'))}`}</div>
+      <div class="ow-fick">${(u.fick || []).map((f) => `<figure>${f.bild ? `<img src="${esc(f.bild)}" alt="" loading="lazy" draggable="false">` : ''}<figcaption>${esc(f.text)}</figcaption></figure>`).join('')}</div>
+      ${u.ver ? `<p class="ow-ver">${$t`✅ I spelet sedan version ${esc(u.ver)}`}</p>` : ''}
+    </article>`).join('') +
+    `<p class="ow-tips">${$t('Har du också en idé? Tryck på ✍️ Önska!')}</p>`;
+}
+
+function kort(o, egen) {
+  const S = STATUS()[o.status] || STATUS().ko, kanHjarta = !egen && (o.status === 'ko' || o.status === 'byggs');
+  return `<div class="ow-kort ow-${esc(o.status)}" data-oid="${esc(o.oid)}">
+      <span class="ow-chip">${S.ikon} ${S.text}${o.status === 'klart' && o.ver ? ` · v${esc(o.ver)}` : ''}</span>
+      <p class="ow-text">${esc(o.text)}</p>
+      ${o.namn && !egen ? `<small class="ow-namn">– ${esc(o.namn)}</small>` : ''}
+      ${o.svar ? `<p class="ow-svar">💬 ${esc(o.svar)}</p>` : ''}
+      ${egen ? '' : `<button class="btn btn-small ow-hjarta ${o.mitt ? 'mitt' : ''}" data-hjarta="${esc(o.oid)}" ${kanHjarta ? '' : 'disabled'} aria-pressed="${o.mitt ? 'true' : 'false'}" title="${$t('Ge ett hjärta om du också vill ha det här')}">${o.mitt ? '❤️' : '🤍'} <b>${o.hjartan | 0}</b></button>`}
+    </div>`;
+}
+function vyKo() {
+  if (!lista) return `<p class="fler-vanta">${natFel ? $t('Kön går inte att hämta just nu. Prova igen när du har nät.') : '⏳'}</p>`;
+  const ordning = { byggs: 0, ko: 1, klart: 2 };
+  const ko = [...(lista.ko || [])].sort((a, b) => (ordning[a.status] - ordning[b.status]) || ((b.hjartan | 0) - (a.hjartan | 0)) || (b.t - a.t));
+  const mina = (lista.mina || []).filter((o) => o.status === 'granskas' || o.status === 'nej');
+  return `${natFel ? `<p class="ow-gammal">${$t('Ingen kontakt just nu – det här är kön som den såg ut senast.')}</p>` : ''}
+    ${mina.length ? `<div class="bl-lbl">${$t('✍️ Dina önskemål')}</div><div class="ow-lista">${mina.map((o) => kort(o, true)).join('')}</div>
+      <p class="ow-liten">${$t('Ett önskemål syns i kön när det har lästs igenom.')}</p>` : ''}
+    <div class="bl-lbl">${$t('📋 Kön')}</div>
+    ${ko.length ? `<div class="ow-lista">${ko.map((o) => kort(o, false)).join('')}</div>` : `<p class="ow-liten">${$t('Kön är tom just nu. Bli först – tryck på ✍️ Önska!')}</p>`}
+    <p class="ow-liten">${$t('❤️ Ge ett hjärta till det du också vill ha. Det med flest hjärtan byggs först.')}</p>`;
+}
+function vyNy() {
+  const namn = utkast.namn ?? namnForval;
+  return `<p class="ow-intro">${$t('Vad vill du ska finnas i Pixelcity? Ett nytt jobb, ett djur, kläder, en plats …')}</p>
+    <label class="ow-falt"><span>${$t('Ditt önskemål')}</span>
+      <textarea id="ow-text" maxlength="280" rows="4" placeholder="${$t('Jag önskar …')}">${esc(utkast.text)}</textarea>
+      <small class="ow-rakna"><span id="ow-antal">${utkast.text.length}</span>/280</small></label>
+    <label class="ow-falt"><span>${$t('Ditt förnamn (visas i kön, får vara tomt)')}</span>
+      <input id="ow-namn" maxlength="20" value="${esc(namn)}" autocomplete="off"></label>
+    <p class="ow-skydd">🔒 ${$t('Skriv inte ditt efternamn, din adress eller ditt telefonnummer. Allt läses igenom innan det syns för andra.')}</p>`;
+}
+
+function rita() {
+  const dlg = openModal($t('💌 Önskemål'), `
+    <div class="ow-flikar" role="tablist">
+      ${[['uppfyllda', $t('✨ Uppfyllda')], ['ko', $t('📋 Kön')], ['ny', $t('✍️ Önska')]].map(([id, t]) => `<button class="btn btn-small ow-flik ${flik === id ? 'btn-go' : ''}" role="tab" aria-selected="${flik === id}" data-flik="${id}">${t}</button>`).join('')}
+    </div>
+    <div class="ow-yta" data-vy="${flik}">${flik === 'uppfyllda' ? vyUppfyllda() : flik === 'ko' ? vyKo() : vyNy()}</div>`, [
+    { label: $t('💌 Skicka önskemålet'), cls: 'btn-go', hidden: flik !== 'ny', onClick: skicka },
+    { label: $t('Stäng'), cls: flik === 'ny' ? '' : 'btn-go', onClick: closeModal },
+  ]);
+  dlg.classList.add('dlg-ow');
+  dlg.querySelectorAll('[data-flik]').forEach((b) => (b.onclick = () => { play('click'); sparaUtkast(dlg); flik = b.dataset.flik; rita(); if (flik === 'ko') hamta(); }));
+  dlg.querySelectorAll('[data-hjarta]').forEach((b) => (b.onclick = () => hjarta(b.dataset.hjarta)));
+  const ta = dlg.querySelector('#ow-text');
+  if (ta) ta.oninput = () => { dlg.querySelector('#ow-antal').textContent = ta.value.length; };
+  return dlg;
+}
+const sparaUtkast = (dlg) => {
+  const ta = dlg.querySelector('#ow-text'), nm = dlg.querySelector('#ow-namn');
+  if (ta) utkast.text = ta.value;
+  if (nm) utkast.namn = nm.value;
+};
+const oppen = () => document.querySelector('#modal .dlg-ow')?.isConnected;
+
+async function hamta() {
+  const r = await pushPost('/onskemal/lista', { vem: onskeVem() });
+  if (r?.ok) { lista = r; natFel = false; try { localStorage.setItem(K_LISTA, JSON.stringify({ ko: r.ko, mina: r.mina, uppfyllda: r.uppfyllda })); } catch { /* fullt */ } }
+  else { natFel = true; lista = lista || sparad(); }
+  if (oppen()) rita();
+}
+
+async function hjarta(oid) {
+  play('click');
+  const r = await pushPost('/onskemal/hjarta', { vem: onskeVem(), oid });
+  if (!r?.ok) { toast($t('Ingen kontakt just nu – prova igen strax.')); return; }
+  const o = lista?.ko?.find((x) => x.oid === oid);
+  if (o) { o.hjartan = r.hjartan; o.mitt = r.mitt; }
+  if (oppen() && flik === 'ko') rita();
+}
+
+async function skicka() {
+  const dlg = document.querySelector('#modal .dlg-ow');
+  if (dlg) sparaUtkast(dlg);
+  const text = utkast.text.trim(), namn = (utkast.namn ?? namnForval).trim();
+  if (text.length < 4) { toast($t('Skriv lite mer om vad du önskar.')); return; }
+  play('click');
+  const r = await pushPost('/onskemal/ny', { vem: onskeVem(), text, namn, sprak: LANG });
+  if (r?.ok) {
+    utkast = { text: '', namn: null };
+    toast($t('💌 Tack! Ditt önskemål läses igenom och kommer sedan med i kön.'));
+    lista = lista || { ko: [], mina: [] };
+    lista.mina = [{ oid: r.oid, text, status: 'granskas', t: Date.now() }, ...(lista.mina || [])];
+    flik = 'ko'; rita(); hamta();
+  } else if (r?.fel === 'max tre om dagen') toast($t('Du har skickat tre önskemål i dag. Fler går att skicka i morgon!'));
+  else toast($t('Ingen kontakt just nu – önskemålet är kvar, prova igen när du har nät.'));
+}
+
+// namn = förifyllt förnamn (figuren som är vald i menyn)
+export function openOnskemal({ namn = '' } = {}) {
+  namnForval = String(namn || '').split(' ')[0].slice(0, 20);
+  stil();
+  flik = 'uppfyllda';
+  lista = lista || sparad();
+  const dlg = rita();
+  hamta();
+  return dlg;
+}
+
+function stil() {
+  if (document.getElementById('ow-stil')) return;
+  const s = document.createElement('style');
+  s.id = 'ow-stil';
+  s.textContent = `
+.dlg.dlg-ow { width: min(560px, 100%); }
+.ow-flikar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.ow-flik { flex: 1 1 0; font-size: var(--f2); min-height: 40px; }
+.ow-yta { max-height: min(58vh, 520px); overflow-y: auto; padding: 0 4px 4px 0; -webkit-overflow-scrolling: touch; }
+.ow-intro { margin: 0 0 10px; font-size: var(--f2); }
+.ow-saga { background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px 10px; margin: 0 0 12px; }
+.ow-saga h3 { font: var(--f3) var(--head); margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; letter-spacing: .3px; }
+.ow-saga h3 small { font: var(--f1) var(--body, inherit); color: var(--muted); }
+.ow-citat { margin: 0 0 8px; padding: 6px 10px; background: #fff4c7; border-left: 5px solid var(--gold); font-style: italic; font-size: var(--f2); line-height: 1.25; }
+.ow-onskan { margin: 0 0 8px; padding-left: 20px; font-size: var(--f2); }
+.ow-fick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
+.ow-fick figure { margin: 0; border: 2px solid var(--ink); background: #fffbef; }
+.ow-fick img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; image-rendering: pixelated; border-bottom: 2px solid var(--ink); background: var(--ink); }
+.ow-fick figcaption { font-size: var(--f1); padding: 4px 6px 5px; line-height: 1.15; }
+.ow-ver { margin: 8px 0 0; font-size: var(--f1); color: var(--muted); }
+.ow-tips, .ow-liten, .ow-gammal { font-size: var(--f1); color: var(--muted); margin: 6px 0 10px; }
+.ow-gammal { color: var(--red2); }
+.ow-lista { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px; }
+.ow-kort { position: relative; background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 70px 6px 8px; min-height: 52px; }
+.ow-kort.ow-byggs { background: #fff4c7; }
+.ow-kort.ow-klart { background: #e9f7df; }
+.ow-kort.ow-granskas, .ow-kort.ow-nej { padding-right: 8px; border-style: dashed; box-shadow: none; }
+.ow-chip { display: inline-block; font: var(--f1) var(--head); letter-spacing: .3px; background: var(--ink); color: #fff; padding: 1px 6px; }
+.ow-text { margin: 4px 0 0; font-size: var(--f2); line-height: 1.2; overflow-wrap: anywhere; }
+.ow-namn { display: block; color: var(--muted); font-size: var(--f1); margin-top: 2px; }
+.ow-svar { margin: 4px 0 0; font-size: var(--f1); }
+.ow-hjarta { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-width: 56px; min-height: 44px; font-size: var(--f2); }
+.ow-hjarta.mitt { background: #ffd9df; }
+.ow-hjarta:disabled { opacity: .55; }
+.ow-falt { display: block; margin: 0 0 10px; font-size: var(--f2); }
+.ow-falt span { display: block; font: var(--f2) var(--head); margin-bottom: 3px; letter-spacing: .3px; }
+.ow-falt textarea, .ow-falt input { width: 100%; box-sizing: border-box; border: 3px solid var(--ink); padding: 6px 8px; font: var(--f2) inherit; background: #fff; color: var(--ink); resize: vertical; }
+.ow-rakna { display: block; text-align: right; color: var(--muted); font-size: var(--f1); }
+.ow-skydd { font-size: var(--f1); background: #eef3ff; border: 2px solid var(--ink); padding: 6px 8px; margin: 0; }
+`;
+  document.head.append(s);
+}
