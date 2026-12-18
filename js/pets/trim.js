@@ -9,6 +9,7 @@
 //   tupp    – tuppkam: en kam rakt upp över huvudet (och lite längs nacken)
 //   rosett  – en rosett mitt på huvudet
 //   slingor – färgslingor: ränder i svansen, färgade öron och en slinga på hjässan
+//   gepard, zebra, tiger, giraff – exotiska pälsmönster över kroppen (spelarönskemål 18 dec), med djurets skuggning kvar
 // pet.frisyr = { s: stil, f: färg ('natur' | FARGER-id), d: dagen den gjordes }.
 // Allt är deterministiskt (hash per pixel) så att bildrutorna inte flimrar.
 import { BW, BH, G, AX, GY } from './pet-canvas.js';
@@ -22,6 +23,11 @@ export const FRISYRER = [
   { id: 'tupp', namn: $t('Tuppkam'), icon: '🤘', pris: 220, farg: true, text: $t('En kam rakt upp över huvudet. Rock!') },
   { id: 'rosett', namn: $t('Rosett'), icon: '🎀', pris: 120, farg: true, text: $t('En söt rosett mitt på huvudet.') },
   { id: 'slingor', namn: $t('Färgslingor'), icon: '🌈', pris: 240, farg: true, maste: true, text: $t('Färgade ränder i svansen, färgade öron och en slinga på hjässan.') },
+  // 🐆 exotiska pälsmönster (spelarönskemål 18 dec: «gepard och zebra») – färgen tonar grundfärgen
+  { id: 'gepard', namn: $t('Gepardmönster'), icon: '🐆', pris: 320, farg: true, text: $t('Gyllene päls med svarta prickar över hela kroppen.') },
+  { id: 'zebra', namn: $t('Zebramönster'), icon: '🦓', pris: 320, farg: true, text: $t('Vit päls med svarta ränder – ränder runt benen också.') },
+  { id: 'tiger', namn: $t('Tigermönster'), icon: '🐯', pris: 320, farg: true, text: $t('Orange päls med mörka ränder och ljus nos.') },
+  { id: 'giraff', namn: $t('Giraffmönster'), icon: '🦒', pris: 320, farg: true, text: $t('Bruna fläckar med ljusa linjer emellan, som en giraff.') },
 ];
 export const FARGER = [
   { id: 'natur', namn: $t('Naturlig'), c: null },
@@ -155,6 +161,40 @@ export function trimma(B, R, fr, view) {
       // från sidan sitter den lite bakåt på hjässan (mellan öronen)
       const x0 = cx - (rows[0].length >> 1) - (view === 'side' ? 1 : 0);
       stamp(rows, x0, top - 2, { a: rc, b: rl, k: rk });
+      break;
+    }
+    case 'gepard': case 'zebra': case 'tiger': case 'giraff': {
+      // mönstret följer djurets egen skuggning: varje pixel behåller sin ljushet i förhållande till pälsen
+      const lum = (c) => (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) || 1;
+      const ref = lum(coat);
+      const pals = cells(new Set([...BODYG, ...TAILG, G.leg, G.far, G.head, G.ear, G.earFar]));
+      const ljus = (k, c) => mul(c, Math.max(0.62, Math.min(1.25, lum(col[k]) / ref)));
+      const BAS = { gepard: 0xe8b450, zebra: 0xf4f1ea, tiger: 0xf08a2a, giraff: 0xf0d8a0 }[fr.s];
+      const bas = dye != null ? mix(BAS, dye, 0.55) : BAS;
+      const MORK = { gepard: 0x2a1c1e, zebra: 0x26222c, tiger: 0x3a2018, giraff: 0xa8602a }[fr.s];
+      const benG = new Set([G.leg, G.far]);
+      for (const k of pals) {
+        const [i, j] = ij(k), g0 = grp[k];
+        let mork = false;
+        if (fr.s === 'gepard') {
+          // en prick per ruta om 3×3 på ett slumpat ställe (inte på öronen)
+          const ci = Math.floor(i / 3), cj = Math.floor(j / 3), ox = Math.floor(hash(ci, cj, 11) * 3), oy = Math.floor(hash(ci, cj, 12) * 3);
+          mork = g0 !== G.ear && g0 !== G.earFar && i % 3 === ox && j % 3 === oy && hash(ci, cj, 13) < 0.75;
+        } else if (fr.s === 'zebra' || fr.s === 'tiger') {
+          const P = fr.s === 'zebra' ? 3 : 4;
+          // ränder tvärs över kroppen (lite vågiga), runt benen och svansen
+          mork = benG.has(g0) || TAILG.has(g0) ? j % P === 0 : (i + Math.round(Math.sin(j * 0.7 + i * 0.15) * 1.2)) % P === 0;
+          if (fr.s === 'tiger' && mork && hash(i, j, 17) < 0.28) mork = false;   // (tigerns ränder bryts här och där)
+          if (g0 === G.ear || g0 === G.earFar) mork = fr.s === 'zebra' && j % 2 === 0;
+        } else {
+          // giraffen: fläckar i rutor om 4×4 med ljusa linjer emellan (linjerna vickar lite)
+          const vi = (i + Math.floor(hash(Math.floor(j / 4), 0, 21) * 2)) % 4, vj = (j + Math.floor(hash(Math.floor(i / 4), 1, 22) * 2)) % 4;
+          mork = vi !== 0 && vj !== 0 && !benG.has(g0);
+        }
+        col[k] = ljus(k, mork ? MORK : bas);
+      }
+      // tigern: ljus nos och haka
+      if (fr.s === 'tiger') tint(heads.filter((k) => grp[k] === G.snout), 0.6, 0xfff0d8);
       break;
     }
     case 'slingor': {
