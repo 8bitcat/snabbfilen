@@ -2,7 +2,7 @@
 //   1. huvudmenyn har knappen 💌 Önskemål, och den öppnar rutan på fliken ✨ Uppfyllda
 //   2. Cheyennes berättelse visas med citatet och bilderna i assets/onskemal/ (de laddas)
 //   3. 📋 Kön: de granskade önskemålen i ordning (Byggs först, sedan flest hjärtan), ett hjärta räknas upp och ner
-//   4. ✍️ Önska: förnamnet är förifyllt med figurens, texten skickas med ett giltigt spelar-id och syns som «Granskas»
+//   4. ✍️ Önska: smeknamnet är tomt (inget riktigt namn), texten skickas med ett giltigt spelar-id och syns som «Granskas»
 //      för den som skrev det; för kort text skickas inte
 //   5. utan nät: kön visas som den var senast, med en rad om att det inte gick att hämta
 //   6. engelska: rutan och berättelsen är översatta
@@ -88,8 +88,9 @@ await p.screenshot({ path: 'tools/out/onskemal-ko.png' }).catch(() => {});
 // ---------- 4. önska ----------
 await flik('ny');
 ok(await until(() => !!document.querySelector('#ow-text')), 'Önska: formuläret visas');
-ok(await D(() => document.querySelector('#ow-namn').value) === 'Saga', 'förnamnet är förifyllt med figurens förnamn');
-ok(/efternamn/.test(await yta()), 'rutan säger att man inte ska skriva efternamn, adress eller telefon');
+ok(await D(() => document.querySelector('#ow-namn').value) === '', 'smeknamnet är tomt (figurens namn kan vara ett riktigt namn)');
+await p.fill('#ow-namn', 'Sagis');
+ok(/riktiga namn/.test(await yta()), 'rutan säger att man inte ska skriva sitt riktiga namn, adress eller telefon');
 await p.fill('#ow-text', 'ab');
 await D(() => [...document.querySelectorAll('#modal .dlg-foot button')].find((b) => /Skicka/.test(b.textContent)).click());
 await sleep(300);
@@ -99,7 +100,7 @@ ok(await D(() => document.querySelector('#ow-antal').textContent) === '21', 'rä
 await D(() => [...document.querySelectorAll('#modal .dlg-foot button')].find((b) => /Skicka/.test(b.textContent)).click());
 ok(await until(() => document.querySelector('#modal .ow-yta')?.dataset.vy === 'ko'), 'efter skickat: tillbaka till kön');
 const ny = anrop.find((a) => a.vag === '/onskemal/ny')?.d || {};
-ok(ny.text === 'A fox costume please!' && ny.namn === 'Saga' && ny.vem === vem && ny.sprak === 'sv', `skickat: text, förnamn, samma spelar-id och språk (${JSON.stringify(ny)})`);
+ok(ny.text === 'A fox costume please!' && ny.namn === 'Sagis' && ny.vem === vem && ny.sprak === 'sv', `skickat: text, smeknamn, samma spelar-id och språk (${JSON.stringify(ny)})`);
 ok(await until(() => /Dina önskemål/.test(document.querySelector('#modal .ow-yta')?.innerText || '') && /Granskas/.test(document.querySelector('#modal .ow-yta')?.innerText || '')), 'mitt önskemål syns som «Granskas»');
 
 // ---------- 5. utan nät ----------

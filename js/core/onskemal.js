@@ -3,7 +3,8 @@
 // huvudmenyns fot bredvid 🎮 Fler spel (js/core/menu.js). Rutan har tre flikar:
 //   ✨ Uppfyllda – berättelser: vem som önskade, med egna ord, och vad hen fick, med bilder (js/data/onskemal.js + servern)
 //   📋 Kön       – de granskade önskemålen med status (I kön → Byggs → Klart) och hjärtan; överst spelarens egna
-//   ✍️ Önska    – skriv ett eget (högst 280 tecken, förnamn frivilligt)
+//   ✍️ Önska    – skriv ett eget (högst 280 tecken, smeknamn frivilligt – App Privacy: bara Other User Content,
+//                  därför inget riktigt namn och inget förifyllt figurnamn)
 // Servern är Pixelcitys Cloudflare-worker (server/kbk-push, /onskemal/…). Spelet är för barn, så ingenting en spelare
 // skriver syns för andra innan det är granskat (tools/onskemal.mjs). Spelaren känns igen med ett slumpat id i
 // localStorage, inget annat. Kön sparas lokalt, så den syns (som den var) utan nät.
@@ -90,9 +91,9 @@ function vyNy() {
     <label class="ow-falt"><span>${$t('Ditt önskemål')}</span>
       <textarea id="ow-text" maxlength="280" rows="4" placeholder="${$t('Jag önskar …')}">${esc(utkast.text)}</textarea>
       <small class="ow-rakna"><span id="ow-antal">${utkast.text.length}</span>/280</small></label>
-    <label class="ow-falt"><span>${$t('Ditt förnamn (visas i kön, får vara tomt)')}</span>
+    <label class="ow-falt"><span>${$t('Smeknamn (valfritt, visas i kön)')}</span>
       <input id="ow-namn" maxlength="20" value="${esc(namn)}" autocomplete="off"></label>
-    <p class="ow-skydd">🔒 ${$t('Skriv inte ditt efternamn, din adress eller ditt telefonnummer. Allt läses igenom innan det syns för andra.')}</p>`;
+    <p class="ow-skydd">🔒 ${$t('Skriv inte ditt riktiga namn, din adress eller ditt telefonnummer. Allt läses igenom innan det syns för andra.')}</p>`;
 }
 
 function rita() {
@@ -151,9 +152,9 @@ async function skicka() {
   else toast($t('Ingen kontakt just nu – önskemålet är kvar, prova igen när du har nät.'));
 }
 
-// namn = förifyllt förnamn (figuren som är vald i menyn)
-export function openOnskemal({ namn = '' } = {}) {
-  namnForval = String(namn || '').split(' ')[0].slice(0, 20);
+// (smeknamnet fylls inte i från figuren – barn ger ofta figuren sitt riktiga namn)
+export function openOnskemal() {
+  namnForval = '';
   stil();
   flik = 'uppfyllda';
   lista = lista || sparad();

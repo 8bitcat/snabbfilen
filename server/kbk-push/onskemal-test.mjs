@@ -15,7 +15,7 @@ function kv() {
     m,
     async get(k, typ) { const r = m.get(k); if (!r) return null; return typ === 'json' ? JSON.parse(r.v) : r.v; },
     async getWithMetadata(k, typ) { const r = m.get(k); return r ? { value: typ === 'json' ? JSON.parse(r.v) : r.v, metadata: r.md || null } : { value: null, metadata: null }; },
-    async put(k, v, o = {}) { if (o.metadata && JSON.stringify(o.metadata).length > 1024) throw new Error('metadata för stor'); m.set(k, { v, md: o.metadata }); },
+    async put(k, v, o = {}) { if (o.metadata && JSON.stringify(o.metadata).length > 1024) throw new Error('metadata för stor'); m.set(k, { v, md: o.metadata, ttl: o.expirationTtl }); },
     async delete(k) { m.delete(k); },
     async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name, metadata: m.get(name).md })), list_complete: true }; },
   };
@@ -59,6 +59,8 @@ ok(lang.ok, 'en lång text med emoji ryms (metadata under 1 kB)');
 // nej: försvinner ur kön
 await post('satt', { nyckel: 'hemlig-prov', oid: n2.oid, status: 'nej' });
 ok(!(await post('lista', { vem: A })).ko.some((o) => o.oid === n2.oid), 'status «nej» – borta ur kön');
+ok(env.KBK.m.get(`ow:${n2.oid}`)?.ttl === 14 * 86400, 'status «nej» – raderas av sig självt efter två veckor');
+ok(env.KBK.m.get(`ow:${n1.oid}`)?.ttl === undefined, 'ett godkänt önskemål raderas inte');
 // uppfylld berättelse
 const u = await post('uppfylld', { nyckel: 'hemlig-prov', uppfylld: { id: 'cheyenne', namn: 'Cheyenne', datum: '18 dec 2026', onskan: ['Fler mysterier'], fick: [{ text: 'Tio mysterier', bild: 'assets/onskemal/mysterier.jpg' }, { text: 'Fusk', bild: 'https://evil.example/x.png' }], ver: '0.194.0' } });
 ok(u.ok, 'en uppfylld berättelse sparas');

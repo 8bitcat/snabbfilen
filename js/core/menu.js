@@ -199,7 +199,7 @@ function render() {
   root.querySelector('[data-flerspel]').onclick = () => { play('click'); openFlerspel(); };   // 🎮 js/core/flerspel.js
   const af = root.querySelector('[data-aterfinna]');
   if (af) af.onclick = () => { play('click'); openBorttappade(A, { namn: cur.name, klar: () => render() }); };   // 🐾 js/pets/aterfinna.js
-  root.querySelector('[data-onskemal]').onclick = () => { play('click'); openOnskemal({ namn: (list.find((a) => a.id === selected) || cur)?.name }); };   // 💌 js/core/onskemal.js
+  root.querySelector('[data-onskemal]').onclick = () => { play('click'); openOnskemal(); };   // 💌 js/core/onskemal.js
   root.querySelector('[data-sound]')?.addEventListener('click', () => { const m = toggleMute(); musicTick(); const b = document.getElementById('hud-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; render(); });
   root.querySelector('[data-music]')?.addEventListener('click', () => { setMusic(!isMusicOn()); play('click'); render(); });
   root.querySelector('[data-lang]')?.addEventListener('change', (e) => { play('click'); setLang(e.target.value); });

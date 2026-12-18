@@ -411,7 +411,8 @@ async function onskemal(vad, d, env) {
     if (d.svar != null) m.x = rensa(d.svar, 200);
     if (d.ver != null) m.ver = rensa(d.ver, 12);
     if (m.s !== 'granskas' && !m.v) m.v = rensa(JSON.parse(o.value).text, 200);   // (godkänt utan omskrivning: originaltexten visas)
-    await env.KBK.put(k, o.value, { metadata: m });
+    // avslaget («nej»): skribenten ser «Inte just nu» i två veckor, sedan raderas det (integritet.html: det som inte godkänns raderas)
+    await env.KBK.put(k, o.value, { metadata: m, ...(m.s === 'nej' ? { expirationTtl: 14 * 86400 } : {}) });
     return svar({ ok: true, oid, ...m });
   }
   if (vad === 'skapa') {   // ett önskemål som kom på annat sätt (mejl, recension) – läggs in färdiggranskat
