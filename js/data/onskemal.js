@@ -8,14 +8,15 @@ export function inbyggdaUppfyllda() {
   return [
     {
       id: 'cheyenne',
-      namn: 'Cheyenne',
+      namn: '4EHIS',   // hennes namn i spelet (mejlet 18 dec: «my in game name is 4EHIS»)
       datum: '2026-12-18',
       t: Date.UTC(2026, 11, 18),
       // hennes egna ord, oöversatta (två mejl 18 dec)
-      citat: 'I enjoyed the mystery tasks everyday! I thought it would renew after i finished the magpie one but it was really fun!!! … more animal grooming designs! Like a cheetah? … maybe add a club? A music club? Disco night or something! … you should add a Cop job! Or maybe add cars? … Can you add more costumes! … Animals, Fox, wolf etc. Fairy tale type maybe? … Gingerbread costume, Elf costume!',
-      onskan: [$t('Fler mysterier när skatans fall är löst'), $t('Exotiska pälsmönster, som gepard och zebra'), $t('En klubb eller en discokväll'),
+      citat: 'I wish you can add more clothes and More activities to do! … I enjoyed the mystery tasks everyday! I thought it would renew after i finished the magpie one but it was really fun!!! … more animal grooming designs! Like a cheetah? … maybe add a club? A music club? Disco night or something! … you should add a Cop job! Or maybe add cars? … Can you add more costumes! … Animals, Fox, wolf etc. Fairy tale type maybe? … Gingerbread costume, Elf costume!',
+      onskan: [$t('Fler kläder'), $t('Fler mysterier när skatans fall är löst'), $t('Exotiska pälsmönster, som gepard och zebra'), $t('En klubb eller en discokväll'),
         $t('Ett polisjobb'), $t('Bilar'), $t('Fler maskeraddräkter – djur, sagor och jul')],
       fick: [
+        { text: $t('Tio nya plagg i klädaffären: dino, fjäril, jordgubbe, regnbåge, planet, vågor och körsbär'), bild: 'assets/onskemal/klader.jpg' },
         { text: $t('Tio mysterier över hela staden – ett nytt fall börjar dagen efter att det förra är löst'), bild: 'assets/onskemal/mysterier.jpg' },
         { text: $t('Gepard, zebra, tiger och giraff i trimmaren'), bild: 'assets/onskemal/trim.jpg' },
         { text: $t('Fem nya frisyrer: nallebjörn, mohikan, flätor, krona och lockar'), bild: 'assets/onskemal/frisyrer.jpg' },

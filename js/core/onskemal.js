@@ -8,12 +8,17 @@
 // Servern är Pixelcitys Cloudflare-worker (server/kbk-push, /onskemal/…). Spelet är för barn, så ingenting en spelare
 // skriver syns för andra innan det är granskat (tools/onskemal.mjs). Spelaren känns igen med ett slumpat id i
 // localStorage, inget annat. Kön sparas lokalt, så den syns (som den var) utan nät.
+// 🥇🥈 Guld- och silverhjärtan (Carl 2026-12-19): i iOS-appen har varje önskemål i kön (och spelarens egna) knappen
+// «🥇 🥈». Den fäller ut två köp (js/core/kop.js, Apples egen köpruta) med en rad om vad hjärtat gör – ingen ruta dyker
+// upp av sig själv och inget säger «köp» (kop.js-huvudet). Kvittot skickas till servern (/onskemal/guld), som flyttar
+// fram önskemålet (guld före silver före vanliga hjärtan) och mejlar 8bitcat. Utan nät väntar köpet och skickas sen.
 // Test: tools/onskemal-test.mjs
 import { openModal, closeModal, esc, toast } from './ui.js';
 import { play } from './sound.js';
 import { $t, LANG } from './i18n.js';
 import { pushPost } from '../net/kbkpush.js';
 import { inbyggdaUppfyllda } from '../data/onskemal.js';
+import { butikFinns, kopaOnske, onskePris, onskePriser, onskeVantar, onskeKvittera } from './kop.js';
 
 const K_VEM = 'pixelcity:onskemal:vem', K_LISTA = 'pixelcity:onskemal:lista';
 export function onskeVem() {
@@ -28,7 +33,7 @@ export function onskeVem() {
 }
 const sparad = () => { try { return JSON.parse(localStorage.getItem(K_LISTA) || 'null'); } catch { return null; } };
 
-let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '';
+let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '', oppnaGuld = '', kopUpptagen = false;
 
 const STATUS = () => ({
   granskas: { ikon: '⏳', text: $t('Granskas') },
@@ -63,20 +68,37 @@ function vyUppfyllda() {
     `<p class="ow-tips">${$t('Har du också en idé? Tryck på ✍️ Önska!')}</p>`;
 }
 
+const medalj = (o) => `${o.guld ? `<span class="ow-medalj" title="${$t('Guldhjärtan')}">🥇${o.guld > 1 ? '×' + o.guld : ''}</span>` : ''}${o.silver ? `<span class="ow-medalj" title="${$t('Silverhjärtan')}">🥈${o.silver > 1 ? '×' + o.silver : ''}</span>` : ''}`;
+// 🥇🥈 knappen och de två köpen (bara i appen, bara på önskemål som inte är klara eller avslagna)
+function guldDel(o) {
+  if (!butikFinns() || !['granskas', 'ko', 'byggs'].includes(o.status)) return '';
+  const knapp = `<button class="btn btn-small ow-guldknapp" data-guld="${esc(o.oid)}" aria-expanded="${oppnaGuld === o.oid}">🥇 ${$t('Flytta fram')}</button>`;
+  if (oppnaGuld !== o.oid) return knapp;
+  const val = (id, ikon, namn) => { const pris = onskePris(id); return `<button class="btn btn-small ow-guldkop ${pris && !kopUpptagen ? 'btn-go' : ''}" data-kopa="${id}" data-oid="${esc(o.oid)}" ${pris && !kopUpptagen ? '' : 'disabled'}>${ikon} ${namn} · <span class="ow-pris">${pris || '…'}</span></button>`; };
+  return `${knapp}<div class="ow-guld">
+      <p>${$t('🥇 Guldhjärta: önskemålet hamnar först i kön och arbetet med det börjar direkt.')}</p>
+      <p>${$t('🥈 Silverhjärta: önskemålet flyttas fram före dem med vanliga hjärtan.')}</p>
+      <div class="ow-guldval">${val('onske-silver', '🥈', $t('Silverhjärta'))}${val('onske-guld', '🥇', $t('Guldhjärta'))}</div>
+      <small>${$t('Betalas med riktiga pengar via Apple.')}</small>
+    </div>`;
+}
 function kort(o, egen) {
   const S = STATUS()[o.status] || STATUS().ko, kanHjarta = !egen && (o.status === 'ko' || o.status === 'byggs');
   return `<div class="ow-kort ow-${esc(o.status)}" data-oid="${esc(o.oid)}">
-      <span class="ow-chip">${S.ikon} ${S.text}${o.status === 'klart' && o.ver ? ` · v${esc(o.ver)}` : ''}</span>
+      <span class="ow-chip">${S.ikon} ${S.text}${o.status === 'klart' && o.ver ? ` · v${esc(o.ver)}` : ''}</span>${medalj(o)}
       <p class="ow-text">${esc(o.text)}</p>
       ${o.namn && !egen ? `<small class="ow-namn">– ${esc(o.namn)}</small>` : ''}
       ${o.svar ? `<p class="ow-svar">💬 ${esc(o.svar)}</p>` : ''}
+      ${guldDel(o)}
       ${egen ? '' : `<button class="btn btn-small ow-hjarta ${o.mitt ? 'mitt' : ''}" data-hjarta="${esc(o.oid)}" ${kanHjarta ? '' : 'disabled'} aria-pressed="${o.mitt ? 'true' : 'false'}" title="${$t('Ge ett hjärta om du också vill ha det här')}">${o.mitt ? '❤️' : '🤍'} <b>${o.hjartan | 0}</b></button>`}
     </div>`;
 }
 function vyKo() {
   if (!lista) return `<p class="fler-vanta">${natFel ? $t('Kön går inte att hämta just nu. Prova igen när du har nät.') : '⏳'}</p>`;
   const ordning = { byggs: 0, ko: 1, klart: 2 };
-  const ko = [...(lista.ko || [])].sort((a, b) => (ordning[a.status] - ordning[b.status]) || ((b.hjartan | 0) - (a.hjartan | 0)) || (b.t - a.t));
+  // ordningen: allt öppet före det klara; bland det öppna guld, sedan silver, sedan det som byggs, sedan vanliga hjärtan
+  const klar = (o) => (o.status === 'klart' ? 1 : 0);
+  const ko = [...(lista.ko || [])].sort((a, b) => (klar(a) - klar(b)) || ((b.guld | 0) - (a.guld | 0)) || ((b.silver | 0) - (a.silver | 0)) || (ordning[a.status] - ordning[b.status]) || ((b.hjartan | 0) - (a.hjartan | 0)) || (b.t - a.t));
   const mina = (lista.mina || []).filter((o) => o.status === 'granskas' || o.status === 'nej');
   return `${natFel ? `<p class="ow-gammal">${$t('Ingen kontakt just nu – det här är kön som den såg ut senast.')}</p>` : ''}
     ${mina.length ? `<div class="bl-lbl">${$t('✍️ Dina önskemål')}</div><div class="ow-lista">${mina.map((o) => kort(o, true)).join('')}</div>
@@ -97,6 +119,7 @@ function vyNy() {
 }
 
 function rita() {
+  const fore = document.querySelector('#modal .dlg-ow .ow-yta'), scroll = fore && fore.dataset.vy === flik ? fore.scrollTop : 0;   // (samma flik: stå kvar där man var)
   const dlg = openModal($t('💌 Önskemål'), `
     <div class="ow-flikar" role="tablist">
       ${[['uppfyllda', $t('✨ Uppfyllda')], ['ko', $t('📋 Kön')], ['ny', $t('✍️ Önska')]].map(([id, t]) => `<button class="btn btn-small ow-flik ${flik === id ? 'btn-go' : ''}" role="tab" aria-selected="${flik === id}" data-flik="${id}">${t}</button>`).join('')}
@@ -106,8 +129,16 @@ function rita() {
     { label: $t('Stäng'), cls: flik === 'ny' ? '' : 'btn-go', onClick: closeModal },
   ]);
   dlg.classList.add('dlg-ow');
+  if (scroll) dlg.querySelector('.ow-yta').scrollTop = scroll;
   dlg.querySelectorAll('[data-flik]').forEach((b) => (b.onclick = () => { play('click'); sparaUtkast(dlg); flik = b.dataset.flik; rita(); if (flik === 'ko') hamta(); }));
   dlg.querySelectorAll('[data-hjarta]').forEach((b) => (b.onclick = () => hjarta(b.dataset.hjarta)));
+  dlg.querySelectorAll('[data-guld]').forEach((b) => (b.onclick = () => {
+    play('click'); oppnaGuld = oppnaGuld === b.dataset.guld ? '' : b.dataset.guld;
+    const fram = () => document.querySelector('#modal .ow-guld')?.scrollIntoView({ block: 'nearest' });
+    rita(); fram();
+    if (oppnaGuld) onskePriser().then(() => { if (oppen()) { rita(); fram(); } });
+  }));
+  dlg.querySelectorAll('[data-kopa]').forEach((b) => (b.onclick = () => kopHjarta(b.dataset.kopa, b.dataset.oid)));
   const ta = dlg.querySelector('#ow-text');
   if (ta) ta.oninput = () => { dlg.querySelector('#ow-antal').textContent = ta.value.length; };
   return dlg;
@@ -135,6 +166,31 @@ async function hjarta(oid) {
   if (oppen() && flik === 'ko') rita();
 }
 
+async function kopHjarta(id, oid) {
+  if (kopUpptagen) return;
+  kopUpptagen = true; if (oppen()) rita();
+  try { await kopaOnske(null, id, oid); } finally { kopUpptagen = false; }
+  oppnaGuld = '';
+  hamta();
+}
+// 🥇🥈 köpta hjärtan som väntar → servern. Klart eller definitivt nekat (fel vara) tas bort; ingen kontakt = försök igen sen.
+let skickar = false;
+export async function skickaHjartan() {
+  if (skickar) return;
+  skickar = true;
+  try {
+    for (const k of onskeVantar()) {
+      const r = await pushPost('/onskemal/guld', { vem: onskeVem(), oid: k.oid, jws: k.jws });
+      if (r?.ok || r?.fel === 'fel vara' || r?.fel === 'återbetalt') onskeKvittera(k.tx);
+      if (r?.ok && lista) {
+        const o = [...(lista.ko || []), ...(lista.mina || [])].find((x) => x.oid === r.oid);
+        if (o && !r.redan) { o.guld = r.guld; o.silver = r.silver; }
+      }
+    }
+  } finally { skickar = false; }
+  if (oppen() && flik === 'ko') rita();
+}
+
 async function skicka() {
   const dlg = document.querySelector('#modal .dlg-ow');
   if (dlg) sparaUtkast(dlg);
@@ -156,8 +212,9 @@ async function skicka() {
 export function openOnskemal() {
   namnForval = '';
   stil();
-  flik = 'uppfyllda';
+  flik = 'uppfyllda'; oppnaGuld = '';
   lista = lista || sparad();
+  if (onskeVantar().length) skickaHjartan();
   const dlg = rita();
   hamta();
   return dlg;
@@ -171,6 +228,7 @@ function stil() {
 .dlg.dlg-ow { width: min(560px, 100%); }
 .ow-flikar { display: flex; gap: 6px; flex-wrap: nowrap; margin: 0 0 10px; }
 .ow-flik { flex: 1 1 0; min-width: 0; font-size: var(--f15, 18px); min-height: 44px; padding: 4px 6px; white-space: nowrap; }
+@media (max-width: 420px) { .ow-flik { font-size: 15px; padding: 4px 2px; } }
 .ow-yta { max-height: min(58vh, 520px); overflow-y: auto; padding: 0 4px 4px 0; -webkit-overflow-scrolling: touch; }
 .ow-intro { margin: 0 0 10px; font-size: var(--f2); }
 .ow-saga { background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px 10px; margin: 0 0 12px; }
@@ -194,9 +252,17 @@ function stil() {
 .ow-text { margin: 4px 0 0; font-size: var(--f2); line-height: 1.2; overflow-wrap: anywhere; }
 .ow-namn { display: block; color: var(--muted); font-size: var(--f15, 18px); margin-top: 2px; }
 .ow-svar { margin: 4px 0 0; font-size: var(--f15, 18px); }
-.ow-hjarta { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-width: 56px; min-height: 44px; font-size: var(--f2); }
+.ow-hjarta { position: absolute; right: 6px; top: 8px; min-width: 56px; min-height: 44px; font-size: var(--f2); }
 .ow-hjarta.mitt { background: #ffd9df; }
 .ow-hjarta:disabled { opacity: .55; }
+.ow-medalj { display: inline-block; margin-left: 6px; font-size: var(--f2); vertical-align: middle; }
+.ow-guldknapp { margin-top: 6px; min-height: 44px; min-width: 64px; font-size: var(--f2); }
+.ow-guld { margin: 6px -62px 0 0; padding: 6px 8px; background: #fff4c7; border: 2px solid var(--ink); }
+.ow-guld p { margin: 0 0 6px; font-size: var(--f15, 18px); line-height: 1.2; }
+.ow-guld small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--f15, 18px); }
+.ow-guldval { display: flex; gap: 6px; flex-wrap: wrap; }
+.ow-pris { white-space: nowrap; }
+.ow-guldkop { flex: 1 1 100%; min-width: 0; min-height: 44px; font-size: var(--f15, 18px); white-space: normal; }
 .ow-falt { display: block; margin: 0 0 10px; font-size: var(--f2); }
 .ow-falt span { display: block; font: var(--f2) var(--head); margin-bottom: 3px; letter-spacing: .3px; }
 .ow-falt textarea, .ow-falt input { width: 100%; box-sizing: border-box; border: 3px solid var(--ink); padding: 6px 8px; font: var(--f2) inherit; background: #fff; color: var(--ink); resize: vertical; }

@@ -63,6 +63,7 @@
 // Djurets namn tvättas här (inga styrtecken, högst 16 tecken) och spelet filtrerar fula ord när det visas.
 // Hemligheten APNS_KEY (Apples .p8) ligger bara i Cloudflare. Vanliga variabler: APNS_KEY_ID, TEAM_ID, TOPIC,
 // APNS_HOST (bara för test – annars Apples riktiga adress).
+import { kontrolleraKop, APPLE_ROT_G3 } from './apple-jws.js';
 import { KUNGS_PLAYERS } from '../../../js/data/kbk.js';
 
 const SPARR_S = 30 * 60;
@@ -344,6 +345,12 @@ async function allaTelefoner(env) {
 //   ow:<oid>   – ett önskemål, metadata { s: status, t, n: namn, h: hjärtan, v: visad text, x: svar, ver } (värdet = originaltexten + vem)
 //   owh:<vem>:<oid> – ett hjärta · owm:<vem>:<oid> – mitt eget · owr:<vem>:<dag> – antal inskickade i dag · ou:<id> – en
 //   uppfylld berättelse (JSON). Metadata får vara högst 1 kB, så texten där är kortad (o: 140, v: 200 tecken).
+// 🥇🥈 GULD- OCH SILVERHJÄRTAN (Carl 19 dec: «att man kan köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna
+// direkt … de måste skickas som mejl»). Köpet görs i appen (js/core/kop.js, förbrukningsvaror onske.guld/onske.silver) och
+// spelet skickar Apples signerade kvitto hit (POST /onskemal/guld {vem, oid, jws}). Kvittot kontrolleras mot Apples rot
+// (apple-jws.js), varje transaktion räknas en gång (owk:<transaktion>), önskemålet får g/si (guld/silver) i metadata och
+// flyttas fram i kön (guld före silver före vanliga hjärtan), och ett mejl går direkt till 8bitcat (bindningen MEJL,
+// Cloudflare Email Routing). Går mejlet inte iväg finns köpet ändå i owk: (tools/onskemal.mjs kop).
 const OSTAT = ['granskas', 'ko', 'byggs', 'klart', 'nej'];
 const VEM_RE = /^[a-z0-9-]{6,64}$/i;
 const rensa = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -367,8 +374,8 @@ async function onskemal(vad, d, env) {
     const alla = await onskeLista(env);
     const mina = vem ? new Set((await env.KBK.list({ prefix: `owm:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
     const hjartan = vem ? new Set((await env.KBK.list({ prefix: `owh:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
-    const ko = alla.filter((o) => ['ko', 'byggs', 'klart'].includes(o.s)).map((o) => ({ oid: o.oid, text: o.v, namn: o.n, status: o.s, hjartan: o.h | 0, mitt: hjartan.has(o.oid), svar: o.x || '', ver: o.ver || '', t: o.t }));
-    const egna = alla.filter((o) => mina.has(o.oid)).map((o) => ({ oid: o.oid, text: o.v || o.o || '', status: o.s, svar: o.x || '', t: o.t }));
+    const ko = alla.filter((o) => ['ko', 'byggs', 'klart'].includes(o.s)).map((o) => ({ oid: o.oid, text: o.v, namn: o.n, status: o.s, hjartan: o.h | 0, mitt: hjartan.has(o.oid), svar: o.x || '', ver: o.ver || '', t: o.t, guld: o.g | 0, silver: o.si | 0 }));
+    const egna = alla.filter((o) => mina.has(o.oid)).map((o) => ({ oid: o.oid, text: o.v || o.o || '', status: o.s, svar: o.x || '', t: o.t, guld: o.g | 0, silver: o.si | 0 }));
     return svar({ ok: true, ko, mina: egna, uppfyllda: await uppfyllda(env) });
   }
   if (vad === 'ny') {
@@ -394,6 +401,7 @@ async function onskemal(vad, d, env) {
     await env.KBK.put(k, o.value, { metadata: m });
     return svar({ ok: true, hjartan: m.h, mitt: !har });
   }
+  if (vad === 'guld') return guldHjarta(d, vem, env);
   // granskning (tools/onskemal.mjs): kräver nyckeln
   if (!env.ONSKE_NYCKEL || d.nyckel !== env.ONSKE_NYCKEL) return svar({ ok: false, fel: 'nekad' }, 403);
   if (vad === 'alla') {
@@ -423,6 +431,11 @@ async function onskemal(vad, d, env) {
       { metadata: { s, t, n: namn, h: 0, o: text.slice(0, 140), v: text, x: rensa(d.svar, 200), ver: rensa(d.ver, 12) } });
     return svar({ ok: true, oid });
   }
+  if (vad === 'kop') {   // alla köpta guld- och silverhjärtan, nyast först
+    const ut = []; let cursor;
+    do { const sida = await env.KBK.list({ prefix: 'owk:', cursor }); for (const k of sida.keys) { const v = await env.KBK.get(k.name, 'json'); if (v) ut.push({ tx: k.name.slice(4), ...v }); } cursor = sida.list_complete ? null : sida.cursor; } while (cursor);
+    return svar({ ok: true, kop: ut.sort((a, b) => b.t - a.t) });
+  }
   if (vad === 'bort') { const oid = rensa(d.oid, 20); await env.KBK.delete(`ow:${oid}`); return svar({ ok: true }); }
   if (vad === 'uppfylld') {   // en berättelse: { id, namn, datum, onskan: [text], fick: [{ text, bild }], ver, t }
     const u = d.uppfylld || {}, id = rensa(u.id, 32);
@@ -434,6 +447,56 @@ async function onskemal(vad, d, env) {
     return svar({ ok: true, id });
   }
   return svar({ ok: false, fel: 'okänd väg' }, 404);
+}
+
+const ONSKE_SKU = { 'io.eightbitcat.pixelcity.onske.guld': 'guld', 'io.eightbitcat.pixelcity.onske.silver': 'silver' };
+async function guldHjarta(d, vem, env) {
+  if (!vem) return svar({ ok: false, fel: 'saknar vem' }, 400);
+  let tx;
+  try { tx = await kontrolleraKop(d.jws, { rotar: [APPLE_ROT_G3, ...(env.TEST_ROT ? [env.TEST_ROT] : [])] }); }
+  catch (e) { return svar({ ok: false, fel: 'kvittot håller inte', orsak: String(e?.message || e).slice(0, 60) }, 403); }
+  const niva = ONSKE_SKU[tx?.productId];
+  if (tx?.bundleId !== (env.TOPIC || 'io.eightbitcat.pixelcity') || !niva) return svar({ ok: false, fel: 'fel vara' }, 400);
+  if (tx.revocationDate) return svar({ ok: false, fel: 'återbetalt' }, 400);
+  const txid = rensa(tx.transactionId, 40), kk = `owk:${txid}`;
+  if (!txid) return svar({ ok: false, fel: 'saknar transaktion' }, 400);
+  const fore = await env.KBK.get(kk, 'json');
+  if (fore) return svar({ ok: true, redan: true, niva: fore.niva, oid: fore.oid });   // (samma köp skickat igen: räknas inte två gånger)
+  const oid = rensa(d.oid, 20), k = `ow:${oid}`, o = oid ? await env.KBK.getWithMetadata(k) : { value: null };
+  let m = null, orig = null;
+  if (o.value && !['nej', 'klart'].includes(o.metadata?.s)) {
+    m = { ...o.metadata, [niva === 'guld' ? 'g' : 'si']: ((niva === 'guld' ? o.metadata.g : o.metadata.si) | 0) + 1 };
+    await env.KBK.put(k, o.value, { metadata: m });
+    try { orig = JSON.parse(o.value); } catch { /* trasigt */ }
+  }
+  const post = { oid: m ? oid : '', niva, vem, miljo: rensa(tx.environment, 12), t: Date.now(), text: orig?.text || '', namn: orig?.namn || '', status: m?.s || '', mejlad: false };
+  await env.KBK.put(kk, JSON.stringify(post));
+  post.mejlad = await mejla(env, `${niva === 'guld' ? '🥇 Guldhjärta' : '🥈 Silverhjärta'}: ${post.text ? post.text.slice(0, 60) : '(inget önskemål valt)'}`, [
+    `${niva === 'guld' ? '🥇 Ett guldhjärta' : '🥈 Ett silverhjärta'} har köpts i Pixelcity.`, '',
+    `Önskemålet: ${post.text || '(inget önskemål valt – hjärtat ligger hos spelaren)'}`,
+    post.namn ? `Smeknamn: ${post.namn}` : 'Smeknamn: (inget)',
+    m ? `Status: ${m.s} · hjärtan ${m.h | 0} · guld ${m.g | 0} · silver ${m.si | 0}` : '',
+    oid && m ? `Id: ${oid}  →  node tools/onskemal.mjs status ${oid} byggs` : '',
+    `Transaktion: ${txid} (${post.miljo || 'okänd miljö'})`,
+    `Spelarens id: ${vem}`,
+  ].filter((x) => x !== '').join('\n'));
+  if (post.mejlad) await env.KBK.put(kk, JSON.stringify(post));
+  return svar({ ok: true, niva, oid: post.oid, guld: m?.g | 0, silver: m?.si | 0 });
+}
+// ✉️ ett mejl till 8bitcat via Cloudflare Email Routing (bindningen MEJL i wrangler.toml, avsändaren på 8bitcat.io)
+async function mejla(env, amne, text) {
+  if (!env.MEJL || !env.MEJL_TILL) return false;
+  try {
+    const EM = env.__EmailMessage || (await import('cloudflare:email')).EmailMessage;
+    const fran = env.MEJL_FRAN || 'onskemal@8bitcat.io';
+    const b64u = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+    const kropp = b64u(text).replace(/.{76}/g, '$&\r\n');
+    const raw = [`From: Pixelcity <${fran}>`, `To: ${env.MEJL_TILL}`, `Subject: =?UTF-8?B?${b64u(amne)}?=`, `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}@8bitcat.io>`, 'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', kropp].join('\r\n');
+    await env.MEJL.send(new EM(fran, env.MEJL_TILL, raw));
+    return true;
+  } catch { return false; }
 }
 
 export default {

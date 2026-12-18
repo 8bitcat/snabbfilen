@@ -4,8 +4,11 @@
 //   • hjärtan: ett per spelare, ett tryck till tar bort det; bara på önskemål i kön
 //   • högst tre om dagen per spelare; för kort text nekas; HTML tvättas bort
 //   • en uppfylld berättelse (vem, vad hen önskade, vad hen fick med bilder) syns i listan; bara bilder i assets/onskemal/
+//   • 🥇🥈 guld- och silverhjärtan: bara ett äkta kvitto (Apple-kedjan, här en låtsad med samma märken) räknas, en gång per
+//     transaktion; önskemålet får guld/silver och ett mejl går iväg; fel vara, fel app, fel nyckel och kedja utan märke nekas
 // Kör: cd server/kbk-push && node onskemal-test.mjs
 import worker from './src/index.js';
+import { testKedja } from './test-kedja.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FEL: ') + m); if (!c) fails++; };
@@ -74,6 +77,43 @@ ok(sk.ok && os && os.text === 'Bilar i staden' && os.status === 'byggs' && os.na
 ok((await post('hjarta', { vem: B, oid: sk.oid })).hjartan === 1, 'skapa: går att ge hjärta');
 const alla = await post('alla', { nyckel: 'hemlig-prov' });
 ok(alla.ok && alla.alla.length >= 5 && alla.alla.some((o) => o.original === 'A police job please !' || /police/.test(o.original)), 'granskningslistan visar originaltexten');
+
+// 🥇🥈 guld- och silverhjärtan
+{
+  const kedja = testKedja(), utan = testKedja({ utanMarke: true }), mejl = [];
+  env.TEST_ROT = kedja.rotSha; env.TOPIC = 'io.eightbitcat.pixelcity'; env.MEJL_TILL = 'test@exempel.se';
+  env.MEJL = { send: async (m) => { mejl.push(m); } };
+  env.__EmailMessage = class { constructor(f, t, raw) { this.from = f; this.to = t; this.raw = raw; } };
+  const kop = (txid, prod = 'onske.guld', extra = {}) => ({ transactionId: txid, productId: 'io.eightbitcat.pixelcity.' + prod, bundleId: 'io.eightbitcat.pixelcity', environment: 'Sandbox', ...extra });
+  const g1 = await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000001')) });
+  ok(g1.ok && g1.niva === 'guld' && g1.guld === 1, 'guldhjärta: äkta kvitto räknas');
+  ok(mejl.length === 1 && mejl[0].to === 'test@exempel.se' && /Subject: =\?UTF-8\?B\?/.test(mejl[0].raw), 'guldhjärta: ett mejl går iväg');
+  const kroppen = Buffer.from(mejl[0].raw.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+  ok(/Bilar i staden/.test(kroppen) && /2000000001/.test(kroppen) && /Sandbox/.test(kroppen) && kroppen.includes(sk.oid), 'mejlet har önskemålet, transaktionen, miljön och id:t');
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000001')) })).redan === true && mejl.length === 1, 'samma transaktion igen räknas inte och mejlas inte');
+  const s1 = await post('guld', { vem: A, oid: sk.oid, jws: kedja.signera(kop('2000000002', 'onske.silver')) });
+  ok(s1.ok && s1.niva === 'silver' && s1.silver === 1 && s1.guld === 1, 'silverhjärta räknas för sig');
+  const iko = (await post('lista', { vem: A })).ko.find((o) => o.oid === sk.oid);
+  ok(iko.guld === 1 && iko.silver === 1, 'kön visar guld och silver');
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000003', 'djur.hjartan100')) })).fel === 'fel vara', 'en annan vara nekas');
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000004', 'onske.guld', { bundleId: 'io.annan.app' })) })).fel === 'fel vara', 'en annan app nekas');
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000005'), { annanNyckel: true }) })).status === 403, 'fel signatur nekas');
+  const utanRot = env.TEST_ROT; env.TEST_ROT = utan.rotSha;
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: utan.signera(kop('2000000006')) })).orsak === 'saknar Apples märke', 'en kedja utan Apples märken nekas');
+  env.TEST_ROT = utanRot;
+  delete env.TEST_ROT;
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000007')) })).orsak === 'inte Apples rot', 'utan testroten: bara Apples riktiga rot godtas');
+  env.TEST_ROT = kedja.rotSha;
+  ok((await post('guld', { vem: B, oid: sk.oid, jws: 'skräp' })).status === 403, 'skräp nekas');
+  const g2 = await post('guld', { vem: B, oid: 'finnsinte', jws: kedja.signera(kop('2000000008')) });
+  ok(g2.ok && g2.oid === '' && mejl.length === 3 && /inget önskemål valt/.test(Buffer.from(mejl[2].raw.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8')), 'köp utan önskemål: sparas och mejlas ändå');
+  const kl = await post('kop', { nyckel: 'hemlig-prov' });
+  ok(kl.ok && kl.kop.length === 3 && kl.kop.every((k) => k.mejlad), 'granskningen ser alla tre köpen, alla mejlade');
+  ok((await post('kop', { nyckel: 'fel' })).status === 403, 'köplistan kräver nyckeln');
+  delete env.MEJL;
+  const g3 = await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000009')) });
+  ok(g3.ok && g3.guld === 2 && !(await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000009').mejlad, 'utan mejlbindning: köpet räknas och sparas ändå (mejlad: false)');
+}
 
 console.log(fails ? `\n✗ ${fails} FEL` : '\nALLT GRÖNT');
 process.exit(fails ? 1 : 0);

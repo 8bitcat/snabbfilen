@@ -15,3 +15,11 @@ APNS_KEY_ID = "LSUKCX663J"                     # nyckelns Key ID från developer
 [[kv_namespaces]]
 binding = "KBK"
 id = "d90bf4b15bd74bed8b33b8c7e44346fb"
+
+# 🥇🥈 Mejlet när ett guld- eller silverhjärta köps (src/index.js mejla, Cloudflare Email Routing på 8bitcat.io).
+# Mottagaren måste vara en verifierad adress i Email Routing (Cloudflare → 8bitcat.io → Email → Destination addresses),
+# och MEJL_TILL ska vara samma adress. Utan bindningen sparas köpen ändå (tools/onskemal.mjs kop).
+# [[send_email]]
+# name = "MEJL"
+# destination_address = "<verifierad adress>"
+# och under [vars]: MEJL_TILL = "<samma adress>"
