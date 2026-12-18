@@ -176,6 +176,8 @@ export const JOBS = {
   fiskhandel: { id: 'fiskhandel', icon: '🐟', name: $t('Fiskmarknaden'), verb: $t('Ge kunden rätt fisk och stoppa vågens visare på rätt vikt'), wage: 12, oops: 5, missOops: 4, missPer: $t('kund som gick'), bonus: 30, bonusPer: $t('sex på grammet i rad'), boxLabel: $t('⚖️ Brittas guldvåg'), back: 'hamnen' },
   gras: { id: 'gras', icon: '🌿', name: $t('Gräsklippning'), verb: $t('Klipp hela gräsmattan – runt tomtarna, rabatten och trädet, inte över dem'), wage: 14, oops: 4, missOops: 0, missPer: $t('missad fläck'), bonus: 30, bonusPer: $t('tre trädgårdar utan en skråma'), boxLabel: $t('🌿 Trädgårdar utan skråma'), back: 'city' },
   teater: { id: 'teater', icon: '🎭', name: $t('Teatern'), verb: $t('Gör poserna som regissören ropar – innan publiken tröttnar'), wage: 12, oops: 6, missOops: 4, missPer: $t('missad replik'), bonus: 30, bonusPer: $t('stående ovation'), boxLabel: $t('👏 Stående ovationer'), back: 'gamlastan' },
+  // 👮 POLISEN på Kajgatan i Linnéstaden (js/jobs/jobb-polis.js): peka ut rätt person i konfrontationen (spelarönskemål 18 dec)
+  polis: { id: 'polis', icon: '👮', name: $t('Polisen'), verb: $t('Jämför signalementet och peka ut rätt person i konfrontationen'), wage: 13, oops: 5, missOops: 4, missPer: $t('tjuv som smet'), bonus: 30, bonusPer: $t('fem rätt i rad'), boxLabel: $t('⭐ Guldstjärnor') },
   finans: { id: 'finans', icon: '📈', name: $t('Finanshuset'), verb: $t('Köp och sälj aktierna åt kunderna i rätt läge'), wage: 26, oops: 12, kraver: 'ekonomi' },
 };
 // Pixelhögskolan (universitetet i downtown). En kurs = terminsavgift → föreläsningar

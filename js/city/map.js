@@ -335,7 +335,7 @@ export const BUILDINGS_L = [
   LS('ls_hus2', -814, 120, 120, sw(-754), { sign: $t('KAJGATAN 8'), icon: '🏡', soon: $t('Ett landshövdingehus med cyklar på gården. Här bor andra.') }),
   LS('ls_cykel', -678, 80, 92, sw(-638), { sign: $t('CYKELVERKSTAN'), icon: '🚲', soon: $t('Cykelverkstan: "Tillbaka om fem minuter" står det på lappen.') }),
   LS('ls_hus3', -582, 120, 124, sw(-522), { sign: $t('KAJGATAN 14'), icon: '🏡', soon: $t('Ett hus med balkonger fulla av växter. Här bor andra.') }),
-  LS('ls_hus4', -446, 100, 112, sw(-396), { sign: $t('KAJGATAN 18'), icon: '🏡', soon: $t('Ett gult hus med vita knutar. Här bor andra.') }),
+  LS('ls_hus4', -446, 100, 104, sw(-396), { sign: $t('POLISEN'), icon: '👮', enter: 'jobb:polis', open: [8, 20], soon: $t('Polisstationen på Kajgatan. Här jobbar man i konfrontationen: jämför signalementet och peka ut rätt person.') }),   // 👮 spelarönskemål 18 dec (förr KAJGATAN 18)
   LS('ls_hus5', -292, 116, 120, sw(-234), { sign: $t('KAJGATAN 24'), icon: '🏡', soon: $t('Ett rött trähus med en katt i fönstret. Här bor andra.') }),
   LS('ls_hus6', -160, 120, 112, sw(-100), { sign: $t('KAJGATAN 30'), icon: '🏡', soon: $t('Ett hus med en liten trädgård bakom. Här bor andra.') }),
 ];

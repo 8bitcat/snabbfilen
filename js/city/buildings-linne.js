@@ -429,7 +429,7 @@ function mural(P, x, y, w, h, seed) {
 // displayFront både i fasaden och i en egen överbild per fönster (disken/fönsterbänken, glasets
 // reflexer, spröjsen). live() ritar expediten och de små rörelserna MELLAN lagren – då står
 // expediten bakom disken och glaset. anim = [x, y, sort] (canvas-koordinater) för live().
-const BACKS = { bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
+const BACKS = { polis: 0xdfe6ee, bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
 const BOOKS = [0x8a2a24, 0x2a4a6a, 0x3a5a3a, 0x8a6a2a, 0x5a3a5a, 0xc8b490, 0x6a2a3a, 0x2a5a5a];
 function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
   const back = BACKS[kind] ?? 0xe8e0d0;
@@ -502,6 +502,10 @@ function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
     anim.push([x + 4 + (seed % Math.max(1, w - 8)), y + 4, 'glitter']);
   } else if (kind === 'glass') {
     for (let i = x + 2; i < x + w - 4; i += 5) { R(i, y + h - 6, 4, 3, 0xd8dce0); R(i, y + h - 7, 4, 1, [0xf8c8d8, 0xf8f0d0, 0x8a5a3a, 0xa8e0b0, 0xf0d060][(i + seed) % 5]); }
+  } else if (kind === 'polis') {
+    R(x, y + 9, w, 2, 0x2d5aa8); R(x, y + 11, w, 1, 0xf0d040);                               // det blå-gula bandet på väggen
+    R(x + 2, y + 1, w - 4, 7, 0xb8885a); R(x + 3, y + 2, w - 6, 5, 0xc8a070);                // anslagstavlan med efterlysningar
+    for (let i = x + 4; i < x + w - 7; i += 7) { R(i, y + 2, 5, 5, 0xf6f2ea); R(i + 1, y + 3, 3, 2, [0xe0a97f, 0xc68a5c, 0x8a5a3a][(i + seed) % 3]); G(i + 2, y + 2, 0xd8343c); }
   }
 }
 function displayFront(T, x, y, w, h, kind, night, seed, anim) {
@@ -509,7 +513,10 @@ function displayFront(T, x, y, w, h, kind, night, seed, anim) {
   const R = (px, py, pw, ph, c) => { for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) G(px + i, py + j, c); };
   const by = y + h - 1;
   const counter = (c, ch = 6) => { R(x, by - ch + 1, w, ch, c); R(x, by - ch + 1, w, 1, mix(c, WHITE, 0.3)); R(x, by - ch + 2, w, 1, mul(c, 0.8)); };
-  if (kind === 'kafe') {
+  if (kind === 'polis') {                                                                     // POLISEN: disken med datorn och en blå lampa
+    counter(0x2d3a5c, 5); R(x + w - 10, by - 9, 6, 4, 0x2a2a30); R(x + w - 9, by - 8, 4, 2, 0x8ad0f0); G(x + w - 7, by - 5, 0x2a2a30);
+    R(x + 3, by - 7, 2, 2, 0x4f8ff0); G(x + 3, by - 8, 0xc8e0ff);
+  } else if (kind === 'kafe') {
     counter(0x7a4a2a, 5);
     for (let i = x + 3; i < x + w - 8; i += 12) { R(i, by - 9, 7, 4, 0xf8c8d8); R(i, by - 9, 7, 1, WHITE); G(i + 3, by - 10, 0xd8303a); R(i - 1, by - 5, 9, 1, 0xd8d8e0); }  // tårtorna under glaskupor
     for (let i = x + 10; i < x + w - 3; i += 12) { R(i, by - 6, 3, 2, WHITE); G(i + 3, by - 6, 0xd8d8e0); if (anim) anim.push([i + 1, by - 7, 'anga']); }              // kaffekoppar som ångar
@@ -1472,8 +1479,11 @@ const SPEC = {
     items: [['cykel', 12], ['cykel2', 68]] },
   ls_hus3: { type: 'lhus', upper: 'plaster', wall: 0xd4886a, stone: 0xbab2a4, roof: 'tile', roofCol: 0x9a4a34, chimneys: [0.2, 0.8], floors: 2, crown: 'cornice', balconies: true, flowers: MIX5, door: 0x2f5a44, num: '14', cols: 4,
     items: [['oliv', 36], ['citron', 84], ['kruka', 104]] },
-  ls_hus4: { type: 'lhus', upper: 'boards', wall: 0xf0d050, stone: 0xb4aea2, roof: 'tile', dormers: [0.5], floors: 2, crown: 'gable', flowers: BLUE, door: 0x2a5a8a, num: '18', fretwork: true,
-    items: [['buxbom', 28], ['buxbom', 72], ['cykel2', 88]] },
+  // 👮 POLISEN (spelarönskemål 18 dec: «a police job») – förr KAJGATAN 18. Inne: konfrontationen (js/jobs/jobb-polis.js)
+  ls_hus4: { type: 'shop', upper: 'plaster', wall: 0xdfe4ec, roof: 'metal', roofCol: 0x2d3a5c, dormers: [0.5], chimneys: [0.8], floors: 1, crown: 'cornice', flowers: BLUE, flowerP: 0, lights: true, hours: [8, 20],
+    shop: { style: 'polis', kind: 'polis', col: 0x2d3a5c, fascia: 0x1e2a48, signFg: 0xf0d040, signHi: 0xfff0a0, sign: $t('POLISEN') }, hang: ['stjarna', true],
+    look: { skin: '#c68a5c', hair: '#1d1714', style: 'short', hat: 'cap', cap: '#1e2a48', top: 'police', shirt: '#2d3a5c', accent: '#f0b429', pants: '#1e2a48' }, greet: $t('POLISEN – VI HJÄLPER DIG!'),
+    items: [['buxbom', 14], ['cykel2', 86]] },
   ls_hus5: { type: 'lhus', upper: 'boards', wall: 0xa8442e, stone: 0xb2ac9e, roof: 'tile', roofCol: 0x6a4a40, dormers: [0.6], chimneys: [0.2], floors: 2, crown: 'gable', flowers: SUN, door: 0x2f5a44, num: '24', fretwork: true, cat: 0x2a2a30, catLow: 0xe0902a,
     items: [['kruka', 36], ['lavendel', 80], ['bank', 100]] },
   ls_hus6: { type: 'lhus', upper: 'plaster', wall: 0xc4dcb4, stone: 0xb8b2a8, roof: 'metal', roofCol: 0x4a5a56, dormers: [0.25, 0.75], floors: 2, crown: 'arch', flowers: PINK, door: 0x8a3a5a, num: '30', rosesAt: [6, 112],
