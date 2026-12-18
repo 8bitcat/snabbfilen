@@ -228,7 +228,7 @@ function stil() {
 .dlg.dlg-ow { width: min(560px, 100%); }
 .ow-flikar { display: flex; gap: 6px; flex-wrap: nowrap; margin: 0 0 10px; }
 .ow-flik { flex: 1 1 0; min-width: 0; font-size: var(--f15, 18px); min-height: 44px; padding: 4px 6px; white-space: nowrap; }
-@media (max-width: 420px) { .ow-flik { font-size: 15px; padding: 4px 2px; } }
+@media (max-width: 480px) { .ow-flik { font-size: 15px; padding: 4px 2px; } }
 .ow-yta { max-height: min(58vh, 520px); overflow-y: auto; padding: 0 4px 4px 0; -webkit-overflow-scrolling: touch; }
 .ow-intro { margin: 0 0 10px; font-size: var(--f2); }
 .ow-saga { background: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px 10px; margin: 0 0 12px; }

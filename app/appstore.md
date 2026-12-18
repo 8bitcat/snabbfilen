@@ -222,6 +222,23 @@ Stor = 1 500 kr + plagg + möbel + kortpaket + guldpokal. Texterna på åtta spr
 Efter 1.3 kan produkter av samma typ skickas till granskning utan ny appversion: **Add for Review** på var och en i
 App Store Connect när `lista` visar READY_TO_SUBMIT.
 
+### Guld- och silverhjärtan till önskemålen (två nya produkter, 2026-12-19 – spelet v0.194.0, ingen ny appversion behövs)
+
+Carl 2026-12-19: «att man kan köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna direkt». Förbrukningsvaror
+som bara köps från ett önskemål i 💌 Önskemål (inte i Butiken). Kvittot kontrolleras på servern
+(server/kbk-push/src/apple-jws.js), önskemålet flyttas fram i kön och 8bitcat får ett mejl. Pris enligt
+rekommendationen: silver = lägsta nivån (som Liten present), guld = som Mellanlådan.
+
+| Reference Name | Product ID | Type | Pris |
+|---|---|---|---|
+| Silverhjärta | `io.eightbitcat.pixelcity.onske.silver` | Consumable | 9 kr |
+| Guldhjärta | `io.eightbitcat.pixelcity.onske.guld` | Consumable | 29 kr |
+
+Display name / description (en): «Silver Heart» – «Moves a wish up the queue, ahead of regular hearts.» ·
+«Gold Heart» – «Puts a wish first in the queue so work on it starts right away.» Review Notes: knappen «🥇 Flytta fram»
+(en: «🥇 Move up») på ett önskemål i 💌 Önskemål → Kön på startsidan. App Privacy: Purchase History (App Functionality,
+inte kopplad, ingen spårning) tillsammans med Other User Content för önskemålen.
+
 ### Rum i Dockskåpet (2026-11-23 – spelet v0.172.0, ingen ny appversion behövs)
 
 Första köpbara rummet i lekläget 🧸 Dockskåpet (Carl 2026-11-22: "det ska även finnas ingame purchables för
