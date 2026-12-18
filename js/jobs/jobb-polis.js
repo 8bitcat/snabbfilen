@@ -90,7 +90,12 @@ export function makeJobbPolis(A, { onDone } = {}) {
     }
     if (done) { doneT += dt; if (doneT > 1.2 && !reported) { reported = true; onDone?.({ ...stats }); } return; }
     t += dt;
-    if (t >= DUR) { done = true; play('fanfare'); return; }
+    if (t >= DUR) {
+      done = true; play('fanfare');
+      // 🚨 efter passet väntar ett larm ute i staden: en tjuv att jaga (js/city/tjuvjakt.js)
+      if (stats.ok > 0 && g.polis) { g.polis.larm = g.day | 0; g.save?.(); }
+      return;
+    }
     if (auto && !fall && t > 0.6) nyttFall();
   }
 

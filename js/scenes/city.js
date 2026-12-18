@@ -31,7 +31,7 @@ import { tomtelandetOppet } from '../tomtelandet/karta.js'; // 🎅 tomtebussen 
 // modulerna inte täcker ännu (marken/skjulen/staketen i v2-områdena).
 // v3: buildings-downtown (finanskvarterets hus) och bridge (floden, Stora bron, Järnbron).
 const MODS = {};
-await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge'].map((n) =>
+await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
   import(`../city/${n}.js`).then((m) => { MODS[n] = m; }).catch((e) => console.error(`stadsmodulen ${n} kunde inte laddas:`, e))));
 
 let VW = CITY.VIEW_W, VH = CITY.VIEW_H; // mobilfyllning: vyn följer skärmen, klampad till världen
@@ -285,6 +285,10 @@ export function makeCity(A) {
   const fordon = () => (A.attract ? null : g.aker);
   const applyRide = () => { const F = fordon(); walker.speed = GANG * (F ? F.fart : 1); };
   applyRide();
+  // 🚨 tjuvjakten efter polispasset (js/city/tjuvjakt.js): en tjuv att springa efter i staden
+  let tjuv = null;
+  try { tjuv = MODS.tjuvjakt?.createTjuvjakt?.({ game: () => A.game, me: () => ({ x: walker.px, y: walker.py }), walkable: (x, y) => walker.walkable(x, y), walkTo: (x, y) => walker.walkTo(x, y), stop: () => walker.stop(), attract: () => !!A.attract }) || null; } catch (e) { console.error('tjuvjakten startade inte:', e); }
+  if (tjuv && !A.attract) setTimeout(() => { try { tjuv.start(); } catch (e) { console.error('tjuvjakten:', e); } }, 900);
   let rullar = false;
   env.obstacles = [...MAP_OBSTACLES, ...artObstacles(), ...(S.props.obstacles || []), ...(S.traffic.obstacles || []), ...(S.fallback.obstacles || []), ...(S.bridge.obstacles || []), ...(S.life.obstacles || []), ...(S.market?.obstacles || []), ...(S.pier?.obstacles || []), ...(S.odling?.obstacles || [])];
   // 🚚 foodtrucken (eget företag, js/core/foretag.js) står på sin plats och är ett hinder
@@ -629,6 +633,7 @@ export function makeCity(A) {
     add('pir', () => S.pier.items());
     add('odling', () => S.odling?.items() || []);
     add('fest', () => S.fest?.items() || []);
+    add('tjuvjakt', () => tjuv?.items() || []);
     for (const d of folkDrawables(A, t)) items.push({ y: d.fy, draw: () => d.draw(ctx) });
     // 🌾 vägskylten LANDET → vid stadsgränsen (södra trottoaren längst österut)
     if (cx + vw > CITY.W - 80) items.push({ y: CITY.SIDEWALK_S[1] - 4, draw: () => drawLandetSkylt(ctx, CITY.W - 22, CITY.SIDEWALK_S[1] - 4) });
@@ -984,6 +989,7 @@ export function makeCity(A) {
       markers: () => markers.map((m) => ({ ...m })),
       chips: () => signChips.map((c) => ({ label: c.label, x: c.x, y: c.y, w: c.w, h: c.h, id: c.b.id })), // husnamnen i överkanten (tools/mobil-stad-test.mjs)
       odling: () => S.odling?._debug || null, // 🌱 husvagnens krukor (tools/odling-test.mjs)
+      tjuv: () => tjuv?._debug || null,   // 🚨 tjuvjakten (tools/tjuvjakt-test.mjs)
       lordag: () => S.fest?._debug || null, // 🎉 lördagsfesten och 🗽 statyn (tools/lordag-test.mjs)
       pets: () => (pets ? pets._debug.followers() : []), // husdjuren på promenad (tools/pets-walk-test.mjs)
       // 🧭/🚕 (tools/karta-taxi-test.mjs)
@@ -1051,6 +1057,7 @@ export function makeCity(A) {
       if (banner) banner.t += dt;
       if (fade.phase === 0) checkDistrict(false);
       for (const [name, m] of [['fallback', S.fallback], ['bridge', S.bridge], ['props', S.props], ['traffic', S.traffic], ['life', S.life], ['marknad', S.market], ['pir', S.pier], ['odling', S.odling], ['fest', S.fest]]) guard(name + '.update', () => m?.update?.(dt));
+      if (tjuv && !riding) guard('tjuvjakt.update', () => tjuv.update(dt));
       // 🎉 festpresenten (js/city/fest.js): fanfar och besked när man varit en stund på festen
       if (env.festPresent && !A.attract) { const fp = env.festPresent; env.festPresent = null; play('fanfare'); toast($t('🎉 Lördagsfest! Du fick en festpresent – öppna den i 🎁 Presenter i mobilen!') + (fp.glad ? ` +${fp.glad} 😊` : ''), 'good'); }
       // 🐬 spelaren såg delfinen vid piren: lyckan går upp och folk runt omkring jublar och kramas
@@ -1089,6 +1096,9 @@ export function makeCity(A) {
       if (chip) { if (sitting) standUp(); const dc = doorCenter(chip.b); walker.walkTo(dc.x, dc.y, () => enter(chip.b)); return; }
       const x = sx + cam.x, y = sy + cam.y;
       // 💛 en annan spelare: spelarkortet (bli vänner, SMS) – Carl 2026-10-14: "jag stod bredvid någon men jag vet inte hur man blir vän"
+      // 🚨 tjuven: springa efter (figuren följer med tills man klickar någon annanstans)
+      if (tjuv?.at(x, y)) { if (sitting) standUp(); tjuv.folj(true); walker.walkTo(x, y); play('click'); return; }
+      tjuv?.folj(false);
       const fk = folkTapAt(A, x, y);
       if (fk) { openSpelarkort(A, fk); return; }
       // 🌾 skylten LANDET → (eller längst ut på gatan): gå österut ut på landet
@@ -1181,10 +1191,12 @@ export function makeCity(A) {
       // fotgängarnas repliker (klick på folk) – överst i världen, med personens egen röst
       guard('pratet', () => { for (const b of S.life.talks?.() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: b.voice, x0: cx, x1: cx + VW }); });
       guard('pir.talks', () => { for (const b of S.pier?.talks?.() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
+      guard('tjuvjakt.talks', () => { for (const b of tjuv?.talks() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
       if (!foto.pa) guard('vägvisaren', () => drawGuide(ctx));
       ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
       if (!foto.pa) {   // (📸 fotoläget: bara världen)
         drawFolkMarkers(ctx, cx, cy);
+        guard('tjuvjakt.hud', () => tjuv?.hud(ctx, cx, cy, VW, VH));
         guard('husnamnen', () => drawSignChips(ctx, cx, cy));
         guard('vägvisarlappen', () => drawGuideHud(ctx, cx, cy));
       }
