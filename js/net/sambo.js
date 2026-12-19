@@ -163,6 +163,8 @@ onJob((ev) => {
     // någon som tror att vi bor ihop – men det gör vi inte (längre): säg det
     if (!S || S.key !== m.key) { send({ t: 'ut', to: from }); return; }
     const newer = (m.ver | 0) > (S.ver | 0) || ((m.ver | 0) === (S.ver | 0) && (+m.stamp || 0) > (S.stamp || 0));
+    // 🚜 har jag bara en platshållare för Gården (game.js bondeStart, auto) tar jag värdens gårdsdjur oavsett version
+    if (!newer && g.bonde?.auto && m.snap?.bonde) { g.samboAdopt({ ...g.samboSnap(), bonde: m.snap.bonde }, S.ver, S.stamp); reloadHome(); return; }
     if (newer) {
       g.samboAdopt(m.snap, m.ver, m.stamp);
       lastSent = { key: S.key, ver: S.ver, id: from };

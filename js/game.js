@@ -1982,10 +1982,15 @@ export class Game {
   // delade hemmet: möblerna i alla rum (deco 'hem:rum') och trädgården (odling[hem]). Varje ändring
   // ger en ny version (ver, stamp) – när båda är online tar den äldre kopian över den nyare.
   // Den inflyttade sparar sitt gamla hem (egen) och får tillbaka det om ni flyttar isär.
+  // 🚜 På Gården delas också gårdens djur (bonde), Carl 19 dec: «fixa så de har samma gårdsdjur». En gård som bara är
+  // en platshållare (bonde.auto – den inflyttade innan värdens gård har kommit fram) skickas inte, så den skriver aldrig
+  // över värdens djur.
   samboSnap(hem = this.sambo?.hem) {
     const deco = {};
     for (const [k, v] of Object.entries(this.deco)) if (k.startsWith(hem + ':')) deco[k] = v;
-    return { deco, odling: this.odling[hem] || null };
+    const snap = { deco, odling: this.odling[hem] || null };
+    if (hem === 'gard' && this.bonde && !this.bonde.auto) { const B = this.bonde; snap.bonde = { djur: { ...B.djur }, fodrad: B.fodrad | 0, agg: B.agg | 0, mjolkat: B.mjolkat | 0, klippt: B.klippt | 0, ull: B.ull | 0 }; }
+    return snap;
   }
   samboTouch() {
     const sig = JSON.stringify(this.samboSnap());
@@ -1999,6 +2004,7 @@ export class Game {
     for (const k of Object.keys(this.deco)) if (k.startsWith(S.hem + ':')) delete this.deco[k];
     for (const [k, v] of Object.entries(snap.deco || {})) if (k.startsWith(S.hem + ':') && Array.isArray(v)) this.deco[k] = v.filter((d) => d && typeof d === 'object' && typeof d.k === 'string').slice(0, MAX_PER_ROOM);
     if (snap.odling && typeof snap.odling === 'object') this.odling[S.hem] = snap.odling; else delete this.odling[S.hem];
+    if (S.hem === 'gard' && snap.bonde && typeof snap.bonde === 'object') this.bonde = cleanBonde(snap.bonde);   // 🚜 samma gårdsdjur
     S.ver = ver | 0; S.stamp = +stamp || Date.now();
     this._samboSig = JSON.stringify(this.samboSnap());
     this.save();
@@ -2010,11 +2016,12 @@ export class Game {
     const S = { key: String(key).slice(0, 64), namn: String(namn || '').slice(0, 16), hem, roll: roll === 'inflyttad' ? 'inflyttad' : 'vard', hu: String(hu || '').slice(0, 16), sedan: this.day, ver: 1, stamp: Date.now(), egen: null };
     if (S.roll === 'inflyttad') {
       const egen = this.samboSnap(hem);   // (hade jag samma sorts bostad förut får jag tillbaka mina möbler där)
-      S.egen = { home: this.home, deco: egen.deco, odling: egen.odling };
+      S.egen = { home: this.home, deco: egen.deco, odling: egen.odling, bonde: hem === 'gard' ? this.bonde : null };
       this.home = hem;
-      if (hem === 'gard') this.bondeStart();   // (🚜 bor man på Gården är man bonde – även som sambo)
+      if (hem === 'gard') this.bonde = null;   // (🚜 värdens gård kommer med snap – den egna sparas i egen)
     }
     this.sambo = S;
+    if (S.hem === 'gard') this.bondeStart();   // (bor man på Gården är man bonde – även som sambo)
     this._samboSig = null;
     if (snap) { this.samboAdopt(snap, 1, S.stamp); }
     this._samboSig = JSON.stringify(this.samboSnap());
@@ -2030,6 +2037,7 @@ export class Game {
       for (const k of Object.keys(this.deco)) if (k.startsWith(S.hem + ':')) delete this.deco[k];
       Object.assign(this.deco, S.egen?.deco || {});
       if (S.egen?.odling) this.odling[S.hem] = S.egen.odling; else delete this.odling[S.hem];
+      if (S.hem === 'gard') this.bonde = S.egen?.bonde ? cleanBonde(S.egen.bonde) : null;   // (🚜 gården var värdens)
       this.home = homeOf(S.egen?.home || 'husvagn').id;
     }
     this.sambo = null;
@@ -2123,7 +2131,14 @@ export class Game {
 // Spelarbugg 19 dec (4EHIS): «me and my husband just got the farm house but i can't access the barn to feed animals or
   // the farmers shop due to it saying i need to buy the farm house but he bought it and i pay rent». Djuren skapades bara
   // när man själv köpte Gården – den som flyttade in hos sin sambo fick inga och var utelåst. Nu får båda djuren.
-  bondeStart() { if (!this.bonde) this.bonde = { djur: { hona: 6, ko: 2, far: 4 }, fodrad: this.day, agg: 0, mjolkat: 0, klippt: 0, ull: 0 }; return this.bonde; }
+  // (den inflyttade får en platshållare, auto, tills värdens gård kommer fram med synken – se samboSnap)
+  bondeStart() {
+    if (!this.bonde) {
+      this.bonde = { djur: { hona: 6, ko: 2, far: 4 }, fodrad: this.day, agg: 0, mjolkat: 0, klippt: 0, ull: 0 };
+      if (this.sambo?.roll === 'inflyttad' && this.sambo.hem === 'gard') this.bonde.auto = true;
+    }
+    return this.bonde;
+  }
   bondeHar() { if (this.home === 'gard' && !this.bonde) this.bondeStart(); return this.home === 'gard' && !!this.bonde; }
   fodderKostnad() { const d = this.bonde?.djur || {}; return Object.entries(GARDSDJUR).reduce((a, [k, D]) => a + (d[k] | 0) * D.foder, 0); }
   // mätta i dag? (fodrade i dag eller i går – fodret räcker ett dygn)
@@ -2233,6 +2248,6 @@ function cleanTruck(t) {
 // bo ihop: bara giltiga poster följer med (okänd bostad → ingen sambo)
 function cleanSambo(s) {
   if (!s || typeof s !== 'object' || typeof s.key !== 'string' || !s.key || !HOMES.some((h) => h.id === s.hem)) return null;
-  const egen = s.egen && typeof s.egen === 'object' ? { home: homeOf(s.egen.home).id, deco: s.egen.deco && typeof s.egen.deco === 'object' ? s.egen.deco : {}, odling: s.egen.odling && typeof s.egen.odling === 'object' ? s.egen.odling : null } : null;
+  const egen = s.egen && typeof s.egen === 'object' ? { home: homeOf(s.egen.home).id, deco: s.egen.deco && typeof s.egen.deco === 'object' ? s.egen.deco : {}, odling: s.egen.odling && typeof s.egen.odling === 'object' ? s.egen.odling : null, bonde: cleanBonde(s.egen.bonde) } : null;
   return { ...s, key: s.key.slice(0, 64), namn: String(s.namn || '').slice(0, 16), roll: s.roll === 'inflyttad' ? 'inflyttad' : 'vard', hu: /^sb-[a-z0-9]{1,12}$/.test(String(s.hu)) ? s.hu : '', sedan: Math.max(0, s.sedan | 0), ver: Math.max(0, s.ver | 0), stamp: +s.stamp || 0, egen };
 }
