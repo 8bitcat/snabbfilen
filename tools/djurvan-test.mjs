@@ -5,6 +5,7 @@
 //   • Leo ser Morris under 🛒 Köp → "Från dina vänner" och köper: Morris flyttar hem till Leo, Leo betalar
 //   • Miras spel hämtar beskedet: Morris har flyttat, Mira får pengarna ("Leo köpte Morris på djurNET")
 //   • en annons som en vän redan har köpt kan inte säljas till en familj (servern säger att den är såld)
+//   • en annons som gått ut på servern (7 dagar) låser inte djuret: det går att sälja och att ta bort annonsen (4EHIS 18 dec)
 // Kör: node tools/djurvan-test.mjs   (spelservern på 8788, eller SMOKE_PORT / PORT) · SHOTS=1 sparar bilder i tools/out/
 import { createRequire } from 'module';
 import { ledigPort } from './ledig-port.mjs';   // ledig port till låtsasservern (inga fasta nummer som krockar)
@@ -115,6 +116,34 @@ await M.evaluate(async () => (await import('/js/core/djurnetapp.js')).openDjurne
 await M.evaluate(() => document.querySelector('#modal [data-salj]').click()); await sleep(1200);
 const fore = await M.evaluate(async () => ({ t: window.__toasts.join(' | '), djur: (await import('/js/pets/sim.js')).petStore().pets.map((x) => x.name) }));
 ok(/En vän hann före/.test(fore.t) && !fore.djur.includes('Sixten') && !/hämtar Sixten/.test(await M.evaluate(() => document.querySelector('#modal .dlg-head')?.textContent || '')), 'en vän hann före: ingen familj får Sixten – vännens köp gäller');
+
+// ---- spelarbugg 18 dec (4EHIS: «2 male cats I couldn't sell … they were stuck»): annonsen har gått ut på servern ----
+// (servern glömmer annonserna efter 7 dagar → «fanns inte»; förut trodde spelet att en vän hade köpt och djuret låstes)
+await M.evaluate(async () => {
+  window.__toasts = [];
+  const mm = document.querySelector('#modal'); mm.classList.add('hidden'); mm.innerHTML = '';
+  const s = (await import('/js/pets/sim.js')).petStore(), { annonsera } = await import('/js/pets/djurnet.js'), { djurVanAnnonsera } = await import('/js/net/djurvan.js');
+  for (const namn of ['Kasper', 'Findus']) {
+    const a = s.adopt('katt', 'tigrerad', 'hane', namn, SF.game.home, { day: SF.game.day - 10, stage: 'vuxen' }); a.happy = 90; s.save();
+    const r = annonsera(SF.game, a.id, 900);
+    const sv = await djurVanAnnonsera(SF, r.annons.id, r.annons.pris, s.snapshot(a.id)); if (sv?.ok) r.annons.van = true;
+  }
+  const k = SF.game.djurnet.annonser.find((x) => s.petById(x.pet)?.name === 'Kasper');
+  k.bud = { familj: 'Familjen Berg', belopp: 900, prutat: false, t: 0, fro: 1, ny: true };
+});
+ok((await M.evaluate(() => SF.game.djurnet.annonser.filter((a) => a.van).length)) === 2, 'två hankatter (Kasper och Findus) ligger ute hos vännerna');
+m.delete(`da:${MIRA.vid}`);   // en vecka senare: annonserna har gått ut på servern
+const m1 = await M.evaluate(() => SF.game.money);
+await M.evaluate(async () => (await import('/js/core/djurnetapp.js')).openDjurnet(SF, 'salj')); await sleep(300);
+await M.evaluate(() => document.querySelector('#modal [data-salj]').click()); await sleep(1500);
+const kas = await M.evaluate(async () => ({ t: window.__toasts.join(' | '), djur: (await import('/js/pets/sim.js')).petStore().pets.map((x) => x.name), pengar: SF.game.money }));
+ok(!/En vän hann före/.test(kas.t) && !kas.djur.includes('Kasper') && kas.pengar === m1 + 900, `utgången annons: Kasper går att sälja till familjen (+${kas.pengar - m1} kr, ingen «En vän hann före»)`);
+await M.evaluate(() => { const mm = document.querySelector('#modal'); mm.classList.add('hidden'); mm.innerHTML = ''; });
+await M.evaluate(async () => (await import('/js/core/djurnetapp.js')).openDjurnet(SF, 'salj')); await sleep(300);
+await M.evaluate(() => document.querySelector('#modal [data-tabort]').click()); await sleep(1500);
+const fin = await M.evaluate(async () => { const s = (await import('/js/pets/sim.js')).petStore(); const f = s.pets.find((x) => x.name === 'Findus'); return { djur: !!f, annons: SF.game.djurnet.annonser.some((a) => a.pet === f?.id), lagg: !!document.querySelector(`#modal [data-lagg="${f?.id}"]`) }; });
+ok(fin.djur && !fin.annons && fin.lagg, `utgången annons: «Ta bort annonsen» fungerar – Findus är kvar och kan läggas ut igen (${JSON.stringify(fin)})`);
+if (SHOTS) await M.screenshot({ path: 'tools/out/djurvan-utgangen.png' });
 
 await browser.close();
 server.close();

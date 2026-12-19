@@ -19,7 +19,7 @@ import { drawPetIcon, drawPet, breedOf, ICON_W, ICON_H } from '../pets/sprites.j
 import { SPECIES } from '../pets/sprite-data.js';
 import { drawPerson, makeLook } from './people.js';
 import { seededRng } from '../pets/sim.js';
-import { djurVanKan, djurVanAnnonsera, djurVanTaBort, djurVanLista, djurVanKop, djurVanSalda, djurVanKvittera } from '../net/djurvan.js';
+import { djurVanKan, djurVanHarId, djurVanAnnonsera, djurVanTaBort, djurVanLista, djurVanKop, djurVanSalda, djurVanKvittera } from '../net/djurvan.js';
 import { tvatta } from '../net/skydd.js';
 import { dn, varde, annonsera, taBortAnnons, djurnetTick, pruta, tackaNej, saljTill, halsningText, utbud, kopFranUppfodare, djurnetNytt, MAX_ANNONSER, MIN_PRIS, MAX_PRIS } from '../pets/djurnet.js';
 
@@ -77,12 +77,24 @@ export async function djurnetVanKoll(A0) {
   } finally { kollar = false; }
 }
 // en annons som ligger hos vännerna: ta bort den på servern först → true = klart att fortsätta
+// Spelarbugg 18 dec (4EHIS: «2 male cats I couldn't sell in the Net cause they were stuck»): servern glömmer en annons
+// efter 7 dagar. Då svarade den «fanns inte», spelet trodde att en vän hade köpt djuret och stoppade – men inget köp
+// fanns, så annonsen låg kvar för alltid: djuret gick varken att sälja eller ta bort. Nu frågar vi servern om en vän
+// verkligen köpte det; annars har annonsen bara gått ut hos vännerna, och djuret är fritt igen.
 async function vanBort(A0, a) {
   if (!a?.van) return true;
+  const fri = () => { a.van = false; A0.game?.save?.(); return true; };
+  if (!djurVanHarId(A0)) return fri();   // (figuren har inget vän-id – annonsen kan inte ligga hos vännerna)
   const r = await djurVanTaBort(A0, a.id);
+  if (r && r.ok === false && r.fel === 'fel nyckel') return fri();
   if (!r?.ok) { toast($t('📡 djurNET når inte servern just nu – försök igen när du är uppkopplad.'), 'bad'); return false; }
-  if (r.fanns === false) { toast($t('🐾 En vän hann före och köpte djuret!'), 'good'); await djurnetVanKoll(A0); return false; }
-  return true;
+  if (r.fanns !== false) return true;
+  const salda = await djurVanSalda(A0);
+  if (!salda) { toast($t('📡 djurNET når inte servern just nu – försök igen när du är uppkopplad.'), 'bad'); return false; }
+  if (salda.some((s) => s.id === a.id) || (dn(A0.game).vanKlara || []).includes(a.id)) {
+    toast($t('🐾 En vän hann före och köpte djuret!'), 'good'); await djurnetVanKoll(A0); return false;
+  }
+  return fri();   // (annonsen hade gått ut hos vännerna – ingen köpte djuret)
 }
 
 // ---------- bilder ----------

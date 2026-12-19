@@ -8,6 +8,7 @@ import { pushPost } from './kbkpush.js';
 
 const auth = (A) => { const e = vanEgen(A?.avatar); return e ? { vid: e.vid, hemlig: e.hemlig, namn: String(A.avatar.name || '?').slice(0, 16) } : null; };
 export const djurVanKan = (A) => !!auth(A) && vanLista(A?.avatar).length > 0;
+export const djurVanHarId = (A) => !!auth(A);   // (utan vän-id kan en annons inte finnas på servern under den här figuren)
 async function anrop(A, vag, data = {}) {
   const a = auth(A);
   if (!a) return null;
