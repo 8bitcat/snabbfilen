@@ -6,7 +6,7 @@
 // oljedunkar, den målade skylten GARAGET, verktygstavlan med nycklar, hammare och skruvmejslar
 // och arbetsbänken med skruvstycket. På golvet: oljefatet och kompressorn, fordonen i rad med
 // prislappar (game.js FORDON – begagnad herrcykel, stadscykel, elsparkcykel, racer, moppe, och längst fram
-// mopedbilen och elsportbilen),
+// i en rad längst fram bilarna: den rostiga kombin, mopedbilen, elsportbilen och den röda cabben),
 // lyften där mekanikern Kenta skruvar på en röd moppe, och däckstapeln.
 //
 // Klick på ett fordon → köpdialogen: stor bild med DIG på fordonet, färgerna, farten och priset.
@@ -43,9 +43,12 @@ const SHOW = [
   { id: 'stadscykel', x: 150, y: 126 },
   { id: 'elspark', x: 192, y: 126 },
   { id: 'racer', x: 234, y: 126 },
-  { id: 'moppe', x: 254, y: 182 },
-  { id: 'mopedbil', x: 116, y: 186 },   // 🚗 bilarna (spelarönskemål 18 dec)
-  { id: 'sportbil', x: 186, y: 186 },
+  { id: 'moppe', x: 274, y: 126 },
+  // 🚗 bilarna (spelarönskemål 18 dec; cabben och kombin 19 dec) i en rad längst fram – hw = halva längden
+  { id: 'kombi', x: 46, y: 192, hw: 35 },
+  { id: 'mopedbil', x: 116, y: 192, hw: 23 },
+  { id: 'sportbil', x: 183, y: 192, hw: 33 },
+  { id: 'cabbe', x: 255, y: 192, hw: 34 },
 ];
 const KENTA = { skin: '#e0a97f', hair: '#6b4226', style: 'short', beard: 'stubble', hat: 'cap', cap: '#d9433b',
   top: 'tee', shirt: '#2d3a5c', accent: '#f0b429', bottom: 'pants', pants: '#2d3a5c', shoes: '#1c1c1c' };
@@ -53,7 +56,7 @@ const KENTA_POS = { x: 300, y: 172 };
 const SKYLT = { x: 74, y: 126 };   // griffeltavlan: FOODTRUCK TILL SALU
 const KENTA_SAY = [
   $t('Hej! Kolla in fordonen – klicka på det du gillar. 🔧'),
-  $t('Nyhet: bilar! Mopedbilen har tak, och sportbilen är snabbast i hela stan. 🚗'),
+  $t('Nyhet: den röda cabben med nedfällt tak – och en rostig kombi för den som vill ha något billigt! 🚗'),
   $t('Med cykel kommer du fram nästan dubbelt så fort genom stan!'),
   $t('Moppen är snabbast. Hjälmen ingår, så klart! 🛵'),
   $t('Tryck på 🚲-knappen uppe till höger när du vill gå i stället.'),
@@ -212,7 +215,7 @@ export function makeShopFordon(A) {
   const g = A.game;
   if (!BG) BG = paintBg();
   const walker = createWalker({ W: FW, H: FH, left: 6, right: FW - 6, top: WALL_Y + 6, bottom: FH - 4, spawn: [44, WALL_Y + 12] });
-  const obst = SHOW.map((s) => [s.x - 17, s.y - 6, s.x + 17, s.y + 2]);
+  const obst = SHOW.map((s) => [s.x - (s.hw || 17), s.y - 6, s.x + (s.hw || 17), s.y + 2]);
   obst.push([SKYLT.x - 11, SKYLT.y - 4, SKYLT.x + 11, SKYLT.y + 1], [BENCH.x0, WALL_Y, BENCH.x1, WALL_Y + 6], [LIFT.x0, LIFT.y - 8, LIFT.x1, LIFT.y + 2], [DRUM.x - 1, DRUM.y - 6, DRUM.x + 36, DRUM.y + 1], [TIRES.x - 12, TIRES.y - 6, TIRES.x + 12, TIRES.y + 1]);
   walker.setObstacles(obst); walker.snapFree();
   walker.speed = 64;
@@ -223,7 +226,7 @@ export function makeShopFordon(A) {
 
   const spots = () => [
     { id: 'dorr', r: [DOOR.x0, DOOR.y0, DOOR.x1, WALL_Y + 6], go: [(DOOR.x0 + DOOR.x1) / 2, WALL_Y + 10], label: $t('UT'), act: () => { play('door'); A.go('city'); } },
-    ...SHOW.map((s) => ({ id: s.id, r: [s.x - 18, s.y - 34, s.x + 18, s.y + 12], go: [s.x, s.y + 12], label: fordonOf(s.id).name.toUpperCase(), act: () => openFordon(A, s.id) })),
+    ...SHOW.map((s) => ({ id: s.id, r: [s.x - (s.hw || 17) - 1, s.y - 34, s.x + (s.hw || 17) + 1, s.y + 12], go: [s.x, s.y + 12], label: fordonOf(s.id).name.toUpperCase(), act: () => openFordon(A, s.id) })),
     { id: 'kenta', r: [KENTA_POS.x - 9, KENTA_POS.y - 34, KENTA_POS.x + 9, KENTA_POS.y + 2], go: [KENTA_POS.x - 14, KENTA_POS.y + 6], label: $t('KENTA'), act: () => { kentaLook = 'left'; kSay(KENTA_SAY[sayIdx++ % KENTA_SAY.length], 4); } },
     { id: 'foodtruck', r: [SKYLT.x - 13, SKYLT.y - 28, SKYLT.x + 13, SKYLT.y + 2], go: [SKYLT.x, SKYLT.y + 10], label: g.truck ? $t('DIN FOODTRUCK') : $t('FOODTRUCK TILL SALU'), act: () => openTruckKop(A) },
     { id: 'hjalmar', r: [SHELF.x0, 18, SHELF.x1, 56], go: [(SHELF.x0 + SHELF.x1) / 2, WALL_Y + 10], label: $t('HJÄLMAR'), act: () => kSay($t('Hjälmarna? En följer med moppen – säkerheten först! ⛑️'), 4) },
@@ -233,7 +236,7 @@ export function makeShopFordon(A) {
   function drawShow(ctx, s) {
     const F = fordonOf(s.id), own = g.hasFordon(s.id), c = own ? g.fordonFarg(s.id) : F.colors[0];
     // en gummimatta under, fordonet, prislappen på en liten skylt
-    ctx.fillStyle = 'rgba(40,40,46,.35)'; ctx.fillRect(s.x - 18, s.y - 3, 36, 6);
+    const hw = (s.hw || 17) + 1; ctx.fillStyle = 'rgba(40,40,46,.35)'; ctx.fillRect(s.x - hw, s.y - 3, hw * 2, 6);
     drawVehicle(ctx, s.id, s.x, s.y, 'right', c, 0);
     const lbl = own ? $t('DIN') : String(F.price), w = textW(SMALL, lbl) + 6, lx = Math.round(s.x - w / 2), ly = s.y + 5;
     ctx.fillStyle = '#3a3a42'; ctx.fillRect(s.x, ly - 2, 1, 2);

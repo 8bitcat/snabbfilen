@@ -1,0 +1,104 @@
+// Funktionstest av PIXELPOSTEN (js/core/tidning.js):
+//   1. nytt nummer → 📰 Tidningen blinkar ovanför mobilen
+//   2. tryck → tidningen öppnas: namnet 4EHIS, önskelistan, alla artiklar och att varje bild laddas
+//   3. läst → knappen försvinner, och tidningen finns kvar som appen i mobilen (utan NY)
+//   4. telefon 390×844: tidningen ryms på bredden
+//   node tools/tidning-test.mjs   (SMOKE_PORT=62058; SHOT=mapp för bilder)
+import { createRequire } from 'module';
+const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
+const { chromium } = require('playwright');
+
+const PORT = process.env.SMOKE_PORT || 62058;
+const SHOT = process.env.SHOT || '';
+let fel = 0;
+const ok = (v, t) => { console.log((v ? 'ok: ' : 'FEL: ') + t); if (!v) fel++; };
+const browser = await chromium.launch();
+const konsol = [];
+
+async function sida(viewport) {
+  const p = await browser.newPage({ viewport });
+  p.on('pageerror', (e) => konsol.push(String(e)));
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|favicon|stats|kbk/i.test(m.text())) konsol.push(m.text()); });
+  await p.goto(`http://127.0.0.1:${PORT}/index.html?nomenu&world=tidn${Date.now().toString(36)}`);
+  await p.evaluate(() => {
+    localStorage.clear(); localStorage.setItem('snabbfilen_tips_hus', '1');
+    localStorage.setItem('snabbfilen_avatar', JSON.stringify({ name: 'Läsaren', look: { skin: '#eec3a0', hair: '#3b2619', style: 'long', shirt: '#ff3fa8', pants: '#2d3a5c' }, color: '#ffd23f' }));
+    localStorage.setItem('snabbfilen_save1', JSON.stringify({ v: 1, day: 5, min: 600, money: 300, hunger: 70, energy: 90, home: 'rum', fridge: {}, jobs: {}, earned: 0, presenter: { dag: '2999-01-01-k', antal: 0, ko: [] }, mysterium: { kap: 7, steg: 0, klar: '2000-01-01', hittat: [] } }));
+  });
+  await p.reload();
+  await p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
+  await p.waitForTimeout(800);
+  await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; });
+  await p.waitForTimeout(800);
+  return p;
+}
+
+// 1. knappen blinkar
+let p = await sida({ width: 1200, height: 760 });
+const k = await p.evaluate(() => { const b = document.getElementById('hud-tidning'); if (!b) return null; const r = b.getBoundingClientRect(); return { syns: !b.hidden && r.width > 0, ny: b.classList.contains('ny'), anim: getComputedStyle(b).animationName, i: b.parentElement?.id, w: r.width, h: r.height }; });
+ok(k?.syns, `📰 Tidningen syns (${JSON.stringify(k)})`);
+ok(k?.ny && k?.anim === 'tn-blink', 'knappen blinkar');
+ok(k?.i === 'hud-snabb', 'knappen står ovanför mobilen');
+ok(k && k.w >= 44 && k.h >= 42, 'knappen är stor nog att trycka på');
+if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-1-knapp.png` });
+
+// 2. öppna
+await p.click('#hud-tidning');
+await p.waitForTimeout(1500);
+const t = await p.evaluate(async () => {
+  const el = document.querySelector('#modal .tidning');
+  if (!el) return null;
+  const imgs = [...el.querySelectorAll('img')];
+  for (const i of imgs) { i.loading = 'eager'; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 4000); }); }
+  return { text: el.textContent, art: el.querySelectorAll('article').length, imgs: imgs.length, trasiga: imgs.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')), notiser: el.querySelectorAll('.tn-notiser p').length };
+});
+ok(!!t, 'tidningen öppnas');
+ok(/PIXELPOSTEN/.test(t?.text || ''), 'tidningshuvudet PIXELPOSTEN');
+ok(/4EHIS/.test(t?.text || ''), 'hon står med sitt namn i spelet, 4EHIS');
+ok(/Neonklubben/.test(t?.text || '') && /Tjuvjakt/.test(t?.text || '') && /cabben/.test(t?.text || '') && /mysterier/i.test(t?.text || ''), 'klubben, tjuvjakten, bilarna och mysterierna står med');
+ok(t?.art >= 9, `${t?.art} artiklar`);
+ok(t?.imgs >= 10 && !t?.trasiga.length, `${t?.imgs} bilder laddas${t?.trasiga.length ? ' – trasiga: ' + t.trasiga.join(', ') : ''}`);
+ok(!/guldhjärta|silverhjärta|App Store/i.test(t?.text || ''), 'tidningen säljer ingenting');
+if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-2-oppen.png` });
+if (SHOT) { await p.evaluate(() => { const b = document.querySelector('#modal .dlg-body'); b.scrollTop = 900; }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-3-artiklar.png` }); }
+
+// 3. läst
+await p.evaluate(() => document.querySelector('#modal [data-close]').click());
+await p.waitForTimeout(800);
+ok(await p.evaluate(() => document.getElementById('hud-tidning').hidden), 'knappen försvinner när numret är läst');
+await p.click('#hud-mobil'); await p.waitForTimeout(400);
+const app = await p.evaluate(() => { const b = document.querySelector('#mobilen [data-app="tidning"]'); return b ? { badge: !b.querySelector('.mob-badge').classList.contains('hidden') } : null; });
+ok(!!app, 'appen 📰 Tidningen finns i mobilen');
+ok(app && !app.badge, 'appen har ingen NY-lapp när numret är läst');
+await p.click('#mobilen [data-app="tidning"]'); await p.waitForTimeout(800);
+ok(await p.evaluate(() => !!document.querySelector('#modal .tidning')), 'tidningen öppnas från mobilen');
+await p.close();
+
+// 4. telefon
+p = await sida({ width: 390, height: 844 });
+await p.click('#hud-tidning'); await p.waitForTimeout(1200);
+const m = await p.evaluate(() => { const el = document.querySelector('#modal .tidning'); const b = document.querySelector('#modal .dlg-body'); return el ? { w: el.scrollWidth, cw: b.clientWidth } : null; });
+ok(m && m.w <= m.cw + 1, `ryms på bredden på telefonen (${JSON.stringify(m)})`);
+if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-4-telefon.png` });
+await p.close();
+
+// 5. startsidan: 📰 Tidningen bredvid 💌 Önskemål, på dator och telefon (Carl 19 dec: «från startsidan»)
+for (const vp of [{ width: 1200, height: 760 }, { width: 844, height: 390 }]) {
+  p = await sida(vp);
+  await p.evaluate(() => { localStorage.removeItem('snabbfilen_tidning_last'); });
+  await p.goto(`http://127.0.0.1:${PORT}/index.html?menu=1&world=tidn${Date.now().toString(36)}`);
+  await p.waitForSelector('[data-tidning]', { timeout: 30000 });
+  await p.waitForTimeout(600);
+  const b = await p.evaluate(() => { const el = document.querySelector('[data-tidning]'); const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { x0: r.left, x1: r.right, w: innerWidth, ny: el.classList.contains('tn-ny'), fri: el.contains(hit) }; });
+  ok(b.x0 >= 0 && b.x1 <= b.w && b.fri, `${vp.width} px: knappen på startsidan syns och går att trycka på (${JSON.stringify(b)})`);
+  ok(b.ny, `${vp.width} px: knappen blinkar när numret är oläst`);
+  if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-5-start-${vp.width}.png` });
+  await p.click('[data-tidning]'); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => !!document.querySelector('#modal .tidning')), `${vp.width} px: tidningen öppnas från startsidan`);
+  await p.close();
+}
+
+ok(!konsol.length, 'inga fel i konsolen' + (konsol.length ? ': ' + konsol.join(' | ') : ''));
+await browser.close();
+console.log(fel ? `\n${fel} FEL` : '\nALLT GRÖNT');
+process.exit(fel ? 1 : 0);

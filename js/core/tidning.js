@@ -1,0 +1,151 @@
+// 📰 PIXELPOSTEN – stadens egen tidning (Carl 2026-12-19: «lägg in en ikon och gör ett nyhetsblad … där man kan
+// läsa en tidning som är spelets tidning, där det finns bilder på allt nytt och det står om allting … gör det som
+// ett nyhetsreportage och ta upp allt nytt och vad hon heter ingame, lämnade önskemål … låt det bli en blinkande
+// ikon när man kommer in … ta också med mysterierna»).
+//
+//   • Ett nytt nummer = ett nytt NUMMER.id. Har spelaren inte läst det blinkar 📰 Tidningen ovanför mobilen
+//     (#hud-snabb). När det är läst försvinner knappen, och tidningen finns kvar som appen 📰 i mobilen.
+//   • Bilderna ligger i assets/tidning/ (och återanvänder önskemålens bilder i assets/onskemal/).
+//   • Spelet är för alla åldrar: drinkarna är alkoholfria, och tidningen säljer ingenting (inga köp, inga hjärtan).
+//   • Blinkningen är lugn (1 gång i sekunden) och stängs av med «minska rörelse» i telefonen.
+import { $t } from './i18n.js';
+import { openModal, modalOpen, esc } from './ui.js';
+import { ikonURL } from './pixikon.js';
+import { play } from './sound.js';
+import { inbyggdaUppfyllda } from '../data/onskemal.js';
+
+const LAST_KEY = 'snabbfilen_tidning_last';
+export const NUMMER = { id: '2026-12-19', nr: 1, datum: new Date(2026, 11, 19) };
+
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* ok */ } },
+};
+export const tidningOlast = () => ls.get(LAST_KEY) !== NUMMER.id;
+
+// ---------------------------------------------------------------- numret
+// { rubrik, ingress, text: [stycken], bilder: [[src, bildtext]], stor }
+function artiklar() {
+  return [
+    {
+      id: 'klubb', rubrik: $t('Neonklubben öppnar på Kajgatan 8'),
+      ingress: $t('Liveband, neonljus och ett stort dansgolv. Stadens nya klubb har öppet varje kväll kl 16–24.'),
+      text: [
+        $t('Bandet Neonkatterna spelar på scenen, och gästerna dansar under discokulan. I baren blandar Mira och Leo alkoholfria drinkar, som jordgubbsmojito och blå lagunen.'),
+        $t('Köp en drink och tryck på någon, så skålar ni! Du kan också önska en låt av bandet. Stroboskopet vid dansgolvet går att stänga av.'),
+      ],
+      bilder: [['assets/tidning/klubb.jpg', $t('Fredagskväll på Neonklubben: skål vid baren och fullt på dansgolvet.')]],
+    },
+    {
+      id: 'balkong', rubrik: $t('Folk skålar på balkongen'),
+      text: [$t('Ovanför skylten blinkar klubbljuset i fönstren. Gästerna går ut på balkongen med sina drinkar och skålar högt ovanför gatan.')],
+      bilder: [['assets/tidning/balkong.jpg', $t('Neonklubben på kvällen, med balkongen ovanför skylten.')]],
+    },
+    {
+      id: 'polis', rubrik: $t('Tjuvjakt i staden efter polispasset'),
+      ingress: $t('Polisen har fått ett nytt jobb: jämför signalementet och peka ut rätt person.'),
+      text: [
+        $t('När passet är slut går larmet. En tjuv syns någonstans i staden, och klockan tickar. Tryck på tjuven så springer du efter.'),
+        $t('Den som hinner ikapp får 50 kr i belöning. Den som tar fem tjuvar får medaljen Tjuvfångare.'),
+      ],
+      bilder: [['assets/tidning/tjuvjakt.jpg', $t('Tjuvjakt på Betongvägen – en minut och elva sekunder kvar.')], ['assets/onskemal/polis.jpg', $t('Polisjobbet: jämför signalementet och peka ut rätt person')]],
+    },
+    {
+      id: 'bilar', rubrik: $t('Röda cabben och Rostiga kombin i Garaget'),
+      text: [$t('Garaget säljer två nya bilar. Röda cabben har taket nedfällt och är snabbast i hela stan: 59 900 kr. Rostiga kombin är gammal och sliten men billig: 9 900 kr. Båda går att köra runt i hela staden.')],
+      bilder: [['assets/tidning/bilar.jpg', $t('Röda cabben (till vänster) och Rostiga kombin utanför Garaget.')]],
+    },
+    {
+      id: 'disco', rubrik: $t('Discokväll i Musikpaviljongen'),
+      text: [$t('Discokväll i Musikpaviljongen varje kväll – dansgolv, DJ och dansbattle')],
+      bilder: [['assets/onskemal/disco.jpg', '']],
+    },
+    {
+      id: 'myst', rubrik: $t('Tio mysterier väntar i staden'),
+      text: [$t('Tio mysterier över hela staden – ett nytt fall börjar dagen efter att det förra är löst'), $t('Öppna 🔍 Mysteriet i mobilen och följ ledtrådarna. Vem kan du lita på?')],
+      bilder: [['assets/onskemal/mysterier.jpg', '']],
+    },
+    {
+      id: 'mode', rubrik: $t('Modet: nya kläder och veckans tema'),
+      text: [$t('Tio nya plagg i klädaffären: dino, fjäril, jordgubbe, regnbåge, planet, vågor och körsbär'), $t('Åtta nya dräkter i maskeradbutiken'), $t('Veckans tema i maskeradbutiken: djur, sagor, äventyr – och jul hela december')],
+      bilder: [['assets/onskemal/klader.jpg', ''], ['assets/onskemal/jul.jpg', '']],
+    },
+    {
+      id: 'trim', rubrik: $t('Gepard och zebra hos trimmaren'),
+      text: [$t('Gepard, zebra, tiger och giraff i trimmaren'), $t('Fem nya frisyrer: nallebjörn, mohikan, flätor, krona och lockar')],
+      bilder: [['assets/onskemal/trim.jpg', ''], ['assets/onskemal/frisyrer.jpg', '']],
+    },
+  ];
+}
+
+function notiser() {
+  return [
+    $t('🐾 Borttappade husdjur hittar hem: bytte du figur och djuret försvann? Tryck på Hämta hem i menyn.'),
+    $t('💌 Har du en önskan? Tryck på 💌 Önskemål på första sidan och skriv den. Kanske står den i nästa nummer!'),
+  ];
+}
+
+const fmtDatum = (d) => { try { return d.toLocaleDateString(document.documentElement.lang || 'sv', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return NUMMER.id; } };
+const bild = ([src, bt]) => `<figure><img src="${esc(src)}" alt="${esc(bt || '')}" loading="lazy">${bt ? `<figcaption>${esc(bt)}</figcaption>` : ''}</figure>`;
+
+function forstaSidan() {
+  const o = inbyggdaUppfyllda().find((x) => x.id === 'cheyenne');
+  const namn = esc(o?.namn || '4EHIS');
+  const lista = (o?.onskan || []).map((s) => `<li>✓ ${esc(s)}</li>`).join('');
+  return `<article class="tn-forsta" data-art="forsta">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade – och staden byggde`}</h3>
+      <p class="tn-ingress">${$t`Spelaren ${namn} skrev till Pixelcity och önskade fler kläder, mer att göra, en klubb, ett polisjobb och bilar. Pixelpostens reporter har gått runt i staden: allt finns där nu.`}</p>
+      ${o?.citat ? `<blockquote>«${esc(o.citat.split(' … ')[0])}»<cite>– ${namn}</cite></blockquote>` : ''}
+      <div class="tn-ruta"><b>${$t`Önskelistan från ${namn}`}</b><ul>${lista}</ul></div>
+      <p>${$t('Läs om allt det nya på sidorna här nedanför.')}</p>
+    </article>`;
+}
+
+function html() {
+  const a = artiklar().map((x) => `<article data-art="${x.id}">
+      <h3>${esc(x.rubrik)}</h3>
+      ${x.ingress ? `<p class="tn-ingress">${esc(x.ingress)}</p>` : ''}
+      ${x.bilder.map(bild).join('')}
+      ${x.text.map((p) => `<p>${esc(p)}</p>`).join('')}
+    </article>`).join('');
+  return `<div class="tidning">
+    <header class="tn-huvud">
+      <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
+      <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
+    </header>
+    ${forstaSidan()}
+    <div class="tn-spalter">${a}</div>
+    <aside class="tn-notiser"><h3>${$t('Korta nyheter')}</h3>${notiser().map((n) => `<p>${esc(n)}</p>`).join('')}</aside>
+    <footer class="tn-fot">${$t('Pixelposten kommer ut när det händer något nytt i staden.')}</footer>
+  </div>`;
+}
+
+let A = null, knapp = null;
+
+export function openTidning() {
+  ls.set(LAST_KEY, NUMMER.id);
+  play('click');
+  openModal('📰 ' + $t('Pixelposten'), html());
+  uppdatera();
+}
+
+function uppdatera() {
+  if (!knapp) return;
+  const host = document.getElementById('hud-snabb');
+  if (host && knapp.parentElement !== host) host.prepend(knapp);
+  knapp.hidden = !tidningOlast() || !!A?.attract || !A?.game || modalOpen();
+}
+
+export function mountTidning(app0) {
+  A = app0;
+  if (knapp || typeof document === 'undefined') return;
+  knapp = document.createElement('button');
+  knapp.id = 'hud-tidning'; knapp.type = 'button'; knapp.className = 'btn ny';
+  knapp.title = $t('Pixelposten – stadens egen tidning. Läs om allt nytt!');
+  knapp.innerHTML = `<img class="pix-ik" src="${ikonURL('tidning')}" alt=""><span>${$t('Tidningen')}</span>`;
+  knapp.onclick = () => openTidning();
+  knapp.hidden = true;
+  uppdatera();
+  setInterval(uppdatera, 500);
+}

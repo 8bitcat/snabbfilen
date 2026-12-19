@@ -69,7 +69,7 @@ export function openFlerspel() {
       if (egen && !img.src.includes('assets/flerspel/')) img.src = `assets/flerspel/${egen}.png`;
       else img.replaceWith(Object.assign(document.createElement('span'), { className: 'fler-ikon-tom' }));
     }));
-    lista.querySelectorAll('.fler-app').forEach((el) => el.addEventListener('click', () => play('click')));
+    lista.querySelectorAll('.fler-app').forEach((el) => el.addEventListener('click', () => { play('click'); try { window.stats8?.flerSpel(el.dataset.app); } catch { /* 📊 */ } }));
   });
   return dlg;
 }

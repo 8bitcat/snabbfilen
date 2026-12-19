@@ -11,7 +11,7 @@
 // ut trottoarmöblerna (caféborden, grönsakslådorna, blomhinkarna, cyklarna …), som också
 // är små hinder (obstacles).
 import { Pix, SMALL, BIG, text, textW, eachTextPixel, ctxText, mix, mul, hash, bayer } from '../core/floor-pix.js';
-import { drawPerson } from '../core/people.js';
+import { drawPerson, makeLookRich } from '../core/people.js';
 import { artBox, baseOf } from './map.js';
 import { $t } from '../core/i18n.js';
 
@@ -429,7 +429,7 @@ function mural(P, x, y, w, h, seed) {
 // displayFront både i fasaden och i en egen överbild per fönster (disken/fönsterbänken, glasets
 // reflexer, spröjsen). live() ritar expediten och de små rörelserna MELLAN lagren – då står
 // expediten bakom disken och glaset. anim = [x, y, sort] (canvas-koordinater) för live().
-const BACKS = { polis: 0xdfe6ee, bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
+const BACKS = { klubb: 0x241430, polis: 0xdfe6ee, bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
 const BOOKS = [0x8a2a24, 0x2a4a6a, 0x3a5a3a, 0x8a6a2a, 0x5a3a5a, 0xc8b490, 0x6a2a3a, 0x2a5a5a];
 function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
   const back = BACKS[kind] ?? 0xe8e0d0;
@@ -502,6 +502,12 @@ function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
     anim.push([x + 4 + (seed % Math.max(1, w - 8)), y + 4, 'glitter']);
   } else if (kind === 'glass') {
     for (let i = x + 2; i < x + w - 4; i += 5) { R(i, y + h - 6, 4, 3, 0xd8dce0); R(i, y + h - 7, 4, 1, [0xf8c8d8, 0xf8f0d0, 0x8a5a3a, 0xa8e0b0, 0xf0d060][(i + seed) % 5]); }
+  } else if (kind === 'klubb') {                                                            // 🪩 NEONKLUBBEN: mörkt rum, discokula, dansande skuggor
+    R(x, y, w, h, night ? 0x1a0e2a : 0x2a1a38);
+    for (let i = x + 1; i < x + w - 1; i += 3) G(i, y + 1, [0xff3fa8, 0x3ff0ff, 0xffe14f][((i - x) / 3 | 0) % 3]);            // ljusslingan i taket
+    const kx = x + (w >> 1); G(kx, y + 2, 0x8a8e9a); R(kx - 2, y + 3, 5, 4, 0xc8ccd8); G(kx - 1, y + 4, WHITE); G(kx + 1, y + 5, 0x8a8e9a);   // discokulan
+    for (let i = x + 3; i < x + w - 3; i += 6) { const hh = 7 + ((hash(i, 3, seed) * 3) | 0); R(i, y + h - hh, 3, hh, 0x0e0816); R(i, y + h - hh - 3, 3, 3, 0x0e0816); if (hash(i, 4, seed) > 0.5) G(i - 1, y + h - hh - 4, 0x0e0816); }   // folket i skuggbild
+    anim.push([x + 3, y + 4, 'klubbljus']); anim.push([x + w - 4, y + 6, 'klubbljus']);
   } else if (kind === 'polis') {
     R(x, y + 9, w, 2, 0x2d5aa8); R(x, y + 11, w, 1, 0xf0d040);                               // det blå-gula bandet på väggen
     R(x + 2, y + 1, w - 4, 7, 0xb8885a); R(x + 3, y + 2, w - 6, 5, 0xc8a070);                // anslagstavlan med efterlysningar
@@ -832,6 +838,28 @@ function shopfront(P, K, o) {
       doorWay(P, K, 0x4a4e58);
       return { top, fy: top + 1, fh: 11 };
     }
+    case 'klubb': {   // 🪩 NEONKLUBBEN: svart tegel, neonskylt med glödlampor runt, affischer och mörka fönster med klubbljus
+      bricks(P, L, top, R - L, GB - top, 0x2e2430, K.seed);
+      const fy = top + 1, fh = 16, tw = textW(BIG, sign), sx = L + ((R - L - tw) >> 1);
+      P.rect(L + 3, fy, R - L - 6, fh, 0x0e0a12); P.box(L + 3, fy, R - L - 6, fh, 0x4a4252);
+      for (let x = L + 5; x < R - 5; x += 4) for (const y of [fy + 1, fy + fh - 2]) { const c = ((x >> 2) + (y > fy + 2 ? 1 : 0)) % 2 ? 0xffe6a0 : 0xffb85a; P.px(x, y, c); K.glows.push([K.wx(x), K.wy(y), 1, 1, c, 0.95]); }
+      for (const [ddx, ddy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) signText(P, BIG, sign, sx + ddx, fy + 5 + ddy, 0x9a2a6a);
+      signText(P, BIG, sign, sx, fy + 5, 0xff5ab8, null, 0xffe0f0);
+      eachTextPixel(BIG, sign, sx, fy + 5, 1, (px, py) => K.glows.push([K.wx(px), K.wy(py), 1, 1, 0xff3fa8, 0.4]));   // neonbokstäverna lyser i mörkret
+      K.glows.push([K.wx(L + 4), K.wy(fy - 2), R - L - 8, 2, 0xff3fa8, 0.3]); K.glows.push([K.wx(L + 4), K.wy(fy + fh), R - L - 8, 2, 0xff3fa8, 0.3]);   // skenet runt skylten (inte över bokstäverna)
+      // neonrör under skylten och en blinkande LIVE-skylt
+      P.hl(L + 4, fy + fh + 2, R - L - 8, 0xbff8ff); K.glows.push([K.wx(L + 4), K.wy(fy + fh + 1), R - L - 8, 3, 0x3ff0ff, 0.6]);
+      shopWin(P, K, L + 6, top + 24, dx0 - 7, GB - 10, { kind: 'klubb', frame: 0x4a4252, keeper: false });
+      shopWin(P, K, dx1 + 7, top + 24, R - 6, GB - 10, { kind: 'klubb', frame: 0x4a4252, keeper: false });
+      K.glows.push([K.wx(L + 6), K.wy(top + 24), dx0 - L - 13, GB - top - 34, 0xb06bff, 0.22]); K.glows.push([K.wx(dx1 + 7), K.wy(top + 24), R - dx1 - 13, GB - top - 34, 0xff3fa8, 0.22]);
+      // affischerna bredvid dörren: bandet i kväll
+      for (const [ax, c] of [[dx0 - 6, 0xff3fa8], [dx1 + 1, 0x3ff0ff]]) { P.rect(ax, GB - 26, 5, 8, 0xf4efe4); P.rect(ax + 1, GB - 25, 3, 3, c); P.hl(ax + 1, GB - 21, 3, 0x6a6470); P.hl(ax + 1, GB - 20, 2, 0x6a6470); }
+      // dörren: svart med en lysande lila ram
+      doorWay(P, K, 0x17121a);
+      P.vl(dx0 - 2, GB - DOOR_H - 3, DOOR_H + 2, 0xd8a0ff); P.vl(dx1 + 1, GB - DOOR_H - 3, DOOR_H + 2, 0xd8a0ff); P.hl(dx0 - 2, GB - DOOR_H - 4, dx1 - dx0 + 4, 0xd8a0ff);
+      K.glows.push([K.wx(dx0 - 3), K.wy(GB - DOOR_H - 5), dx1 - dx0 + 6, DOOR_H + 4, 0xb06bff, 0.35]);
+      return { top, fy, fh };
+    }
     default: {
       woodFront(P, L, R, top, GB, col);
       signBoard(P, L, R, top + 1, sign, { bg: o.fascia ?? lo, fg: o.signFg, hi: o.signHi });
@@ -875,6 +903,9 @@ function drawAnim(ctx, [x, y, kind], t, night) {
   } else if (kind === 'glitter') {                                                       // 💎 det glittrar i BLING BLINGs fönster
     const ph = (t * 1.3 + x * 0.37 + y * 0.11) % 3;
     if (ph < 1) { const r = ph < 0.5 ? 1 : 2; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); }
+  } else if (kind === 'klubbljus') {                                                     // 🪩 färgat ljus som sveper i klubbens fönster
+    const c = ['#ff3fa8', '#3ff0ff', '#ffe14f', '#b06bff'][(((Math.floor(t * 2 + x)) % 4) + 4) % 4], dx = Math.round(Math.sin(t * 1.6 + x) * 8);
+    ctx.fillStyle = rgba(parseInt(c.slice(1), 16), 0.55); ctx.fillRect(x + dx, y, 3, 2); ctx.fillStyle = rgba(parseInt(c.slice(1), 16), 0.2); ctx.fillRect(x + dx - 2, y - 1, 7, 6);
   } else if (kind === 'lampa' && night) {
     ctx.fillStyle = rgba(0xffe0a0, 0.25); ctx.fillRect(x - 2, y, 5, 3);
   }
@@ -886,6 +917,61 @@ function bubble(ctx, cx, y, s) {
   ctx.fillRect(Math.round(cx) - 1, y + h, 3, 1); ctx.fillRect(Math.round(cx), y + h + 1, 1, 1);
   ctx.fillStyle = '#1e1a24'; ctx.fillRect(Math.round(cx) - 2, y + h, 1, 1); ctx.fillRect(Math.round(cx) + 2, y + h, 1, 1); ctx.fillRect(Math.round(cx) - 1, y + h + 1, 1, 1); ctx.fillRect(Math.round(cx) + 1, y + h + 1, 1, 1); ctx.fillRect(Math.round(cx), y + h + 2, 1, 1);
   ctxText(ctx, SMALL, s, x + 3, y + 3, '#2a2430');
+}
+// 🪩 NEONKLUBBENS BALKONG (Carl 19 dec: «fönster ovanför klubben … att man ser att det blinkar där inne,
+// och en balkong där folk dricker drinkar och går in och ut i det blinkande ljuset»). Dörrarna blinkar i
+// klubbens färger med dansande skuggor, två skålar vid räcket, en tredje smuttar, och en fjärde går in och
+// ut genom den öppna dörren. Bara när klubben har öppet.
+const KL = ['#ff3fa8', '#3ff0ff', '#ffe14f', '#b06bff', '#7cff6b'];
+const KLD = [['#ff4f7a', 'hog'], ['#3fb8ff', 'cocktail'], ['#ffb02a', 'hog'], ['#c86bff', 'cocktail']];
+const rngOf = (n) => { let h = (n * 2654435761) >>> 0 || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; };
+let BALKFOLK = null;
+function glasBalk(ctx, x, y, [c, typ]) {
+  if (typ === 'cocktail') { ctx.fillStyle = '#c8d4e8'; ctx.fillRect(x, y - 3, 1, 3); ctx.fillRect(x - 1, y, 3, 1); ctx.fillStyle = c; ctx.fillRect(x - 2, y - 6, 5, 2); ctx.fillRect(x - 1, y - 4, 3, 1); ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x - 3, y - 7, 7, 1); return; }
+  ctx.fillStyle = '#c8d4e8'; ctx.fillRect(x - 2, y - 7, 1, 7); ctx.fillRect(x + 2, y - 7, 1, 7); ctx.fillRect(x - 2, y - 1, 5, 1);
+  ctx.fillStyle = c; ctx.fillRect(x - 1, y - 6, 3, 5); ctx.fillStyle = '#ff3fa8'; ctx.fillRect(x + 1, y - 10, 1, 4);
+}
+function liveBalkong(ctx, B, t, hour) {
+  if (hour < B.hours[0] || hour >= B.hours[1]) return;
+  if (!BALKFOLK) BALKFOLK = [11, 23, 37, 41].map((n) => makeLookRich(rngOf(n)));
+  const beat = Math.floor(t / 0.5), open = 2, y = B.golv, w = B.x1 - B.x0;
+  // dörrarna: klubbljuset som blinkar, en strålkastarfläck och dansande skuggor (den öppna dörren utan spröjs)
+  B.doors.forEach(([x, dy, dw, dh], k) => {
+    const blixt = (beat + k) % 7 === 0 && (t % 0.5) < 0.08;
+    ctx.globalAlpha = blixt ? 0.75 : 0.3 + 0.2 * Math.abs(Math.sin(t * 3 + k));
+    ctx.fillStyle = blixt ? '#fff8ec' : KL[(beat + k * 2) % KL.length]; ctx.fillRect(x, dy, dw, dh);
+    ctx.globalAlpha = 0.7; ctx.fillStyle = KL[(beat + k + 1) % KL.length]; ctx.fillRect(Math.round(x + ((Math.sin(t * 2.2 + k) + 1) / 2) * (dw - 4)), dy + 3, 4, 3);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#0a0612';
+    for (const [sx, fas] of [[3, 0], [10, 1]]) { const hop = (beat + k + fas) % 2; ctx.fillRect(x + sx, dy + dh - 11 - hop, 3, 11 + hop); ctx.fillRect(x + sx - (hop ? 1 : 0), dy + dh - 15 - hop - (hop ? 2 : 0), 1, hop ? 4 : 2); ctx.fillRect(x + sx, dy + dh - 14 - hop, 3, 3); }
+    ctx.globalAlpha = 1;
+    if (k !== open) { ctx.fillStyle = '#2a2232'; ctx.fillRect(x + (dw >> 1), dy, 1, dh); ctx.fillRect(x, dy + 8, dw, 1); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 1, dy + 1, 1, 6); }
+    else { ctx.fillStyle = '#2a2232'; ctx.fillRect(x - 1, dy, 3, dh); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x, dy + 2, 1, dh - 4); }   // dörrbladet uppslaget
+    ctx.globalAlpha = 0.16; ctx.fillStyle = KL[(beat + k * 2) % KL.length]; ctx.fillRect(x - 3, y - 3, dw + 6, 3); ctx.globalAlpha = 1;   // skenet ut på balkongen
+  });
+  // folket: två skålar vid räcket, en smuttar, en går in och ut genom den öppna dörren
+  const skal = (t % 5) < 1.1, D = B.doors[open], dorrX = D[0] + D[2] / 2;
+  const fig = [
+    { x: B.x0 + w * 0.1, dir: 'right', L: BALKFOLK[0], c: KLD[0], upp: skal },
+    { x: B.x0 + w * 0.22, dir: 'left', L: BALKFOLK[1], c: KLD[1], upp: skal },
+    { x: B.x0 + w * 0.88, dir: 'down', L: BALKFOLK[2], c: KLD[2], upp: false, sipp: Math.sin(t * 0.8) > 0.8 },
+  ];
+  const u = t % 16, mal = B.x0 + w * 0.6;   // den fjärde: ut 0–1,5 s, går 1,5–4, står 4–10, går in 10–12,5, borta till 16
+  if (u < 12.5) {
+    const x = u < 1.5 ? dorrX : u < 4 ? dorrX + (mal - dorrX) * (u - 1.5) / 2.5 : u < 10 ? mal : dorrX + (mal - dorrX) * (1 - (u - 10) / 2.5);
+    const gar = (u >= 1.5 && u < 4) || (u >= 10 && u < 12.5);
+    fig.push({ x, dir: u < 1.5 ? 'down' : u < 4 ? (mal > dorrX ? 'right' : 'left') : u < 10 ? 'down' : (mal > dorrX ? 'left' : 'right'), L: BALKFOLK[3], c: KLD[3], upp: u > 6 && u < 7, gar, alfa: u < 1 ? u : u > 11.5 ? Math.max(0, 12.5 - u) : 1 });
+  }
+  for (const p of fig) {
+    ctx.globalAlpha = p.alfa ?? 1;
+    const fr = p.upp ? 11 : p.gar ? [1, 3, 2, 3][Math.floor(t * 6) % 4] : p.sipp ? 4 : 0;
+    drawPerson(ctx, Math.round(p.x), y, p.L, p.dir, fr);
+    if (p.dir !== 'up') { const hx = Math.round(p.x) + (p.dir === 'left' ? -6 : 6); glasBalk(ctx, hx, p.upp ? y - 27 : y - 12, p.c); if (p.upp && Math.floor(t * 10) % 2 === 0) { ctx.fillStyle = '#fff8ec'; ctx.fillRect(hx - 1, y - 38, 3, 1); ctx.fillRect(hx, y - 39, 1, 3); } }
+    ctx.globalAlpha = 1;
+  }
+  // räcket framför: smide med en neonlist längs foten
+  ctx.fillStyle = '#1a141e'; ctx.fillRect(B.x0, y - 10, w, 2); ctx.fillStyle = '#5a5262'; ctx.fillRect(B.x0, y - 10, w, 1);
+  for (let x = B.x0; x <= B.x1; x += 3) { ctx.fillStyle = '#1a141e'; ctx.fillRect(x, y - 8, 1, 8); }
+  ctx.fillStyle = KL[beat % KL.length]; ctx.globalAlpha = 0.85; ctx.fillRect(B.x0, y - 1, w, 1); ctx.globalAlpha = 1;
 }
 function liveWindows(ctx, b, st, S, m) {
   const t = st.t || 0, hour = st.hour ?? 12, [h0, h1] = S.hours || [8, 19];
@@ -988,7 +1074,7 @@ function paintLinne(b, night, S, opts = {}) {
   const muralW = S.mural ? Math.round(b.w * 0.42) : 0;
   if (S.mural) mural(P, L + 6, yT + 10, muralW, upBot - yT - 18, seed);
   // våningarna
-  const floors = S.type === 'kiosk' ? 0 : S.floors ?? Math.max(1, Math.round((upBot - yT - 8) / 26));
+  const floors = S.type === 'kiosk' || S.balkong ? 0 : S.floors ?? Math.max(1, Math.round((upBot - yT - 8) / 26));
   const fh = (upBot - yT - 8) / floors, ww = S.winW ?? 12, wh = Math.min(S.winH ?? 18, Math.round(fh - 9));
   const left = L + (muralW ? muralW + 10 : 0), span = R - left;
   const cols = S.cols ?? Math.max(1, Math.floor((span - 10) / 22));
@@ -1010,6 +1096,19 @@ function paintLinne(b, night, S, opts = {}) {
         for (let i = 0; i < bw; i += 3) if (hash(i, k, seed + 9) > 0.4) { P.px(bx + i, byy + 2, 0x3e7a34); P.px(bx + i, byy + 3, 0x4a8a3a); }   // hängväxter
       }
     }
+  }
+  if (S.balkong) {   // 🪩 Neonklubbens övervåning: balkongdörrar där klubbljuset blinkar och en balkong (live() ritar ljuset, folket och räcket)
+    const y0 = yT + 14, y1 = upBot - 4, n = 4, dw = 16, gap = (b.w - n * dw) / (n + 1), doors = [];
+    for (let k = 0; k < n; k++) {
+      const x = Math.round(L + gap + k * (dw + gap));
+      P.rect(x - 2, y0 - 3, dw + 4, y1 - y0 + 3, 0x1a141e);
+      P.hl(x - 3, y0 - 5, dw + 6, mix(trim, WHITE, 0.2)); P.hl(x - 3, y0 - 4, dw + 6, mul(trim, 0.7));
+      P.rect(x, y0, dw, y1 - y0, 0x120a1c);
+      doors.push([wx(x), wy(y0), dw, y1 - y0]);
+    }
+    P.rect(L + 2, y1, b.w - 4, 3, 0x6a6272); P.hl(L + 2, y1, b.w - 4, 0x9a92a2); P.darken(L + 3, y1 + 3, b.w - 6, 1, 0.6);
+    for (let x = L + 8; x < R - 8; x += 22) P.rect(x, y1 + 3, 3, 1, 0x5a5262);
+    K.balk = { doors, golv: wy(y1), x0: wx(L + 3), x1: wx(R - 3), hours: S.hours || [16, 24] };
   }
   // ---- bottenvåningen ----
   if (S.type === 'lhus') {
@@ -1080,7 +1179,7 @@ function paintLinne(b, night, S, opts = {}) {
   downpipe(P, S.pipeLeft ? L + 1 : R - 4, yT - 1, GB, S.pipeCol);
   footShadow(P, L, dx0 - 4 - L, GB); footShadow(P, dx1 + 4, R - dx1 - 4, GB);
   for (const wv of K.wins) { wv.img = wv.F.flush(); delete wv.F; }
-  META[b.id + ':' + !!night] = { glows, shop, smoke, wins: K.wins, doorLight: 0xffd890 };
+  META[b.id + ':' + !!night] = { glows, shop, smoke, wins: K.wins, doorLight: 0xffd890, balk: K.balk };
   return P.flush();
 }
 
@@ -1379,6 +1478,14 @@ function itemArt(kind) {
       P.line(10, 12, 7, 16, 0x5a5a60);                                                                   // stödet
       break;
     }
+    case 'klubbrep': {                                                                   // 🪩 röda mattan och sammetsrepet vid Neonklubbens dörr
+      P = new Pix(40, 22); fx = 20; fy = 20; ob = [-19, -2, -12, 1];
+      for (let y = 15; y < 21; y++) for (let x = 13; x < 27; x++) P.px(x, y, (x + y) % 5 ? 0xb01a2a : 0x8a1020);
+      P.hl(13, 15, 14, 0xd83a4a);
+      for (const px of [3, 36]) { shadow(P, px, 20, 3); P.vl(px, 8, 12, 0xe8c050); P.vl(px + 1, 8, 12, 0xb8902a); P.rect(px - 1, 7, 3, 2, 0xfff0a0); P.hl(px - 2, 19, 5, 0xb8902a); }
+      for (let x = 4; x < 36; x++) { if (x > 12 && x < 28) continue; const y = 10 + Math.round(Math.sin((x - 4) / 32 * Math.PI) * 3); P.px(x, y, 0x8a1030); P.px(x, y + 1, 0x5a0a20); }
+      break;
+    }
     case 'cykelstall': {
       P = new Pix(44, 18); fx = 22; fy = 17; ob = [-21, -2, 21, 1];
       shadow(P, 22, 17, 22);
@@ -1471,8 +1578,10 @@ const SPEC = {
     shop: { style: 'loppis', kind: 'loppis', sign: $t('LOPPISEN') }, hang: ['kanna', false],
     look: { skin: '#a06a43', hair: '#2a1a12', style: 'afro', shirt: '#e0b040', pants: '#3a6ab0' }, greet: $t('ALLT SKA BORT!'),
     items: [['loppisbord', 18], ['skivor', 78]] },
-  ls_hus2: { type: 'lhus', upper: 'plaster', wall: 0xf0d47a, stone: 0xb8b2a6, roof: 'tile', dormers: [0.3, 0.7], chimneys: [0.5], floors: 2, crown: 'cornice', flowers: MIX5, door: 0x3a5a8a, num: '8', cols: 4,
-    items: [['cykelstall', 22], ['buxbom', 82], ['cykel', 104]] },
+  // 🪩 NEONKLUBBEN (Carl 19 dec: «en byggnad med en klubb … ett uteställe») – förr KAJGATAN 8. Inne: js/scenes/klubb.js
+  ls_hus2: { type: 'shop', upper: 'plaster', wall: 0x4a4256, roof: 'metal', roofCol: 0x26222e, dormers: [0.3, 0.7], chimneys: [0.5], floors: 1, crown: 'cornice', balkong: true, hours: [16, 24],
+    shop: { style: 'klubb', kind: 'klubb', col: 0x2e2430, sign: $t('NEONKLUBBEN') },
+    items: [['klubbrep', 60, 6], ['buxbom', 14], ['buxbom', 106]] },
   ls_cykel: { type: 'shop', upper: 'plaster', wall: 0x8a9ab0, roof: 'metal', roofCol: 0x3a3e46, floors: 1, crown: null,
     shop: { style: 'verkstad', kind: 'cykel', fascia: 0xd8443a, signFg: 0xf8f4ea, sign: $t('CYKELVERKSTAN') }, hang: ['hjul', true],
     look: { skin: '#eec3a0', hair: '#3b2619', style: 'short', hat: 'cap', cap: '#2a2a30', shirt: '#3a4a6a', pants: '#2a3a5a', apron: true }, greet: $t('PUNKA? SNART ÖPPET!'),
@@ -1501,6 +1610,7 @@ function makeLinneArt(kind) {
       if (S.shop?.style !== 'lada') drawDoor(ctx, b, st, KITS[b.id] || (KITS[b.id] = doorKit(b, S)));   // (ladporten står öppen)
       const m = metaOf(b, st.night), t = st.t || 0;
       if (m && S.type === 'shop') liveWindows(ctx, b, st, S, m);
+      if (m?.balk) liveBalkong(ctx, m.balk, t, st.hour ?? 12);
       for (const [cx, cy] of m?.smoke || []) for (let i = 0; i < 4; i++) {           // rök ur skorstenarna
         const ph = (t * 0.26 + i / 4 + (cx & 7) * 0.1) % 1, sz = 2 + Math.round(ph * 3);
         ctx.fillStyle = rgba(st.night ? 0x8a8ea0 : 0xe8e8ec, 0.38 * (1 - ph));

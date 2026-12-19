@@ -101,11 +101,14 @@ export const kopPengar = () => las().pengar;
 export const onskeVantar = () => las().onske.map((x) => ({ ...x }));
 export function onskeKvittera(tx) { const st = las(); st.onske = st.onske.filter((x) => x.tx !== tx); spara(); }
 export function onskePris(id) { const p = PRODUKTER.find((x) => x.id === id); return (p && priser?.[p.sku]?.pris) || ''; }
-export const onskePriser = () => hamtaPriser().then(() => true, () => false);                         // köpta pengar totalt (dras från livsmålet Rikedom)
+export const onskePriser = () => { st8((s) => s.butik('onskemal')); return hamtaPriser().then(() => true, () => false); };   // (🥇 Flytta fram öppnad = en butiksplats)                         // köpta pengar totalt (dras från livsmålet Rikedom)
 export const kopLage = () => JSON.parse(JSON.stringify(las()));      // (tester)
 
 // ---------- Apple ----------
 const plugin = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NativePurchases || null : null; } catch { return null; } };
+// 📊 köpmätningen (js/core/stats8.js version 2, stats.8bitcat.io, Carl 19 dec): butiken öppnad och varifrån, köpförsök,
+// köp med Apples belopp och valuta, avbrutna, väntande och misslyckade köp. Statistiken får aldrig stoppa ett köp.
+const st8 = (f) => { try { if (window.stats8) f(window.stats8); } catch { /* ok */ } };
 export const butikFinns = () => !!plugin();
 let priser = null;   // sku → { pris: "12,00 kr", titel } från Apple (spelarens valuta)
 async function hamtaPriser() {
@@ -113,7 +116,7 @@ async function hamtaPriser() {
   if (!P || priser) return priser;
   const r = await P.getProducts({ productIdentifiers: PRODUKTER.map((p) => p.sku), productType: 'inapp' });
   const m = {};
-  for (const x of r?.products || []) if (x?.identifier) m[x.identifier] = { pris: String(x.priceString || ''), titel: String(x.title || '') };
+  for (const x of r?.products || []) if (x?.identifier) m[x.identifier] = { pris: String(x.priceString || ''), titel: String(x.title || ''), belopp: Number(x.price) || 0, valuta: String(x.currencyCode || '') };
   priser = m;
   return priser;
 }
@@ -158,7 +161,8 @@ export function bokfor(A, tx) {
   st.logg.push({ t: new Date().toISOString().slice(0, 16), id: prod.id });
   if (st.logg.length > 100) st.logg.shift();
   spara();
-  try { window.stats8?.h('kop'); } catch { /* 📊 statistiken (js/core/stats8.js) */ }
+  // 📊 ett genomfört köp, en gång per transaktion (också när «Be om att få köpa» godkänns senare)
+  st8((s) => { const q = priser?.[prod.sku]; s.kop(prod.sku, q?.belopp || q?.pris || undefined, q?.valuta || undefined); });
   return prod;
 }
 
@@ -178,6 +182,7 @@ async function kopa(A, prod) {
   if ((prod.typ === 'bostad' && agerBostad(prod.hem)) || (prod.typ === 'dock' && agerDock(prod.rum)) || (prod.typ === 'evig' && agerEvig(prod.sak))) { toast($t('Den är redan din.')); return; }
   upptagen = true;
   if (prod.typ !== 'onske') { flik = flikFor(prod); if (arOppen()) rita(A, prod.id); }   // (köpet från App Store-sidan: visa varans flik)
+  st8((s) => s.kopStart(prod.sku));
   try {
     const tx = await P.purchaseProduct({ productIdentifier: prod.sku, productType: 'inapp', quantity: 1, isConsumable: ['pengar', 'present', 'djur', 'onske'].includes(prod.typ) });
     const v = bokfor(A, tx);
@@ -185,6 +190,7 @@ async function kopa(A, prod) {
     // ingen vara: transactionUpdated hann bokföra först – det är redan klart
   } catch (e) {
     const msg = String(e?.message || e || '');
+    st8((s) => { if (/cancel/i.test(msg)) s.kopAvbrutet(prod.sku, undefined, 'avbrutet'); else if (/pending/i.test(msg)) s.kopVantar(prod.sku); else s.kopFel(prod.sku, undefined, msg.slice(0, 80)); });
     if (/pending/i.test(msg)) toast($t('Köpet väntar på att bli godkänt (Be om att få köpa). Det kommer in i spelet när det är klart.'));
     else if (!/cancel/i.test(msg)) toast($t('Köpet gick inte igenom. Försök igen om en stund.'), 'bad');
   }
@@ -197,6 +203,7 @@ async function kopa(A, prod) {
 export async function aterstall(A, { tyst = false } = {}) {
   const P = plugin();
   if (!P) return 0;
+  if (!tyst) st8((s) => s.aterstall());
   try {
     if (!tyst) await P.restorePurchases();
     const r = await P.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
@@ -235,7 +242,7 @@ export function startKop(A) {
     const X = window.Capacitor?.Plugins?.Pixel || window.__kopIntentTest;
     X?.addListener?.('kopIntent', (e) => {
       const prod = PRODUKTER.find((p) => p.sku === e?.productId);
-      if (prod) setTimeout(() => { rita(A); hamtaPriser().catch(() => {}); kopa(A, prod); }, 2500);
+      if (prod) setTimeout(() => { st8((s) => s.butik('appstore')); rita(A); hamtaPriser().catch(() => {}); kopa(A, prod); }, 2500);
     });
   } catch { /* äldre app utan tillägget */ }
   setTimeout(() => { aterstall(A, { tyst: true }).catch(() => {}); levereraPres(A); if (las().onske.length) import('./onskemal.js').then((m) => m.skickaHjartan()).catch(() => {}); }, 4000);
@@ -264,6 +271,8 @@ export function openButik(A, o = {}) {
   let sparad = null;
   try { sparad = localStorage.getItem(FLIK_KEY); } catch { /* privat läge */ }
   flik = o.bara || o.flik || (FLIKAR.some((f) => f.id === sparad) ? sparad : 'djur');
+  // 📊 varifrån butiken öppnades: mobilen, Dockskåpet eller djuraffären
+  st8((s) => s.butik(o.plats || (o.flik === 'dock' ? 'dockskap' : o.bara === 'djur' ? 'petaffar' : 'mobil')));
   play('click');
   rita(A);
   hamtaPriser().then(() => { if (arOppen()) rita(A); }).catch(() => { if (arOppen()) rita(A, null, true); });

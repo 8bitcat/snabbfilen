@@ -18,6 +18,7 @@ import { guideOn, startGuide, stopGuide } from './startguide.js'; // 🧭 startg
 import { kbkNr, kbkTaBort, kbkEtikett } from '../net/kbk.js'; // ⚽ lagkompisar
 import { openKbkApp } from './kbklag.js';
 import { openFlerspel } from './flerspel.js'; // 🎮 Fler spel från 8bitcat
+import { openTidning, tidningOlast } from './tidning.js'; // 📰 Pixelposten – går att läsa från startsidan (Carl 2026-12-19)
 import { openOnskemal } from './onskemal.js'; // 💌 önskemålen: uppfyllda, kön och ett eget
 import { PETS_SAVE_KEY, petStoreFrys } from '../pets/sim.js'; // 🐾 djuren följer figuren
 import { borttappade, openBorttappade, skaFraga } from '../pets/aterfinna.js'; // 🐾 djur som försvann vid ett figurbyte
@@ -179,7 +180,7 @@ function render() {
       ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
     </div>
-    <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><span style="display:flex;gap:6px"><button class="btn btn-small menu-fler" data-onskemal title="${$t('💌 Önskemål')}">${$t('💌 Önskemål')}</button><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${$t('🎮 Fler spel')}</button></span></div>
+    <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><span style="display:flex;gap:6px"><button class="btn btn-small menu-fler${tidningOlast() ? ' tn-ny' : ''}" data-tidning title="${$t('Pixelposten – stadens egen tidning. Läs om allt nytt!')}">📰 ${$t('Tidningen')}</button><button class="btn btn-small menu-fler" data-onskemal title="${$t('💌 Önskemål')}">${$t('💌 Önskemål')}</button><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${$t('🎮 Fler spel')}</button></span></div>
     <div class="menu-cards">${cards}</div>
     <div class="menu-foot"><button class="btn btn-small" data-news>v${esc(VERSION)} · ${$t('Nyheter')}</button>${paused ? `<span class="menu-hint">${$t('Esc stänger')}</span>` : ''}</div>
   </div>`;
@@ -199,6 +200,7 @@ function render() {
   root.querySelector('[data-flerspel]').onclick = () => { play('click'); openFlerspel(); };   // 🎮 js/core/flerspel.js
   const af = root.querySelector('[data-aterfinna]');
   if (af) af.onclick = () => { play('click'); openBorttappade(A, { namn: cur.name, klar: () => render() }); };   // 🐾 js/pets/aterfinna.js
+  root.querySelector('[data-tidning]').onclick = (e) => { e.currentTarget.classList.remove('tn-ny'); openTidning(); };   // 📰 js/core/tidning.js
   root.querySelector('[data-onskemal]').onclick = () => { play('click'); openOnskemal(); };   // 💌 js/core/onskemal.js
   root.querySelector('[data-sound]')?.addEventListener('click', () => { const m = toggleMute(); musicTick(); const b = document.getElementById('hud-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; render(); });
   root.querySelector('[data-music]')?.addEventListener('click', () => { setMusic(!isMusicOn()); play('click'); render(); });
