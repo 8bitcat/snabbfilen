@@ -94,6 +94,7 @@ import { vanPushStart } from './net/vanpush.js'; // 💛 pushnotis till vännern
 import { startJulkalender } from './core/julkalender.js'; // 🎄 julkalendern (Carl 2026-12-01)
 import { startPresenter } from './core/presenter.js'; // 🎁 en present om dagen + morgonnotiserna (Carl 2026-10-12)
 import { visningUppdatera } from './core/visning.js'; // 🖼️ visningsmöblerna (Carl 2026-10-12)
+import { mountTidning } from './core/tidning.js'; // 📰 Pixelposten – stadens egen tidning (Carl 2026-12-19)
 import { mountMobilen } from './core/mobilen.js'; // 📱 knapparna samlade i figurens mobil
 import { musicTick } from './core/music.js';
 import { recTick } from './core/rec.js';
@@ -1078,6 +1079,7 @@ function boot() {
   mountMenuButton(A);
   mountChat(A);
   mountMobilen(A); // 📱 mobilen nere till höger – raden överst visar bara mätarna (Carl 2026-10-10)
+  mountTidning(A); // 📰 Pixelposten blinkar ovanför mobilen tills det nya numret är läst
   applyHud();
   // huvudmenyn: staden lever bakom panelen tills man väljer figur och trycker Fortsätt
   if (shouldShowMenuAtBoot()) { A.attract = true; fit(); A.go('city'); openMenu(A, { onStart: start }); }

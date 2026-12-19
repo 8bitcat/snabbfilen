@@ -1076,3 +1076,32 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 #toning { position: fixed; inset: 0; z-index: 1; background: #1e1a24; opacity: 0; pointer-events: none; }
 #toning.kor { animation: toning .26s ease-out; }
 @keyframes toning { from { opacity: .94; } to { opacity: 0; } }
+/* 📰 PIXELPOSTEN (js/core/tidning.js, Carl 2026-12-19): knappen blinkar ovanför mobilen tills numret är läst */
+#hud-tidning { display: flex; align-items: center; gap: 6px; background: var(--paper); }
+#hud-tidning[hidden] { display: none; }
+#hud-tidning .pix-ik { width: 32px; height: 32px; }
+#hud-tidning.ny, .menu-fler.tn-ny { animation: tn-blink 1s steps(2) infinite; }
+@keyframes tn-blink { 50% { background: var(--gold); } }
+@media (prefers-reduced-motion: reduce) { #hud-tidning.ny, .menu-fler.tn-ny { animation: none; background: var(--gold); } }
+.tidning { background: #f4efe2; color: #1e1a24; padding: 10px 12px 12px; border: 3px solid #1e1a24; box-shadow: inset 0 0 0 3px #f4efe2, inset 0 0 0 4px #1e1a24; }
+.tidning .tn-huvud { text-align: center; border-bottom: 4px double #1e1a24; padding-bottom: 6px; margin-bottom: 10px; }
+.tidning .tn-namn { font: 40px var(--font); letter-spacing: 3px; color: #9e2a2e; line-height: 1.1; }
+.tidning .tn-rad { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 2px solid #1e1a24; margin-top: 4px; padding-top: 3px; font-size: var(--f1); }
+.tidning h3 { margin: 4px 0 6px; line-height: 1.15; }
+.tidning .tn-stor { font-size: 26px; text-align: center; }
+.tidning .tn-kicker { display: inline-block; background: #9e2a2e; color: #fff8ec; padding: 1px 6px; font-size: var(--f1); }
+.tidning .tn-forsta { text-align: center; border-bottom: 2px solid #1e1a24; padding-bottom: 10px; margin-bottom: 10px; }
+.tidning .tn-ingress { font-weight: bold; }
+.tidning blockquote { margin: 8px auto; max-width: 520px; font-style: italic; }
+.tidning blockquote cite { display: block; font-style: normal; margin-top: 2px; }
+.tidning .tn-ruta { display: inline-block; text-align: left; background: #fff8ec; border: 2px solid #1e1a24; padding: 6px 12px; margin: 4px 0; }
+.tidning .tn-ruta ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.tidning .tn-spalter { columns: 2 300px; column-gap: 18px; column-rule: 1px solid #b8b0a2; }
+.tidning article { break-inside: avoid; margin-bottom: 12px; }
+.tidning .tn-spalter article + article { border-top: 1px solid #b8b0a2; padding-top: 8px; }
+.tidning figure { margin: 6px 0; }
+.tidning figure img { display: block; width: 100%; image-rendering: pixelated; border: 2px solid #1e1a24; }
+.tidning figcaption { font-size: var(--f1); color: #4a4452; margin-top: 2px; }
+.tidning p { margin: 4px 0; }
+.tidning .tn-notiser { background: #fff8ec; border: 2px solid #1e1a24; padding: 6px 10px; margin-top: 6px; }
+.tidning .tn-fot { text-align: center; border-top: 4px double #1e1a24; margin-top: 10px; padding-top: 4px; font-size: var(--f1); }
