@@ -8,14 +8,21 @@
 //   • Bilderna ligger i assets/tidning/ (och återanvänder önskemålens bilder i assets/onskemal/).
 //   • Spelet är för alla åldrar: drinkarna är alkoholfria, och tidningen säljer ingenting (inga köp, inga hjärtan).
 //   • Blinkningen är lugn (1 gång i sekunden) och stängs av med «minska rörelse» i telefonen.
+//   • Nr 2 (Carl 2026-12-19: «gör en rolig artikel om att animal control har hittat alla bortsprungna djur och visa dem
+//     knappen de kan trycka på för att få tillbaka dem»): förstasidan är Djurkontrollen, med knappen som öppnar
+//     🐾 Dina djur är hittade! (js/pets/aterfinna.js). Har man inga borttappade djur står det att alla redan är hemma.
 import { $t } from './i18n.js';
 import { openModal, modalOpen, esc } from './ui.js';
 import { ikonURL } from './pixikon.js';
 import { play } from './sound.js';
 import { inbyggdaUppfyllda } from '../data/onskemal.js';
+import { borttappade, antalBorttappade, openBorttappade } from '../pets/aterfinna.js';   // 🐾 Djurkontrollen (Nr 2)
+import { drawPet } from '../pets/sprites.js';
+import { seededRng } from '../pets/sim.js';
+import { drawPerson, makeLook } from './people.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-19', nr: 1, datum: new Date(2026, 11, 19) };
+export const NUMMER = { id: '2026-12-19-2', nr: 2, datum: new Date(2026, 11, 19) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -80,13 +87,60 @@ function artiklar() {
 
 function notiser() {
   return [
-    $t('🐾 Borttappade husdjur hittar hem: bytte du figur och djuret försvann? Tryck på Hämta hem i menyn.'),
+    $t('🏷️ Satt ditt djur fast på djurNET? Nu går det att sälja det eller ta bort annonsen igen.'),
     $t('💌 Har du en önskan? Tryck på 💌 Önskemål på första sidan och skriv den. Kanske står den i nästa nummer!'),
   ];
 }
 
 const fmtDatum = (d) => { try { return d.toLocaleDateString(document.documentElement.lang || 'sv', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return NUMMER.id; } };
 const bild = ([src, bt]) => `<figure><img src="${esc(src)}" alt="${esc(bt || '')}" loading="lazy">${bt ? `<figcaption>${esc(bt)}</figcaption>` : ''}</figure>`;
+
+// 🚐 Djurkontrollens bil med de hittade djuren (ritas i kod, 120 × 64, förstoras med heltal i CSS)
+let bilBild = '';
+function djurbilBild() {
+  if (bilBild) return bilBild;
+  const W = 120, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const f = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  f('#9fd0f0', 0, 0, W, 34); f('#b8def4', 0, 0, W, 12);   // himlen
+  f('#fff8ec', 14, 6, 12, 3); f('#fff8ec', 16, 4, 7, 2); f('#fff8ec', 78, 8, 10, 2);   // moln
+  [[0, 14, 22, '#c8865a'], [22, 20, 18, '#a8b4c8'], [40, 10, 26, '#d8a860'], [66, 18, 20, '#b07a5a'], [86, 12, 34, '#c89a7a']].forEach(([a, y, w, col]) => {
+    f(col, a, y, w, 34 - y); x.fillStyle = 'rgba(255,248,236,.55)';
+    for (let wy = y + 4; wy < 30; wy += 7) for (let wx = a + 3; wx < a + w - 4; wx += 6) x.fillRect(wx, wy, 3, 4);
+  });
+  f('#c8c0b0', 0, 34, W, 12); f('#e0d8c8', 0, 34, W, 2); f('#6a6470', 0, 46, W, 18); f('#e8d070', 4, 55, 10, 1); f('#e8d070', 30, 55, 10, 1);   // trottoar och gata
+  // bilen
+  const vx = 62, vy = 22;
+  f('#2a1c1e', vx - 1, vy - 1, 52, 25); f('#f4f1ea', vx, vy, 50, 23); f('#d8d0c0', vx, vy + 18, 50, 5);
+  f('#2a1c1e', vx + 38, vy + 3, 11, 8); f('#9fd0f0', vx + 39, vy + 4, 9, 6); f('#d8eef8', vx + 39, vy + 4, 4, 2);   // rutan
+  f('#3a6ad0', vx, vy + 13, 50, 3);   // blå rand
+  f('#e88a30', vx + 14, vy + 5, 5, 4); f('#e88a30', vx + 12, vy + 3, 2, 2); f('#e88a30', vx + 15, vy + 2, 2, 2); f('#e88a30', vx + 19, vy + 3, 2, 2);   // tassen
+  f('#e04848', vx + 20, vy - 4, 4, 3); f('#4a80e0', vx + 24, vy - 4, 4, 3); f('#2a1c1e', vx + 20, vy - 1, 8, 1);   // ljuset på taket
+  f('#2a1c1e', vx + 6, vy + 20, 9, 9); f('#2a1c1e', vx + 36, vy + 20, 9, 9); f('#8a8490', vx + 9, vy + 23, 3, 3); f('#8a8490', vx + 39, vy + 23, 3, 3);   // hjulen
+  f('#f4e8a0', vx + 49, vy + 15, 2, 3);
+  // Berit från Djurkontrollen och djuren
+  try { drawPerson(x, 52, 46, makeLook(seededRng(4711)), 'down', 0); } catch { /* ok */ }
+  const djur = [['katt', 'rodkatt', 8], ['katt', 'svart', 19], ['hund', 'golden', 33], ['katt', 'smoking', 44], ['kanin', 'vit', 104]];
+  djur.forEach(([species, breed, px], i) => { try { drawPet(x, px, 44 + (i % 2), { id: 'tn-djur' + i, species, breed, stage: 'vuxen', sex: 'hona' }, 'sit', 1, 'down'); } catch { /* ok */ } });
+  bilBild = c.toDataURL();
+  return bilBild;
+}
+
+function djurkontrollen() {
+  const n = antalBorttappade();
+  const knappen = n
+    ? `<button type="button" class="btn btn-go tn-djurhem" data-djurhem>${$t`🐾 Hämta hem mina djur (${n})`}</button>`
+    : `<p class="tn-djurklart">${$t('✓ Djurkontrollen har inga djur som är dina – alla dina djur är redan hemma.')}</p>`;
+  return `<article class="tn-forsta" data-art="djurkontrollen">
+      <div class="tn-kicker">${$t('EXTRA! EXTRA!')}</div>
+      <h3 class="tn-stor">${$t('Djurkontrollen har hittat alla bortsprungna djur!')}</h3>
+      <p class="tn-ingress">${$t('Ett fel i staden fick husdjur att försvinna från sina hem. Nu har Djurkontrollen letat igenom varenda gränd – och hittat dem allihop.')}</p>
+      <figure><img class="tn-ritad" src="${djurbilBild()}" alt=""><figcaption>${$t('Djurkontrollens bil fylld med glada djur som vill hem.')}</figcaption></figure>
+      <p>${$t('Katterna satt i kaféets mjölsäckar och såg ut som små snögubbar. En hund hade smugit in på Neonklubben och dansade under discokulan hela natten.')}</p>
+      <p>${$t('Kaninerna hittades i biblioteket, där de hade ätit upp ett helt kapitel om morötter. – Alla mår bra och längtar hem, säger Berit Morrhår på Djurkontrollen.')}</p>
+      <div class="tn-ruta"><b>${$t('Har dina djur försvunnit? Tryck på knappen, så kör Djurkontrollen hem dem till dig.')}</b>${knappen}</div>
+    </article>`;
+}
 
 function forstaSidan() {
   const o = inbyggdaUppfyllda().find((x) => x.id === 'cheyenne');
@@ -114,6 +168,7 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
+    ${djurkontrollen()}
     ${forstaSidan()}
     <div class="tn-spalter">${a}</div>
     <aside class="tn-notiser"><h3>${$t('Korta nyheter')}</h3>${notiser().map((n) => `<p>${esc(n)}</p>`).join('')}</aside>
@@ -126,7 +181,9 @@ let A = null, knapp = null;
 export function openTidning() {
   ls.set(LAST_KEY, NUMMER.id);
   play('click');
-  openModal('📰 ' + $t('Pixelposten'), html());
+  const dlg = openModal('📰 ' + $t('Pixelposten'), html());
+  const dh = dlg?.querySelector?.('[data-djurhem]');   // 🐾 Djurkontrollen: djuren hem
+  if (dh) dh.onclick = () => { play('click'); if (borttappade().length) openBorttappade(A, { namn: A?.avatar?.name || '', klar: () => openTidning() }); };
   uppdatera();
 }
 

@@ -62,6 +62,28 @@ ok(!/guldhjärta|silverhjärta|App Store/i.test(t?.text || ''), 'tidningen sälj
 if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-2-oppen.png` });
 if (SHOT) { await p.evaluate(() => { const b = document.querySelector('#modal .dlg-body'); b.scrollTop = 900; }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-3-artiklar.png` }); }
 
+// 2b. Nr 2: Djurkontrollen på förstasidan och knappen som hämtar hem de borttappade djuren (Carl 19 dec)
+ok(await p.evaluate(() => document.querySelector('#modal .tidning article')?.dataset.art === 'djurkontrollen'), 'förstasidan: Djurkontrollen har hittat alla bortsprungna djur');
+ok(await p.evaluate(() => !document.querySelector('#modal [data-djurhem]') && /redan hemma/.test(document.querySelector('#modal .tn-djurklart')?.textContent || '')), 'utan borttappade djur: «alla dina djur är redan hemma», ingen knapp');
+await p.evaluate(async () => {
+  const { createPetStore } = await import('/js/pets/sim.js');
+  const g = createPetStore({ storage: null });
+  g.adopt('hund', 'golden', 'hane', 'Rocky', 'rum', { day: 1 });
+  for (const n of ['Sasha', 'Milo']) g.adopt('katt', 'vit', 'hane', n, 'rum', { day: 1 });
+  localStorage.setItem('snabbfilen_pets1_undanlagd_1765000000000', JSON.stringify(g.toJSON()));
+  (await import('/js/core/tidning.js')).openTidning();
+});
+await p.waitForTimeout(800);
+const dk = await p.evaluate(() => { const b = document.querySelector('#modal [data-djurhem]'); return b ? { text: b.textContent, anim: getComputedStyle(b).animationName } : null; });
+ok(dk && /\(3\)/.test(dk.text) && dk.anim === 'tn-blink', `med borttappade djur: knappen «${dk?.text?.trim()}» blinkar`);
+if (SHOT) { await p.evaluate(() => { document.querySelector('#modal [data-djurhem]').scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-djurkontrollen.png` }); }
+await p.click('#modal [data-djurhem]'); await p.waitForTimeout(800);
+ok(/Dina djur är hittade/.test(await p.evaluate(() => document.querySelector('#modal .dlg-head')?.textContent || '')), 'knappen öppnar «🐾 Dina djur är hittade!»');
+await p.evaluate(() => [...document.querySelectorAll('#modal .dlg-foot .btn')].find((b) => /Hämta hem dem/.test(b.textContent)).click());
+await p.waitForTimeout(1000);
+const hem = await p.evaluate(async () => ({ djur: (await import('/js/pets/sim.js')).petStore().pets.map((x) => x.name).sort().join(','), tidning: !!document.querySelector('#modal .tidning'), klart: /redan hemma/.test(document.querySelector('#modal .tn-djurklart')?.textContent || '') }));
+ok(hem.djur === 'Milo,Rocky,Sasha' && hem.tidning && hem.klart, `djuren är hemma (${hem.djur}) och tidningen visas igen med «redan hemma»`);
+
 // 3. läst
 await p.evaluate(() => document.querySelector('#modal [data-close]').click());
 await p.waitForTimeout(800);
