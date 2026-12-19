@@ -10,6 +10,12 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.195.0] – 2026-12-19 – Neonklubben, Pixelposten och nya bilar
+- 🪩 Neonklubben på Kajgatan 8 – och en balkong ovanför där klubbljuset blinkar och gästerna skålar.
+- 📰 Pixelposten – stadens egen tidning om allt nytt, på startsidan och i mobilen.
+- 🚗 Finare bilar i Garaget, och två nya: Röda cabben och Rostiga kombin.
+- 📊 Bättre anonym statistik om butiken och om fel i spelet.
+
 ## [0.194.0] – 2026-12-19 – Önskemål, tio mysterier, polisjakt och disco
 - 💌 Önskemål på första sidan: läs vad andra spelare har önskat och fått, ge hjärtan till det du också vill ha och skriv ett eget önskemål. Allt läses igenom innan det syns för andra.
 - 🔍 Tio mysterier över hela staden. Ett nytt fall börjar dagen efter att det förra är löst.

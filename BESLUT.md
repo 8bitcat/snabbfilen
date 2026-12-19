@@ -1,5 +1,19 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-19 – v0.195.0: bilarna (Röda cabben, Rostiga kombin), Neonklubben på Kajgatan 8 med balkongen, Pixelposten
+  (stadens tidning med 4EHIS önskelista på förstasidan) och köp- och felmätningen, allt från sessionen snabbfilen-f5.
+  Mergat in i släppgrenen efter 0.194.0 (f498c2b), byggt och provat i ren worktree.
+- 2026-12-19: Köp- och felmätning (stats8 v2): butiksplatser mobil, dockskap, petaffar, onskemal, appstore; kop med vara,
+  belopp och valuta; App Privacy fick Other Diagnostic Data före släppet. Kanalen (Stats8Brygga) kommer i nästa bygge.
+- 2026-12-19 – 0.194.0 ute: verify 538 av 538 gröna, pushat (dbd3b73), zip ur ren worktree på taggen, Pages visar
+  0.194.0. App Privacy publicerad med fem rader (Device ID, Product Interaction, Other Diagnostic Data för statistik;
+  Other User Content och Purchase History för appens funktion; inget kopplat, ingen spårning). Guld- och silverhjärtat
+  skapade (9 och 29 kr, förbrukningsvaror, 174 länder utan Kina, granskningsbild 1242×2208) och inskickade till Apple.
+  Knappen syns först när Apple godkänt dem. **Mejlmottagaren saknas:** Cloudflare svarar «destination address is not a
+  verified address» för hello@8bitcat.io, och arbetarens token får inte läsa vilken adress som är verifierad. Köpen sparas
+  ändå på servern (`node tools/onskemal.mjs kop`), och `node tools/onskemal.mjs mejltest` provar mejlet. När Carl har
+  sagt adressen: ändra MEJL_TILL i server/kbk-push/wrangler.toml och driftsätt igen.
+
 - 2026-12-19 – v0.194.0, spelaren Cheyennes (4EHIS) önskemål från mejlen 18 dec: tio mysterier, pälsmönster och fem
   frisyrer, disco, polisjobbet med tjuvjakt, bilar, maskeradens veckotema, tio nya plagg och 💌 Önskemål på första
   sidan (kö, egna önskemål, granskning med tools/onskemal.mjs). Hennes bugg: djuren delades av alla figurer och lades
