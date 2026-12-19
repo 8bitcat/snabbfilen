@@ -274,7 +274,7 @@ if (cmd === 'allt') {
     }
     // alla länder, även nya
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
-    if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder`); }
+    if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.filter((t) => t.id !== 'CHN').map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length - 1} länder (utan Kina)`); }   // (Kina: appen finns inte där – APPSTORE-AUTOMATION.md)
     // granskningsbilden
     const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
     if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, P.bild || PNG));
