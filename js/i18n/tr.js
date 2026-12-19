@@ -5339,6 +5339,7 @@ export default {
   "Läppstift": "Ruj",
   "Läpp­piercing": "Dudak piercingi",
   "Läs": "Oku",
+  "Läs Pixelposten – stadens egen tidning": "Pixelposten’i oku – şehrin kendi gazetesi",
   "Läs ett recept i receptboken först!": "Önce tarif kitabından bir tarif oku!",
   "Läs om allt det nya på sidorna här nedanför.": "Tüm yenilikleri aşağıdaki sayfalarda oku.",
   "Läs receptet på {0} i receptboken först.": "Önce tarif kitabından {0} tarifini oku.",

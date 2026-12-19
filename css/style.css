@@ -1080,9 +1080,10 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 #hud-tidning { display: flex; align-items: center; gap: 6px; background: var(--paper); }
 #hud-tidning[hidden] { display: none; }
 #hud-tidning .pix-ik { width: 32px; height: 32px; }
-#hud-tidning.ny, .menu-fler.tn-ny { animation: tn-blink 1s steps(2) infinite; }
+.news-tidning { display: block; width: 100%; margin: 0 0 10px; }
+#hud-tidning.ny, .menu-fler.tn-ny, .news-tidning.tn-ny { animation: tn-blink 1s steps(2) infinite; }
 @keyframes tn-blink { 50% { background: var(--gold); } }
-@media (prefers-reduced-motion: reduce) { #hud-tidning.ny, .menu-fler.tn-ny { animation: none; background: var(--gold); } }
+@media (prefers-reduced-motion: reduce) { #hud-tidning.ny, .menu-fler.tn-ny, .news-tidning.tn-ny { animation: none; background: var(--gold); } }
 .tidning { background: #f4efe2; color: #1e1a24; padding: 10px 12px 12px; border: 3px solid #1e1a24; box-shadow: inset 0 0 0 3px #f4efe2, inset 0 0 0 4px #1e1a24; }
 .tidning .tn-huvud { text-align: center; border-bottom: 4px double #1e1a24; padding-bottom: 6px; margin-bottom: 10px; }
 .tidning .tn-namn { font: 40px var(--font); letter-spacing: 3px; color: #9e2a2e; line-height: 1.1; }

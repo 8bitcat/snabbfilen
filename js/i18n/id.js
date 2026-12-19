@@ -5339,6 +5339,7 @@ export default {
   "Läppstift": "Lipstik",
   "Läpp­piercing": "Tindik bibir",
   "Läs": "Baca",
+  "Läs Pixelposten – stadens egen tidning": "Baca Pixelposten – koran kota ini",
   "Läs ett recept i receptboken först!": "Baca dulu resep di buku resep!",
   "Läs om allt det nya på sidorna här nedanför.": "Baca semua yang baru di halaman-halaman di bawah ini.",
   "Läs receptet på {0} i receptboken först.": "Baca dulu resep {0} di buku resep.",

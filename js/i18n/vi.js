@@ -5339,6 +5339,7 @@ export default {
   "Läppstift": "Son môi",
   "Läpp­piercing": "Khuyên môi",
   "Läs": "Đọc",
+  "Läs Pixelposten – stadens egen tidning": "Đọc Pixelposten – tờ báo của thành phố",
   "Läs ett recept i receptboken först!": "Đọc một công thức trong sách nấu ăn trước đã!",
   "Läs om allt det nya på sidorna här nedanför.": "Đọc mọi điều mới ở các trang bên dưới.",
   "Läs receptet på {0} i receptboken först.": "Đọc công thức {0} trong sách nấu ăn trước đã.",

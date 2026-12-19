@@ -90,6 +90,7 @@ ok(!!(await modalText(p)), 'Dagboken: dagboken öppnas');
 await stang(p);
 await app(p, 'nyheter');
 ok(/v\d+\.\d+/.test(await modalText(p)), 'Nyheter: nyheterna öppnas');
+ok(await p.evaluate(() => !!document.querySelector('#modal .news-tidning')), 'Nyheter: 📰 Pixelposten öppnas härifrån (ingen egen app)');
 await stang(p);
 await app(p, 'installningar');
 const meny = await D(p, () => ({ open: !!document.querySelector('#menu:not(.hidden)'), installn: !document.querySelector('.menu-settings')?.classList.contains('hidden'), ljud: !!document.querySelector('[data-sound]'), zoom: !!document.querySelector('[data-zoom]'), sprak: !!document.querySelector('[data-lang]') }));

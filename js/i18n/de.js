@@ -5339,6 +5339,7 @@ export default {
   "Läppstift": "Lippenstift",
   "Läpp­piercing": "Lippen­piercing",
   "Läs": "Lesen",
+  "Läs Pixelposten – stadens egen tidning": "Lies Pixelposten – die Zeitung der Stadt",
   "Läs ett recept i receptboken först!": "Lies zuerst ein Rezept im Rezeptbuch!",
   "Läs om allt det nya på sidorna här nedanför.": "Lies auf den Seiten unten alles über das Neue.",
   "Läs receptet på {0} i receptboken först.": "Lies zuerst das Rezept für {0} im Rezeptbuch.",
