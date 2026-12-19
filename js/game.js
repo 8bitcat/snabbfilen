@@ -2012,6 +2012,7 @@ export class Game {
       const egen = this.samboSnap(hem);   // (hade jag samma sorts bostad förut får jag tillbaka mina möbler där)
       S.egen = { home: this.home, deco: egen.deco, odling: egen.odling };
       this.home = hem;
+      if (hem === 'gard') this.bondeStart();   // (🚜 bor man på Gården är man bonde – även som sambo)
     }
     this.sambo = S;
     this._samboSig = null;
@@ -2046,7 +2047,7 @@ export class Game {
     if (this.money < insats) return { ok: false, msg: $t`Insatsen är ${fmt(insats)} – du har inte råd än.` };
     this.money -= insats;
     this.home = h.id;
-    if (h.id === 'gard' && !this.bonde) this.bonde = { djur: { hona: 6, ko: 2, far: 4 }, fodrad: this.day, agg: 0, mjolkat: 0, klippt: 0, ull: 0 };   // djuren ingår
+    if (h.id === 'gard') this.bondeStart();   // djuren ingår
     this.save();
     return { ok: true };
   }
@@ -2119,7 +2120,11 @@ export class Game {
   }
 
   // ---------- bondgården (Gården i landet) ----------
-  bondeHar() { return this.home === 'gard' && !!this.bonde; }
+// Spelarbugg 19 dec (4EHIS): «me and my husband just got the farm house but i can't access the barn to feed animals or
+  // the farmers shop due to it saying i need to buy the farm house but he bought it and i pay rent». Djuren skapades bara
+  // när man själv köpte Gården – den som flyttade in hos sin sambo fick inga och var utelåst. Nu får båda djuren.
+  bondeStart() { if (!this.bonde) this.bonde = { djur: { hona: 6, ko: 2, far: 4 }, fodrad: this.day, agg: 0, mjolkat: 0, klippt: 0, ull: 0 }; return this.bonde; }
+  bondeHar() { if (this.home === 'gard' && !this.bonde) this.bondeStart(); return this.home === 'gard' && !!this.bonde; }
   fodderKostnad() { const d = this.bonde?.djur || {}; return Object.entries(GARDSDJUR).reduce((a, [k, D]) => a + (d[k] | 0) * D.foder, 0); }
   // mätta i dag? (fodrade i dag eller i går – fodret räcker ett dygn)
   djurMatta() { return !!this.bonde && (this.bonde.fodrad | 0) >= this.day - 1; }
