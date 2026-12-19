@@ -1,7 +1,7 @@
 // Funktionstest av PIXELPOSTEN (js/core/tidning.js):
 //   1. nytt nummer → 📰 Tidningen blinkar ovanför mobilen
 //   2. tryck → tidningen öppnas: namnet 4EHIS, önskelistan, alla artiklar och att varje bild laddas
-//   3. läst → knappen försvinner, och tidningen finns kvar som appen i mobilen (utan NY)
+//   3. läst → knappen försvinner, och tidningen finns kvar överst i mobilens app Nyheter (ingen egen app, så alla ryms)
 //   4. telefon 390×844: tidningen ryms på bredden
 //   node tools/tidning-test.mjs   (SMOKE_PORT=62058; SHOT=mapp för bilder)
 import { createRequire } from 'module';
@@ -67,11 +67,13 @@ await p.evaluate(() => document.querySelector('#modal [data-close]').click());
 await p.waitForTimeout(800);
 ok(await p.evaluate(() => document.getElementById('hud-tidning').hidden), 'knappen försvinner när numret är läst');
 await p.click('#hud-mobil'); await p.waitForTimeout(400);
-const app = await p.evaluate(() => { const b = document.querySelector('#mobilen [data-app="tidning"]'); return b ? { badge: !b.querySelector('.mob-badge').classList.contains('hidden') } : null; });
-ok(!!app, 'appen 📰 Tidningen finns i mobilen');
-ok(app && !app.badge, 'appen har ingen NY-lapp när numret är läst');
-await p.click('#mobilen [data-app="tidning"]'); await p.waitForTimeout(800);
-ok(await p.evaluate(() => !!document.querySelector('#modal .tidning')), 'tidningen öppnas från mobilen');
+ok(await p.evaluate(() => !document.querySelector('#mobilen [data-app="tidning"]')), 'ingen egen app för tidningen (alla appar ryms på en skärm)');
+await p.click('#mobilen [data-app="nyheter"]'); await p.waitForTimeout(1200);
+const tn = await p.evaluate(() => { const b = document.querySelector('#modal .news-tidning'); return b ? { ny: b.classList.contains('tn-ny'), forst: b === document.querySelector('#modal .dlg-body').firstElementChild } : null; });
+ok(!!tn && tn.forst, 'Nyheter i mobilen: 📰 Pixelposten överst');
+ok(tn && !tn.ny, 'knappen blinkar inte när numret är läst');
+await p.click('#modal .news-tidning'); await p.waitForTimeout(800);
+ok(await p.evaluate(() => !!document.querySelector('#modal .tidning')), 'tidningen öppnas från mobilen (via Nyheter)');
 await p.close();
 
 // 4. telefon

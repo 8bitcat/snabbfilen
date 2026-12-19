@@ -8,6 +8,7 @@
 import { VERSION, TITLE } from '../version.js';
 import { openModal, modalOpen, toast, esc } from './ui.js';
 import { $t } from './i18n.js';
+import { openTidning, tidningOlast } from './tidning.js';   // 📰 Pixelposten överst i Nyheter
 
 const SEEN_KEY = 'snabbfilen_seen_version';
 const BACKUPS_KEY = 'snabbfilen_backups';
@@ -146,6 +147,13 @@ export async function openNews() {
   } catch { /* offline – visa det vi vet */ }
   if (!list.length) list = [{ version: VERSION, date: '', title: TITLE, items: [] }];
   const dlg = openModal(APP ? $t('Nyheter i Pixelcity') : $t('Nyheter i Snabbfilen'), newsHtml(list));
+  // 📰 Pixelposten: stadens tidning öppnas härifrån (i mobilen är den en del av appen Nyheter, så alla appar ryms på en skärm)
+  const tn = document.createElement('button');
+  tn.className = 'btn news-tidning' + (tidningOlast() ? ' tn-ny' : '');
+  tn.dataset.tidning = '';
+  tn.textContent = '📰 ' + $t('Läs Pixelposten – stadens egen tidning');
+  tn.onclick = () => openTidning();
+  dlg.querySelector('.dlg-body')?.prepend(tn);
   for (const b of dlg.querySelectorAll('[data-restore]')) {
     b.onclick = () => {
       const entry = listBackups().find((x) => x.key === b.dataset.restore);

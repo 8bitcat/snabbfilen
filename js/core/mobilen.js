@@ -37,7 +37,7 @@ import { openMysteriet, mysteriumStart, kapitelVantar } from './mysterium.js';  
 import { openDjurnet, djurnetBadge, djurnetStart } from './djurnetapp.js';   // 🐾 djurNET – köpa och sälja djur
 import { openJulkalender, julkalenderSyns, luckorVantar } from './julkalender.js';   // 🎄 julkalendern (december)
 import { openKortApp } from './kortapp.js';   // 🃏 pixelkortsalbumet (Carl 2026-10-12)   // 🎁 presenterna (Carl 2026-10-12)
-import { openTidning, tidningOlast } from './tidning.js';   // 📰 Pixelposten (Carl 2026-12-19)
+import { tidningOlast } from './tidning.js';   // 📰 Pixelposten (Carl 2026-12-19) – öppnas överst i appen Nyheter
 import { openButik, butikFinns } from './kop.js';   // 🛍️ Butiken – köp i appen (bara i iOS-appen, 2026-11-18)
 
 const APPAR = [
@@ -62,7 +62,6 @@ const APPAR = [
   { id: 'vecka', src: 'hud-week', ik: 'vecka', namn: $t('Veckan') },
   { id: 'dagbok', src: 'hud-diary', ik: 'dagbok', namn: $t('Dagboken') },
   { id: 'nyheter', src: 'hud-version', ik: 'nyheter', namn: $t('Nyheter') },
-  { id: 'tidning', fn: () => openTidning(), ik: 'tidning', namn: $t('Tidningen') },   // 📰 Pixelposten
   { id: 'petmode', fn: (A) => A.openPetmode?.(), ik: 'petmode', namn: $t('Pet mode') },   // 🐾 djuren – tillbaka hit när man lämnar
   { id: 'dockskap', fn: (A) => A.openDockskap?.(), ik: 'dockskap', namn: $t('Dockskåp') },   // 🧸 lekläget
   { id: 'butik', fn: (A) => openButik(A), ik: 'butik', namn: $t('Butik'), syns: () => butikFinns() },   // bara i appen
@@ -165,8 +164,7 @@ function uppdatera() {
   badge('sms', sms ? String(sms) : '');
   badge('djurnet', djur ? String(djur) : '');
   badge('mysterium', kapitelVantar(A) ? $t('NY') : '');
-  badge('nyheter', ny ? $t('NY') : '');
-  badge('tidning', tidningOlast() ? $t('NY') : '');
+  badge('nyheter', ny || tidningOlast() ? $t('NY') : '');   // (📰 ett oläst nummer av Pixelposten räknas som nyheter)
   badge('rost', rostPa ? $t('PÅ') : '');
   const g = A?.game;
   if (g) {
