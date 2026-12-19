@@ -21,6 +21,7 @@ import { drawPerson, makeLook } from './people.js';
 import { seededRng } from '../pets/sim.js';
 import { djurVanKan, djurVanHarId, djurVanAnnonsera, djurVanTaBort, djurVanLista, djurVanKop, djurVanSalda, djurVanKvittera } from '../net/djurvan.js';
 import { tvatta } from '../net/skydd.js';
+import { antalBorttappade, openBorttappade } from '../pets/aterfinna.js';   // 🐾 Djurkontrollen har dina borttappade djur
 import { dn, varde, annonsera, taBortAnnons, djurnetTick, pruta, tackaNej, saljTill, halsningText, utbud, kopFranUppfodare, djurnetNytt, MAX_ANNONSER, MIN_PRIS, MAX_PRIS } from '../pets/djurnet.js';
 
 let A = null, flik = 'salj';
@@ -137,6 +138,8 @@ export function openDjurnet(A0, f) {
   const flikar = [['salj', $t('🏷️ Sälj')], ['kop', $t('🛒 Köp')], ['brev', $t('💌 Brevlådan')]];
   const nyBrev = D.halsningar.filter((h) => h.ny).length, nyBud = D.annonser.filter((a) => a.bud?.ny).length;
   let html = `<div class="dn-logo">djur<b>NET</b><span>${$t('Köp och sälj djur')}</span></div><div class="dn-flikar">${flikar.map(([id, n]) => `<button type="button" class="btn btn-small${flik === id ? ' btn-go' : ''}" data-flik="${id}">${n}${id === 'brev' && nyBrev ? ` <span class="dn-ny">${nyBrev}</span>` : id === 'salj' && nyBud ? ` <span class="dn-ny">${nyBud}</span>` : ''}</button>`).join('')}</div>`;
+  const hittade = antalBorttappade();   // (Carl 19 dec: knappen som hämtar hem djuren ska finnas på fler ställen)
+  if (hittade) html += `<div class="dn-rad dn-hittade"><div class="dn-text"><b>${$t`🐾 Djurkontrollen har hittat ${hittade} av dina djur!`}</b></div><div class="dn-knappar"><button class="btn btn-small btn-go" data-aterfinna>${$t('Hämta hem')}</button></div></div>`;
   if (flik === 'salj') {
     const annonser = D.annonser.map((a) => ({ a, p: store.petById(a.pet) })).filter((x) => x.p);
     html += `<div class="dn-lista">`;
@@ -183,6 +186,8 @@ export function openDjurnet(A0, f) {
   }
   const dlg = openModal('🐾 djurNET', html, [{ label: $t('Stäng'), onClick: closeModal }]);
   dlg.querySelectorAll('[data-flik]').forEach((b) => (b.onclick = () => openDjurnet(A, b.dataset.flik)));
+  const af = dlg.querySelector('[data-aterfinna]');
+  if (af) af.onclick = () => { play('click'); openBorttappade(A, { namn: A?.avatar?.name || '', klar: () => openDjurnet(A) }); };
   dlg.querySelectorAll('[data-lagg]').forEach((b) => (b.onclick = () => prisDialog(b.dataset.lagg)));
   dlg.querySelectorAll('[data-tabort]').forEach((b) => (b.onclick = async () => {
     b.disabled = true;

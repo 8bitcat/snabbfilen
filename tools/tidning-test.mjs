@@ -74,6 +74,14 @@ await p.evaluate(async () => {
   (await import('/js/core/tidning.js')).openTidning();
 });
 await p.waitForTimeout(800);
+// (knappen finns också i djurNET – Carl 19 dec: «lägg den under inställningarna och mer»)
+await p.evaluate(async () => (await import('/js/core/djurnetapp.js')).openDjurnet(SF, 'salj')); await p.waitForTimeout(400);
+const dnh = await p.evaluate(() => document.querySelector('#modal .dn-hittade')?.textContent || '');
+ok(/3/.test(dnh) && /Djurkontrollen/.test(dnh), `djurNET: «${dnh.trim().replace(/\s+/g, ' ')}»`);
+await p.click('#modal .dn-hittade [data-aterfinna]'); await p.waitForTimeout(600);
+ok(/Dina djur är hittade/.test(await p.evaluate(() => document.querySelector('#modal .dlg-head')?.textContent || '')), 'djurNET: Hämta hem öppnar «Dina djur är hittade!»');
+await p.evaluate(() => [...document.querySelectorAll('#modal .dlg-foot .btn')].find((b) => /Inte nu/.test(b.textContent)).click()); await p.waitForTimeout(600);
+await p.evaluate(async () => (await import('/js/core/tidning.js')).openTidning()); await p.waitForTimeout(800);
 const dk = await p.evaluate(() => { const b = document.querySelector('#modal [data-djurhem]'); return b ? { text: b.textContent, anim: getComputedStyle(b).animationName } : null; });
 ok(dk && /\(3\)/.test(dk.text) && dk.anim === 'tn-blink', `med borttappade djur: knappen «${dk?.text?.trim()}» blinkar`);
 if (SHOT) { await p.evaluate(() => { document.querySelector('#modal [data-djurhem]').scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-djurkontrollen.png` }); }

@@ -176,7 +176,7 @@ function render() {
       <div class="menu-row"><span>📊 ${$t('Mätare')}</span><button class="btn btn-small" data-hud>${hudMode() === 'pix' ? $t('PIXEL uppe till vänster') : $t('RAD överst')}</button></div>
       ${opts.pause ? `<div class="menu-row"><span>🧭 ${$t('Startguiden')}</span><button class="btn btn-small ${guideOn() ? 'btn-go' : ''}" data-guide>${guideOn() ? $t('PÅ') : $t('Börja om')}</button></div>` : ''}
       ${notiserFinns() ? `<div class="menu-row"><span>🔔 ${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
-      ${A?.game?.home && borttappade().length ? `<div class="menu-row"><span>🐾 ${$t('Borttappade djur')}</span><button class="btn btn-small btn-go" data-aterfinna>${$t('Hämta hem')}</button></div>` : ''}
+      ${A?.game?.home ? `<div class="menu-row"><span>🐾 ${$t('Borttappade djur')}</span>${borttappade().length ? `<button class="btn btn-small btn-go" data-aterfinna>${$t`Hämta hem (${borttappade().reduce((n, x) => n + x.pets.length, 0)})`}</button>` : `<span>${$t('✓ Alla är hemma')}</span>`}</div>` : ''}
       ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
     </div>

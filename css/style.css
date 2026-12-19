@@ -908,6 +908,7 @@ html.foto-lage #emotes, html.foto-lage #chat, html.foto-lage #startguide, html.f
 .dn-lista { display: grid; gap: 6px; max-height: min(46vh, 340px); overflow-y: auto; padding-right: 2px; }
 .dn-rubrik { font-size: var(--f2); margin: 6px 0 2px; color: var(--muted); }
 .dn-rad { display: grid; grid-template-columns: 60px 1fr auto; gap: 8px; align-items: center; background: #fff; border: 3px solid var(--ink); padding: 4px 6px; }
+.dn-rad.dn-hittade { grid-template-columns: 1fr auto; background: #fff4c7; margin-bottom: 6px; }   /* 🐾 Djurkontrollen har dina borttappade djur */
 .dn-rad img { width: 60px; height: 50px; image-rendering: pixelated; background: #e9e4f0; } .dn-rad .dn-foto { width: 96px; height: 72px; }
 .dn-brev { grid-template-columns: 96px 1fr; }
 .dn-text { font-size: var(--f2); line-height: 1.1; min-width: 0; } .dn-text small { font-size: var(--f1); color: var(--muted); }
