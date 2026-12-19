@@ -1,5 +1,10 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-19: **Hjärtmejlet fungerar.** hello@8bitcat.io är själv en vidarebefordran och kan inte vara mottagare. MEJL_TILL är
+  nu en hemlighet i workern (wrangler secret put MEJL_TILL) med den verifierade adressen som hello@ vidarebefordras till, och
+  inte en var i wrangler.toml, eftersom repot är publikt. Workern driftsatt igen, och onskemal.mjs mejltest gick fram.
+- 2026-12-19: djurNET mellan vänner låste djur (4EHIS: «2 male cats I couldn't sell … they were stuck»). Servern glömmer
+  annonserna efter 7 dagar, och spelet trodde då att en vän hade köpt djuret. Nu frågar spelet om köpet verkligen finns (572b987).
 - 2026-12-19 – v0.195.0: bilarna (Röda cabben, Rostiga kombin), Neonklubben på Kajgatan 8 med balkongen, Pixelposten
   (stadens tidning med 4EHIS önskelista på förstasidan) och köp- och felmätningen, allt från sessionen snabbfilen-f5.
   Mergat in i släppgrenen efter 0.194.0 (f498c2b), byggt och provat i ren worktree.
