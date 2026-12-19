@@ -1,5 +1,10 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-19 – v0.195.1 (Carl: «skicka in och gör fixen», «en bugg fixa den och släpp allting sen», «fixa så de har samma
+  gårdsdjur», «lägg den under inställningarna och mer»): från 4EHIS som självuppdatering: djurNET-djuren som satt fast
+  (572b987), sambon på Gården som var utelåst (1a8fe7a), samma gårdsdjur för båda (2c6bb91), Pixelposten nr 2 med
+  Djurkontrollens knapp (919f286) och samma knapp i Inställningar och djurNET. Släppt från snabbfilen-f5, eftersom
+  släpp-sessionen var borta.
 - 2026-12-19: **Hjärtmejlet fungerar.** hello@8bitcat.io är själv en vidarebefordran och kan inte vara mottagare. MEJL_TILL är
   nu en hemlighet i workern (wrangler secret put MEJL_TILL) med den verifierade adressen som hello@ vidarebefordras till, och
   inte en var i wrangler.toml, eftersom repot är publikt. Workern driftsatt igen, och onskemal.mjs mejltest gick fram.

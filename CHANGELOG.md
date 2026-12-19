@@ -10,6 +10,12 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.195.1] – 2026-12-19 – Djurkontrollen hittar alla djur
+- 📰 Pixelposten nr 2: Djurkontrollen har hittat alla bortsprungna djur – tryck på knappen i tidningen, i Inställningar eller i djurNET så kommer de hem.
+- 🚜 Bor ni ihop på Gården har ni nu samma gårdsdjur, och båda kommer in i ladugården och gårdsbutiken.
+- 🐾 Djur som legat ute på djurNET hos vännerna i mer än en vecka går att sälja och ta bort igen – de satt fast förut.
+
+
 ## [0.195.0] – 2026-12-19 – Neonklubben, Pixelposten och nya bilar
 - 🪩 Neonklubben på Kajgatan 8 – och en balkong ovanför där klubbljuset blinkar och gästerna skålar.
 - 📰 Pixelposten – stadens egen tidning om allt nytt, på startsidan och i mobilen.
