@@ -56,14 +56,25 @@ ok(!!t, 'tidningen öppnas');
 ok(/PIXELPOSTEN/.test(t?.text || ''), 'tidningshuvudet PIXELPOSTEN');
 ok(/4EHIS/.test(t?.text || ''), 'hon står med sitt namn i spelet, 4EHIS');
 ok(/Neonklubben/.test(t?.text || '') && /Tjuvjakt/.test(t?.text || '') && /cabben/.test(t?.text || '') && /mysterier/i.test(t?.text || ''), 'klubben, tjuvjakten, bilarna och mysterierna står med');
-ok(t?.art >= 9, `${t?.art} artiklar`);
-ok(t?.imgs >= 10 && !t?.trasiga.length, `${t?.imgs} bilder laddas${t?.trasiga.length ? ' – trasiga: ' + t.trasiga.join(', ') : ''}`);
+ok(t?.art >= 12, `${t?.art} artiklar`);
+ok(t?.imgs >= 11 && !t?.trasiga.length, `${t?.imgs} bilder laddas${t?.trasiga.length ? ' – trasiga: ' + t.trasiga.join(', ') : ''}`);
 ok(!/guldhjärta|silverhjärta|App Store/i.test(t?.text || ''), 'tidningen säljer ingenting');
 if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-2-oppen.png` });
 if (SHOT) { await p.evaluate(() => { const b = document.querySelector('#modal .dlg-body'); b.scrollTop = 900; }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-3-artiklar.png` }); }
 
-// 2b. Nr 2: Djurkontrollen på förstasidan och knappen som hämtar hem de borttappade djuren (Carl 19 dec)
-ok(await p.evaluate(() => document.querySelector('#modal .tidning article')?.dataset.art === 'djurkontrollen'), 'förstasidan: Djurkontrollen har hittat alla bortsprungna djur');
+// 2a. Nr 3 (Carl 20 dec: «Skriv i tidningen igen..»): Gården som sambor delar överst, djurNET-katterna och Nanis önskemål
+const n3 = await p.evaluate(() => { const arts = [...document.querySelectorAll('#modal .tidning article')]; const g = arts[0]; return { forst: g?.dataset.art, gardBild: !!g?.querySelector('img[src$="gard.jpg"]')?.naturalWidth, gardText: g?.textContent || '', ordning: arts.slice(0, 3).map((a) => a.dataset.art).join(','), djurnet: /Katterna på djurNET/.test(document.querySelector('#modal [data-art="djurnet"]')?.textContent || ''), nani: /Nani/.test(document.querySelector('#modal [data-art="onskan"]')?.textContent || ''), knapp: !!document.querySelector('#modal [data-art="onskan"] [data-onskemal]') }; });
+ok(n3.forst === 'gard' && n3.gardBild && /Gården blir gemensam/.test(n3.gardText) && /4EHIS/.test(n3.gardText), 'Nr 3: förstasidan är «Gården blir gemensam» med bild, och 4EHIS står med');
+ok(n3.ordning === 'gard,djurkontrollen,forsta', `Djurkontrollen står kvar efter Gården (${n3.ordning})`);
+ok(n3.djurnet, 'artikeln «Katterna på djurNET är fria igen»');
+ok(n3.nani && n3.knapp, 'Nanis önskemål med knappen 💌 Skriv ett önskemål');
+if (SHOT) { await p.evaluate(() => { document.querySelector('#modal [data-art="onskan"]').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-nr3-onskan.png` }); }
+await p.click('#modal [data-onskemal]'); await p.waitForTimeout(800);
+ok(/Önskemål/.test(await p.evaluate(() => document.querySelector('#modal .dlg-head')?.textContent || '')), 'knappen öppnar 💌 Önskemål');
+await p.evaluate(async () => (await import('/js/core/tidning.js')).openTidning()); await p.waitForTimeout(800);
+
+// 2b. Nr 2: Djurkontrollen (nu andra artikeln) och knappen som hämtar hem de borttappade djuren (Carl 19 dec)
+ok(await p.evaluate(() => !!document.querySelector('#modal .tidning article[data-art="djurkontrollen"]')), 'Djurkontrollen har hittat alla bortsprungna djur');
 ok(await p.evaluate(() => !document.querySelector('#modal [data-djurhem]') && /redan hemma/.test(document.querySelector('#modal .tn-djurklart')?.textContent || '')), 'utan borttappade djur: «alla dina djur är redan hemma», ingen knapp');
 await p.evaluate(async () => {
   const { createPetStore } = await import('/js/pets/sim.js');

@@ -1084,6 +1084,7 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 .news-tidning { display: block; width: 100%; margin: 0 0 10px; }
 .tidning .tn-djurhem { display: block; width: 100%; margin: 8px 0 2px; font-size: var(--f2); animation: tn-blink 1s steps(2) infinite; }
 .tidning .tn-djurklart { margin: 6px 0 0; font-weight: bold; }
+.tidning .tn-knapp { display: block; width: 100%; margin: 8px 0 2px; font-size: var(--f2); }
 .tidning img.tn-ritad { width: 100%; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { .tidning .tn-djurhem { animation: none; } }
 #hud-tidning.ny, .menu-fler.tn-ny, .news-tidning.tn-ny { animation: tn-blink 1s steps(2) infinite; }

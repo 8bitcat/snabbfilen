@@ -11,6 +11,10 @@
 //   • Nr 2 (Carl 2026-12-19: «gör en rolig artikel om att animal control har hittat alla bortsprungna djur och visa dem
 //     knappen de kan trycka på för att få tillbaka dem»): förstasidan är Djurkontrollen, med knappen som öppnar
 //     🐾 Dina djur är hittade! (js/pets/aterfinna.js). Har man inga borttappade djur står det att alla redan är hemma.
+//   • Nr 3 (Carl 2026-12-20: «Skriv i tidningen igen..»): förstasidan är Gården som sambor nu delar (samma djur,
+//     ladugården och gårdsbutiken för båda), sedan djurNET-katterna som går att sälja eller ta bort igen och Nanis
+//     önskemål med knappen 💌 Önskemål. Djurkontrollen och knappen står kvar för den som har djur kvar att hämta.
+//     Inga hjärtan nämns (de ligger hos Apple för granskning).
 import { $t } from './i18n.js';
 import { openModal, modalOpen, esc } from './ui.js';
 import { ikonURL } from './pixikon.js';
@@ -20,9 +24,10 @@ import { borttappade, antalBorttappade, openBorttappade } from '../pets/aterfinn
 import { drawPet } from '../pets/sprites.js';
 import { seededRng } from '../pets/sim.js';
 import { drawPerson, makeLook } from './people.js';
+import { openOnskemal } from './onskemal.js';   // 💌 knappen i önskemålsartikeln (Nr 3)
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-19-2', nr: 2, datum: new Date(2026, 11, 19) };
+export const NUMMER = { id: '2026-12-20-3', nr: 3, datum: new Date(2026, 11, 20) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -34,6 +39,25 @@ export const tidningOlast = () => ls.get(LAST_KEY) !== NUMMER.id;
 // { rubrik, ingress, text: [stycken], bilder: [[src, bildtext]], stor }
 function artiklar() {
   return [
+    {
+      id: 'onskan', rubrik: $t`${'Nani'} önskar bröllop, bio och fler jobb`,
+      ingress: $t`Önskemålen fortsätter att komma in. Det senaste är från ${'Nani'}, som vill kunna bli kär och gifta sig i Pixelcity.`,
+      text: [
+        $t`${'Nani'} önskar också fler ställen att gå på dejt – bio, restaurang och park – och fler platser att besöka, som en strand, ett hotell och ett köpcentrum. Dessutom fler jobb, som läkare och lärare.`,
+        $t('En del finns redan: Neonklubben för den som vill dansa, polisjobbet med tjuvjakt och de nya kläderna, frisyrerna och dräkterna. Resten står på önskelistan.'),
+      ],
+      bilder: [],
+      knapp: { text: $t('Vad önskar du dig? Skriv till Pixelcity – alla önskemål blir lästa.'), html: `<button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button>` },
+    },
+    {
+      id: 'djurnet', rubrik: $t('Katterna på djurNET är fria igen'),
+      ingress: $t('Annonser som hade gått ut fastnade, och djuren gick varken att sälja eller ta tillbaka. Nu är felet lagat.'),
+      text: [
+        $t('När en annons på djurNET är för gammal försvinner den från torget. Förut trodde spelet då att djuret redan var sålt, och katten satt fast i annonsen.'),
+        $t('Nu kan du sälja djuret igen, eller ta bort annonsen så att det kommer hem till dig.'),
+      ],
+      bilder: [],
+    },
     {
       id: 'klubb', rubrik: $t('Neonklubben öppnar på Kajgatan 8'),
       ingress: $t('Liveband, neonljus och ett stort dansgolv. Stadens nya klubb har öppet varje kväll kl 16–24.'),
@@ -87,7 +111,7 @@ function artiklar() {
 
 function notiser() {
   return [
-    $t('🏷️ Satt ditt djur fast på djurNET? Nu går det att sälja det eller ta bort annonsen igen.'),
+    $t('🐾 Saknar du ett djur? Knappen Hämta hem finns nu också i ⚙️ Inställningar och i djurNET.'),
     $t('💌 Har du en önskan? Tryck på 💌 Önskemål på första sidan och skriv den. Kanske står den i nästa nummer!'),
   ];
 }
@@ -142,6 +166,20 @@ function djurkontrollen() {
     </article>`;
 }
 
+// 🚜 Nr 3: Gården blir gemensam för den som bor ihop
+function gardSidan() {
+  const o = inbyggdaUppfyllda().find((x) => x.id === 'cheyenne');
+  const namn = esc(o?.namn || '4EHIS');
+  return `<article class="tn-forsta" data-art="gard">
+      <div class="tn-kicker">${$t('NYTT PÅ LANDET')}</div>
+      <h3 class="tn-stor">${$t('Gården blir gemensam')}</h3>
+      <p class="tn-ingress">${$t('Bor ni ihop på Gården? Nu har ni samma kor, får och höns – och båda kan gå in i ladugården och gårdsbutiken.')}</p>
+      ${bild(['assets/tidning/gard.jpg', $t('Ladugården, silon och hönsgården ute på Landet.')])}
+      <p>${$t`Förut kom bara den som hade köpt gården in i ladugården. Den som flyttade in fick stå utanför och titta på korna. ${namn} märkte felet och skrev till Pixelcity.`}</p>
+      <p>${$t('Nu matar ni djuren tillsammans, och mjölken, äggen och ullen hamnar på samma gård. Flyttar ni isär stannar djuren hos den som äger gården.')}</p>
+    </article>`;
+}
+
 function forstaSidan() {
   const o = inbyggdaUppfyllda().find((x) => x.id === 'cheyenne');
   const namn = esc(o?.namn || '4EHIS');
@@ -162,12 +200,14 @@ function html() {
       ${x.ingress ? `<p class="tn-ingress">${esc(x.ingress)}</p>` : ''}
       ${x.bilder.map(bild).join('')}
       ${x.text.map((p) => `<p>${esc(p)}</p>`).join('')}
+      ${x.knapp ? `<div class="tn-ruta"><b>${esc(x.knapp.text)}</b>${x.knapp.html}</div>` : ''}
     </article>`).join('');
   return `<div class="tidning">
     <header class="tn-huvud">
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
+    ${gardSidan()}
     ${djurkontrollen()}
     ${forstaSidan()}
     <div class="tn-spalter">${a}</div>
@@ -184,6 +224,8 @@ export function openTidning() {
   const dlg = openModal('📰 ' + $t('Pixelposten'), html());
   const dh = dlg?.querySelector?.('[data-djurhem]');   // 🐾 Djurkontrollen: djuren hem
   if (dh) dh.onclick = () => { play('click'); if (borttappade().length) openBorttappade(A, { namn: A?.avatar?.name || '', klar: () => openTidning() }); };
+  const ok = dlg?.querySelector?.('[data-onskemal]');   // 💌 Nanis artikel: skriv ett eget önskemål
+  if (ok) ok.onclick = () => { play('click'); openOnskemal(); };
   uppdatera();
 }
 
