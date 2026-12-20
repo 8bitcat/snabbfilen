@@ -1,3 +1,10 @@
+# Tillägg 2026-12-20 – Testet av produktsidan (PPO) och djurikonen
+
+- **PPO-testet «Djuren först» är inskickat och väntar på Apple** (WAITING_FOR_REVIEW, test 4030e3bf-ffa6-48b3-8e67-e5dec58131ef, eget inskick 425913fc). Hälften av besökarna i en-US och sv ser bilden «Adopt your first pet / Adoptera ditt första djur» först, och sedan de tre iPhone-bilderna som ligger ute. iPad och övriga språk visar originalet.
+- **När Apple har godkänt testet:** starta det med `node app/tools/asc-ppo.mjs starta` (`lista` visar läget). Låt det gå minst 14 dagar, eller tills Apple visar ett säkert resultat, och gör sedan vinnaren till standard. Ingen egen vänteloop: tornet väcker appen när Apple har svarat.
+- **Djurikonen (apprapportens p5) följer med nästa version.** En alternativ ikon måste ligga i bygget (alternate app icons), så den testas med PPO först när nästa version är ute.
+- Bilden görs om med `node app/tools/ppo-snap.mjs --lang en|sv` (servern på SMOKE_PORT). Utsnitten väljs per språk, eftersom djuren går omkring. Bilderna ligger i `app/store/ppo/`, som git ignorerar.
+
 # Tillägg 2026-12-17 – Apprapportens 21 val (v0.192.0 + v0.193.0)
 - Alla 21 val är byggda, och vad som hör till vilket släpp står i BESLUT.md (en rad per val). Allt går som självuppdatering, inget nytt app-bygge.
 - **v0.192.0** är ute (3c16198, Pages 0.192.0, zip-filen byggd från taggen). **v0.193.0** (d200b91) är taggad. Se BESLUT.md för om den är pushad.
