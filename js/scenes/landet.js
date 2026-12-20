@@ -44,8 +44,8 @@ export function makeLandet(A) {
   const applyRide = () => { const F = fordon(); walker.speed = A.ridHast ? GANG * 2.2 : GANG * (F ? F.fart : 1); };
   applyRide();
   walker.setObstacles([...landHinder(), [BUTIK.x - 16, BUTIK.y - 6, BUTIK.x + 16, BUTIK.y + 1],
-    // rekvisitan man inte går igenom (deko.js dekoBitar): brevlådorna, mjölkpallen, plastbalarna och halmbalarna
-    [736, 208, 749, 213], [HALLPLATS.x + 44, HALLPLATS.y - 2, HALLPLATS.x + 60, HALLPLATS.y + 3], [1106, 175, 1132, 181], [1000, 180, 1024, 186]]);
+    // rekvisitan man inte går igenom (deko.js dekoBitar): brevlådorna, mjölkpallen och plastbalarna
+    [736, 208, 749, 213], [HALLPLATS.x + 44, HALLPLATS.y - 2, HALLPLATS.x + 60, HALLPLATS.y + 3], [1106, 175, 1132, 181]]);
   walker.snapFree();
   const talk = createSpeech();
   let t = 0, hover = null, banner = 0, ridDir = 'right';

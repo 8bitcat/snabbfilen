@@ -422,7 +422,7 @@ export function dekoBitar() {
   add(SMATT.kar(), KOHAGE[2] - 22, KOHAGE[1] + 14);              // vattenkar i kohagens hörn
   add(SMATT.kar(), HASTHAGE[2] - 22, HASTHAGE[1] + 16);          // … och i hästhagen
   add(SMATT.balar(), 1119, 180);                                 // plastbalarna mellan silon och hönsgården
-  add(SMATT.halm(), 1012, L.VERGE_N[0] - 1);                     // halmbalar vid ladugårdsknuten
+  // (halmbalarna vid ladugården ritas av ladans egen bild i hus.js)
   // buskar och stenar i kullkanten norr om hagarna (dit går man inte) och längs skogsbrynet
   const B = [[18, 108, 9, 5, 0], [84, 109, 7, 4, 0xffb0d2], [652, 109, 8, 5, 0], [688, 108, 6, 4, 0xfff088], [1108, 108, 9, 5, 0], [1222, 109, 7, 4, 0xffffff], [1712, 108, 8, 5, 0], [1990, 109, 9, 5, 0xffb0d2], [2090, 108, 7, 4, 0], [2330, 109, 9, 5, 0], [2376, 322, 8, 5, 0xfff088], [1344, 512, 8, 4, 0]];
   B.forEach(([x, y, rx, ry, blom], i) => add(bild(`buske|${i}`, rx * 2 + 8, ry * 2 + 8, rx + 3, ry * 2 + 3, (P) => malaBuske(P, rx, ry, i * 13 + 5, blom)), x, y));
