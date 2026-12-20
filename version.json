@@ -1,7 +1,7 @@
 {
-  "version": "0.195.1",
-  "date": "2026-12-19",
-  "title": "Djurkontrollen hittar alla djur",
+  "version": "0.195.2",
+  "date": "2026-12-20",
+  "title": "Pixelposten nr 3",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -22,6 +22,7 @@
     "assets/onskemal/trim.jpg",
     "assets/tidning/balkong.jpg",
     "assets/tidning/bilar.jpg",
+    "assets/tidning/gard.jpg",
     "assets/tidning/klubb.jpg",
     "assets/tidning/tjuvjakt.jpg",
     "css/style.css",

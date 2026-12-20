@@ -10,6 +10,11 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.195.2] – 2026-12-20 – Pixelposten nr 3
+- Pixelposten nr 3: Gården blir gemensam för den som bor ihop
+- Nya artiklar: katterna på djurNET och Nanis önskemål, med knappen Skriv ett önskemål
+- Djurkontrollens knapp finns kvar i tidningen
+
 ## [0.195.1] – 2026-12-19 – Djurkontrollen hittar alla djur
 - 📰 Pixelposten nr 2: Djurkontrollen har hittat alla bortsprungna djur – tryck på knappen i tidningen, i Inställningar eller i djurNET så kommer de hem.
 - 🚜 Bor ni ihop på Gården har ni nu samma gårdsdjur, och båda kommer in i ladugården och gårdsbutiken.

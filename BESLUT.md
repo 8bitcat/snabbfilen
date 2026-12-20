@@ -1,5 +1,6 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-20: v0.195.2 – Pixelposten nr 3 (Carl: «Skriv i tidningen igen..»). Förstasidan: Gården blir gemensam för sambor (bild från Landet). Nya artiklar: djurNET-katterna och Nanis önskemål med knappen 💌 Skriv ett önskemål. Djurkontrollen står kvar. Hjärtana nämns inte (granskas hos Apple). Släpps som självuppdatering.
 - 2026-12-19 – v0.195.1 (Carl: «skicka in och gör fixen», «en bugg fixa den och släpp allting sen», «fixa så de har samma
   gårdsdjur», «lägg den under inställningarna och mer»): från 4EHIS som självuppdatering: djurNET-djuren som satt fast
   (572b987), sambon på Gården som var utelåst (1a8fe7a), samma gårdsdjur för båda (2c6bb91), Pixelposten nr 2 med
