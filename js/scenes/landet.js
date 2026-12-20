@@ -19,7 +19,7 @@ import { drawHastEnsam, drawHastRyttare } from '../landet/hast-art.js';   // din
 import { LW, LH, L, KOHAGE, FARHAGE, HONSGARD, VETE, HASTHAGE, RIDBANA, HUS, HINDER, HALLPLATS, ORTSSKYLT, SPANG, GRIND, landHinder, paintLand, skyCanvas, hillsCanvas } from '../landet/karta.js';
 import { husBild, husPos, husNatt } from '../landet/hus.js';
 import { drawKo, drawFar, drawHast, drawHona, drawTraktor } from '../landet/djur.js';
-import { BUTIK, staketBitar, ritaHinder, ritaOrtsskylt, ritaHallplats, ritaButik, ritaDomartorn, ritaTrad } from '../landet/deko.js';
+import { BUTIK, staketBitar, ritaHinder, ritaOrtsskylt, ritaHallplats, ritaButik, ritaDomartorn, ritaTrad, dekoBitar } from '../landet/deko.js';
 import { $t } from '../core/i18n.js';
 
 const GANG = 110;
@@ -43,7 +43,9 @@ export function makeLandet(A) {
   if (!g.hast) A.ridHast = false;
   const applyRide = () => { const F = fordon(); walker.speed = A.ridHast ? GANG * 2.2 : GANG * (F ? F.fart : 1); };
   applyRide();
-  walker.setObstacles([...landHinder(), [BUTIK.x - 16, BUTIK.y - 6, BUTIK.x + 16, BUTIK.y + 1]]);
+  walker.setObstacles([...landHinder(), [BUTIK.x - 16, BUTIK.y - 6, BUTIK.x + 16, BUTIK.y + 1],
+    // rekvisitan man inte går igenom (deko.js dekoBitar): brevlådorna, mjölkpallen, plastbalarna och halmbalarna
+    [736, 208, 749, 213], [HALLPLATS.x + 44, HALLPLATS.y - 2, HALLPLATS.x + 60, HALLPLATS.y + 3], [1106, 175, 1132, 181], [1000, 180, 1024, 186]]);
   walker.snapFree();
   const talk = createSpeech();
   let t = 0, hover = null, banner = 0, ridDir = 'right';
@@ -316,7 +318,7 @@ export function makeLandet(A) {
       items.push({ fy: HUS.domartorn.base, draw: () => ritaDomartorn(ctx) });
       for (const tr of TRAD) if (tr.x > cx - 40 && tr.x < cx + VW + 40) items.push({ fy: tr.y, draw: () => ritaTrad(ctx, tr.x, tr.y, tr.s, t) });
       for (const d of [...staketBitar(KOHAGE, 'tra'), ...staketBitar(FARHAGE, 'tra', null, true), ...staketBitar(HONSGARD, 'vit'), ...staketBitar(HASTHAGE, 'vit', GRIND.hage), ...staketBitar(RIDBANA, 'vit', GRIND.bana)]) items.push({ fy: d.fy, draw: () => d.draw(ctx) });
-      for (const h of HINDER) items.push({ fy: h.y, draw: () => ritaHinder(ctx, h) });
+      for (const h of HINDER) items.push({ fy: h.y, draw: () => ritaHinder(ctx, h) }); for (const d of dekoBitar()) items.push({ fy: d.fy, draw: () => d.draw(ctx) });
       for (const d of djur) if (d.x > cx - 40 && d.x < cx + VW + 40 && !(d.egen && A.ridHast)) items.push({ fy: d.y, draw: () => { if (d.sort === 'ko') drawKo(ctx, d.x, d.y, d.dir, d.fr, d.flack); else if (d.sort === 'far') drawFar(ctx, d.x, d.y, d.dir, d.fr); else if (d.sort === 'hast') drawHast(ctx, d.x, d.y, d.dir, d.fr, d.farg); else drawHona(ctx, d.x, d.y, d.dir, d.fr); } });
       items.push({ fy: trak.y, draw: () => drawTraktor(ctx, trak.x, trak.y, trak.dir, t, trak.vanta <= 0) });
       items.push({ fy: ORTSSKYLT.y, draw: () => ritaOrtsskylt(ctx) }, { fy: HALLPLATS.y, draw: () => ritaHallplats(ctx) }, { fy: BUTIK.y, draw: () => ritaButik(ctx, agd()) });
