@@ -37,8 +37,10 @@ const toasts = () => D(() => [...document.querySelectorAll('#toasts .toast')].ma
 const shot = async (name) => { const bb = await p.locator('#scene').boundingBox(); await p.screenshot({ path: OUT + name + '.png', clip: bb }); };
 
 // ---------- 1. ut på landet ----------
-await D(() => { SF.cityPos = [3900, 296]; SF.go('city'); }); await sleep(1500);
-await D(() => SF.scene._debug.teleport(3900, 296)); await sleep(300);
+// (stadens östra kant flyttas när staden växer – läs den ur kartan)
+const CW = await D(async () => (await import('/js/city/map.js')).CITY.W);
+await D((cw) => { SF.cityPos = [cw - 60, 296]; SF.go('city'); }, CW); await sleep(1500);
+await D((cw) => SF.scene._debug.teleport(cw - 60, 296), CW); await sleep(300);
 const gl0 = await D(() => SF.game.lycka);
 await D(() => SF.scene.down(383, 120));   // längst ut till höger på skärmen (skylten/gatan)
 ok(await until(() => SF.sceneName === 'landet', 15000), 'österut förbi skylten LANDET: ut på landet');

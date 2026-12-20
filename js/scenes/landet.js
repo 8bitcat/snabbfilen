@@ -16,12 +16,13 @@ import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { CITY, busStopById } from '../city/map.js';
 import { fmt, homeOf, GARDSDJUR, GARD_PRIS, HAST_PRIS, HAST_STALL, HAST_MAT, HASTFARGER, HASTNAMN, HOPPKLASSER } from '../game.js';
 import { drawHastEnsam, drawHastRyttare } from '../landet/hast-art.js';   // din egen häst (rida, hinderbanan)
-import { LW, LH, L, KOHAGE, FARHAGE, HONSGARD, VETE, HASTHAGE, RIDBANA, HUS, HINDER, HALLPLATS, ORTSSKYLT, SPANG, GRIND, landHinder, paintLand, skyCanvas, hillsCanvas, husBild, husPos } from '../landet/karta.js';
-import { drawKo, drawFar, drawHast, drawHona, drawTraktor, drawTrad } from '../landet/djur.js';
+import { LW, LH, L, KOHAGE, FARHAGE, HONSGARD, VETE, HASTHAGE, RIDBANA, HUS, HINDER, HALLPLATS, ORTSSKYLT, SPANG, GRIND, landHinder, paintLand, skyCanvas, hillsCanvas } from '../landet/karta.js';
+import { husBild, husPos, husNatt } from '../landet/hus.js';
+import { drawKo, drawFar, drawHast, drawHona, drawTraktor } from '../landet/djur.js';
+import { BUTIK, staketBitar, ritaHinder, ritaOrtsskylt, ritaHallplats, ritaButik, ritaDomartorn, ritaTrad } from '../landet/deko.js';
 import { $t } from '../core/i18n.js';
 
 const GANG = 110;
-const BUTIK = { x: 660, y: 206 };   // gårdsbutiken vid vägen (norra renen, väster om gården)
 // träden: lövträd längs vägen och i hagarna, granskogen i öster
 const TRAD = [
   ...[[60, 176, 'lov'], [380, 108, 'lov'], [660, 112, 'lov'], [1230, 116, 'lov'], [1730, 110, 'lov'], [540, 316, 'lov'], [930, 330, 'lov'], [1040, 480, 'lov'], [1380, 506, 'lov']],
@@ -263,53 +264,6 @@ export function makeLandet(A) {
     const h = g.glad?.(1, '', 'landdjur', 3); if (h) toast(`😊 +${h}`);
   }
 
-  // ---------- staketen (y-sorterade bitar) ----------
-  function fenceDrawables(pen, color, gap = null, sten = false) {
-    const [x0, y0, x1, y1] = pen, out = [];
-    const rail = (ctx, ax, bx, y) => { ctx.fillStyle = color[0]; ctx.fillRect(ax, y - 9, bx - ax, 2); ctx.fillRect(ax, y - 5, bx - ax, 2); ctx.fillStyle = color[1]; ctx.fillRect(ax, y - 8, bx - ax, 1); ctx.fillRect(ax, y - 4, bx - ax, 1); for (let x = ax; x < bx; x += 12) { ctx.fillStyle = color[2]; ctx.fillRect(x, y - 11, 2, 11); ctx.fillStyle = color[0]; ctx.fillRect(x, y - 11, 1, 11); } };
-    if (gap) out.push({ fy: y0, draw: (ctx) => { rail(ctx, x0, gap[0], y0); rail(ctx, gap[1], x1, y0); } }); else out.push({ fy: y0, draw: (ctx) => rail(ctx, x0, x1, y0) });
-    if (!sten) out.push({ fy: y1, draw: (ctx) => rail(ctx, x0, x1, y1) });
-    for (const sx of [x0, x1 - 2]) out.push({ fy: y1 - 0.5, draw: (ctx) => { ctx.fillStyle = color[2]; ctx.fillRect(sx, y0 - 11, 2, y1 - y0 + 11); for (let y = y0; y < y1; y += 10) { ctx.fillStyle = color[0]; ctx.fillRect(sx - 1, y - 2, 4, 2); } } });
-    return out;
-  }
-  const TRA = ['#8a5a30', '#b07a48', '#5a3a1e'], VIT = ['#e8e4d8', '#ffffff', '#a8a49a'];
-  // ridbanans hinder (färgade bommar på stöd)
-  const drawHinder = (ctx, h) => {
-    const c = '#' + h.c.toString(16).padStart(6, '0');
-    for (const sx of [h.x - 12, h.x + 10]) { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(sx, h.y - 16, 3, 16); ctx.fillStyle = c; ctx.fillRect(sx, h.y - 16, 3, 2); ctx.fillRect(sx, h.y - 10, 3, 2); }
-    if (h.typ === 'mur') { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { ctx.fillStyle = (i + j) % 2 ? '#b85a3a' : '#a04a2e'; ctx.fillRect(h.x - 9 + i * 4 + (j % 2) * 2, h.y - 9 + j * 3, 4, 3); } }
-    else for (const yy of h.typ === 'oxer' ? [12, 7] : [11]) for (let x = h.x - 9; x < h.x + 10; x += 2) { ctx.fillStyle = ((x - h.x) >> 2) & 1 ? c : '#f4f1ea'; ctx.fillRect(x, h.y - yy, 2, 2); }
-  };
-  // skyltarna: ortsskylten och busshållplatsen
-  const drawOrtsskylt = (ctx) => {
-    const { x, y } = ORTSSKYLT;
-    ctx.fillStyle = '#5a5e66'; ctx.fillRect(x - 1, y - 18, 2, 18);
-    ctx.fillStyle = '#1e1a24'; ctx.fillRect(x - 15, y - 31, 30, 14); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x - 14, y - 30, 28, 12);
-    ctxText(ctx, SMALL, $t('PIXEL'), x - 10, y - 28, '#1e1a24'); ctxText(ctx, SMALL, $t('STADEN'), x - 12, y - 23, '#1e1a24');
-    ctx.fillStyle = '#d8343c'; for (let i = 0; i < 26; i++) ctx.fillRect(x - 13 + i, y - 19 - Math.round(i * 0.42), 2, 1);
-  };
-  const drawHallplats = (ctx) => {
-    const { x, y } = HALLPLATS;
-    ctx.fillStyle = '#5a5e66'; ctx.fillRect(x, y - 30, 2, 30);
-    ctx.fillStyle = '#f0c030'; ctx.fillRect(x - 6, y - 34, 14, 10); ctx.fillStyle = '#1e1a24'; ctx.fillRect(x - 6, y - 34, 14, 1);
-    ctxText(ctx, SMALL, $t('BUSS'), x - 5, y - 32, '#1e1a24');
-    ctx.fillStyle = '#8a5a30'; ctx.fillRect(x + 6, y - 7, 18, 3); ctx.fillRect(x + 7, y - 4, 2, 4); ctx.fillRect(x + 21, y - 4, 2, 4);   // bänken
-  };
-  // gårdsbutiken: ett litet stånd med tak, lådor med ägg och mjölkflaskor och en skylt
-  const drawButik = (ctx, oppen) => {
-    const { x, y } = BUTIK;
-    ctx.fillStyle = 'rgba(20,12,30,.25)'; ctx.fillRect(x - 17, y - 1, 34, 3);
-    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 15, y - 22, 2, 22); ctx.fillRect(x + 13, y - 22, 2, 22);
-    ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - 16, y - 9, 32, 3); ctx.fillStyle = '#b07a48'; ctx.fillRect(x - 16, y - 9, 32, 1);
-    for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? '#d8343c' : '#f4f1ea'; ctx.fillRect(x - 18 + i * 4, y - 27, 4, 5); }
-    ctx.fillStyle = '#1e1a24'; ctx.fillRect(x - 18, y - 22, 36, 1);
-    if (oppen) {
-      ctx.fillStyle = '#c8a870'; ctx.fillRect(x - 13, y - 13, 10, 4); for (let i = 0; i < 4; i++) { ctx.fillStyle = '#f4ead8'; ctx.fillRect(x - 12 + i * 2, y - 14, 2, 2); }
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = '#f4f4f0'; ctx.fillRect(x + 2 + i * 4, y - 15, 3, 6); ctx.fillStyle = '#3a7bd5'; ctx.fillRect(x + 2 + i * 4, y - 16, 3, 1); }
-    }
-    ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x - 13, y - 21, 26, 7); ctxText(ctx, SMALL, $t('ÄGG'), x - 10, y - 20, '#5a3a1e');
-  };
-  const drawDomartorn = (ctx) => { const p = husPos('domartorn'); ctx.drawImage(husBild('domartorn', false), p.x, p.y); };
   const drawStubb = (ctx) => {
     for (const r of trak.klara) { const y = RADER[r]; ctx.fillStyle = '#c8b070'; ctx.fillRect(VETE[0] + 2, y - 7, VETE[2] - VETE[0] - 4, 9); ctx.fillStyle = '#a89050'; for (let x = VETE[0] + 2; x < VETE[2] - 2; x += 3) ctx.fillRect(x, y - 6 + (x % 2), 1, 1); }
     // den rad den håller på med: stubb bakom traktorn
@@ -359,13 +313,13 @@ export function makeLandet(A) {
       // allt som står på marken, y-sorterat
       const items = [];
       for (const id of ['gard', 'lada', 'silo', 'stall']) { const p = husPos(id); items.push({ fy: HUS[id].base, draw: () => ctx.drawImage(husBild(id, false), p.x, p.y) }); }
-      items.push({ fy: HUS.domartorn.base, draw: () => drawDomartorn(ctx) });
-      for (const tr of TRAD) if (tr.x > cx - 40 && tr.x < cx + VW + 40) items.push({ fy: tr.y, draw: () => drawTrad(ctx, tr.x, tr.y, tr.s, t) });
-      for (const d of [...fenceDrawables(KOHAGE, TRA), ...fenceDrawables(FARHAGE, TRA, null, true), ...fenceDrawables(HONSGARD, VIT), ...fenceDrawables(HASTHAGE, VIT, GRIND.hage), ...fenceDrawables(RIDBANA, VIT, GRIND.bana)]) items.push({ fy: d.fy, draw: () => d.draw(ctx) });
-      for (const h of HINDER) items.push({ fy: h.y, draw: () => drawHinder(ctx, h) });
+      items.push({ fy: HUS.domartorn.base, draw: () => ritaDomartorn(ctx) });
+      for (const tr of TRAD) if (tr.x > cx - 40 && tr.x < cx + VW + 40) items.push({ fy: tr.y, draw: () => ritaTrad(ctx, tr.x, tr.y, tr.s, t) });
+      for (const d of [...staketBitar(KOHAGE, 'tra'), ...staketBitar(FARHAGE, 'tra', null, true), ...staketBitar(HONSGARD, 'vit'), ...staketBitar(HASTHAGE, 'vit', GRIND.hage), ...staketBitar(RIDBANA, 'vit', GRIND.bana)]) items.push({ fy: d.fy, draw: () => d.draw(ctx) });
+      for (const h of HINDER) items.push({ fy: h.y, draw: () => ritaHinder(ctx, h) });
       for (const d of djur) if (d.x > cx - 40 && d.x < cx + VW + 40 && !(d.egen && A.ridHast)) items.push({ fy: d.y, draw: () => { if (d.sort === 'ko') drawKo(ctx, d.x, d.y, d.dir, d.fr, d.flack); else if (d.sort === 'far') drawFar(ctx, d.x, d.y, d.dir, d.fr); else if (d.sort === 'hast') drawHast(ctx, d.x, d.y, d.dir, d.fr, d.farg); else drawHona(ctx, d.x, d.y, d.dir, d.fr); } });
       items.push({ fy: trak.y, draw: () => drawTraktor(ctx, trak.x, trak.y, trak.dir, t, trak.vanta <= 0) });
-      items.push({ fy: ORTSSKYLT.y, draw: () => drawOrtsskylt(ctx) }, { fy: HALLPLATS.y, draw: () => drawHallplats(ctx) }, { fy: BUTIK.y, draw: () => drawButik(ctx, agd()) });
+      items.push({ fy: ORTSSKYLT.y, draw: () => ritaOrtsskylt(ctx) }, { fy: HALLPLATS.y, draw: () => ritaHallplats(ctx) }, { fy: BUTIK.y, draw: () => ritaButik(ctx, agd()) });
       items.push(...folkDrawables(A, t));
       const F = fordon();
       if (A.ridHast && g.hast) {
@@ -382,15 +336,7 @@ export function makeLandet(A) {
       if (N || D) {
         ctx.fillStyle = N ? 'rgba(12,16,48,0.58)' : 'rgba(60,40,90,0.22)'; ctx.fillRect(0, 0, VW, VH);
         if (D) { ctx.fillStyle = 'rgba(255,140,80,0.10)'; ctx.fillRect(0, 0, VW, VH); }
-        const gp = husPos('gard'), top = gp.y + (HUS.gard.h + 40) - 4 - HUS.gard.h;
-        for (const wx of [20, 48, 104, 132]) for (const wy of [24, 44]) {
-          const x = gp.x + wx - cx, y = top + wy - cy;
-          if (x < -20 || x > VW + 20) continue;
-          ctx.fillStyle = 'rgba(255,214,120,0.16)'; ctx.fillRect(x - 3, y - 3, 16, 18);
-          ctx.fillStyle = '#f8d878'; ctx.fillRect(x, y, 10, 12); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x + 5, y, 1, 12); ctx.fillRect(x, y + 6, 10, 1);
-        }
-        const sp = { x: HUS.stall.door.x0 - 6 - cx, y: HUS.stall.base - 38 - cy };
-        ctx.fillStyle = 'rgba(255,214,120,0.22)'; ctx.fillRect(sp.x - 5, sp.y - 5, 12, 12); ctx.fillStyle = '#ffe9a0'; ctx.fillRect(sp.x, sp.y, 3, 3);
+        husNatt(ctx, cx, cy, VW);
       }
       ctx.save(); ctx.translate(-cx, -cy); talk.draw(ctx, { x0: cx, x1: cx + VW }); ctx.restore();
       drawRiktningar(ctx);
