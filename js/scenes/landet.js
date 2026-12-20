@@ -266,10 +266,28 @@ export function makeLandet(A) {
     const h = g.glad?.(1, '', 'landdjur', 3); if (h) toast(`😊 +${h}`);
   }
 
+  // stubben efter traktorn: en färdigmålad remsa (korta strån i rader, ljusa toppar, jord mellan)
+  let STUBB = null;
+  const stubbRemsa = () => {
+    if (STUBB) return STUBB;
+    const w = VETE[2] - VETE[0] - 8, c = document.createElement('canvas'); c.width = w; c.height = 9;
+    const x = c.getContext('2d'), F = ['#6a4e26', '#8a6a34', '#a88a48', '#c4a862', '#dcc47e'];
+    for (let j = 0; j < 9; j++) for (let i = 0; i < w; i++) {
+      const h = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453, r = h - Math.floor(h);
+      const k = j === 8 ? 0 : j === 7 ? 1 : (i + j * 2) % 3 === 0 ? (j < 3 ? 4 : 3) : r > 0.85 ? 3 : 2;
+      x.fillStyle = F[k]; x.fillRect(i, j, 1, 1);
+    }
+    return (STUBB = c);
+  };
   const drawStubb = (ctx) => {
-    for (const r of trak.klara) { const y = RADER[r]; ctx.fillStyle = '#c8b070'; ctx.fillRect(VETE[0] + 2, y - 7, VETE[2] - VETE[0] - 4, 9); ctx.fillStyle = '#a89050'; for (let x = VETE[0] + 2; x < VETE[2] - 2; x += 3) ctx.fillRect(x, y - 6 + (x % 2), 1, 1); }
+    const S = stubbRemsa();
+    for (const r of trak.klara) ctx.drawImage(S, VETE[0] + 4, RADER[r] - 7);
     // den rad den håller på med: stubb bakom traktorn
-    const y = RADER[trak.rad]; if (Math.abs(trak.y - y) < 1) { const a = trak.dir === 'right' ? VETE[0] + 2 : trak.x, b = trak.dir === 'right' ? trak.x : VETE[2] - 2; ctx.fillStyle = '#c8b070'; ctx.fillRect(Math.min(a, b), y - 7, Math.abs(b - a), 9); }
+    const y = RADER[trak.rad];
+    if (Math.abs(trak.y - y) < 1) {
+      const a = trak.dir === 'right' ? VETE[0] + 4 : Math.round(trak.x), b = trak.dir === 'right' ? Math.round(trak.x) : VETE[2] - 4, w = Math.max(0, Math.min(S.width, b - a));
+      if (w > 0) ctx.drawImage(S, a - VETE[0] - 4, 0, w, 9, a, y - 7, w, 9);
+    }
   };
 
   // 🧭 den blinkande pilen mot PIXELSTADEN när man går på vägen nära västra kanten
