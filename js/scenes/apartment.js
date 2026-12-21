@@ -103,21 +103,31 @@ export function makeApartment(A, { visit = false } = {}) {
   function drawWall(ctx, L, R) {
     const x0 = Math.round(R.ox - APT.WALLW - camX), w = APT.WALLW;
     if (x0 > (A.W || FW) || x0 + w < 0) return;
-    const face = mix(L.wallDk, R.wallDk, 0.5), cap = mix(mix(L.wall, R.wall, 0.5), 0xf4f0e6, 0.45), edge = 0x1c1a20;
+    // platta toner med ljuset uppifrån vänster; konturerna i en mörk ton av väggens egen färg (aldrig svart)
+    const face = mix(L.wallDk, R.wallDk, 0.5), cap = mix(mix(L.wall, R.wall, 0.5), 0xf4f0e6, 0.45), edge = mix(face, 0x1c1418, 0.55);
+    const trim = 0xe9e5d8, trimLo = 0xb4ae9f, trimDk = 0x8a8476;
     const f = (c, a, b, cw, ch) => { ctx.fillStyle = css(c); ctx.fillRect(a, b, cw, ch); };
-    // gaveln mot bakväggen
+    // gaveln mot bakväggen, med taklisten och golvlisten som går runt hörnet
     f(face, x0, 0, w, WALL_Y);
     f(mix(face, 0xffffff, 0.18), x0 + 1, 0, 1, WALL_Y);
     f(mix(face, 0x000000, 0.25), x0 + w - 2, 0, 1, WALL_Y);
+    f(trim, x0, 5, w, 2); f(trimLo, x0, 7, w, 2);
+    f(trim, x0, WALL_Y - 5, w, 1); f(trimLo, x0, WALL_Y - 4, w, 3); f(trimDk, x0, WALL_Y - 1, w, 1);
     // krönet ut över golvet (med öppningen)
-    const seg = (a, b) => { f(cap, x0, a, w, b - a); f(edge, x0, a, 1, b - a); f(edge, x0 + w - 1, a, 1, b - a); f(mix(cap, 0x000000, 0.12), x0 + 1, b - 2, w - 2, 2); };
+    const seg = (a, b) => {
+      f(cap, x0, a, w, b - a); f(edge, x0, a, 1, b - a); f(edge, x0 + w - 1, a, 1, b - a);
+      f(mix(cap, 0xffffff, 0.35), x0 + 1, a, 1, b - a);           // ljus kant till vänster
+      f(mix(cap, 0x000000, 0.12), x0 + 1, b - 2, w - 2, 2);      // krönets framkant
+    };
     seg(WALL_Y, APT.DY0);
     seg(APT.DY1, FH);
-    // öppningen: tröskel mellan rummens golv, karmarna uppe och nere
+    // öppningen: tröskel i ek mellan rummens golv, karmarna uppe och nere
     f(mix(L.floorA, R.floorA, 0.5), x0, APT.DY0, w, APT.DY1 - APT.DY0);
-    f(mix(mix(L.floorB, R.floorB, 0.5), 0x000000, 0.1), x0 + 2, APT.DY0, w - 4, APT.DY1 - APT.DY0);
-    f(0x6a4a2a, x0, APT.DY0 - 2, w, 2);
-    f(0x6a4a2a, x0, APT.DY1, w, 2);
+    f(0xb07e48, x0 + 1, APT.DY0, w - 2, APT.DY1 - APT.DY0);
+    f(0xc89a5e, x0 + 1, APT.DY0, 1, APT.DY1 - APT.DY0);
+    f(0x8e6034, x0 + w - 2, APT.DY0, 1, APT.DY1 - APT.DY0);
+    f(0x6a4a2a, x0, APT.DY0 - 2, w, 2); f(0x8a6440, x0, APT.DY0 - 2, w, 1);
+    f(0x6a4a2a, x0, APT.DY1, w, 2); f(0x8a6440, x0, APT.DY1, w, 1);
     // skuggan på golvet längs väggen (båda sidor)
     ctx.fillStyle = 'rgba(20,12,28,0.18)';
     ctx.fillRect(x0 - 2, WALL_Y, 2, APT.DY0 - 2 - WALL_Y); ctx.fillRect(x0 + w, WALL_Y, 2, APT.DY0 - 2 - WALL_Y);
@@ -125,7 +135,7 @@ export function makeApartment(A, { visit = false } = {}) {
     // badrumsdörren: uppslagen in i badrummet (en bräda längs karmen uppe)
     if (R.bath) {
       const dx = x0 + w, dy = APT.DY0 - 2;
-      f(0x1c1a20, dx, dy - 1, 20, 5);
+      f(0x4a3420, dx, dy - 1, 20, 5);
       f(0xb08a5a, dx, dy, 19, 3);
       f(0xd0aa74, dx, dy, 19, 1);
       f(0xe8c070, dx + 15, dy + 1, 2, 1); // handtaget

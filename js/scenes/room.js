@@ -60,6 +60,7 @@ import { myAction, folkAction, drawActing, actionByEmote } from '../core/drakt.j
 import { $t, $n } from '../core/i18n.js';
 import { relMark } from './walkable.js';   // 💕 hjärtat/ringen vid namnskylten (js/core/relation.js)
 import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 första dagen: handen pekar på UT
+import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
 // ställer ut prylar efter: korgar/lådor/bur/klösträd har ett eget (itemSolid), skålar,
@@ -105,7 +106,8 @@ visningStart(ATLAS);   // 🖼️ visningsmöblerna ritas i en extra rad under a
 // till just dem. Ett delrum kan ha egen partition, outside, winY och view (frostat glas i
 // badrummen). Ett badrum är smalare än lokalen bara där utsidan (gården, trapphuset) fyller
 // resten av skärmen – annars är det lika brett som lokalen, så att mobilfyllningen inte får
-// större svarta fält i badrummet än i rummen. tiles = kakelstilen (BATH), towels = handdukskrokarnas x,
+// större svarta fält i badrummet än i rummen. stil = de finare hemmens golv, tapet, lister, gardiner och
+// lampor (js/scenes/hem-inne.js). tiles = kakelstilen (BATH), towels = handdukskrokarnas x,
 // lamp = taklampan. fixAt = var husvagnens/Ettans fasta detaljer (almanackan, tejpen,
 // fuktfläcken …) sitter: lokalerna förlängdes åt höger för dörren till toan/badrummet.
 const PLANS = {
@@ -133,25 +135,25 @@ const PLANS = {
   lagenhet: {
     partition: 310,
     rooms: [
-      { name: $n('VARDAGSRUM'), wall: 0x6e88a0, wallDk: 0x4e6478, floorA: 0xd9cbaf, floorB: 0xc0ac88, windows: [[80, 120], [134, 174]] },
-      { name: $n('SOVRUM'), wall: 0x8a7f9a, wallDk: 0x685e78, floorA: 0xd0c2b0, floorB: 0xb8a892, windows: [[100, 140]] },
+      { name: $n('VARDAGSRUM'), stil: 'lag-vardag', wall: 0x6e88a0, wallDk: 0x4e6478, floorA: 0xd9cbaf, floorB: 0xc0ac88, windows: [[80, 120], [134, 174]] },
+      { name: $n('SOVRUM'), stil: 'lag-sov', wall: 0x8a7f9a, wallDk: 0x685e78, floorA: 0xd0c2b0, floorB: 0xb8a892, windows: [[100, 140]] },
       { name: $n('BADRUM'), bath: true, tiles: 'vit', doors: { 0: 178 }, wall: 0xf0f0ea, wallDk: 0xc4c4bc, floorA: 0xb4b8bc, floorB: 0xa4a8ac, windows: [[96, 126], [206, 236]], winY: [16, 38], view: 'frost', towels: [146], lamp: 'plafond' },
     ],
   },
   radhus: { // hela bredden (mobilfyllningen) – tre trädgårdsfönster i rad i vardagsrummet
     partition: 0,
     rooms: [
-      { name: $n('VARDAGSRUM'), wall: 0xd8c8a4, wallDk: 0xa08c68, floorA: 0xdcc8a4, floorB: 0xc2ac86, windows: [[80, 130], [150, 200], [284, 326]], view: 'tradgard' },
-      { name: $n('SOVRUM'), wall: 0xa4b6c6, wallDk: 0x788a9a, floorA: 0xd6c8b2, floorB: 0xbeb096, windows: [[110, 160], [250, 300]], view: 'tradgard' },
+      { name: $n('VARDAGSRUM'), stil: 'rad-vardag', wall: 0xd8c8a4, wallDk: 0xa08c68, floorA: 0xdcc8a4, floorB: 0xc2ac86, windows: [[80, 130], [150, 200], [284, 326]], view: 'tradgard' },
+      { name: $n('SOVRUM'), stil: 'rad-sov', wall: 0xa4b6c6, wallDk: 0x788a9a, floorA: 0xd6c8b2, floorB: 0xbeb096, windows: [[110, 160], [250, 300]], view: 'tradgard' },
       { name: $n('BADRUM'), bath: true, tiles: 'bla', doors: { 1: 30 }, wall: 0xa6cfe0, wallDk: 0x7aa4b8, floorA: 0xf0eee8, floorB: 0x6a9ec0, windows: [[150, 186], [250, 286]], winY: [16, 38], view: 'frost', towels: [128, 312], lamp: 'plafond' },
     ],
   },
   villa: {
     partition: 0, lyx: true,
     rooms: [
-      { name: $n('VARDAGSRUM'), wall: 0xc4b190, wallDk: 0x9a8a6a, floorA: 0xefe6d2, floorB: 0xd9ccb2, windows: [[80, 120], [134, 172], [240, 280]] },
-      { name: $n('SOVRUM'), wall: 0xb8a0a8, wallDk: 0x907880, floorA: 0xe8ded0, floorB: 0xd2c4b2, windows: [[110, 150], [210, 250]] },
-      { name: $n('KÖK'), wall: 0xa8b8a0, wallDk: 0x808f78, floorA: 0xe2e6da, floorB: 0xc8cec0, windows: [[110, 150], [230, 270]] },
+      { name: $n('VARDAGSRUM'), stil: 'villa-vardag', wall: 0xc4b190, wallDk: 0x9a8a6a, floorA: 0xefe6d2, floorB: 0xd9ccb2, windows: [[80, 120], [134, 172], [240, 280]] },
+      { name: $n('SOVRUM'), stil: 'villa-sov', wall: 0xb8a0a8, wallDk: 0x907880, floorA: 0xe8ded0, floorB: 0xd2c4b2, windows: [[110, 150], [210, 250]] },
+      { name: $n('KÖK'), stil: 'villa-kok', wall: 0xa8b8a0, wallDk: 0x808f78, floorA: 0xe2e6da, floorB: 0xc8cec0, windows: [[110, 150], [230, 270]] },
       { name: $n('BADRUM'), bath: true, tiles: 'marmor', doors: { 1: 30 }, wall: 0xf2eee8, wallDk: 0xb8ae9c, floorA: 0xece6da, floorB: 0xdcd4c6, windows: [[250, 296]], winY: [16, 40], view: 'frost', towels: [180, 314], lamp: 'spots' },
     ],
   },
@@ -161,18 +163,18 @@ const PLANS = {
   gard: {
     partition: 0, lyx: true,
     rooms: [
-      { name: $n('VARDAGSRUM'), wall: 0xd8c39a, wallDk: 0xa08a62, floorA: 0xc8a878, floorB: 0xb08e60, windows: [[80, 120], [134, 172], [240, 280]], view: 'landet' },
-      { name: $n('SOVRUM'), wall: 0xb8c8a8, wallDk: 0x889878, floorA: 0xd0b48a, floorB: 0xb8986c, windows: [[110, 150], [210, 250]], view: 'landet' },
-      { name: $n('LANTKÖK'), wall: 0xe8d8b4, wallDk: 0xb0a07c, floorA: 0xc89a6a, floorB: 0xb0845a, windows: [[110, 150], [230, 270]], view: 'landet' },
+      { name: $n('VARDAGSRUM'), stil: 'gard-vardag', wall: 0xd8c39a, wallDk: 0xa08a62, floorA: 0xc8a878, floorB: 0xb08e60, windows: [[80, 120], [134, 172], [240, 280]], view: 'landet' },
+      { name: $n('SOVRUM'), stil: 'gard-sov', wall: 0xb8c8a8, wallDk: 0x889878, floorA: 0xd0b48a, floorB: 0xb8986c, windows: [[110, 150], [210, 250]], view: 'landet' },
+      { name: $n('LANTKÖK'), stil: 'gard-kok', wall: 0xe8d8b4, wallDk: 0xb0a07c, floorA: 0xc89a6a, floorB: 0xb0845a, windows: [[110, 150], [230, 270]], view: 'landet' },
       { name: $n('BADRUM'), bath: true, tiles: 'vit', doors: { 1: 30 }, wall: 0xe8eee8, wallDk: 0xb0b8b0, floorA: 0xd8d0c0, floorB: 0xc4bcac, windows: [[250, 296]], winY: [16, 40], view: 'frost', towels: [180, 314], lamp: 'plafond' },
     ],
   },
   takvaning: {
     partition: 0, lyx: true, winY: [12, 56],
     rooms: [
-      { name: $n('VARDAGSRUM'), wall: 0xe6dcc8, wallDk: 0xb0a284, floorA: 0xf2eee6, floorB: 0xdcd6cc, windows: [[70, 280]], view: 'stad' },
-      { name: $n('SOVRUM'), wall: 0x9c8cac, wallDk: 0x6e6082, floorA: 0xe8e0d4, floorB: 0xd2c8b8, windows: [[100, 150], [200, 250]], view: 'stad' },
-      { name: $n('KÖK'), wall: 0xd2dad2, wallDk: 0x8a9a8c, floorA: 0xe8eae2, floorB: 0xcccec4, windows: [[100, 150], [230, 280]], view: 'stad' },
+      { name: $n('VARDAGSRUM'), stil: 'tak-vardag', wall: 0xe6dcc8, wallDk: 0xb0a284, floorA: 0xf2eee6, floorB: 0xdcd6cc, windows: [[70, 280]], view: 'stad' },
+      { name: $n('SOVRUM'), stil: 'tak-sov', wall: 0x9c8cac, wallDk: 0x6e6082, floorA: 0xe8e0d4, floorB: 0xd2c8b8, windows: [[100, 150], [200, 250]], view: 'stad' },
+      { name: $n('KÖK'), stil: 'tak-kok', wall: 0xd2dad2, wallDk: 0x8a9a8c, floorA: 0xe8eae2, floorB: 0xcccec4, windows: [[100, 150], [230, 280]], view: 'stad' },
       { name: $n('BADRUM'), bath: true, tiles: 'skiffer', doors: { 1: 30 }, wall: 0x3e4248, wallDk: 0x2a2d32, floorA: 0x34373c, floorB: 0x2c2f34, windows: [[160, 272]], view: 'stad', towels: [128], lamp: 'spots' },
     ],
   },
@@ -1637,7 +1639,10 @@ export function spriteProp(d, decoIdx, sign) {
     draw(ctx) {
       ctx.fillStyle = 'rgba(20,12,28,0.22)';
       if (lift) ctx.fillRect(x + 1, foot - 1, fw - 2, 1); // skuggan på bordsskivan
-      else { ctx.fillRect(x + 1, base - 1, fw - 2, 2); ctx.fillRect(x + 3, base + 1, fw - 6, 1); }
+      else { // markskuggan: platt, och lite åt höger (ljuset uppifrån vänster)
+        ctx.fillRect(x + 1, base - 1, fw - 1, 2); ctx.fillRect(x + 2, base + 1, fw - 1, 1);
+        ctx.fillStyle = 'rgba(20,12,28,0.12)'; ctx.fillRect(x + 4, base + 2, fw - 4, 1);
+      }
       const a = (d.lit && litArt(d)) || furnView(d.k, d.v, d.c, d.r); // cachad per (ruta, färg)
       if (a) drawArt(ctx, a, x, top);
       if (d.lit) drawFire(ctx, d, x, top, fw, a?.flip, decoIdx | 0);
@@ -2278,6 +2283,8 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   const view = roomDef.view || 'sky', style = winStyle(plan, view);
   // fönstren som faktiskt ritas (inte bakom en dörr eller utanför lokalen)
   const wins = visibleWindows(roomDef, RIGHT, subDoors);
+  // de finare hemmen (js/scenes/hem-inne.js): eget golv, tapet, lister, gardiner och lampor per rum
+  const stil = !bath && !worn && !shabby && !roomDef.bath && roomDef.stil ? hemStil(roomDef.stil) : null;
   const cache = {};
   // night: false = dag, true = kväll med lamporna tända, 'dark' = natt med släckta lampor (sömnen)
   return (night) => {
@@ -2290,7 +2297,8 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
 
     // golvet
     const TW2 = 23, TH2 = 15;
-    for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
+    if (stil) paintHemGolv(P, stil, WALL_Y, FW, FH);
+    else for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
       if (bath) { P.px(x, y, bathFloor(x, y, bath)); continue; }
       if (worn === 'husvagn') { P.px(x, y, caravanFloor(x, y, roomDef)); continue; }
       const tx = (x / TW2) | 0, ty = ((y - WALL_Y) / TH2) | 0;
@@ -2316,7 +2324,9 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     }
 
     // väggen med bröstpanel (badrummen har kakel, husvagnen och Förortsettan egna väggar)
+    let panTop = WALL_Y - 19;
     if (bath) paintBathWall(P, RIGHT, bath, !!night);
+    else if (stil) panTop = paintHemVagg(P, stil, wall, wallDk, !!night, WALL_Y, FW);
     else if (worn === 'husvagn') paintCaravanWall(P, RIGHT, wall, wallDk, anchor, !roomDef.bath);
     else if (worn === 'hoghus') paintEttaWall(P, RIGHT, wall, wallDk, anchor);
     else for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < FW - 4; x++) {
@@ -2333,11 +2343,11 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
       if (y >= WALL_Y - 2) c = mul(wallDk, 0.55);
       P.px(x, y, c);
     }
-    if (!worn && !bath) {
+    if (!worn && !bath && !stil) {
       P.hl(4, 5, FW - 8, mul(wall, 0.6));
       P.hl(4, WALL_Y - 2, FW - 8, mix(wallDk, 0xffffff, 0.25));
     }
-    if (lyx && !bath) { P.hl(4, WALL_Y - 20, FW - 8, 0xf0d070); P.hl(4, WALL_Y - 19, FW - 8, 0xc8a24a); }
+    if (lyx && !bath && !stil) { P.hl(4, WALL_Y - 20, FW - 8, 0xf0d070); P.hl(4, WALL_Y - 19, FW - 8, 0xc8a24a); }
     if (view === 'stad' && !roomDef.bath) ceilingSpots(P, RIGHT, lit); // takvåningens infällda spotlights
 
     // fönster: karm, utsikten (samma landskap genom alla fönster i rummet), spröjs, bänk
@@ -2345,7 +2355,12 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
       const ww = wx1 - wx0, wh = wy1 - wy0;
       const frame = style === 'steel' ? 0x2a2e36 : style === 'caravan' ? 0x2e2c30 : shabby ? 0xd8d0bc : worn === 'hoghus' ? 0xe2ddcc : 0xf0ece0;
       P.rect(wx0 - 2, wy0 - 2, ww + 4, wh + 4, frame);
-      if (style !== 'caravan') P.box(wx0 - 2, wy0 - 2, ww + 4, wh + 4, style === 'steel' ? 0x14161c : mul(wall, 0.5));
+      if (stil && style === 'classic') { // karmen med ramp: ljus uppe/vänster, mörk nere/höger, kontur i väggens mörka ton
+        const K = hemRamp(night ? mul(frame, 0.8) : frame);
+        P.rect(wx0 - 3, wy0 - 3, ww + 6, wh + 6, K[3]); P.hl(wx0 - 3, wy0 - 3, ww + 6, K[4]); P.vl(wx0 - 3, wy0 - 3, wh + 6, K[4]);
+        P.vl(wx1 + 2, wy0 - 2, wh + 5, K[1]); P.hl(wx0 - 2, wy0 - 1, ww + 4, K[1]); P.vl(wx0 - 1, wy0 - 1, wh + 1, K[2]);
+        P.box(wx0 - 4, wy0 - 4, ww + 8, wh + 8, mul(wall, 0.55));
+      } else if (style !== 'caravan') P.box(wx0 - 2, wy0 - 2, ww + 4, wh + 4, style === 'steel' ? 0x14161c : mul(wall, 0.5));
       P.clip(wx0, wy0, wx1, wy1);
       paintView(P, view, wx0, wx1, wy0, wy1, night, shabby);
       if (worn === 'hoghus' && !roomDef.bath) for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) if (hash(x >> 1, y >> 2, 25) > 0.93) P.px(x, y, 0xb8b09a, 0.25); // flottiga rutor
@@ -2354,7 +2369,8 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         const mc = worn === 'hoghus' ? 0xe2ddcc : 0xf0ece0;
         P.rect(wx0, (wy0 + wy1 >> 1), ww, 1, mc);
         P.rect((wx0 + wx1 >> 1), wy0, 1, wh, mc);
-        P.hl(wx0 - 2, wy1 + 2, ww + 4, 0xd8d2c2);
+        if (stil) { P.rect(wx0, (wy0 + wy1 >> 1) + 1, ww, 1, mul(mc, 0.7)); P.rect((wx0 + wx1 >> 1) + 1, wy0, 1, wh, mul(mc, 0.82)); }
+        else P.hl(wx0 - 2, wy1 + 2, ww + 4, 0xd8d2c2);
       } else if (style === 'steel') {
         // smala stålposter var ~40:e px, en tunn tvärslå högt upp och en ljus reflex
         const n = Math.max(1, Math.round(ww / 42));
@@ -2371,10 +2387,14 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         P.hl(wx0, wy0 + Math.round(wh * 0.55), ww, 0x7a7e84); // skjutrutans list
       }
       if (shabby) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8); } // spricka i rutan
-      if (!night) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
+      if (!night && !stil) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
         const s = (y - WALL_Y) * 0.5, fade = 1 - (y - WALL_Y) / 30;
         for (let x = Math.round(wx0 + s); x < wx1 + s; x++) if (bayer(x, y) < fade * 0.85) P.px(x, y, 0xfff6dc, 0.1);
       }
+    }
+    if (stil) {
+      paintHemFonster(P, stil, wins, wy0, wy1, wall, !!night, style === 'steel', WALL_Y, panTop);
+      paintHemDetaljer(P, stil, { wins, RIGHT, doors: [...(hasExit ? [[DOOR.x0, DOOR.x1]] : []), ...subDoors.map((sd) => [sd.x0, sd.x1])], exit: hasExit ? [DOOR.x0, DOOR.x1] : null, lit, night: !!night, WALL_Y, wall });
     }
     if (roomDef.bath) bathFixtures(P, RIGHT, roomDef, bath, lit, !!night, wall);
     else if (worn === 'husvagn') caravanFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk, anchor);
@@ -2398,29 +2418,62 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     // dörrarna: ut (bara rum 0) + delrumsdörrar – sist på väggen, så att sprickor, fläckar
     // och flagnande tapet aldrig hamnar ovanpå en dörr eller dess skylt
     const paintDoor = (x0, x1, signText, signCol) => {
-      for (let y = 28; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
+      if (stil) paintStilDoor(x0, x1);
+      else for (let y = 28; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
         let c = mix(0x5a4632, 0x6a5238, hash(x >> 1, y >> 2, 7) * 0.6 + (bayer(x, y) - 0.5) * 0.1);
         if ((y - 28) % 22 < 2 || x === x0 + ((x1 - x0) >> 1)) c = mul(c, 0.7);
         P.px(x, y, c);
       }
-      P.box(x0 - 1, 27, x1 - x0 + 2, WALL_Y - 27, 0x2e2418);
-      P.box(x0, 28, x1 - x0, WALL_Y - 28, 0x8a7050);
-      P.rect(x1 - 6, 54, 2, 4, 0xd8b24a);
+      if (!stil) {
+        P.box(x0 - 1, 27, x1 - x0 + 2, WALL_Y - 27, 0x2e2418);
+        P.box(x0, 28, x1 - x0, WALL_Y - 28, 0x8a7050);
+        P.rect(x1 - 6, 54, 2, 4, 0xd8b24a);
+      }
       const tw = textW(SMALL, signText) + 8;
       const sx = Math.round((x0 + x1) / 2 - tw / 2);
       P.rect(sx, 20, tw, 9, 0x1d2b1f); P.box(sx, 20, tw, 9, 0x0e1510);
       text(P, SMALL, signText, sx + 4, 22, signCol);
     };
+    // de finare hemmens dörrar: speglade pardörrar i en målad karm (modernt: slät dörr i en skuggfog)
+    const paintStilDoor = (x0, x1) => {
+      const D = (c) => (night ? mul(c, 0.8) : c);
+      const T = hemRamp(D(stil.modern ? 0x9a7a58 : 0x7a5a3c));
+      const K = stil.list ? hemRamp(stil.list[3]) : null;
+      if (K) { // karmen: ljus vänsterkant och överkant, mörk högerkant, kontur i karmens mörka ton
+        P.rect(x0 - 4, 24, x1 - x0 + 8, WALL_Y - 24, K[3]);
+        P.hl(x0 - 4, 24, x1 - x0 + 8, K[4]); P.vl(x0 - 4, 24, WALL_Y - 24, K[4]); P.vl(x1 + 3, 25, WALL_Y - 25, K[1]);
+        P.box(x0 - 5, 23, x1 - x0 + 10, WALL_Y - 22, mul(K[0], 0.8));
+        P.hl(x0 - 1, 27, x1 - x0 + 2, K[1]);
+      } else { P.rect(x0 - 1, 27, x1 - x0 + 2, WALL_Y - 27, mul(wall, 0.45)); }
+      const mid = x0 + ((x1 - x0) >> 1);
+      for (let y = 28; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
+        const left = x < mid, lx = left ? x - x0 : x - mid, w = left ? mid - x0 : x1 - mid;
+        let c = T[3];
+        if (lx === 0) c = T[4]; else if (lx === w - 1) c = T[1];
+        else if (!stil.modern) { // två speglar per dörrblad
+          const inTop = y >= 32 && y < 52, inBot = y >= 56 && y < WALL_Y - 4, inX = lx >= 3 && lx < w - 3;
+          if (inX && (inTop || inBot)) {
+            const py0 = inTop ? 32 : 56, py1 = inTop ? 52 : WALL_Y - 4;
+            if (y === py0 || lx === 3) c = T[1]; else if (y === py1 - 1 || lx === w - 4) c = T[4]; else c = T[2];
+          }
+        } else if (lx % 6 === 3) c = T[2];
+        P.px(x, y, c);
+      }
+      const M = [D(0x8a6418), D(0xc0922c), D(0xfff0a0)];
+      P.rect(mid - 4, 52, 2, 4, M[1]); P.px(mid - 4, 52, M[2]); P.rect(mid + 2, 52, 2, 4, M[1]); P.px(mid + 2, 52, M[2]);
+    };
     if (hasExit) {
       paintDoor(DOOR.x0, DOOR.x1, visit ? $t('HEM') : $t('UT'), 0x6fe08a);
-      for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (x + y) % 2 ? 0x4a4038 : 0x3e352e);
+      if (stil) for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (y & 1) ? 0x4a4038 : (x - DOOR.cx + 13) % 5 === 0 ? 0x2e2620 : 0x3e352e);
+      else for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (x + y) % 2 ? 0x4a4038 : 0x3e352e);
       P.box(DOOR.cx - 13, WALL_Y + 1, 26, 8, 0x2a2018);
     }
     for (const sd of subDoors) paintDoor(sd.x0, sd.x1, $t(sd.name), 0xffd23f);
 
     // ljuskäglor + AO
-    if (!shabby && !worn && night !== 'dark') for (let sx = 60; sx < RIGHT - 20; sx += 85) P.ell(sx, WALL_Y + 23, 22, 10, 0xfff3d0, night ? 0.05 : 0.1, 4);
-    for (let y = WALL_Y; y < WALL_Y + 4; y++) for (let x = 0; x < RIGHT; x++) {
+    if (stil) paintHemGolvLjus(P, wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 13, DOOR.cx + 13] : null);
+    else if (!shabby && !worn && night !== 'dark') for (let sx = 60; sx < RIGHT - 20; sx += 85) P.ell(sx, WALL_Y + 23, 22, 10, 0xfff3d0, night ? 0.05 : 0.1, 4);
+    if (!stil) for (let y = WALL_Y; y < WALL_Y + 4; y++) for (let x = 0; x < RIGHT; x++) {
       if (hasExit && x >= DOOR.cx - 13 && x < DOOR.cx + 13) continue;
       if (bayer(x, y) < 1 - (y - WALL_Y) / 4) P.px(x, y, 0x1a1426, 0.18);
     }
