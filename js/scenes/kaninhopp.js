@@ -3,12 +3,13 @@
 // För tidigt eller för sent = bommen ramlar (4 fel). Tid och fel räknas mot de andra kaninerna
 // (utstallning.js hoppPlacering).
 //   makeKaninhopp(A, { petId, onDone(res) })   res = { fel, tid, rivna }
-import { Pix, SMALL, BIG, ctxText, textW, mix, mul, hash, bayer } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW, hash } from '../core/floor-pix.js';
 import { drawPerson, makeLook } from '../core/people.js';
 import { play } from '../core/sound.js';
 import { drawPet } from '../pets/sprites.js';
 import { petStore } from '../pets/sim.js';
 import { $t } from '../core/i18n.js';
+import { kaninBak, kaninGolv, KANIN_GOLV_Y, hinderStod, hinderBom, malFlaggor, sattUt } from './hopp-art.js';
 
 const FW = 384, FH = 216, GY = 170;       // marken (kaninens tassar)
 const RX = 110;                             // kaninens plats på skärmen
@@ -18,23 +19,11 @@ const V = 140, G = 700;
 export const KANIN_TOPP_S = V / G;
 const FART = 74;
 
-let BG = null;
+// grafiken (hallen, läktaren med publik, gräsmattan, hindren) målas en gång i js/scenes/hopp-art.js
+let BG = null, GOLV = null;
 function paintBg() {
-  const P = new Pix(FW * 2, FH);
-  // hallens tegelvägg med fönster och girlanger, läktaren med publik, banan av konstgräs
-  for (let y = 0; y < 100; y++) for (let x = 0; x < FW * 2; x++) { const r = (y / 4) | 0, xx = x + (r & 1) * 4; P.px(x, y, (y % 4 === 3 || xx % 9 === 8) ? 0xd8c8b8 : mix(0xb86a4a, 0xa05a3e, hash((xx / 9) | 0, r, 2) * 0.6)); }
-  for (let wx = 30; wx < FW * 2; wx += 150) { for (let j = 0; j < 36; j++) for (let i = 0; i < 22; i++) { if (j < 10 && Math.hypot(i - 10.5, j - 10) > 11) continue; P.px(wx + i, 14 + j, i === 0 || i === 21 ? 0xf4f1ea : mix(0xb8d4ec, 0x4e6e96, j / 36)); } P.vl(wx + 11, 16, 34, 0xf4f1ea); }
-  const FL = [0xd8343c, 0xf4f1ea, 0x3a7bd5, 0xf0c040, 0x46a35a];
-  for (let x = 0; x < FW * 2; x += 6) { const y = 6 + Math.round(Math.sin(x / 30) * 2 + 2); for (let j = 0; j < 4; j++) P.hl(x + j, y + j, Math.max(1, 5 - j * 2), FL[(x / 6) % FL.length | 0]); }
-  for (let y = 100; y < 132; y++) for (let x = 0; x < FW * 2; x++) {
-    const rad = (y - 100) >> 3, r = (y - 100) % 8;
-    let c = r === 7 ? 0x5a3a28 : 0xb07a48;
-    if (r < 5 && hash(x >> 2, rad, 7) > 0.3) { const f = hash(x >> 2, rad, 8); c = r < 2 ? [0xeec3a0, 0xc68a5c, 0x744a2d, 0xf6d7bf][Math.floor(f * 4)] : [0xd8343c, 0x3a7bd5, 0x46a35a, 0xf0b429, 0x8e5bd1, 0x2f3440][Math.floor(f * 6)]; }
-    P.px(x, y, c);
-  }
-  for (let y = 132; y < FH; y++) for (let x = 0; x < FW * 2; x++) { let c = mix(0x3a9a4a, 0x46a858, hash(x >> 1, y >> 1, 9) * 0.6); if (((x >> 4) & 1) === 0) c = mul(c, 0.95); if (bayer(x, y) < 0.06) c = mul(c, 0.9); P.px(x, y, c); }
-  for (let x = 0; x < FW * 2; x++) { P.px(x, 132, 0xf4f1ea); P.px(x, 133, 0xd8d4c8); if (x % 20 === 0) P.rect(x, 128, 2, 6, 0xf4f1ea); }
-  BG = P.flush();
+  BG = kaninBak(FW, FH);
+  GOLV = kaninGolv(FW, KANIN_GOLV_Y, GY);
   return BG;
 }
 
@@ -77,17 +66,19 @@ export function makeKaninhopp(A, { petId, onDone } = {}) {
       ctx.imageSmoothingEnabled = false;
       const off = -Math.round(dist * 0.5) % FW;
       ctx.drawImage(BG, off, 0); ctx.drawImage(BG, off + FW * 2, 0);
+      const off2 = -Math.round(dist) % FW;   // gräsmattan rullar med kaninen
+      ctx.drawImage(GOLV, off2, KANIN_GOLV_Y); ctx.drawImage(GOLV, off2 + FW * 2, KANIN_GOLV_Y);
       for (const h of hinder) {
         const sx = Math.round(RX + h.x - dist);
         if (sx < -30 || sx > FW + 30) continue;
-        const c = '#' + h.c.toString(16).padStart(6, '0'), top = GY - h.h;
-        for (const px of [sx - 6, sx + 5]) { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(px, top - 4, 2, h.h + 4); ctx.fillStyle = c; ctx.fillRect(px, top - 4, 2, 1); ctx.fillStyle = '#1e1a24'; ctx.fillRect(px - 1, GY, 4, 1); }
+        const top = GY - h.h;
+        sattUt(ctx, hinderStod('bom', h.c, h.h, true), sx, GY);
         const fall = h.rivit ? h.fall : 0, yy = Math.round(top + (GY - 1 - top) * fall);
-        for (let i = -4; i < 5; i += 2) { ctx.fillStyle = ((i + 4) >> 1) & 1 ? c : '#f4f1ea'; ctx.fillRect(sx + i, yy, 2, 2); }
+        sattUt(ctx, hinderBom(h.c, true), sx - 4, yy);
         ctxText(ctx, SMALL, String(h.nr), sx - 2, top - 12, '#1e1a24');
       }
       const mx = Math.round(RX + mal - dist);
-      if (mx < FW + 30) { for (const fx of [mx - 2, mx + 2]) { ctx.fillStyle = '#5a5e66'; ctx.fillRect(fx, GY - 24, 1, 24); } ctx.fillStyle = '#d8343c'; ctx.fillRect(mx - 8, GY - 24, 6, 4); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(mx + 3, GY - 24, 6, 4); ctxText(ctx, SMALL, $t('MÅL'), mx - 6, GY - 34, '#1e1a24'); }
+      if (mx < FW + 30) { sattUt(ctx, malFlaggor(24), mx, GY); ctxText(ctx, SMALL, $t('MÅL'), mx - 6, GY - 34, '#1e1a24'); }
       // kaninen: skuttar (run) på marken, i luften med lyft
       const anim = start > 0 ? 'idle' : slut ? 'happy' : 'run';
       ctx.fillStyle = 'rgba(20,12,30,.25)'; ctx.fillRect(RX - 6, GY - 1, 12, 2);

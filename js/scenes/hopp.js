@@ -5,12 +5,14 @@
 // (game.js HOPPKLASSER): lätt/medel/svår – högre hinder, fler hinder och snabbare galopp. Efter mållinjen
 // räknar g.hoppResultat placeringen mot ridskolans ryttare, rosetten och priset.
 //   makeHopp(A, { klass, onDone(res) })
-import { Pix, SMALL, BIG, ctxText, textW, mix, mul, hash, bayer } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW, hash } from '../core/floor-pix.js';
 import { drawPerson, makeLook } from '../core/people.js';
 import { play } from '../core/sound.js';
 import { HOPPKLASSER } from '../game.js';
 import { drawHastRyttare } from '../landet/hast-art.js';
 import { $t } from '../core/i18n.js';
+import { skyCanvas, hillsCanvas } from '../landet/karta.js';
+import { hoppBak, hoppSand, HOPP_SAND_Y, hinderStod, hinderBom, malFlaggor, sattUt } from './hopp-art.js';
 
 const FW = 384, FH = 216, GY = 176;      // marken (hästens hovar)
 const HX = 104;                            // hästens plats på skärmen
@@ -18,25 +20,11 @@ const FARG = [0xd8343c, 0x3a7bd5, 0xf0b429, 0x46a35a, 0xc65fa0, 0xe87a2a];
 // hoppets fysik: höjd h(t) = V·t − G·t²/2 (topp ≈ 30 px efter 0,33 s)
 const V = 182, G = 552;
 
-let BG = null;
+// grafiken (läktaren med publik, sanden med hovspår, hindren) målas en gång i js/scenes/hopp-art.js
+let BG = null, SAND = null;
 function paintBg() {
-  const P = new Pix(FW * 2, FH);
-  for (let y = 0; y < 90; y++) for (let x = 0; x < FW * 2; x++) P.px(x, y, mix(0x6ab0e8, 0xd8eef8, y / 90));
-  for (let c = 0; c < 8; c++) { const cx = c * 97 + 30, cy = 18 + (c % 3) * 10; for (let j = -5; j <= 5; j++) for (let i = -22; i <= 22; i++) if ((i / 22) ** 2 + (j / 5) ** 2 < 1) P.px(cx + i, cy + j, j > 1 ? 0xe8eef6 : 0xffffff); }
-  // skogsbrynet bakom läktaren
-  for (let x = 0; x < FW * 2; x++) { const h = 20 + Math.sin(x / 11) * 5 + Math.sin(x / 4) * 2; for (let y = Math.round(96 - h); y < 98; y++) P.px(x, y, mix(0x2e6a26, 0x4a8a3a, hash(x >> 1, y >> 1, 3))); }
-  // läktaren med publik (färgade prickar) och flaggor
-  for (let y = 98; y < 128; y++) for (let x = 0; x < FW * 2; x++) {
-    const rad = (y - 98) >> 3, r = (y - 98) % 8;
-    let c = r === 7 ? 0x8a8a92 : 0xb8b8c0;
-    if (r < 5 && hash(x >> 2, rad, 7) > 0.35) { const f = hash(x >> 2, rad, 8); c = r < 2 ? [0xeec3a0, 0xc68a5c, 0x744a2d, 0xf6d7bf][Math.floor(f * 4)] : [0xd8343c, 0x3a7bd5, 0x46a35a, 0xf0b429, 0x8e5bd1, 0x2f3440][Math.floor(f * 6)]; }
-    P.px(x, y, c);
-  }
-  for (let x = 20; x < FW * 2; x += 64) { P.vl(x, 74, 24, 0xd8d8d0); for (let j = 0; j < 7; j++) P.hl(x + 1, 74 + j, 9 - j, FARG[(x >> 6) % FARG.length]); }
-  // det vita staketet runt banan och sanden
-  for (let y = 128; y < FH; y++) for (let x = 0; x < FW * 2; x++) P.px(x, y, mix(0xd8c49a, 0xe8d4aa, hash(x >> 1, y >> 1, 9)) - (bayer(x, y) < 0.08 ? 0x0a0a08 : 0));
-  for (let x = 0; x < FW * 2; x++) { P.px(x, 128, 0xf4f1ea); P.px(x, 129, 0xf4f1ea); P.px(x, 134, 0xf4f1ea); if (x % 16 === 0) P.rect(x, 126, 2, 14, 0xe8e4d8); }
-  BG = P.flush();
+  BG = hoppBak(FW, FH);
+  SAND = hoppSand(FW, HOPP_SAND_Y, GY);
   return BG;
 }
 
@@ -96,28 +84,32 @@ export function makeHopp(A, { klass = 'latt', onDone } = {}) {
     draw(ctx) {
       ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      // bakgrunden rullar långsammare (läktaren) – sanden med banan
+      // himlen står still, Landets kullar rullar långsamt, läktaren hälften så fort som sanden med banan
+      ctx.drawImage(skyCanvas(FW, false, false), 0, 0);
+      for (const [layer, k, yy] of [[0, 0.1, 24], [1, 0.25, 38]]) {
+        const img = hillsCanvas(layer, false), o = -Math.round(dist * k) % img.width;
+        for (let x = o; x < FW; x += img.width) ctx.drawImage(img, x, yy);
+      }
       const off = -Math.round(dist * 0.5) % FW;
       ctx.drawImage(BG, off, 0); ctx.drawImage(BG, off + FW * 2, 0);
-      // spår i sanden
-      ctx.fillStyle = 'rgba(160,130,90,.35)'; for (let i = 0; i < 26; i++) { const sx = ((i * 53 - dist) % (FW + 40) + FW + 40) % (FW + 40) - 20; ctx.fillRect(Math.round(sx), GY + 6 + (i % 3) * 7, 3, 1); }
+      const off2 = -Math.round(dist) % FW;
+      ctx.drawImage(SAND, off2, HOPP_SAND_Y); ctx.drawImage(SAND, off2 + FW * 2, HOPP_SAND_Y);
       // hindren: stöd, bommar (randiga) eller mur; rivna bommar ligger på marken
       for (const h of hinder) {
         const sx = Math.round(HX + h.x - dist);
         if (sx < -40 || sx > FW + 40) continue;
-        const c = '#' + h.c.toString(16).padStart(6, '0'), top = GY - h.h;
-        for (const px of [sx - 10, sx + 8]) { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(px, top - 6, 3, h.h + 6); ctx.fillStyle = c; ctx.fillRect(px, top - 6, 3, 2); ctx.fillRect(px, top + 2, 3, 2); ctx.fillStyle = '#1e1a24'; ctx.fillRect(px - 1, GY, 5, 1); }
-        if (h.typ === 'mur') { for (let j = 0; j < Math.ceil(h.h / 3); j++) for (let i = 0; i < 4; i++) { ctx.fillStyle = (i + j) % 2 ? '#b85a3a' : '#a04a2e'; ctx.fillRect(sx - 7 + i * 4 + (j % 2) * 2, GY - 3 - j * 3, 4, 3); } }
+        const top = GY - h.h;
+        sattUt(ctx, hinderStod(h.typ, h.c, h.h), sx, GY);
         const bommar = h.typ === 'oxer' ? [top, top + 2] : [top];
-        bommar.forEach((by, bi) => {
-          const fall = h.rivit ? h.fall : 0, yy = Math.round(by + (GY - 2 - by) * fall), dx = bi * 3;
-          for (let i = -7; i < 8; i += 2) { ctx.fillStyle = ((i + 7) >> 2) & 1 ? c : '#f4f1ea'; ctx.fillRect(sx + i + dx, yy, 2, 2); }
-        });
+        for (let bi = bommar.length - 1; bi >= 0; bi--) {
+          const by = bommar[bi], fall = h.rivit ? h.fall : 0, yy = Math.round(by + (GY - 2 - by) * fall), dx = bi * 3;
+          sattUt(ctx, hinderBom(h.c), sx - 8 + dx, yy);
+        }
         ctxText(ctx, SMALL, String(h.nr), sx - 2, top - 14, '#1e1a24');
       }
-      // mållinjen (två flaggor) och domartornet
+      // mållinjen (två flaggor)
       const mx = Math.round(HX + mal - dist);
-      if (mx < FW + 30) { for (const fx of [mx - 2, mx + 2]) { ctx.fillStyle = '#5a5e66'; ctx.fillRect(fx, GY - 30, 1, 30); } ctx.fillStyle = '#d8343c'; ctx.fillRect(mx - 9, GY - 30, 7, 5); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(mx + 3, GY - 30, 7, 5); ctxText(ctx, SMALL, $t('MÅL'), mx - 6, GY - 40, '#1e1a24'); }
+      if (mx < FW + 30) { sattUt(ctx, malFlaggor(30), mx, GY); ctxText(ctx, SMALL, $t('MÅL'), mx - 6, GY - 40, '#1e1a24'); }
       // hästen och ryttaren
       const ga = start > 0 ? 'sta' : vagrar > 0 ? 'sta' : hojd > 3 ? 'hopp' : slut ? 'trav' : 'galopp';
       const fr = Math.floor(t * (ga === 'galopp' ? 11 : 6)) % 4;
