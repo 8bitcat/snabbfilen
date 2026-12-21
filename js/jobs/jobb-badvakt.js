@@ -5,7 +5,9 @@
 // dem innan de hunnit runt. När VÅGORNA kommer guppar alla mer och ropen hörs sämre. Sex räddningar i rad = GULDVISSLAN
 // (bonus). Takten följer vanan (planOf → P.pace).
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix } from '../core/floor-pix.js';
+import { Pix, SMALL, BIG, ctxText, textW, hash, mul, bayer } from '../core/floor-pix.js';
+import { PENNOR, FARGER } from '../tassbacken/hus.js';
+import { VATTEN, KROK, GLANS, DAL, malaVatten, krusningar, vattenlinje, vnoise } from '../arenan/simhall-vatten.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { ritaBadring, ritaPlask } from '../vattenlandet/deko.js';
 import { play } from '../core/sound.js';
@@ -16,6 +18,148 @@ const POOL = { x0: 24, y0: 42, x1: 360, y1: 172 };
 const TORN = { x: 192, y: 206 };
 const N_SIM = 8;
 const BADFARGER = [0xe04848, 0x3a7bd5, 0xf0c030, 0x46a35a, 0xe060a0, 0xf07e24];
+
+// ---------- bakgrunden (målas en gång, delas av alla pass) ----------
+const { tone, fyll } = PENNOR;
+const { VIT, RODT } = FARGER;
+const PLATTA = [0xb29c76, 0xc4b08c, 0xd6c4a2, 0xe4d6b8, 0xf2e8d0];
+const FOG = 0xa08c6a;
+const STEN = [0x8a949a, 0xacb4b8, 0xcacfd0, 0xe2e4e0, 0xf6f6f0];
+const STAL = [0x444e5a, 0x66727c, 0x909ca6, 0xbac4ca, 0xe0e6ea];
+const HACK = [0x1e4a26, 0x2c6434, 0x3e8044, 0x5a9c56, 0x86bc70];
+const GULR = [0x8a5e08, 0xc89018, 0xe8b428, 0xf8d050, 0xfff0a0];
+const BLAR = [0x163a78, 0x22509e, 0x3070c4, 0x4a8cdc, 0x7cb0ec];
+const GRONR = [0x1e5a34, 0x2a7a46, 0x3c9a5a, 0x62b878, 0x9ad4a8];
+const TERR = [0x6a2e1a, 0x944428, 0xbc5e34, 0xd8804c, 0xeca878];
+const SKIN = [0xa86a44, 0xc88a5e, 0xe0a97f, 0xf0c8a0];
+const SKUGGA = 0x2a2014;
+function markskugga(P, cx, cy, rx, ry, a = 0.28) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) P.px(x, y, SKUGGA, a); }
+// solstol sedd från sidan: ryggstödet uppfällt till vänster, dynan randig; badgäst eller handduk
+function solstol(P, x, y, pal, gast) {
+  markskugga(P, x + 20, y + 11, 18, 2.5);
+  for (const lx of [x + 4, x + 30]) { P.vl(lx, y + 6, 5, VIT[1]); P.vl(lx + 1, y + 6, 5, VIT[0]); }
+  fyll(P, x + 2, y + 4, x + 34, y + 6, (X, Y) => (Y === y + 4 ? VIT[4] : Y === y + 6 ? VIT[1] : VIT[3]));      // ramen
+  fyll(P, x, y - 6, x + 8, y + 4, (X, Y) => { const n = X - x; if (Y < y - 6 + Math.max(0, 4 - n)) return null; return (n + Y) % 4 === 0 ? 0xf6f6f0 : tone(pal, 0.66 - n * 0.03 + (Y === y - 6 + Math.max(0, 4 - n) ? 0.2 : 0), X, Y); });   // ryggstödet
+  fyll(P, x + 9, y + 1, x + 34, y + 3, (X, Y) => ((X - x) % 5 === 0 ? 0xf6f6f0 : tone(pal, Y === y + 1 ? 0.82 : 0.56, X, Y)));   // dynan
+  if (gast) {
+    const [hud, drakt, har] = gast;
+    fyll(P, x + 3, y - 6, x + 7, y - 2, (X, Y) => (Y <= y - 5 || X === x + 3 ? har : tone(hud, 0.6 - (X - x - 3) * 0.06, X, Y)));   // huvudet mot ryggstödet
+    P.px(x + 6, y - 3, 0x2a1a14);
+    fyll(P, x + 7, y - 2, x + 18, y + 0, (X, Y) => tone(drakt, Y === y - 2 ? 0.8 : 0.55, X, Y));                // baddräkten
+    fyll(P, x + 19, y - 1, x + 32, y + 0, (X, Y) => tone(hud, Y === y - 1 ? 0.75 : 0.45, X, Y));                // benen
+    fyll(P, x + 8, y - 4, x + 14, y - 3, (X, Y) => tone(hud, Y === y - 4 ? 0.8 : 0.55, X, Y));                  // armen bakom huvudet
+  } else {
+    fyll(P, x + 20, y - 1, x + 31, y + 2, (X, Y) => ((X - x) % 3 === 0 ? 0xf6f6f0 : tone(BLAR, Y === y - 1 ? 0.8 : 0.5, X, Y)));   // hopvikt handduk
+  }
+}
+function parasoll(P, cx, foty, palA, palB) {
+  const top = foty - 38, ry = 11, rx = 19;
+  markskugga(P, cx + 9, foty + 1, 15, 3.5, 0.22);
+  P.vl(cx, top + 4, foty - top - 4, VIT[3]); P.vl(cx + 1, top + 4, foty - top - 4, VIT[1]);
+  P.rect(cx - 3, foty - 1, 8, 2, STAL[1]); P.hl(cx - 3, foty - 1, 8, STAL[3]);
+  for (let y = top; y <= top + ry + 2; y++) for (let x = cx - rx - 1; x <= cx + rx + 1; x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (top + ry - y) / ry;
+    if (dy < 0) { if (y <= top + ry + 1 && Math.abs(dx) <= 1 && ((x - cx + 40) % 6) < 4 - (y - top - ry)) P.px(x, y, mul((((x - cx + 40) / 6) | 0) % 2 ? palA[1] : palB[1], 0.9)); continue; }   // de bågiga flikarna
+    if (dx * dx + dy * dy > 1) continue;
+    const seg = Math.floor((Math.atan2(dy, dx) / Math.PI) * 6), pal = seg % 2 ? palA : palB;
+    P.px(x, y, tone(pal, 0.75 - dx * 0.25 - (1 - dy) * 0.15, x, y));
+  }
+  P.rect(cx, top - 2, 2, 3, VIT[4]);
+}
+function livboj(P, cx, cy, r = 6) {
+  for (let y = cy - r - 1; y <= cy + r + 1; y++) for (let x = cx - r - 1; x <= cx + r + 1; x++) {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d > r + 0.5 || d < r * 0.45) continue;
+    if (d > r - 0.5) { P.px(x, y, RODT[0]); continue; }
+    const an = Math.atan2(y - cy, x - cx), q = ((an + Math.PI) / (Math.PI / 2)) | 0, lys = -(Math.cos(an) + Math.sin(an)) * 0.18;
+    P.px(x, y, q % 2 ? tone(RODT, 0.55 + lys, x, y) : tone(VIT, 0.7 + lys, x, y));
+  }
+}
+let BGc = null;
+function badvaktBg() {
+  if (BGc) return BGc;
+  const P = new Pix(FW, FH), { x0, y0, x1, y1 } = POOL;
+  // sandstensplattor i förband: ljus överkant och vänsterkant, fogar, några blöta plattor nära kanten
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const rad = (y / 16) | 0, xo = x + (rad & 1) * 16, lx = xo % 32, ly = y % 16;
+    if (lx === 31 || ly === 15) { P.px(x, y, FOG); continue; }
+    const px = (xo / 32) | 0, nara = (y > y1 + 6 && y < y1 + 22) || x < x0 - 4 || x > x1 + 4;
+    let i = 3 - (hash(px, rad, 3) < 0.3 ? 1 : 0) - (nara && hash(px, rad, 4) < 0.22 ? 1 : 0);   // platta toner per platta (blöta plattor ett steg mörkare)
+    if (lx === 0 || ly === 0) i += 1; else if (ly === 14) i -= 1;
+    P.px(x, y, PLATTA[Math.max(0, Math.min(4, i))]);
+  }
+  // häcken och den låga muren bakom vågmaskinen (överst, under passets remsa)
+  for (let y = 4; y < 22; y++) for (let x = 0; x < FW; x++) {
+    const kant = 8 + Math.round(vnoise(x, 0, 5, 31) * 4);
+    if (y < kant) continue;
+    const blad = vnoise(x * 0.9, y * 0.9, 3, 32);
+    P.px(x, y, y === kant ? HACK[4] : tone(HACK, 0.62 - (y - kant) * 0.035 + (blad - 0.5) * 0.5, x, y));
+  }
+  for (let x = 0; x < FW; x++) { P.px(x, 20, STEN[4]); P.px(x, 21, STEN[2]); }
+  // vågmaskinen: betonghus med fyra galler och varningsrand
+  fyll(P, x0 - 6, 22, x1 + 6, 35, (X, Y) => {
+    if (Y <= 23) return Y === 22 ? STEN[4] : STEN[3];
+    if (Y >= 34) return ((X + Y) >> 2) & 1 ? 0x2a2620 : GULR[2];
+    const g = (X - x0 + 400) % 84, gx = g - 12;
+    if (gx >= 0 && gx < 60 && Y >= 26 && Y <= 32) {
+      if (Y === 26 || gx === 0) return mul(STEN[0], 0.7);
+      return gx % 5 === 2 ? STAL[2] : Y > 30 ? VATTEN[0] : 0x1a222c;
+    }
+    return tone(STEN, 0.55 - (X - x0) / (x1 - x0) * 0.15 + (Y === 24 ? 0.25 : 0), X, Y);
+  });
+  P.vl(x0 - 7, 22, 14, mul(STEN[0], 0.7)); P.vl(x1 + 7, 22, 14, mul(STEN[0], 0.7)); P.darken(x1 + 8, 23, 2, 13, 0.82);
+  // kantstenen med ränna runt poolen och dess skugga på plattorna
+  for (let y = y0 - 6; y <= y1 + 7; y++) for (let x = x0 - 7; x <= x1 + 7; x++) {
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1) continue;
+    const e = Math.max(x0 - x, x - x1, y0 - y, y - y1), hor = y < y0 || y > y1;
+    if (e === 7) { if (y > y1 || x > x1) P.darken(x, y, 1, 1, 0.8); continue; }
+    if (e === 1) { P.px(x, y, (hor ? x : y) % 3 === 0 ? 0x5a6c7c : 0x2a3846); continue; }
+    const fog = (hor ? x - x0 + 600 : y - y0 + 600) % 14 === 0;
+    const v = e === 6 ? (y < y0 || x < x0 ? 0.95 : 0.2) : e === 5 ? 0.82 : e === 2 ? 0.42 : 0.62;
+    P.px(x, y, fog ? STEN[1] : tone(STEN, v, x, y));
+  }
+  // vattnet: djupt vid vågmaskinen, grunt mot trappan; flytlinan som håller badgästerna borta från gallren
+  const LINA = y0 + 12;
+  malaVatten(P, x0, y0, x1, y1, {
+    seed: 2200,
+    djup: (x, y) => 1 - (y - y0) / (y1 - y0) * 0.85,
+    steg: (x, y) => {
+      const d = Math.min(x - x0, x1 - x, y1 - y), dt = y - y0;
+      if (d === 0 || dt === 0) return -4;
+      if (d === 1 || dt <= 3) return -2;
+      return y === LINA + 2 || y === LINA + 3 ? -1 : 0;
+    },
+  });
+  for (let x = x0 + 2; x < x1 - 1; x++) { const pal = (x >> 2) & 1 ? RODT : VIT; if ((x & 3) === 3) { P.px(x, LINA, mul(pal[1], 0.8)); P.px(x, LINA + 1, mul(pal[0], 0.9)); continue; } P.px(x, LINA, pal[pal === VIT ? 4 : 3]); P.px(x, LINA + 1, pal[pal === VIT ? 2 : 1]); }
+  // trappan under vattnet i sydvästra hörnet och dess räcken
+  const tx0 = x0 + 4, tx1 = x0 + 36;
+  for (let k = 0; k < 3; k++) {
+    const sy0 = y1 - 6 * (k + 1) + 1, sy1 = y1 - 6 * k - (k === 0 ? 1 : 0);
+    fyll(P, tx0, sy0, tx1, sy1, (X, Y) => (Y === sy0 ? VATTEN[6 - k] : Y === sy1 && k > 0 ? VATTEN[2] : X === tx1 ? VATTEN[3] : VATTEN[5 - k]));
+  }
+  for (const rx of [tx0 - 2, tx1 + 2]) { for (let y = y1 - 17; y <= y1 + 4; y++) { P.px(rx, y, y < y1 - 3 ? VATTEN[6] : STAL[4]); P.px(rx + 1, y, y < y1 - 3 ? VATTEN[3] : STAL[2]); } P.px(rx, y1 - 18, STAL[4]); }
+  // badvaktstornets plattform (man står på den och ser ut över poolen): vitmålade plankor, räcket i rött och vitt
+  const T0 = TORN.x - 40, T1 = TORN.x + 40, TY = 188;
+  for (let x = T1 + 1; x < T1 + 6; x++) for (let y = TY + 2; y < FH; y++) if (bayer(x, y) < 0.9 - (x - T1) * 0.14) P.darken(x, y, 1, 1, 0.78);
+  fyll(P, T0, TY, T1, FH - 1, (X, Y) => { const ly = (Y - TY) % 6; return X === T0 ? VIT[4] : X === T1 ? VIT[0] : ly === 5 ? VIT[1] : tone(VIT, 0.7 - (X - T0) / 80 * 0.25 + (ly === 0 ? 0.2 : 0), X, Y); });
+  fyll(P, T0 - 3, TY - 3, T1 + 3, TY - 1, (X, Y) => (Y === TY - 3 ? RODT[3] : Y === TY - 1 ? RODT[0] : RODT[2]));
+  for (let x = T0; x <= T1; x += 10) { P.rect(x, TY - 1, 2, 4, VIT[4]); P.px(x + 1, TY + 2, VIT[1]); }
+  P.vl(T0 - 4, TY - 3, FH - TY + 3, mul(PLATTA[1], 0.6)); P.vl(T1 + 4, TY - 3, FH - TY + 3, mul(PLATTA[1], 0.6));
+  livboj(P, T1 - 8, TY + 6); fyll(P, T0 + 3, TY + 2, T0 + 6, TY + 16, (X, Y) => tone(RODT, 0.7 - (X - T0 - 3) * 0.1 + (Y === TY + 2 ? 0.2 : 0), X, Y)); P.hl(T0 + 3, TY + 5, 4, VIT[4]); P.hl(T0 + 3, TY + 13, 4, VIT[4]);
+  // solstolar med badgäster och parasoll längs nedre kanten
+  solstol(P, 12, 194, RODT, [SKIN, BLAR, 0x3b2619]);
+  solstol(P, 64, 194, GULR, null);
+  parasoll(P, 112, 198, RODT, VIT);
+  parasoll(P, 262, 198, BLAR, VIT);
+  solstol(P, 282, 194, BLAR, [[0x7a4a2e, 0x9a643e, 0xb8805a, 0xd4a07a], RODT, 0x1a1210]);
+  solstol(P, 332, 194, GRONR, null);
+  // på sidorna: livbojen på sin stolpe och en kruka med en palm
+  markskugga(P, 12, 132, 6, 2); P.vl(8, 104, 28, STAL[3]); P.vl(9, 104, 28, STAL[1]); livboj(P, 9, 110);
+  markskugga(P, 379, 134, 7, 2.5);
+  fyll(P, 369, 122, 381, 133, (X, Y) => tone(TERR, 0.66 - (X - 369) * 0.04 + (Y === 122 ? 0.24 : 0), X, Y)); P.hl(368, 121, 15, TERR[4]);
+  for (let k = 0; k < 7; k++) { const an = -Math.PI * (0.1 + k / 6 * 0.8); for (let r = 2; r < 13; r++) { const lx = Math.round(375 + Math.cos(an) * r), ly = Math.round(120 + Math.sin(an) * r * 0.9 + (r * r) / 22); P.px(lx, ly, r < 5 ? GRONR[1] : GRONR[k % 2 ? 2 : 3]); if (r > 4) P.px(lx, ly + 1, GRONR[0]); } }
+  BGc = P.flush(); return BGc;
+}
 
 export function makeJobbBadvakt(A, { onDone } = {}) {
   const g = A.game, P = planOf(A), DUR = P.seconds;
@@ -79,38 +223,30 @@ export function makeJobbBadvakt(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
-  let BG = null;
-  function paintBg() {
-    if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // promenaden runt poolen (plattor), kaklet, vattnet med djup mot vågmaskinen överst, trappan nere till vänster
-    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const fx = ((x + (((y / 16) | 0) & 1) * 16) % 32) === 31, fy = (y % 16) === 15; let c = mix(0xe8dcc0, 0xd8ccb0, hash(x >> 2, y >> 2, 3) * 0.6); if (fx || fy) c = mix(c, 0x000000, 0.18); Pz.px(x, y, c); }
-    for (let y = POOL.y0 - 6; y <= POOL.y1 + 6; y++) for (let x = POOL.x0 - 6; x <= POOL.x1 + 6; x++) {
-      const inne = x >= POOL.x0 && x <= POOL.x1 && y >= POOL.y0 && y <= POOL.y1;
-      if (!inne) { Pz.px(x, y, ((x + y) & 2) ? 0xf4f1ea : 0x7ab0d8); continue; }
-      const d = Math.min(x - POOL.x0, POOL.x1 - x, y - POOL.y0, POOL.y1 - y);
-      if (d < 4) { Pz.px(x, y, 0x5a9ad0); continue; }
-      const u = (y - POOL.y0) / (POOL.y1 - POOL.y0);
-      let c = mix(0x5ab0e0, 0x1a5aa0, Math.min(1, (1 - u) * 1.3) + (hash(x >> 2, y >> 2, 4) - 0.5) * 0.2);
-      if (hash(x >> 2, y, 5) > 0.94 && (x + y) % 3 === 0) c = mix(c, 0xffffff, 0.3);
-      Pz.px(x, y, c);
-    }
-    for (let x = POOL.x0; x <= POOL.x1; x++) for (let y = POOL.y0 - 14; y < POOL.y0 - 6; y++) Pz.px(x, y, (y === POOL.y0 - 14) ? 0x8a8a94 : (x % 12 < 6 ? 0x5a5a66 : 0x6a6a78));   // vågmaskinen
-    for (let y = POOL.y1 - 18; y <= POOL.y1; y++) for (let x = POOL.x0 + 4; x <= POOL.x0 + 36; x++) Pz.px(x, y, ((POOL.y1 - y) % 6 < 3) ? 0xcfe4f4 : 0x9ac4e8);   // trappan
-    // tornets plattform och räcke nederst
-    Pz.rect(TORN.x - 40, FH - 26, 80, 26, 0xf4f1ea); Pz.rect(TORN.x - 40, FH - 26, 80, 3, 0xd8343c); for (let x = TORN.x - 38; x < TORN.x + 40; x += 8) Pz.rect(x, FH - 22, 2, 8, 0xd8d4cc);
-    Pz.rect(TORN.x - 44, FH - 28, 88, 2, 0xd8343c);
-    BG = Pz.flush(); return BG;
-  }
+  // Omritad 2026-12-21 i stadens stil (som Landet i v0.196.0): sandstensplattor med ramp, kantsten med ränna, vattnet
+  // med flodens ramp och krusningar (js/arenan/simhall-vatten.js), vågmaskinens galler, trappan under vattnet,
+  // solstolar med badgäster, parasoll och badvaktstornets plattform – allt med ljus uppifrån vänster och markskugga.
+  function paintBg() { return badvaktBg(); }
   function ritaVagor(ctx, st) {
-    ctx.save(); ctx.beginPath(); ctx.rect(POOL.x0 + 4, POOL.y0 + 4, POOL.x1 - POOL.x0 - 8, POOL.y1 - POOL.y0 - 8); ctx.clip();
-    const n = 8;
+    const x0 = POOL.x0 + 5, x1 = POOL.x1 - 5, y0 = POOL.y0 + 6, y1 = POOL.y1 - 3;
+    krusningar(ctx, x0, y0, x1, y1, vagT, { tat: 640, seed: 2300, dir: 'y', styrka: st });
+    if (st < 0.05) return;
+    // vågfronterna rullar från vågmaskinen mot trappan: krön ett steg ljusare, dalen under ett steg mörkare
+    const n = 6, krona = [], dal = [], skum = [];
     for (let k = 0; k < n; k++) {
-      const u = ((vagT * (0.08 + st * 0.12) + k / n) % 1), y = POOL.y0 + 8 + u * (POOL.y1 - POOL.y0 - 16), a = (0.12 + st * 0.45) * (1 - Math.abs(u - 0.5) * 0.6);
-      ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.lineWidth = 1 + st * 2; ctx.beginPath();
-      for (let x = POOL.x0; x <= POOL.x1; x += 4) ctx.lineTo(x, y + Math.sin(x / 18 + vagT * 2 + k) * (1.5 + st * 3)); ctx.stroke();
+      const u = ((vagT * (0.08 + st * 0.12) + k / n) % 1), y = y0 + 2 + u * (y1 - y0 - 6);
+      for (let x = x0; x < x1 - 1; x += 2) {
+        if (hash(x >> 3, k * 13 + Math.floor(vagT * 0.5), 91) > 0.25 + st * 0.7) continue;
+        const yy = Math.round(y + Math.sin(x / 18 + vagT * 2 + k) * (1.5 + st * 3));
+        if (yy < y0 || yy > y1 - 2) continue;
+        krona.push(x, yy); dal.push(x, yy + 1);
+        if (st > 0.55 && hash(x >> 1, k + Math.floor(vagT * 4), 92) > 0.8) skum.push(x, yy - 1);
+        if (st > 0.4) dal.push(x, yy + 2);
+      }
     }
-    ctx.restore();
+    ctx.fillStyle = DAL; for (let i = 0; i < dal.length; i += 2) ctx.fillRect(dal[i], dal[i + 1], 2, 1);
+    ctx.fillStyle = KROK; for (let i = 0; i < krona.length; i += 2) ctx.fillRect(krona[i], krona[i + 1], 2, 1);
+    ctx.fillStyle = GLANS; for (let i = 0; i < skum.length; i += 2) ctx.fillRect(skum[i], skum[i + 1], 2, 1);
   }
   const gupp = (f) => Math.round(Math.sin(vagT * (2 + vagStyrka() * 3) + f) * (1 + vagStyrka() * 3));
   function ritaSimmare(ctx, s, i) {
@@ -120,6 +256,7 @@ export function makeJobbBadvakt(A, { onDone } = {}) {
     const frame = s.st === 'nod' ? ((Math.floor(t * 8) & 1) ? 10 : 11) : s.st === 'raddad' ? 10 : 0;
     drawPerson(ctx, s.x, s.y + 10 + dy, s.look, 'down', frame);
     ctx.restore();
+    if (!s.ring && s.st !== 'raddad') vattenlinje(ctx, s.x, s.y + dy + (s.look.kid ? -4 : -10), s.look.kid ? 5 : 6, vagT);
     if (s.ring || s.st === 'raddad') ritaBadring(ctx, s.x, s.y + dy + 2, s.st === 'raddad' ? 0xd8343c : s.ring);
     if (s.st === 'nod') {
       const st = vagStyrka(), hjalp = s.dur - s.t > 0.5 - st * 0.3;

@@ -16,6 +16,7 @@ import { ritaKrukvaxt } from '../tassbacken/inne-kit.js';
 import { ritaBadring } from '../vattenlandet/deko.js';
 import { SIM, paintSimhallBg, ritaKana, kanaPos, ritaStol, ritaStege, ritaBastu, ritaBubblor, ritaGlitter, ritaPlask, ritaKlocka, ritaBank, ritaKassa } from '../arenan/simhall-inne.js';
 import { $t } from '../core/i18n.js';
+import { vattenlinje } from '../arenan/simhall-vatten.js';
 
 const { W, H, WALL_Y, DOOR, OMKL, KASSA, STOL, KANA, BASSANG, STEGE, STEGE2, BUBBEL, BASTU, BANKAR, PALM } = SIM;
 const ULLA = { skin: '#f0cfae', hair: '#d8a040', style: 'ponytail', top: 'tee', shirt: '#d8343c', accent: '#f4f1ea', bottom: 'shorts', pants: '#f4f1ea', shoes: '#f0cfae', glasses: false, beard: false, phones: false, bag: null, hat: 'cap', cap: '#f4f1ea', apron: false, build: 3, blush: false, kid: false };
@@ -127,7 +128,7 @@ export function makeSimhall(A) {
   ] : [];
   const spotAt = (x, y) => spots().find((s) => x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
   const badLook = () => { const L = A.avatar?.look || makeLook(); return { ...L, top: 'tee', shirt: BADFARGER[(L.shirt || '').length % 6], bottom: 'shorts', pants: BADFARGER[((L.shirt || '').length + 2) % 6], hat: null, bag: null, phones: false, apron: false, shoes: L.skin || '#e0a97f' }; };
-  function ritaSimmande(ctx, x, y, look, dir, frame, dy = 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - 20, y - 60, 40, 50 + dy); ctx.clip(); drawPerson(ctx, x, y + 10 + dy, look, dir, frame); ctx.restore(); }
+  function ritaSimmande(ctx, x, y, look, dir, frame, dy = 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - 20, y - 60, 40, 50 + dy); ctx.clip(); drawPerson(ctx, x, y + 10 + dy, look, dir, frame); ctx.restore(); vattenlinje(ctx, x, y - 10 + dy, look.kid ? 5 : 6, t); }
 
   return {
     viewMax: { w: W, h: H },
@@ -158,7 +159,7 @@ export function makeSimhall(A) {
       if (lage === 'bubbel') items.push({ fy: BUBBEL.y + 2, draw: () => { ritaSimmande(ctx, BUBBEL.x, BUBBEL.y, badLook(), 'down', 5, 2); } });
       else items.push({ fy: BUBBEL.y + 2, draw: () => ritaSimmande(ctx, BUBBEL.x - 10, BUBBEL.y - 2, bastare.look, 'down', 5, 2) });
       if (lage === 'torr') { const L0 = A.avatar.look; if (bad) A.avatar.look = badLook(); const me = selfDrawable(A, walker, t); A.avatar.look = L0; items.push({ fy: me.fy, draw: () => { const L1 = A.avatar.look; if (bad) A.avatar.look = badLook(); me.draw(ctx); A.avatar.look = L1; } }); }
-      else if (lage === 'sim' && sim) items.push({ fy: sim.y + 0.1, draw: () => { ritaSimmande(ctx, sim.x, sim.y, badLook(), sim.dir > 0 ? 'right' : 'left', sim.v > 10 ? [1, 2][Math.floor(t * 6) % 2] : 0, Math.round(Math.sin(t * 2.5))); if (sim.taktT > 0) { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(sim.x - sim.dir * (8 + k * 5)), Math.round(sim.y - 2 + Math.sin(t * 9 + k) * 2), 2, 1); } } });
+      else if (lage === 'sim' && sim) items.push({ fy: sim.y + 0.1, draw: () => { ritaSimmande(ctx, sim.x, sim.y, badLook(), sim.dir > 0 ? 'right' : 'left', sim.v > 10 ? [1, 2][Math.floor(t * 6) % 2] : 0, Math.round(Math.sin(t * 2.5))); if (sim.taktT > 0) { ctx.fillStyle = '#e8f6fc'; for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(sim.x - sim.dir * (8 + k * 5)), Math.round(sim.y - 2 + Math.sin(t * 9 + k) * 2), 2, 1); } } });
       else if (lage === 'kana' && kana) { const p = kanaXY(); items.push({ fy: p.klattrar ? WALL_Y + 1 : 999, draw: () => drawPerson(ctx, p.x, p.y, badLook(), p.klattrar ? 'up' : (p.dx < 0 ? 'left' : 'right'), p.klattrar ? [1, 3, 2, 3][Math.floor(t * 6) % 4] : 5) }); }
       if (barn.t >= 0 && barn.t <= KANATID) { const p = kanaPos(barn.t / KANATID); items.push({ fy: 998, draw: () => drawPerson(ctx, p.x, p.y - 4, barn.look, p.dx < 0 ? 'left' : 'right', 5) }); }
       items.push(...folkDrawables(A, t));
