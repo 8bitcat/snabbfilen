@@ -159,9 +159,8 @@ function paintBg(tema) {
   // väggen: mörklila tapet med orange fladdermusmönster
   const BAT = ['#.....#', '##.#.##', '.#####.', '..#.#..'];
   for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < W; x++) {
-    let c = ((x / 12) | 0) % 2 ? 0x3a2248 : 0x34203f;
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.08);
-    P.px(x, y, c);
+    const k = x % 24;   // tapetvåder: två platta toner, en ljus och en mörk kant mellan våderna
+    P.px(x, y, k === 0 ? 0x2c1936 : k === 1 ? 0x44294f : k < 12 ? 0x3a2248 : 0x35203f);
   }
   for (let y = 8; y < 56; y += 16) for (let x = 6; x < W - 8; x += 26) {
     const ox = x + (((y / 16) | 0) % 2 ? 13 : 0);
@@ -172,6 +171,8 @@ function paintBg(tema) {
   P.rect(0, 0, W, 3, 0x1a1020); P.hl(0, 3, W, 0x5a3a6a);
   // spindelnät i taket här och där
   for (const cx of [2, 230, 330, 836]) for (let r = 2; r < 12; r++) { P.px(cx + (cx > 800 ? -r : r), 4, 0xe8ecf0, 0.4); P.px(cx, 4 + r, 0xe8ecf0, 0.4); P.px(cx + (cx > 800 ? -1 : 1) * Math.round(r * 0.7), 4 + Math.round(r * 0.7), 0xe8ecf0, 0.4); }
+  // draperier och speglar på väggen (under skyltarna, som ritas efter)
+  wallDecor(P);
   // dörren UT
   P.rect(DOOR.x0 - 3, 20, DOOR.x1 - DOOR.x0 + 6, WALL_Y - 20, 0x1a1020);
   for (let y = 22; y < WALL_Y; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) P.px(x, y, mix(0x6a3a22, 0x4a2a16, ((x - DOOR.x0) % 8 === 0 ? 0.6 : 0) + hash(x >> 2, y, 3) * 0.2));
@@ -194,19 +195,140 @@ function paintBg(tema) {
   for (let y = 23; y < WALL_Y - 1; y++) for (let x = f.x + 3; x < f.x + f.w - 3; x++) { const k = (x - f.x) % 4; P.px(x, y, k === 0 ? 0x4a1a5a : k === 1 ? 0x8a3a9a : 0x6a2a7a); }
   P.hl(f.x + 2, 22, f.w - 4, 0xc8ccd6);
   const pl = $t('PROVHYTT'), plw = textW(SMALL, pl) + 6; P.rect(f.x + f.w / 2 - plw / 2, 12, plw, 9, 0x17151a); text(P, SMALL, pl, f.x + f.w / 2 - plw / 2 + 3, 14, 0xffb060);
-  // golvet: mörka plankor, en orange löpare och dimma längs väggen (dimman rör sig levande)
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
-    const row = ((y - WALL_Y) / 7) | 0, off = (hash(row, 1, 7) * 40) | 0, pin = (x + off) % 40;
-    let c = mul(0x4a3040, 0.92 + hash(((x + off) / 40) | 0, row, 9) * 0.12);
-    if ((y - WALL_Y) % 7 === 6) c = mul(c, 0.75); else if (pin === 0) c = mul(c, 0.8);
-    P.px(x, y, c);
-  }
-  for (let y = 128; y < 142; y++) for (let x = 60; x < 820; x++) P.px(x, y, y === 128 || y === 141 ? 0xc85a1a : mix(0x8a2a1a, 0x9a3a1a, hash(x >> 1, y >> 1, 11) * 0.4));
+  // golvet: gamla plankor med ådring och kvistar, en ramp per planka (ljus kant, grundton,
+  // ådring, mörk fog), en mönstrad löpare och dimma längs väggen (dimman rör sig levande)
+  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) P.px(x, y, floorPlank(x, y));
+  runner(P, 60, 128, 760, 14);
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.75 + i * 0.05);
   // ljuspölar från takets lampor (lila och orange)
   for (const x of [120, 200, 372, 540, 680, 770]) P.ell(x, 150, 40, 14, x === 372 ? 0x8af08a : 0xffb060, 0.12, 4);
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
+}
+// ---------- golvet: plankor med ådring ----------
+const FL = 0x4a3040;
+function floorPlank(x, y) {
+  const ph = 7, L = 40, row = ((y - WALL_Y) / ph) | 0, yy = (y - WALL_Y) % ph;
+  const off = (hash(row, 1, 7) * L) | 0, px = x + off, pi = (px / L) | 0, pin = px % L;
+  const base = mul(FL, [0.9, 0.96, 1, 1.06][(hash(pi, row, 9) * 4) | 0]);
+  if (yy === ph - 1) return mul(FL, 0.6);                       // fogen
+  if (pin === 0) return mul(FL, 0.68);                          // skarven
+  if (yy === 0 || pin === 1) return mix(base, 0xc8a0c0, 0.16);  // ljus kant uppe/vänster
+  let c = yy === ph - 2 || pin === L - 1 ? mul(base, 0.9) : base;   // mörkare nederkant
+  const s = hash(pi, row, 13);
+  const gy = 3 + Math.round(Math.sin(pin * 0.21 + s * 6.3) * 1.3);  // vågig ådring genom plankan
+  if (yy === gy) c = mul(base, 0.84);
+  else if (s > 0.5 && pin > 8 + s * 10 && pin < 22 + s * 10 && yy === (gy > 3 ? 2 : 4)) c = mul(base, 0.9);
+  if (hash(pi, row, 17) > 0.72) {                                // kvist
+    const kx = 6 + ((hash(pi, row, 19) * 26) | 0), d = Math.abs(pin - kx - 0.5);
+    if (yy === 3 && d < 1) c = mul(FL, 0.62);
+    else if (yy >= 2 && yy <= 4 && d < 2.6) c = mul(base, 0.8);
+  }
+  return c;
+}
+// ---------- löparen: bård, ruter och fransar ----------
+function runner(P, x0, y0, w, h) {
+  const ROWS = [0x5a1810, 0xe8a040, 0xc85a1a, 0x6a1a12, null, null, null, null, null, null, 0x6a1a12, 0xb04e16, 0xb87a28, 0x5a1810];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let c = ROWS[j];
+    if (c === null) {
+      const lx = i % 12, d = Math.abs(lx - 5.5) + Math.abs(j - 6.5);
+      c = d <= 1 ? 0xe8a040 : d <= 3 ? 0xb8462a : (lx === 0 && (j === 6 || j === 7)) ? 0x6a1a12 : 0x8a2a1a;
+      if (j === 4 && c === 0x8a2a1a) c = 0x9a3420;                // ljusare överkant i fältet
+    }
+    if (i === 0 || i === w - 1) c = 0x5a1810;
+    P.px(x0 + i, y0 + j, c);
+  }
+  for (let j = 1; j < h - 1; j += 2) { P.hl(x0 - 2, y0 + j, 2, 0xe8d8b8); P.hl(x0 + w, y0 + j, 2, 0xb8a888); }
+  P.darken(x0 + 1, y0 + h, w, 1, 0.75);
+}
+// ---------- väggen: draperier och speglar ----------
+const DRAPE = [0x4e1028, 0x721a38, 0x942446, 0xbc3a5c];   // mörk, mellan, grund, ljus
+const GOLD = [0x8a6420, 0xc89a3a, 0xf0d070];
+const RIM = 0x1e1026;                                        // kontur: en mörkare ton av tapeten
+function curtain(P, x0, y0, w, h, side, tieY) {
+  const FOLD = [3, 2, 2, 1, 0, 1];
+  for (let y = y0; y < y0 + h; y++) {
+    const t = y < tieY ? (y - y0) / (tieY - y0) : 1 - (y - tieY) / (y0 + h - tieY) * 0.7;
+    const ww = Math.max(3, Math.round(w * (1 - 0.5 * t)));
+    for (let i = 0; i < ww; i++) {
+      let c = DRAPE[FOLD[Math.floor(i / ww * w) % 6]];
+      if (i === ww - 1) c = RIM; else if (i === ww - 2) c = DRAPE[0];
+      if (y === y0 + h - 1) c = GOLD[1];
+      P.px(side < 0 ? x0 + i : x0 + w - 1 - i, y, c);
+    }
+  }
+  // gulddraperistång om midjan och en tofs
+  const ww = Math.round(w * 0.5), tx = side < 0 ? x0 : x0 + w - ww;
+  P.hl(tx, tieY, ww, GOLD[2]); P.hl(tx, tieY + 1, ww, GOLD[0]);
+  const fx = side < 0 ? x0 + ww - 1 : x0 + w - ww;
+  P.vl(fx, tieY + 2, 2, GOLD[1]); P.rect(fx - 1, tieY + 4, 3, 3, GOLD[1]); P.px(fx - 1, tieY + 4, GOLD[2]); P.hl(fx - 1, tieY + 7, 3, GOLD[0]);
+}
+function valance(P, x0, x1, y0) {
+  for (let x = x0; x < x1; x++) {
+    const lx = (x - x0) % 12, dep = Math.round(Math.sqrt(Math.max(0, 1 - ((lx - 5.5) / 6.2) ** 2)) * 4);
+    P.px(x, y0, RIM); P.px(x, y0 + 1, DRAPE[3]);
+    for (let y = y0 + 2; y < y0 + 5 + dep; y++) P.px(x, y, lx === 0 ? DRAPE[0] : lx < 3 ? DRAPE[3] : lx > 9 ? DRAPE[1] : DRAPE[2]);
+    P.px(x, y0 + 5 + dep, GOLD[1]);
+    if (x % 2 === 0) P.px(x, y0 + 6 + dep, GOLD[0]);
+  }
+}
+// oval spegel i guldram; glaset speglar det lila rummet med två ljusa blänk
+function mirror(P, cx, cy, rx, ry, cracked = false) {
+  for (let y = Math.floor(cy - ry - 3); y <= cy + ry + 3; y++) for (let x = Math.floor(cx - rx - 3); x <= cx + rx + 3; x++) {
+    const ox = (x + 0.5 - cx), oy = (y + 0.5 - cy);
+    const dOut = Math.hypot(ox / (rx + 3), oy / (ry + 3)), dIn = Math.hypot(ox / rx, oy / ry);
+    if (dOut > 1) continue;
+    if (dOut > 0.9) { P.px(x, y, RIM); continue; }
+    if (dIn > 1) { const v = -(ox / rx + oy / ry); P.px(x, y, v > 0.5 ? GOLD[2] : v < -0.5 ? GOLD[0] : GOLD[1]); continue; }
+    const s = ox + oy * 0.6;
+    let c = 0x5e4e80;
+    if (s > -rx * 0.55 && s < -rx * 0.2) c = 0x8a7aac;
+    else if (s > -rx * 0.05 && s < rx * 0.08) c = 0xc0b4dc;
+    else if (dIn > 0.82 && ox + oy > 0) c = 0x463a66;
+    P.px(x, y, c);
+  }
+  // krön överst
+  stampP(P, ['..#..', '.###.', '##.##'], cx - 2, cy - ry - 5, GOLD[1]); P.px(cx, cy - ry - 5, GOLD[2]);
+  if (cracked) {
+    const pts = [[cx - 3, cy - ry + 3], [cx, cy - 3], [cx - 2, cy + 1], [cx + 3, cy + ry - 4]];
+    for (let i = 0; i < pts.length - 1; i++) { P.line(pts[i][0] + 1, pts[i][1], pts[i + 1][0] + 1, pts[i + 1][1], 0x2e2446); P.line(...pts[i], ...pts[i + 1], 0xe0d8f4); }
+    P.line(cx, cy - 3, cx + 4, cy - 5, 0xe0d8f4);
+  }
+}
+// stående spegel med valv och två fötter
+function tallMirror(P, x0, y0, w, h) {
+  const cx = x0 + w / 2, r = w / 2;
+  const inside = (x, y, k) => x >= x0 + k && x < x0 + w - k && y >= y0 + k && y < y0 + h - k && (y >= y0 + r || Math.hypot(x + 0.5 - cx, y + 0.5 - (y0 + r)) <= r - k);
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    if (!inside(x, y, 0)) continue;
+    if (!inside(x, y, 1)) { P.px(x, y, RIM); continue; }
+    if (!inside(x, y, 4)) { const v = -((x - cx) / r + (y - (y0 + h / 2)) / (h / 2)); P.px(x, y, v > 0.45 ? GOLD[2] : v < -0.45 ? GOLD[0] : GOLD[1]); continue; }
+    const s = (x - cx) + (y - y0) * 0.4;
+    let c = 0x5e4e80;
+    if (s > -4 && s < 1) c = 0x8a7aac; else if (s > 4 && s < 6) c = 0xc0b4dc;
+    else if (!inside(x, y, 6) && (x > cx || y > y0 + h - 8)) c = 0x463a66;
+    P.px(x, y, c);
+  }
+  stampP(P, ['..#..', '.###.', '##.##'], Math.round(cx) - 3, y0 - 3, GOLD[1]);
+  for (const fx of [x0 + 3, x0 + w - 6]) { P.rect(fx, y0 + h, 3, 2, GOLD[0]); P.hl(fx, y0 + h, 3, GOLD[1]); }
+}
+function stampP(P, rows, x, y, c) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') P.px(x + i, y + j, c); }); }
+function wallDecor(P) {
+  // dörren UT inramad av draperier
+  valance(P, 4, 64, 12);
+  curtain(P, 4, 13, 10, WALL_Y - 15, -1, 42);
+  curtain(P, 54, 13, 8, WALL_Y - 15, 1, 42);
+  // provspegeln vid provhytten och en liten oval mellan provhytten och kassan
+  tallMirror(P, 234, 20, 32, 48);
+  mirror(P, 326, 40, 6, 11);
+  // VECKANS TEMA: scen med kappa, två draperier och tre speglar
+  valance(P, NYA.x0, NYA.x1, 19);
+  curtain(P, NYA.x0, 20, 20, WALL_Y - 22, -1, 46);
+  curtain(P, NYA.x1 - 20, 20, 20, WALL_Y - 22, 1, 46);
+  mirror(P, 492, 42, 9, 13); mirror(P, 540, 42, 12, 16); mirror(P, 588, 42, 9, 13);
+  // en sprucken spökspegel bland pyntet
+  mirror(P, 748, 40, 10, 14, true);
 }
 function bigSign(P, lbl, cx, y, board, trim, neon) {
   const tw = textW(BIG, lbl), w = tw + 16, x0 = Math.round(cx - w / 2), h = 13;
