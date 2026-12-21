@@ -254,7 +254,7 @@ export function makeArenan(A) {
       ctx.imageSmoothingEnabled = false;
       const N = night(), D = dusk();
       const cx = Math.round(cam.x), cy = Math.round(cam.y);
-      ctx.drawImage(skyCanvas(VW, N, D), 0, Math.min(0, -cy * 0.3));
+      ctx.drawImage(skyCanvas(VW, N, D), 0, Math.min(0, -Math.round(cy * 0.3)));   // hela pixlar: molnen får inte hamna mellan två rader
       const bk = takCanvas(N), off = -Math.round(cx * 0.6) % bk.width, by = Math.round(G.BASE - 50 - bk.height + 10 - cy * 0.92);
       for (let x = off; x < VW; x += bk.width) ctx.drawImage(bk, x, by);
       ctx.drawImage(ground(), -cx, -cy);
