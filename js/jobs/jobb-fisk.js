@@ -6,7 +6,8 @@
 // kunden tar det ändå men raden bryts, långt utanför = fel. Fel fisk = kunden skakar på huvudet (avdrag), för sent =
 // kunden går till fiskbilen i stället (missad). Sex PÅ GRAMMET i rad = BRITTAS GULDVÅG (bonus). Takten följer vanan.
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix, mul } from '../core/floor-pix.js';
+import { SMALL, ctxText, textW } from '../core/floor-pix.js';
+import { paintFiskHall } from './fisk-art.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
@@ -92,29 +93,11 @@ export function makeJobbFisk(A, { onDone } = {}) {
   const css = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
   const ikon = (ctx, m, x, y, s = 1) => { m.ikon.forEach((r, j) => { for (let i = 0; i < 7; i++) { const c = m.pal[r[i]]; if (c != null) { ctx.fillStyle = css(c); ctx.fillRect(x + i * s, y + j * s, s, s); } } }); };
   let BG = null;
+  // hallen, disken, vågen och isdisken målas en gång till en cachad canvas (js/jobs/fisk-art.js)
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // hallen: vitt kakel med blå bård, höga fönster med hamnen utanför, lampor i taket, krittavlan DAGENS FÅNGST
-    for (let y = 0; y < 128; y++) for (let x = 0; x < FW; x++) { const fog = (x % 12 === 11) || (y % 12 === 11); Pz.px(x, y, fog ? 0xc8d0d8 : mix(0xeef2f4, 0xdce4ea, hash(x >> 2, y >> 2, 3) * 0.5)); }
-    for (let x = 0; x < FW; x++) { Pz.px(x, 60, 0x2a5aa8); Pz.px(x, 61, 0x3a7bd5); Pz.px(x, 62, 0x2a5aa8); }
-    for (const wx of [20, 300]) { Pz.rect(wx - 2, 8, 64, 44, 0x3a3a42); for (let y = 10; y < 50; y++) for (let x = wx; x < wx + 60; x++) { const u = (y - 10) / 40; Pz.px(x, y, u < 0.6 ? mix(0x8ad0f8, 0xb8e4fc, u / 0.6) : mix(0x2a6a9a, 0x1e4a70, (u - 0.6) / 0.4)); } Pz.vl(wx + 29, 10, 40, 0x3a3a42); Pz.hl(wx, 30, 60, 0x3a3a42); for (let k = 0; k < 3; k++) { const bx = wx + 6 + k * 18; Pz.rect(bx, 34, 10, 3, [0xd8343c, 0xf4f1ea, 0x3a7bd5][k]); Pz.vl(bx + 5, 26, 8, 0x3a3a42); } }   // fönster med båtar
-    for (const lx of [120, 192, 264]) { Pz.vl(lx, 0, 10, 0x3a3a42); for (let j = 0; j < 7; j++) Pz.hl(lx - 3 - j, 10 + j, 7 + j * 2, j < 2 ? 0x8a8a94 : 0x5a5a66); Pz.hl(lx - 10, 17, 21, 0xfff0a0); }
-    Pz.rect(148, 20, 88, 36, 0x2a2a30); Pz.box(148, 20, 88, 36, 0x8a6a40);   // krittavlan (texten ritas levande)
-    // disken: kakel på framsidan, stålkant, islådorna ritas levande; vågen; golvet bakom disken
-    for (let y = 128; y < 170; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0xd8dce0, 0xb8c0c8, hash(x >> 2, y >> 2, 4) * 0.5 + ((y - 128) % 8 === 7 ? 0.5 : 0)));
-    Pz.rect(0, 126, FW, 3, 0x8a8a94); Pz.hl(0, 126, FW, 0xc8c8d0);
-    for (let y = 170; y < FH; y++) Pz.hl(0, y, FW, mix(0x6a7480, 0x4a5460, (y - 170) / 46));
-    Pz.rect(0, 170, FW, 4, 0x3a3a42); Pz.hl(0, 170, FW, 0x8a8a94);
-    for (let i = 0; i < 6; i++) { const L = LADA(i); Pz.rect(L.x, L.y, L.w, L.h, 0x8a8a94); Pz.rect(L.x + 1, L.y + 1, L.w - 2, L.h - 2, 0xd8e8f4); for (let k = 0; k < 40; k++) Pz.px(L.x + 2 + ((hash(k, i, 5) * (L.w - 4)) | 0), L.y + 2 + ((hash(k, i + 9, 5) * (L.h - 4)) | 0), 0xffffff); }   // islådorna
-    // vågen: fot, tavla och skål
-    Pz.rect(VAG.x - 12, VAG.y + 4, 24, 6, 0x3a3a42); Pz.rect(VAG.x - 3, VAG.y - 2, 6, 8, 0x5a5a66);
-    for (let a = 0; a <= 64; a++) { const an = Math.PI + a / 64 * Math.PI; for (let rr = VAG.r - 2; rr <= VAG.r; rr++) Pz.px(Math.round(VAG.x + Math.cos(an) * rr), Math.round(VAG.y + Math.sin(an) * rr), rr === VAG.r ? 0x3a3a42 : 0xf4f1ea); }
-    for (let y = VAG.y - VAG.r; y <= VAG.y; y++) for (let x = VAG.x - VAG.r; x <= VAG.x + VAG.r; x++) if (Math.hypot(x - VAG.x, y - VAG.y) < VAG.r - 2) Pz.px(x, y, 0xf8f6ee);
-    Pz.rect(VAG.x - VAG.r - 2, VAG.y, VAG.r * 2 + 4, 3, 0x3a3a42);
-    for (let k = 0; k <= 5; k++) { const an = Math.PI + k / 5 * Math.PI; Pz.px(Math.round(VAG.x + Math.cos(an) * (VAG.r - 5)), Math.round(VAG.y + Math.sin(an) * (VAG.r - 5)), 0x1a1a1a); Pz.px(Math.round(VAG.x + Math.cos(an) * (VAG.r - 6)), Math.round(VAG.y + Math.sin(an) * (VAG.r - 6)), 0x1a1a1a); }
-    Pz.rect(VAG.x - 16, VAG.y + 4, 32, 4, 0x8a8a94); Pz.hl(VAG.x - 18, VAG.y + 3, 36, 0xc8c8d0);   // skålen
-    BG = Pz.flush(); return BG;
+    BG = paintFiskHall(FW, FH, { LADA, VAG });
+    return BG;
   }
   function drawKund(ctx, i) {
     const K = kunder[i]; if (!K) return;
@@ -142,14 +125,18 @@ export function makeJobbFisk(A, { onDone } = {}) {
       const K = kunder[vag.i]; if (K) { const f = FISKAR.find((q) => q.id === K.fisk); ikon(ctx, f, VAG.x - 7, VAG.y - 4, 2); }
       const s = $t('STOPPA VISAREN I DET GRÖNA'); ctx.fillStyle = 'rgba(20,18,26,.8)'; ctx.fillRect(192 - (textW(SMALL, s) >> 1) - 4, 114, textW(SMALL, s) + 8, 11); ctxText(ctx, SMALL, s, 192 - (textW(SMALL, s) >> 1), 117, '#ffd23f');
     }
-    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(VAG.x - 1, VAG.y - 1, 3, 3);
+    ctx.fillStyle = '#681c18'; ctx.fillRect(VAG.x - 1, VAG.y - 1, 3, 3); ctx.fillStyle = '#f6e090'; ctx.fillRect(VAG.x, VAG.y - 1, 1, 1);   // visarens nav
+
   }
   function drawLador(ctx) {
     FISKAR.forEach((f, i) => {
       const L = LADA(i), het = hall === f.id;
-      if (het) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(L.x - 2, L.y - 2, L.w + 4, L.h + 4); ctx.fillStyle = '#d8e8f4'; ctx.fillRect(L.x, L.y, L.w, L.h); }
+      if (het) {                                                         // vald låda: en gul ram runt brickan (isen syns kvar)
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(L.x - 2, L.y - 2, L.w + 4, 2); ctx.fillRect(L.x - 2, L.y + L.h, L.w + 4, 2); ctx.fillRect(L.x - 2, L.y, 2, L.h); ctx.fillRect(L.x + L.w, L.y, 2, L.h);
+        ctx.fillStyle = '#fff0a0'; ctx.fillRect(L.x - 2, L.y - 2, L.w + 4, 1); ctx.fillRect(L.x - 2, L.y - 1, 1, L.h + 1);
+      }
       for (let k = 0; k < 3; k++) ikon(ctx, f, L.x + 4 + k * 17, L.y + 2, 2);
-      ctx.fillStyle = 'rgba(20,18,26,.75)'; ctx.fillRect(L.x, L.y + L.h - 8, L.w, 8);
+      ctx.fillStyle = '#2c3238'; ctx.fillRect(L.x + 1, L.y + L.h - 8, L.w - 2, 7); ctx.fillStyle = '#4a545c'; ctx.fillRect(L.x + 1, L.y + L.h - 8, L.w - 2, 1);   // namnskylten
       ctxText(ctx, SMALL, f.namn, L.x + 3, L.y + L.h - 6, het ? '#ffd23f' : '#f4f1ea');
       ctxText(ctx, SMALL, String(i + 1), L.x + L.w - 7, L.y + L.h - 6, '#8a8a92');
     });
