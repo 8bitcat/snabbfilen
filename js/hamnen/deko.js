@@ -120,7 +120,8 @@ const MALA = {
     for (const Y of [-34, -8]) { P.hl(dx, Y, 12, JARN[1]); P.hl(dx, Y - 1, 11, JARN[3]); P.hl(dx + dw - 12, Y, 12, JARN[1]); P.hl(dx + dw - 11, Y - 1, 11, JARN[3]); }
     P.rect(dx + (dw >> 1) - 3, -22, 2, 4, MASS[2]); P.rect(dx + (dw >> 1) + 1, -22, 2, 4, MASS[2]);
     pskugga(P, dx, dx + dw - 1, -40, 2, 0.12);
-    blaTxt(P, cx, -55, $t('MAGASIN 3'), 0xf4f1ea, 0x2a2a30, 0x2a2a30);
+    // skylten högt i gaveln under oxögat: nere vid porten skymdes den av kranens arm (som står framför huset)
+    blaTxt(P, cx, top - 10, $t('MAGASIN 3'), 0xf4f1ea, 0x2a2a30, 0x2a2a30);
     stupror(P, 2, top + 2, -11); stupror(P, w - 6, top + 2, -11);
     vagglykta(P, dx - 7, -22, natt);
   },
