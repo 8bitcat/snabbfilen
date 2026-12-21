@@ -10,6 +10,11 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.196.0] – 2026-12-21 – Landet i ny grafik
+- 🌾 Landet har fått ny grafik i samma kvalitet som staden: gräs med tuvor och ängsblommor, en riktig landsväg, vete- och rapsfält, bäcken med stenbro och kullar i fjärran.
+- 🏡 Gården, ladugården, silon, stallet och domartornet är omritade, och på kvällen lyser fönstren och lyktorna.
+- 🐄 Nya staket med grindar, stadens träd, ortsskylt, busshållplats och gårdsbutik – och korna, fåren, hästarna, hönsen och traktorn är omritade.
+
 ## [0.195.2] – 2026-12-20 – Pixelposten nr 3
 - Pixelposten nr 3: Gården blir gemensam för den som bor ihop
 - Nya artiklar: katterna på djurNET och Nanis önskemål, med knappen Skriv ett önskemål

@@ -1,3 +1,14 @@
+# Tillägg 2026-12-21 – Landet i ny grafik (v0.196.0)
+
+- Hela landet är omritat i stadens kvalitet: marken i `js/landet/karta.js`, husen i `js/landet/hus.js` (nytt, med `husNatt` för fönstrens sken),
+  staket/träd/skyltar/småsaker i `js/landet/deko.js` (nytt, `dekoBitar()`), djuren och traktorn i `js/landet/djur.js`. `drawTrad` är borttagen;
+  träden är stadens (`propKit().tree`).
+- Koordinaterna i karta.js (HUS, hagarna, GRIND, BUTIK …) och `landHinder()` är oförändrade. Brevlådorna, mjölkpallen och plastbalarna har egna
+  gånghinder i `js/scenes/landet.js`. Hästarna är större nu (~50×45), så klickytan och hagmarginalen är större.
+- `paintLand` tar ~0,65 s på datorn (mätt i headless Chromium), inte mätt på telefon.
+- Bilder: `node tools/landet-snap.mjs --port <port> --out tools/out/x [--spots "x,y;…"] [--hour 21]`. Före: `tools/out/landet-fore/`, efter: `tools/out/landet-efter2/`, `djur-efter/`.
+- `tools/landet-test.mjs` läser nu stadens östra kant ur kartan (staden hade blivit bredare och provet föll). Det och `hast-test` är gröna.
+
 # Tillägg 2026-12-20 – Testet av produktsidan (PPO) och djurikonen
 
 - **PPO-testet «Djuren först» är inskickat och väntar på Apple** (WAITING_FOR_REVIEW, test 4030e3bf-ffa6-48b3-8e67-e5dec58131ef, eget inskick 425913fc). Hälften av besökarna i en-US och sv ser bilden «Adopt your first pet / Adoptera ditt första djur» först, och sedan de tre iPhone-bilderna som ligger ute. iPad och övriga språk visar originalet.
