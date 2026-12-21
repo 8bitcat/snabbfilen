@@ -5,8 +5,9 @@
 // (fallet fortsätter); för länge = tjuven smet (missad). Fem rätt i rad = GULDSTJÄRNAN (bonus). Med vanan blir
 // de andra i raden mer lika den rätta och tiden kortare.
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix } from '../core/floor-pix.js';
+import { Pix, SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
+import { fyll, STAL } from './jobb-rum.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 
@@ -100,21 +101,114 @@ export function makeJobbPolis(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
+  // Omritad 21 dec («gör om allting så det blir fint»): vi ser konfrontationsrummet genom spegelrutan. Väggen är
+  // målade betongblock, mätstickan en stor tavla med mörk överlist, och fem spotlights i taket lyser var och en
+  // ner på sin plats (ljuskäglor i två platta toner på tavlan och ljusa fläckar på golvet). Till höger dörren
+  // som de misstänkta kommer in genom, med nödutgångsskylt och kamera. Nertill spegelrutans tätningslist och
+  // fönsterbänken i stål som jag står vid. Platta toner med ramp (js/jobs/jobb-rum.js), ljuset uppifrån.
   let BG = null;
   function paintBg() {
     if (BG) return BG;
     const Pz = new Pix(FW, FH);
-    // konfrontationsrummet: blågrå vägg med mätsticka, tjockt glas framför, golv
-    for (let y = 0; y < 152; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x8a98ac, 0x7a889c, (y / 152) + (hash(x >> 3, y >> 3, 3) - 0.5) * 0.05));
+    const TAK_Y = 19, TV = { x0: 38, x1: 335, y0: 22, y1: 142 }, GOLV_Y = 147, BANK_Y = 170;   // (fötterna står på y 150)
+    const LAMPOR = [0, 1, 2, 3, 4].map((i) => PLATS(i).x);
+    const BET = [0x3e434c, 0x525862, 0x666d78, 0x7a828c, 0x8e96a0];            // målade betongblock
+    const TAK = [0x1a1d24, 0x23272f, 0x2d323b, 0x3a404a, 0x4a515c];
+    const TAVLA = [0x6c7480, 0x848c98, 0x9aa2ac, 0xb0b8c0, 0xc6ccd2];
+    const LIST = [0x141a28, 0x1c2434, 0x262f44, 0x364260];
+    const GOLV = [0x22252c, 0x2c3038, 0x363b44, 0x41474f, 0x4e555e];
+    const DORR = [0x26344a, 0x34486a, 0x46608a, 0x5a78a4, 0x7894bc];
+    // ---- väggen: block 24×12 i förband (ljus kant uppe/vänster, fog nere/höger) ----
+    fyll(Pz, 0, TAK_Y, FW - 1, GOLV_Y - 1, (X, Y) => {
+      const j = Y - TAK_Y, r = Math.floor(j / 12), ry = j - r * 12, rx = (X + (r & 1) * 12) % 24;
+      if (ry === 11 || rx === 23) return BET[1];
+      if (ry === 0 || rx === 0) return BET[4];
+      if (ry === 10 || rx === 22) return BET[2];
+      return BET[3];
+    });
+    // ---- taket: akustikplattor och listen med fem spotlights ----
+    fyll(Pz, 0, 0, FW - 1, TAK_Y - 4, (X, Y) => ((X % 48) === 47 || (Y % 8) === 7 ? TAK[1] : TAK[2]));
+    Pz.hl(0, TAK_Y - 3, FW, TAK[4]); Pz.hl(0, TAK_Y - 2, FW, TAK[3]); Pz.hl(0, TAK_Y - 1, FW, TAK[0]);
+    for (let i = 0; i < 3; i++) Pz.darken(0, TAK_Y + i, FW, 1, 0.7 + i * 0.1);
+    // ---- mätstickan: tavlan med mörk överlist ----
+    fyll(Pz, TV.x0, TV.y0, TV.x1, 31, (X, Y) => (Y === TV.y0 ? LIST[3] : Y === 31 ? LIST[0] : X === TV.x0 ? LIST[2] : LIST[1]));
+    for (const x of [TV.x0 + 4, TV.x1 - 4]) { Pz.px(x, 26, STAL[3]); Pz.px(x, 27, STAL[1]); }
+    fyll(Pz, TV.x0, 32, TV.x1, TV.y1, (X, Y) => {
+      if (X === TV.x0) return TAVLA[4];
+      if (X === TV.x1 || Y === TV.y1) return TAVLA[0];
+      let k = 2;
+      for (const lx of LAMPOR) {
+        const d = Math.abs(X - lx), f = (Y - 32) / (TV.y1 - 32);
+        if (d <= 4 + f * 7) { k = 4; break; }
+        if (d <= 9 + f * 13) k = 3;
+      }
+      return TAVLA[k];
+    });
+    Pz.vl(TV.x1 + 1, TV.y0 + 1, TV.y1 - TV.y0 + 1, 0x000000, 0.3); Pz.vl(TV.x0 - 1, TV.y0, TV.y1 - TV.y0 + 1, BET[0]);
     for (let cm = 0; cm <= 9; cm++) {
       const y = 140 - cm * 12;
-      Pz.hl(40, y, FW - 64, cm % 5 === 0 ? 0x2a3040 : 0x56627a);
-      if (cm % 2 === 0 && cm) { const s = String(150 + cm * 6); Pz.rect(14, y - 4, textW(SMALL, s) + 4, 8, 0x2a3040); }
+      if (cm === 9) { Pz.hl(TV.x0, y, TV.x1 - TV.x0 + 1, 0x2a3040); continue; }
+      if (cm % 5 === 0) { Pz.hl(TV.x0 + 1, y, TV.x1 - TV.x0 - 1, 0x2a3040); Pz.hl(TV.x0 + 1, y + 1, TV.x1 - TV.x0 - 1, 0x000000, 0.18); }
+      else Pz.hl(TV.x0 + 1, y, TV.x1 - TV.x0 - 1, TAVLA[0]);
+      for (const x of [TV.x0 + 1, TV.x1 - 5]) Pz.hl(x, y + 6, 4, TAVLA[0]);                    // halvstrecken vid kanterna
+      if (cm % 2 === 0 && cm) {                                                             // skyltarna med längden
+        const w = textW(SMALL, String(150 + cm * 6)) + 4;
+        Pz.rect(14, y - 4, w, 8, 0x2a3040); Pz.hl(14, y - 4, w, 0x3c4660); Pz.hl(14, y + 3, w, 0x1c2230);
+        Pz.hl(14, y + 4, w, 0x000000, 0.3); Pz.px(TV.x0 - 2, y, 0x2a3040); Pz.px(TV.x0 - 3, y, 0x2a3040);
+      }
     }
-    Pz.rect(0, 0, FW, 6, 0x2a3040); Pz.hl(0, 6, FW, 0x56627a);
-    for (let i = 0; i < 3; i++) Pz.rect(60 + i * 120, 8, 40, 3, 0xf6f2ea, 0.85);                 // lysrören
-    for (let y = 152; y < STRIP; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x4a4e58, 0x3e424c, hash(x >> 2, y >> 2, 5) * 0.6 + ((x % 32) === 0 ? 0.5 : 0)));
-    Pz.hl(0, 152, FW, 0x2a2e38);
+    // ---- högtalaren (vänster) och kameran (höger) ----
+    fyll(Pz, 16, 24, 28, 33, (X, Y) => (X === 16 || Y === 24 ? STAL[3] : X === 28 || Y === 33 ? STAL[0] : (X + Y) % 2 ? STAL[1] : STAL[2]));
+    Pz.px(26, 26, 0xe04848); Pz.hl(17, 34, 12, 0x000000, 0.3);
+    fyll(Pz, 356, 40, 370, 45, (X, Y) => (Y === 40 ? 0xeef0f0 : Y === 45 ? 0x8a9098 : X === 370 ? 0x9aa0a8 : 0xc8ccd0));
+    Pz.rect(353, 41, 3, 4, 0x1e2028); Pz.px(354, 42, 0x6a8ad8); Pz.px(368, 42, 0xe04848);
+    Pz.rect(371, 38, 2, 5, STAL[1]); Pz.rect(373, 36, 3, 9, STAL[2]); Pz.vl(373, 36, 9, STAL[3]); Pz.hl(356, 46, 15, 0x000000, 0.3);
+    // ---- dörren där de misstänkta kommer in, med nödutgångsskylten ----
+    const D = { x0: 344, x1: 371, y0: 96 };
+    fyll(Pz, D.x0, D.y0, D.x1, GOLV_Y - 1, (X, Y) => {
+      if (Y === D.y0) return STAL[4];
+      if (X === D.x0) return STAL[3];
+      if (X === D.x1) return STAL[0];
+      if (Y === D.y0 + 1 || X === D.x0 + 1) return STAL[2];
+      if (X === D.x1 - 1) return STAL[1];
+      if (Y === GOLV_Y - 1) return 0x14161c;                                                 // springan under
+      if (Y >= GOLV_Y - 10) return Y === GOLV_Y - 10 ? STAL[4] : Y === GOLV_Y - 2 ? STAL[1] : STAL[2];   // sparkplåten
+      return X === D.x0 + 2 ? DORR[3] : X === D.x1 - 2 ? DORR[1] : DORR[2];
+    });
+    Pz.vl(D.x1 + 1, D.y0 + 1, GOLV_Y - D.y0 - 1, 0x000000, 0.25);
+    fyll(Pz, 351, 103, 364, 117, (X, Y) => {                                                // trådglaset
+      if (X === 351 || Y === 103) return DORR[0];
+      if (X === 364 || Y === 117) return DORR[4];
+      if ((X - Y + 64) % 9 < 2 && X - 351 + (Y - 103) < 14) return 0x4a5c78;                 // ljusreflex
+      return (X - 351) % 3 === 0 || (Y - 103) % 3 === 0 ? 0x34445c : 0x1e2a3e;
+    });
+    Pz.rect(347, 124, 2, 5, STAL[2]); Pz.hl(347, 126, 6, STAL[4]); Pz.hl(348, 127, 5, STAL[1]);   // handtaget
+    fyll(Pz, 350, 86, 365, 93, (X, Y) => (X === 350 || Y === 86 ? 0x6ad88a : X === 365 || Y === 93 ? 0x145a32 : 0x1e8a4a));
+    Pz.hl(353, 90, 7, 0xfff8ec); Pz.px(358, 89, 0xfff8ec); Pz.px(358, 91, 0xfff8ec); Pz.px(357, 88, 0xfff8ec); Pz.px(357, 92, 0xfff8ec);
+    Pz.rect(361, 88, 2, 5, 0xfff8ec); Pz.hl(351, 94, 15, 0x000000, 0.3);
+    // ---- golvlisten och golvet (vinylplattor, ljusa fläckar under spotlightsen) ----
+    for (let x = 0; x < FW; x++) {
+      if (x >= D.x0 && x <= D.x1) continue;
+      Pz.px(x, GOLV_Y - 4, 0x4a505a); Pz.px(x, GOLV_Y - 3, 0x30343c); Pz.px(x, GOLV_Y - 2, 0x30343c); Pz.px(x, GOLV_Y - 1, 0x22252b);
+    }
+    fyll(Pz, 0, GOLV_Y, FW - 1, BANK_Y - 2, (X, Y) => {
+      const j = Y - GOLV_Y, r = j < 9 ? 0 : 1, ry = r ? j - 9 : j, rx = (X + r * 12) % 24;
+      const lj = LAMPOR.some((lx) => ((X - lx) / 19) ** 2 + ((Y - 153) / 6) ** 2 < 1) ? 1 : 0;
+      if (ry === 8 || rx === 23) return GOLV[1 + lj];
+      if (ry === 0) return GOLV[3 + lj];
+      return GOLV[2 + lj];
+    });
+    for (let i = 0; i < 3; i++) Pz.darken(0, GOLV_Y + i, FW, 1, 0.6 + i * 0.13);
+    for (let x = TV.x0; x <= TV.x1; x++) { const g = ((x >> 3) & 1) ? 0xc89a28 : 0xf0c040; Pz.px(x, 166, g); Pz.px(x, 167, 0x8a6414); }   // linjen man står bakom
+    // ---- spegelrutans tätningslist och fönsterbänken i stål ----
+    Pz.hl(0, BANK_Y - 1, FW, 0x1c1e26);
+    Pz.hl(0, BANK_Y, FW, STAL[4]); Pz.hl(0, BANK_Y + 1, FW, STAL[3]); Pz.rect(0, BANK_Y + 2, FW, 2, STAL[2]); Pz.hl(0, BANK_Y + 4, FW, STAL[1]); Pz.hl(0, BANK_Y + 5, FW, 0x1e2028);
+    // ---- spotlightsen (målas sist, över taklisten) ----
+    for (const lx of LAMPOR) {
+      Pz.rect(lx - 6, TAK_Y - 3, 13, 3, STAL[1]); Pz.hl(lx - 6, TAK_Y - 3, 13, STAL[3]); Pz.hl(lx - 6, TAK_Y - 1, 13, STAL[0]);
+      Pz.hl(lx - 4, TAK_Y, 9, 0xfff2cc); Pz.hl(lx - 3, TAK_Y + 1, 7, 0xffe6a8, 0.6);
+    }
+    // remsan med signalementet (oförändrad)
     for (let y = STRIP; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
     Pz.hl(0, STRIP, FW, 0x2d5aa8); Pz.hl(0, STRIP + 1, FW, 0xf0d040);
     BG = Pz.flush(); return BG;

@@ -25,7 +25,8 @@
 //   held(), carrying(), setOrder(ix), standAt(id), teleport(x, y), toolTwice(id), handled(),
 //   idle(), pops().
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, text, textW, ctxText, mix, mul, hash } from '../core/floor-pix.js';
+import { Pix, SMALL, text, textW, ctxText, mul, hash } from '../core/floor-pix.js';
+import { fyll, golvskugga, markskugga, profil, balk, kartong, STAL, BLA, BOK, ROD, GUL } from './jobb-rum.js';
 import { createWalker, selfDrawable, folkDrawables, WALK_SEQ, createSpeech } from '../scenes/walkable.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
@@ -135,76 +136,231 @@ function spr(id) {
 }
 
 // ---------- bakgrunden (målas en gång) ----------
+// Omritad 21 dec («gör om allting så det blir fint»): målade lecablock med blå list och mörkare bröstning,
+// golv i stora epoxiplattor, stålhyllor med hålade stolpar och balkar i toner, plocklådor i blå plast med
+// etiketthållare, en verktygstavla bakom bänken, brandsläckare, kabelkanal, kartonger med lock, tejp och
+// skugga – allt i platta toner (rampar i js/jobs/jobb-rum.js) med ljuset uppifrån vänster.
+const VAGG = [0x7c8086, 0x989ca2, 0xb2b6ba, 0xc8ccce, 0xdcdedf, 0xeeeeec];   // ljust målade lecablock
+const BROST = [0x404a58, 0x54606e, 0x687484, 0x7e8a98, 0x96a0ac, 0xaab4be];  // bröstningen (mörkare färg)
+const GOLV = [0x4a4e56, 0x62666e, 0x70747c, 0x7c8088, 0x969aa0];             // grått epoxigolv (nära toner: plattorna ska inte skrika)
+const SKAP = [0x3a4250, 0x505a68, 0x68727e, 0x828c98, 0xa2aab4];             // bänkens lådor i stål
+const PEG = [0x5a4230, 0x76583e, 0x92704e, 0xac8862, 0xc4a278];              // verktygstavlan (hålad masonit)
+// lecablock 32×12 i förband: ljus kant uppe/vänster, fog nere/höger, lj = +1 ton (lampans ljus)
+function block(X, Y, pal, lj = 0) {
+  const r = Math.floor(Y / 12), ry = Y - r * 12, rx = (X + (r & 1) * 16) & 31;
+  if (ry === 11 || rx === 31) return pal[1 + lj];
+  if (ry === 0 || rx === 0) return pal[4 + lj];
+  if (ry === 10 || rx === 30) return pal[2 + lj];
+  return pal[3 + lj];
+}
 let BG = null;
 function paintBg() {
   if (BG) return BG;
   const P = new Pix(FW, FH);
-  // vägg: ljusgrå puts med en blå list, golv: grått epoxigolv med gul säkerhetslinje
-  for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < FW; x++) {
-    let c = mix(0xd4d8dc, 0xc4c8d0, y / WALL_Y);
-    c = mul(c, 1 + (hash(x >> 1, y >> 1, 3) - 0.5) * 0.04);
-    if (y > WALL_Y - 22) c = y === WALL_Y - 22 ? 0x3a7bd5 : y === WALL_Y - 21 ? 0x2a5aa5 : mul(0x9aa2ae, 1 + (hash(x, y, 4) - 0.5) * 0.05);
-    P.px(x, y, c);
+  const LIST_Y = WALL_Y - 23;                                   // den blå listen (bröstningen under)
+  // ---- väggen: två pendellampor lyser upp blocken under sig (en ton ljusare, hård kant) ----
+  const lampor = [70, 322];
+  const ljus = (X, Y) => lampor.some((lx) => ((X - lx) / 46) ** 2 + ((Y - 4) / 30) ** 2 < 1);
+  fyll(P, 0, 0, FW - 1, LIST_Y - 1, (X, Y) => (Y < 3 ? VAGG[1] : block(X, Y, VAGG, ljus(X, Y) ? 1 : 0)));
+  P.hl(0, LIST_Y, FW, BLA[4]); P.hl(0, LIST_Y + 1, FW, BLA[3]); P.hl(0, LIST_Y + 2, FW, BLA[1]);
+  fyll(P, 0, LIST_Y + 3, FW - 1, WALL_Y - 4, (X, Y) => block(X, Y, BROST));
+  P.darken(0, LIST_Y + 3, FW, 1, 0.8);                          // listens skugga
+  P.hl(0, WALL_Y - 3, FW, 0x3c424c); P.hl(0, WALL_Y - 2, FW, 0x30353e); P.hl(0, WALL_Y - 1, FW, 0x262a32);   // sockeln
+  for (const lx of lampor) {                                    // pendellamporna
+    P.vl(lx, 0, 4, 0x2a2e36);
+    fyll(P, lx - 6, 4, lx + 6, 8, (X, Y) => { const w = 2 + (Y - 4); if (Math.abs(X - lx) > w) return null; return Y === 8 ? 0xfff2c8 : X - lx < -w + 2 ? STAL[3] : X - lx > w - 2 ? STAL[0] : STAL[1]; });
+    P.hl(lx - 5, 9, 11, 0xffe6a0, 0.6);
   }
-  for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
-    let c = mul(0x8a8e94, 1 + (hash(x, y, 5) - 0.5) * 0.06);
-    if (hash(x, y, 6) > 0.992) c = 0xb8bcc2;
-    if (y === WALL_Y + 1 || y === WALL_Y + 2) c = 0x4a4e54;
-    if (y >= FH - 8 && y <= FH - 6) c = ((x >> 3) & 1) ? 0xf0c040 : 0x2a2a2a;    // gul/svart säkerhetslinje
-    P.px(x, y, c);
+  // ---- golvet: epoxiplattor 48×16, fog nere/höger, ljus kant upptill, några ljusa flingor ----
+  fyll(P, 0, WALL_Y, FW - 1, FH - 1, (X, Y) => {
+    const j = Y - WALL_Y, r = Math.floor(j / 16), ry = j - r * 16, rx = (X + (r & 1) * 24) % 48;
+    if (ry === 15 || rx === 47) return GOLV[1];
+    if (ry === 0) return GOLV[3];
+    if (hash(X % 48, Y, 6) > 0.988) return GOLV[4];
+    return GOLV[2];
+  });
+  for (let i = 0; i < 4; i++) P.darken(0, WALL_Y + i, FW, 1, 0.62 + i * 0.1);   // väggens skugga på golvet
+  // golvbrunnen mitt på golvet
+  fyll(P, 150, 182, 163, 188, (X, Y) => (Y === 182 || X === 150 ? GOLV[0] : Y === 188 || X === 163 ? GOLV[4] : (X & 1) ? 0x3a3e46 : STAL[2]));
+  // varningsrandig tejp längst ner (snedränder, period 8)
+  P.hl(0, FH - 9, FW, 0x34363c);
+  fyll(P, 0, FH - 8, FW - 1, FH - 6, (X, Y) => { const k = Y - (FH - 8); return ((X + k) >> 2) & 1 ? [0x3a3c42, 0x2c2e34, 0x22242a][k] : [GUL[3], GUL[2], GUL[1]][k]; });
+  P.darken(0, FH - 5, FW, 1, 0.72);
+  // gul golvtejp runt pallens plats
+  const tejpX0 = PALLET.x0 - 8, tejpX1 = PALLET.x1 + 6, tejpY = PALLET.y - 58;
+  P.rect(tejpX0, tejpY, tejpX1 - tejpX0 + 2, 2, GUL[2]); P.hl(tejpX0, tejpY + 1, tejpX1 - tejpX0 + 2, GUL[1]);
+  for (const tx of [tejpX0, tejpX1]) { P.vl(tx, tejpY, PALLET.y - tejpY + 2, GUL[3]); P.vl(tx + 1, tejpY, PALLET.y - tejpY + 2, GUL[1]); }
+  // gummimattan där man står vid bänken
+  const MAT = { x0: 198, x1: 254, y0: BENCH.y + 3, y1: BENCH.y + 21 };
+  fyll(P, MAT.x0, MAT.y0, MAT.x1, MAT.y1, (X, Y) => {
+    if (Y === MAT.y0 || X === MAT.x0) return 0x4a4e58;
+    if (Y === MAT.y1 || X === MAT.x1) return 0x1e2026;
+    return (Y - MAT.y0) % 3 === 0 ? 0x2a2d34 : 0x353841;
+  });
+  golvskugga(P, MAT.x0 + 1, MAT.x1 + 2, MAT.y1 + 1, 0.78);
+  // ---- verktygstavlan bakom bänken (syns på båda sidor om datorlådan) ----
+  const PB = { x0: BENCH.x0 + 3, x1: BENCH.x1 - 3, y0: SCREEN.y1 + 6, y1: BENCH.top - 4 };
+  fyll(P, PB.x0, PB.y0, PB.x1, PB.y1, (X, Y) => {
+    if (X === PB.x0 || Y === PB.y0) return PEG[4];
+    if (X === PB.x1 || Y === PB.y1) return PEG[0];
+    return ((X - PB.x0) & 3) === 2 && ((Y - PB.y0) & 3) === 2 ? PEG[0] : PEG[2];
+  });
+  P.vl(PB.x1 + 1, PB.y0 + 1, PB.y1 - PB.y0 + 1, 0x000000, 0.22); P.hl(PB.x0 + 1, PB.y1 + 1, PB.x1 - PB.x0 + 1, 0x000000, 0.22);
+  const krok = (x, y) => { P.px(x, y, STAL[4]); P.px(x + 1, y, STAL[1]); };
+  // skruvmejslar (handtag i rött, gult och grönt med ramp, skaft i stål)
+  [[PB.x0 + 4, ROD], [PB.x0 + 9, [0x8a6414, 0xc89a28, 0xf0c040, 0xf8d860, 0xfff0a0]], [PB.x0 + 14, [0x1e5a2e, 0x2a7a3e, 0x3a9a50, 0x5aba6a, 0x8ad890]]].forEach(([x, pal], i) => {
+    krok(x, PB.y0 + 3);
+    P.rect(x, PB.y0 + 5, 3, 7, pal[2]); P.vl(x, PB.y0 + 5, 7, pal[3]); P.vl(x + 2, PB.y0 + 5, 7, pal[1]); P.hl(x, PB.y0 + 5, 3, pal[4]);
+    P.vl(x + 1, PB.y0 + 12, 7 + i * 2, STAL[3]); P.px(x + 1, PB.y0 + 19 + i * 2, STAL[1]);
+  });
+  // tången
+  krok(PB.x0 + 21, PB.y0 + 3);
+  P.line(PB.x0 + 21, PB.y0 + 5, PB.x0 + 19, PB.y0 + 15, BLA[3]); P.line(PB.x0 + 22, PB.y0 + 5, PB.x0 + 24, PB.y0 + 15, BLA[2]);
+  P.rect(PB.x0 + 20, PB.y0 + 4, 3, 2, STAL[2]); P.px(PB.x0 + 21, PB.y0 + 4, STAL[4]);
+  // en kabelrulle (svart kabel i en ring)
+  const ring = (cx, cy, r, pal) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d <= r && d > r - 2.2) P.px(cx + x, cy + y, x + y < -1 ? pal[2] : x + y > 2 ? pal[0] : pal[1]); } };
+  krok(PB.x0 + 12, PB.y0 + 27);
+  ring(PB.x0 + 12, PB.y0 + 35, 7, [0x1e2028, 0x30343c, 0x4e545e]);
+  // sorteringsskåpet med små lådor (höger sida)
+  const SS = { x: CASE.x + CASE.w + 5, y: PB.y0 + 5, w: 21, h: 21 };
+  fyll(P, SS.x, SS.y, SS.x + SS.w - 1, SS.y + SS.h - 1, (X, Y) => (X === SS.x || Y === SS.y ? STAL[3] : X === SS.x + SS.w - 1 || Y === SS.y + SS.h - 1 ? STAL[0] : STAL[1]));
+  const FARG = [BLA[3], ROD[3], 0xf0c040, 0x5aba6a];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+    const x = SS.x + 2 + c * 6, y = SS.y + 2 + r * 5;
+    P.rect(x, y, 5, 4, FARG[(r + c) % 4]); P.hl(x, y, 5, 0xffffff, 0.35); P.hl(x, y + 3, 5, 0x000000, 0.3); P.px(x + 2, y + 2, 0x1e2028);
   }
-  for (let x = 0; x < FW; x++) { P.px(x, WALL_Y, 0x2a2e34); P.px(x, WALL_Y + 3, 0x000000, 0.2); }
-  // PIXEL DATA-skylten och fönstret mot downtown (vänster), lagerskylt (höger)
-  const s = $t('PIXEL DATA'), sw = textW(SMALL, s) + 10;
-  P.rect(12, 20, sw, 11, 0x1a2a4a); P.box(12, 20, sw, 11, 0x3a7bd5); text(P, SMALL, s, 17, 23, 0xf4f6fa); P.px(14, 22, 0x4ad8e8); P.px(14, 27, 0xe84aa0);
-  P.rect(262, 20, 24, 8, 0xf4f1ea); P.box(262, 20, 24, 8, 0x8a8e98); text(P, SMALL, $t('LAGER'), 264, 21, 0x2a2e34);
-  // hyllorna (stålhyllor med lådor och etiketter)
+  P.vl(SS.x + SS.w, SS.y + 1, SS.h, 0x000000, 0.25); P.hl(SS.x + 1, SS.y + SS.h, SS.w, 0x000000, 0.25);
+  // skrivplattan med beställningslistan
+  const CB = { x: CASE.x + CASE.w + 7, y: SS.y + SS.h + 5 };
+  P.rect(CB.x, CB.y, 14, 18, BOK[1]); P.hl(CB.x, CB.y, 14, BOK[3]); P.vl(CB.x + 13, CB.y, 18, BOK[0]);
+  P.rect(CB.x + 2, CB.y + 3, 10, 13, 0xf4efe2); P.vl(CB.x + 11, CB.y + 3, 13, 0xd4ccba);
+  for (let k = 0; k < 5; k++) P.hl(CB.x + 3, CB.y + 5 + k * 2, k === 4 ? 4 : 7, 0x8a8478);
+  P.rect(CB.x + 5, CB.y - 1, 4, 3, STAL[3]); P.hl(CB.x + 5, CB.y + 1, 4, STAL[1]);
+  // ---- orderskärmen på väggarmen ----
+  P.rect(SCREEN.x0 - 3, SCREEN.y0 - 3, SCREEN.x1 - SCREEN.x0 + 6, SCREEN.y1 - SCREEN.y0 + 6, 0x16181e);   // kontur
+  P.rect(SCREEN.x0 - 2, SCREEN.y0 - 2, SCREEN.x1 - SCREEN.x0 + 4, SCREEN.y1 - SCREEN.y0 + 4, 0x2a2d36);
+  P.hl(SCREEN.x0 - 2, SCREEN.y0 - 2, SCREEN.x1 - SCREEN.x0 + 4, 0x4a4e5a); P.vl(SCREEN.x0 - 2, SCREEN.y0 - 2, SCREEN.y1 - SCREEN.y0 + 4, 0x40444e);
+  P.hl(SCREEN.x0 - 2, SCREEN.y1 + 1, SCREEN.x1 - SCREEN.x0 + 4, 0x1e2028);
+  P.px(SCREEN.x1 - 2, SCREEN.y1 + 1, 0x6ad88a);                                                            // strömlampan
+  const ax = ((SCREEN.x0 + SCREEN.x1) >> 1) - 2;
+  profil(P, ax, SCREEN.y1 + 3, PB.y0 + 1, 4); P.rect(ax - 3, PB.y0 + 1, 10, 3, STAL[2]); P.hl(ax - 3, PB.y0 + 1, 10, STAL[4]); P.hl(ax - 3, PB.y0 + 3, 10, STAL[0]);
+  P.darken(SCREEN.x0 - 1, SCREEN.y1 + 3, SCREEN.x1 - SCREEN.x0 + 4, 2, 0.8);                                 // skärmens skugga på väggen
+  // ---- brandsläckaren mellan hyllan och bänken ----
+  const BX = 128, BY = WALL_Y - 20;
+  P.rect(BX + 1, BY - 13, 5, 5, ROD[2]); P.box(BX + 1, BY - 13, 5, 5, ROD[1]); P.px(BX + 3, BY - 11, 0xfff8ec); P.px(BX + 3, BY - 10, 0xfff8ec);   // skylten
+  P.rect(BX + 2, BY - 5, 3, 3, 0x2a2e36); P.hl(BX + 1, BY - 6, 5, STAL[3]); P.px(BX + 5, BY - 5, STAL[2]);                                          // ventil + handtag
+  fyll(P, BX, BY - 2, BX + 5, WALL_Y, (X, Y) => {
+    const i = X - BX;
+    if (Y === BY - 2 && (i === 0 || i === 5)) return null;
+    if (Y >= BY + 6 && Y <= BY + 9) return i === 5 ? 0xc8c2b4 : i === 0 ? 0xfff8ec : 0xf0ece2;            // etiketten
+    return ROD[[3, 3, 2, 2, 1, 0][i]];
+  });
+  P.vl(BX + 6, BY - 4, 12, 0x2a2e36); P.px(BX + 6, BY + 8, 0x1e2028);                                     // slangen
+  golvskugga(P, BX + 1, BX + 9, WALL_Y + 1, 0.6);
+  // ---- kabelkanalen med eluttag mellan bänken och högra hyllan ----
+  const KX = 252;
+  fyll(P, KX, 34, KX + 3, WALL_Y - 4, (X) => [0xe4e6e8, 0xc8ccd0, 0xc8ccd0, 0x9a9ea4][X - KX]);
+  P.vl(KX + 4, 34, WALL_Y - 37, 0x000000, 0.2);
+  P.rect(KX - 1, 92, 6, 8, 0xf2f2ee); P.hl(KX - 1, 99, 6, 0xb8bcc0); P.vl(KX + 4, 92, 8, 0xb8bcc0); P.px(KX + 1, 94, 0x3a3e46); P.px(KX + 1, 97, 0x3a3e46); P.px(KX + 2, 94, 0x3a3e46); P.px(KX + 2, 97, 0x3a3e46);
+  // ---- hyllorna: stålstolpar med hål, balkar i tre toner, skuggan inne i hyllan ----
   const shelf = (x0, x1, rows) => {
-    P.rect(x0 - 3, rows[0] - 4, 3, WALL_Y - rows[0] + 4, 0x5a6270); P.rect(x1, rows[0] - 4, 3, WALL_Y - rows[0] + 4, 0x5a6270);
-    P.vl(x0 - 3, rows[0] - 4, WALL_Y - rows[0] + 4, 0x8a94a4); P.vl(x1, rows[0] - 4, WALL_Y - rows[0] + 4, 0x8a94a4);
-    for (const ry of rows) { P.rect(x0 - 3, ry + 22, x1 - x0 + 6, 3, 0x6a7280); P.hl(x0 - 3, ry + 22, x1 - x0 + 6, 0x9aa4b4); P.hl(x0 - 3, ry + 25, x1 - x0 + 6, 0x000000, 0.3); }
+    const top = rows[0] - 4;
+    P.darken(x0, top + 3, x1 - x0, WALL_Y - top - 3, 0.84);
+    balk(P, x0 - 3, x1 + 3, top);
+    for (const ry of rows) balk(P, x0 - 3, x1 + 3, ry + 22);
+    for (const ux of [x0 - 3, x1]) {
+      profil(P, ux, top, WALL_Y, 3);
+      for (let y = top + 3; y < WALL_Y - 1; y += 4) P.px(ux + 1, y, STAL[0]);
+      P.rect(ux - 1, WALL_Y, 5, 2, STAL[1]); P.hl(ux - 1, WALL_Y, 5, STAL[3]);                              // fotplattan
+      golvskugga(P, ux, ux + 6, WALL_Y + 2, 0.62);
+    }
   };
   shelf(10, 124, [36, 72]);
   shelf(260, 378, [30, 62, 94]);
+  // kartonger på hyllorna och under den vänstra
+  P.rect(7, WALL_Y - 3, 121, 3, STAL[1]); P.hl(7, WALL_Y - 3, 121, STAL[3]);                                // bottenhyllan
+  kartong(P, 14, WALL_Y - 22, 30, 19, { etikett: true, s: 1 }); kartong(P, 47, WALL_Y - 16, 24, 13, { pil: true }); kartong(P, 82, WALL_Y - 24, 36, 21, { etikett: true, pil: true, s: 3 });
+  kartong(P, 86, 32 - 13, 20, 13, { pil: true }); kartong(P, 108, 32 - 9, 14, 9, { tejp: false });
+  kartong(P, 302, 26 - 14, 30, 14, { etikett: true }); kartong(P, 336, 26 - 10, 18, 10, { s: 2 }); kartong(P, 356, 26 - 16, 20, 16, { pil: true });
+  // plocklådorna i blå plast: kant, mörkt inre, framsida med ramp och etiketthållare
   for (const b of BINS) {
-    const p = partOf(b.id), h = 20;
-    // plastlåda i blått med etikett
-    P.rect(b.x, b.y + 2, b.w, h, 0x2a5aa5); P.box(b.x, b.y + 2, b.w, h, 0x1a3a75); P.hl(b.x + 1, b.y + 3, b.w - 2, 0x4a7ac5);
-    P.rect(b.x + 3, b.y + 14, b.w - 6, 7, 0xf4f1ea); P.box(b.x + 3, b.y + 14, b.w - 6, 7, 0xb8bcc4);
-    text(P, SMALL, p.label, b.x + (b.w >> 1) - (textW(SMALL, p.label) >> 1), b.y + 15, 0x1a1a24);
+    const p = partOf(b.id), y0 = b.y + 2, h = 20, x1 = b.x + b.w - 1;
+    fyll(P, b.x, y0, x1, y0 + h - 1, (X, Y) => {
+      const j = Y - y0;
+      if (j === 0) return BLA[4];
+      if (j <= 2) return X === b.x || X === x1 ? BLA[2] : BLA[0];          // insidan
+      if (j === 3) return BLA[3];
+      if (j === h - 1) return BLA[0];
+      if (X === b.x) return BLA[3];
+      if (X >= x1 - 1) return BLA[1];
+      return j === 7 ? BLA[1] : j === 8 ? BLA[3] : BLA[2];                  // ribban
+    });
+    P.vl(x1 + 1, y0 + 1, h, 0x000000, 0.25);
+    P.rect(b.x + 3, b.y + 14, b.w - 6, 7, BLA[0]);                           // etiketthållaren
+    P.rect(b.x + 4, b.y + 14, b.w - 8, 6, 0xf4f1ea); P.hl(b.x + 4, b.y + 19, b.w - 8, 0xd4ccba);
+    text(P, SMALL, p.label, b.x + (b.w >> 1) - (textW(SMALL, p.label) >> 1), b.y + 15, 0x1e2230);
   }
-  // arbetsbänken
-  for (let y = BENCH.top; y < BENCH.y; y++) for (let x = BENCH.x0; x < BENCH.x1; x++) {
-    let c;
-    if (y < BENCH.top + 4) c = y === BENCH.top ? 0xd8c8a8 : mul(0xb8a07a, 1 + (hash(x, y, 7) - 0.5) * 0.06);   // bordsskivan i bok
-    else if (y === BENCH.top + 4) c = 0x6a5a40;
-    else c = (x - BENCH.x0) % 29 === 0 ? 0x4a525c : mul(0x6a7280, 1 + (hash(x >> 2, y, 8) - 0.5) * 0.05);    // lådor i stål
-    if ((x - BENCH.x0) % 29 === 14 && y === BENCH.top + 10) c = 0xc8ccd4;
-    P.px(x, y, c);
+  // PIXEL DATA-skylten (vänster) och lagerskylten (höger)
+  const s = $t('PIXEL DATA'), sw = textW(SMALL, s) + 10;
+  P.rect(12, 20, sw, 11, 0x1a2a4a); P.hl(13, 21, sw - 2, 0x2a3e66); P.hl(13, 29, sw - 2, 0x121c34);
+  P.bevel(12, 20, sw, 11, BLA[4], BLA[1]); P.hl(12, 31, sw, 0x000000, 0.3);
+  text(P, SMALL, s, 18, 24, 0x0e1628); text(P, SMALL, s, 17, 23, 0xf4f6fa); P.px(14, 22, 0x4ad8e8); P.px(14, 27, 0xe84aa0);
+  const ls = $t('LAGER'), lw = Math.max(24, textW(SMALL, ls) + 5);
+  P.rect(262, 20, lw, 8, 0xf4f1ea); P.hl(262, 20, lw, 0xfffaf2); P.hl(262, 27, lw, 0xd4ccba); P.box(261, 19, lw + 2, 10, 0x8a8e98);
+  P.hl(261, 29, lw + 2, 0x000000, 0.3); text(P, SMALL, ls, 264, 21, 0x2a2e34);
+  // ---- arbetsbänken: skiva i bok, antistatmatta, lådskåp i stål ----
+  const bw = BENCH.x1 - BENCH.x0;
+  P.hl(BENCH.x0 - 1, BENCH.top, bw + 2, BOK[4]);
+  fyll(P, BENCH.x0 - 1, BENCH.top + 1, BENCH.x1, BENCH.top + 3, (X) => (X === BENCH.x0 - 1 ? BOK[4] : X === BENCH.x1 ? BOK[1] : BOK[3]));
+  P.hl(BENCH.x0 - 1, BENCH.top + 4, bw + 2, BOK[1]); P.hl(BENCH.x0 - 1, BENCH.top + 5, bw + 2, 0x3a2a1c);
+  P.rect(BENCH.x0 + 2, BENCH.top + 1, bw - 4, 1, 0x4a6a9a); P.rect(BENCH.x0 + 2, BENCH.top + 2, bw - 4, 1, 0x2e4a78);   // antistatmattan
+  fyll(P, BENCH.x0, BENCH.top + 6, BENCH.x1 - 1, BENCH.y - 1, (X, Y) => {
+    const u = (X - BENCH.x0) % 29, j = Y - (BENCH.top + 6);
+    if (Y === BENCH.y - 1) return SKAP[0];                                  // sockeln
+    if (u === 0) return SKAP[0];
+    if (u === 1) return SKAP[3];
+    if (u === 28) return SKAP[1];
+    const d = j % 8;                                                        // två lådor per skåp
+    if (d === 0) return SKAP[3];
+    if (d === 7) return SKAP[1];
+    return SKAP[2];
+  });
+  for (let u = 0; u < bw; u += 29) for (const dy of [3, 11]) { const hx = BENCH.x0 + u + 10, hy = BENCH.top + 6 + dy; P.hl(hx, hy, 9, SKAP[4]); P.hl(hx, hy + 1, 9, SKAP[0]); }
+  golvskugga(P, BENCH.x0 + 1, BENCH.x1 + 2, BENCH.y, 0.58);
+  // grenuttaget på bänkens framkant och skruvdragaren på skivan
+  const GX = BENCH.x1 - 20, GY = BENCH.top + 6;
+  P.rect(GX, GY, 12, 5, 0xf2f2ee); P.hl(GX, GY, 12, 0xffffff); P.hl(GX, GY + 4, 12, 0xb8bcc0); P.vl(GX + 11, GY, 5, 0xb8bcc0);
+  P.px(GX + 3, GY + 2, 0x2a2a30); P.px(GX + 8, GY + 2, 0x2a2a30); P.px(GX + 1, GY + 1, 0xe04848);
+  const OR = [0x8a3c10, 0xc05a1c, 0xe8822e, 0xf8b060];
+  P.rect(236, BENCH.top - 4, 10, 4, OR[2]); P.hl(236, BENCH.top - 4, 10, OR[3]); P.hl(236, BENCH.top - 1, 10, OR[1]);
+  P.rect(237, BENCH.top - 7, 3, 3, 0x2a2e36); P.vl(237, BENCH.top - 7, 3, 0x4a4e58);
+  P.rect(246, BENCH.top - 3, 2, 2, STAL[2]); P.px(248, BENCH.top - 2, STAL[4]); P.px(249, BENCH.top - 2, STAL[3]);
+  P.hl(237, BENCH.top, 12, 0x000000, 0.3);
+  // ---- pallen med färdigpackade datorer ----
+  const pw = PALLET.x1 - PALLET.x0;
+  fyll(P, PALLET.x0, PALLET.y - 5, PALLET.x1 - 1, PALLET.y + 1, (X, Y) => {
+    const j = Y - (PALLET.y - 5), i = X - PALLET.x0;
+    if (j <= 2) return i % 17 === 16 ? BOK[0] : j === 0 ? BOK[4] : j === 1 ? BOK[3] : BOK[2];   // däckbrädorna
+    const kloss = i < 6 || (i >= 31 && i < 37) || i >= pw - 6;                                    // klossarna
+    return kloss ? (j === 3 ? BOK[2] : i % 6 === 5 ? BOK[0] : BOK[1]) : 0x2a2420;
+  });
+  markskugga(P, (PALLET.x0 + PALLET.x1) / 2 + 3, PALLET.y + 2.5, pw / 2 + 4, 2.6, 0.6);
+  for (let i = 0; i < 4; i++) kartong(P, PALLET.x0 + 2 + (i % 2) * 32, PALLET.y - 21 - (i >> 1) * 16, 30, 15, { etikett: true, pil: i === 1, s: i });
+  kartong(P, PALLET.x0 + 18, PALLET.y - 53, 30, 15, { etikett: true, pil: true });
+  // ---- vagnen med kartonger ----
+  markskugga(P, (CART.x0 + CART.x1) / 2 + 3, CART.y + 2, (CART.x1 - CART.x0) / 2 + 4, 2.4, 0.62);
+  profil(P, CART.x0, CART.y - 24, CART.y - 2, 3);
+  P.rect(CART.x0 - 1, CART.y - 25, 5, 2, 0x2a2e36); P.hl(CART.x0 - 1, CART.y - 25, 5, 0x4a4e58);             // handtaget
+  balk(P, CART.x0, CART.x1, CART.y - 4, STAL, 0);
+  for (const wx of [CART.x0 + 4, CART.x1 - 7]) {
+    P.rect(wx, CART.y - 2, 4, 4, 0x1e2028); P.px(wx + 1, CART.y - 1, 0x4a4e58); P.px(wx + 2, CART.y - 1, 0x6a707a); P.px(wx + 1, CART.y - 2, STAL[2]);
   }
-  P.rect(BENCH.x0 + 2, BENCH.top + 1, BENCH.x1 - BENCH.x0 - 4, 2, 0x3a5a8a);          // blå antistatmatta
-  P.hl(BENCH.x0, BENCH.y, BENCH.x1 - BENCH.x0, 0x000000, 0.35);
-  // orderskärmen på väggarmen
-  P.rect(SCREEN.x0 - 2, SCREEN.y0 - 2, SCREEN.x1 - SCREEN.x0 + 4, SCREEN.y1 - SCREEN.y0 + 4, 0x1a1a20);
-  P.rect(((SCREEN.x0 + SCREEN.x1) >> 1) - 2, SCREEN.y1 + 2, 4, 3, 0x3a3a44);
-  // skruvdragare och kablar på bänken, eluttag
-  P.rect(236, BENCH.top - 3, 10, 3, 0xe8a030); P.rect(238, BENCH.top - 6, 3, 3, 0x2a2a30);
-  P.rect(BENCH.x1 - 20, BENCH.top + 6, 12, 5, 0xf4f1ea); P.px(BENCH.x1 - 17, BENCH.top + 8, 0x2a2a30); P.px(BENCH.x1 - 12, BENCH.top + 8, 0x2a2a30);
-  // pallen med färdigpackade datorer och vagnen med kartonger (golvet)
-  const kartong = (x, y, w, h, lbl) => {
-    P.rect(x, y, w, h, 0xc8a070); P.hl(x, y, w, 0xe0bc88); P.vl(x + w - 1, y, h, 0x9a7650); P.hl(x, y + h - 1, w, 0x8a6a48);
-    P.rect(x + (w >> 1) - 1, y, 2, h, 0xd8c8a0);                              // tejpen
-    if (lbl) { P.rect(x + 2, y + 3, 10, 5, 0x1a2a4a); P.px(x + 3, y + 5, 0x4ad8e8); P.hl(x + 5, y + 5, 6, 0xf4f6fa); }
-  };
-  P.rect(PALLET.x0, PALLET.y - 4, PALLET.x1 - PALLET.x0, 4, 0xa8845a); for (let x = PALLET.x0; x < PALLET.x1; x += 12) P.rect(x, PALLET.y - 1, 6, 2, 0x6a4a30);
-  P.hl(PALLET.x0, PALLET.y + 1, PALLET.x1 - PALLET.x0, 0x000000, 0.3);
-  for (let i = 0; i < 4; i++) kartong(PALLET.x0 + 2 + (i % 2) * 32, PALLET.y - 22 - (i >> 1) * 16, 30, 16, true);
-  kartong(PALLET.x0 + 18, PALLET.y - 52, 30, 16, true);
-  P.rect(CART.x0, CART.y - 22, 2, 22, 0x5a6270); P.rect(CART.x0, CART.y - 4, CART.x1 - CART.x0, 3, 0x6a7280); P.hl(CART.x0, CART.y - 4, CART.x1 - CART.x0, 0x9aa4b4);
-  for (const wx of [CART.x0 + 4, CART.x1 - 6]) { P.rect(wx, CART.y - 1, 3, 3, 0x1a1a20); P.px(wx + 1, CART.y, 0x6a6e78); }
-  kartong(CART.x0 + 4, CART.y - 18, 20, 14, false); kartong(CART.x0 + 26, CART.y - 16, 22, 12, false); kartong(CART.x0 + 12, CART.y - 30, 18, 12, false);
-  // papperskorgen
-  P.rect(360, 186, 12, 14, 0x3a7bd5); P.hl(360, 186, 12, 0x6a9ae5); P.rect(362, 184, 8, 2, 0xf4f1ea);
+  kartong(P, CART.x0 + 5, CART.y - 19, 20, 14, { s: 2 }); kartong(P, CART.x0 + 27, CART.y - 17, 22, 12, { pil: true }); kartong(P, CART.x0 + 12, CART.y - 32, 18, 12, { etikett: true });
+  // ---- papperskorgen (blå, för återvinning) ----
+  markskugga(P, 368, 201, 9, 2.4, 0.6);
+  fyll(P, 360, 188, 371, 200, (X, Y) => (Y === 200 ? BLA[0] : X === 360 ? BLA[4] : X === 361 ? BLA[3] : X >= 370 ? BLA[1] : BLA[2]));
+  P.rect(359, 185, 14, 3, BLA[1]); P.hl(359, 185, 14, BLA[4]); P.hl(359, 186, 14, BLA[3]); P.rect(363, 183, 6, 2, STAL[3]); P.hl(363, 183, 6, STAL[4]);
+  for (const [x, y] of [[365, 191], [364, 192], [366, 192], [363, 195], [367, 195], [364, 196], [365, 196], [366, 196]]) P.px(x, y, 0xfff8ec);   // återvinningspilen
   BG = P.flush();
   return BG;
 }
