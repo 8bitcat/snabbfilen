@@ -15,7 +15,7 @@ import { ritaKrukvaxt } from '../tassbacken/inne-kit.js';
 import { MUS, FOREMAL, paintMuseumBg, ritaKrona, ritaBussModell, ritaSko, ritaFyrlampa, ritaKista, ritaDino, ritaRep, ritaDisk } from '../gamlastan/museum-inne.js';
 import { $t } from '../core/i18n.js';
 
-const { W, H, WALL_Y, DOOR, DISK, TAVLOR, KRONA, BUSS, SKO, FYR, KISTA, DINO, VAKT, SPOTS } = MUS;
+const { W, H, WALL_Y, DOOR, DISK, TAVLOR, KRONA, BUSS, SKO, FYR, KISTA, DINO, VAKT } = MUS;
 const MALTE = { skin: '#e0b090', hair: '#8a8a92', style: 'short', top: 'jacket', shirt: '#3a3a52', accent: '#f4f1ea', bottom: 'pants', pants: '#2a2a3a', shoes: '#2a1a14', glasses: 'round', beard: true, phones: false, bag: null, hat: null, apron: false, build: 3, blush: false, kid: false };
 const VERA = { skin: '#c68a5c', hair: '#1a1a1a', style: 'bun', top: 'jacket', shirt: '#1e3a6a', accent: '#f0c030', bottom: 'pants', pants: '#1e3a6a', shoes: '#1a1a1a', glasses: false, beard: false, phones: false, bag: null, hat: 'cap', cap: '#1e3a6a', apron: false, build: 4, blush: false, kid: false };
 const lcg = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -141,10 +141,7 @@ export function makeMuseum(A) {
       const cx = Math.round(cam.x);
       ctx.drawImage(BGd, -cx, 0);
       ctx.save(); ctx.translate(-cx, 0);
-      // spotlightarnas sken på golvet
-      ctx.globalCompositeOperation = 'lighter';
-      for (const sx of SPOTS) { const gr = ctx.createRadialGradient(sx, WALL_Y + 60, 4, sx, WALL_Y + 60, 60); gr.addColorStop(0, 'rgba(255,240,200,0.16)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 60, WALL_Y, 120, 140); }
-      ctx.globalCompositeOperation = 'source-over';
+      // (spotlightarnas sken på golvet är målat i bakgrunden, paintMuseumBg)
       const items = [];
       items.push({ fy: DISK.y + DISK.h, draw: () => ritaDisk(ctx) }, { fy: DISK.y - 1, draw: () => drawPerson(ctx, DISK.x + 30, DISK.y - 2, MALTE, 'down', talk.text()?.startsWith('Malte') ? 11 : 0) });
       items.push({ fy: KRONA.y, draw: () => ritaKrona(ctx, KRONA.x, KRONA.y, t) }, { fy: BUSS.y, draw: () => ritaBussModell(ctx, BUSS.x, BUSS.y) }, { fy: SKO.y, draw: () => ritaSko(ctx, SKO.x, SKO.y) });
