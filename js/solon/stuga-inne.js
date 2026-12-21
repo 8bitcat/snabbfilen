@@ -78,22 +78,98 @@ export function paintStugaBg() {
   // verandadörren: glas med spröjs, utanför syns verandans räcke och havet (ritas levande av scenen)
   P.rect(VERANDA.x0 - 3, 10, VERANDA.x1 - VERANDA.x0 + 6, WALL_Y - 10, VIT[2]); P.rect(VERANDA.x0 - 2, 11, VERANDA.x1 - VERANDA.x0 + 4, WALL_Y - 11, TRA[3]);
   P.px(VERANDA.x0 + 3, 46, MASS[3]); P.px(VERANDA.x0 + 3, 47, MASS[2]);
-  // golvet: breda plankor med spikar, trasmattan, dörrmattan
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) { const row = ((y - WALL_Y) / 10) | 0, off = (hash(row, 1, 7) * 50) | 0; let c = tone(PLANK, 0.5 + (hash(((x + off) / 50) | 0, row, 9) - 0.5) * 0.14 + (hash(x >> 1, y >> 1, 8) - 0.5) * 0.06, x, y); if ((y - WALL_Y) % 10 === 9) c = mul(c, 0.78); else if ((x + off) % 50 === 0) c = mul(c, 0.8); P.px(x, y, c); }
-  for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.78 + i * 0.045);
-  for (let y = -MATTA.ry; y <= MATTA.ry; y++) for (let x = -MATTA.rx; x <= MATTA.rx; x++) { const d = Math.hypot(x / MATTA.rx, y / MATTA.ry); if (d > 1) continue; const ring = Math.floor(d * 7); P.px(MATTA.x + x, MATTA.y + y, [0xd8343c, 0xf4ecd8, 0x3a7bd5, 0xf0c030, 0xf4ecd8, 0x46a35a, 0xf4ecd8][ring % 7]); }
-  for (let y = WALL_Y + 4; y < WALL_Y + 14; y++) for (let x = DOOR.x0 - 4; x < DOOR.x1 + 4; x++) P.px(x, y, (x + y) % 2 ? 0x8a5a30 : 0x6a4424);
+  // golvet: breda furuplankor i en ramp (ljus framkant, mörk fog), ådring som slingrar, kvistar, spik vid skarvarna
+  for (let y = WALL_Y; y < H; y++) {
+    const r = ((y - WALL_Y) / 10) | 0, ry = (y - WALL_Y) % 10, off = (hash(r, 1, 7) * 50) | 0;
+    for (let x = 0; x < W; x++) {
+      const px = x + off, p = (px / 50) | 0, lx = px % 50, hp = hash(p, r, 9);
+      const b = 2 + (hp > 0.62 ? 1 : hp < 0.16 ? -1 : 0);
+      let i = ry === 0 ? b + 1 : b;
+      const g1 = 3 + Math.round(Math.sin(px / 11 + p) * 1.1), g2 = 6 + Math.round(Math.sin(px / 17 + p * 2) * 1.1);
+      if ((ry === g1 || ry === g2) && hash(px >> 2, r * 7 + p, 10) > 0.3) i = b - 1;          // ådringen
+      if (ry === 9 || lx === 0) i = 0; else if (lx === 1) i = b + 1;                         // fogarna
+      if ((lx === 3 || lx === 47) && (ry === 2 || ry === 7)) i = -1;                         // spikarna
+      P.px(x, y, i < 0 ? 0x3a2818 : PLANK[Math.max(0, Math.min(4, i))]);
+    }
+  }
+  for (let k = 0; k < 14; k++) {                                                             // kvistarna med ådringen runt
+    const r = (hash(k, 1, 11) * ((H - WALL_Y) / 10 - 1)) | 0, kx = 8 + ((hash(k, 2, 11) * (W - 16)) | 0), ky = WALL_Y + r * 10 + 4 + ((hash(k, 3, 11) * 2) | 0);
+    P.rect(kx - 3, ky - 1, 7, 1, PLANK[1]); P.rect(kx - 3, ky + 1, 7, 1, PLANK[1]); P.rect(kx - 1, ky, 3, 1, PLANK[0]); P.px(kx - 2, ky, PLANK[1]); P.px(kx + 2, ky, PLANK[1]); P.px(kx - 1, ky - 1, PLANK[3]);
+  }
+  P.darken(0, WALL_Y, W, 2, 0.7); P.darken(0, WALL_Y + 2, W, 2, 0.84); for (let x = 0; x < W; x++) if (bayer(x, 0) < 0.5) P.darken(x, WALL_Y + 4, 1, 1, 0.92);   // väggens skugga på golvet
+  // sand som följt med in genom dörrarna
+  for (let k = 0; k < 70; k++) { const a = hash(k, 1, 12) * Math.PI, rr = hash(k, 2, 12) ** 1.6 * 26, d = k & 1 ? (DOOR.x0 + DOOR.x1) / 2 : (VERANDA.x0 + VERANDA.x1) / 2; P.px(d + Math.cos(a) * rr * 1.4, WALL_Y + 6 + Math.sin(a) * rr * 0.6, hash(k, 3, 12) > 0.5 ? 0xe8d4a0 : 0xd4b880); }
+  // källarluckan: tvärgående korta brädor i en ram, mörk springa runt om, gångjärn och en järnring att lyfta i
+  { const lx = 112, ly = 176, lw = 34, lh = 20;
+    for (let y = ly; y < ly + lh; y++) for (let x = lx; x < lx + lw; x++) { const bx = (x - lx - 1) % 7, bd = ((x - lx - 1) / 7) | 0, b = 2 + (hash(bd, 3, 14) > 0.5 ? 1 : 0); P.px(x, y, bx === 6 ? PLANK[0] : bx === 0 ? PLANK[Math.min(4, b + 1)] : (bx === 3 && hash(bd, y >> 2, 15) > 0.5) ? PLANK[b - 1] : PLANK[b]); }
+    P.box(lx - 1, ly - 1, lw + 2, lh + 2, 0x24160c); P.hl(lx, ly, lw, PLANK[4]); P.hl(lx, ly + lh, lw + 1, PLANK[4]);
+    for (const hy of [ly + 3, ly + lh - 5]) { P.rect(lx, hy, 6, 2, JARN[2]); P.hl(lx, hy, 6, JARN[4]); P.px(lx + 4, hy + 1, JARN[0]); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; P.px(lx + 24 + Math.round(Math.cos(a) * 3), ly + 11 + Math.round(Math.sin(a) * 2), Math.sin(a) < 0 ? JARN[1] : JARN[4]); }
+    P.rect(lx + 23, ly + 7, 3, 2, JARN[1]); P.px(lx + 23, ly + 7, JARN[4]); }
+  // en randig trasmatta i hörnet och en rulle tågvirke
+  { const x0 = 268, x1 = 340, y0 = 188, y1 = 203, TYG = [0x3a7bd5, 0xf4ecd8, 0x3a7bd5, 0xd8343c, 0xf4ecd8];
+    for (let x = x0 + 1; x <= x1 + 1; x++) P.darken(x, y1 + 1, 1, 1, 0.78); for (let y = y0 + 1; y <= y1 + 1; y++) P.darken(x1 + 1, y, 1, 1, 0.8);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = TYG[(((x - x0) / 4) | 0) % TYG.length]; P.px(x, y, y === y0 || y === y1 || x === x0 || x === x1 ? mul(c, 0.7) : ((x + y) & 1) && (y & 1) ? mul(c, 0.86) : c); }
+    for (let x = x0 + 1; x < x1; x += 2) { P.vl(x, y0 - 2, 2, 0xe8e0cc); P.vl(x, y1 + 1, 2, 0xe8e0cc); }
+    const rx = 362, ry = 200; for (let y = -6; y <= 7; y++) for (let x = -10; x <= 11; x++) { const d = Math.hypot((x - 1) / 10, (y - 1) / 5.5); if (d <= 1) P.darken(rx + x, ry + y, 1, 1, 0.8); }
+    for (let y = -5; y <= 5; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x / 9, y / 5); if (d > 1 || d < 0.22) continue; const v = Math.floor(d * 5), lit = (x + y) < 0; P.px(rx + x, ry + y, (v & 1) ? (lit ? 0xc8a868 : 0xa88848) : (lit ? 0xe0c488 : 0xc8a868)); if (((x * 3 + y * 5) & 7) === 0) P.px(rx + x, ry + y, 0x8a6a34); }
+    P.px(rx + 9, ry + 3, 0xc8a868); P.px(rx + 10, ry + 4, 0xe0c488); P.px(rx + 11, ry + 4, 0xa88848); }
+  // den runda trasmattan: ringar i vävda ränder, mörk kant och skugga på golvet nedåt höger
+  for (let y = -MATTA.ry - 1; y <= MATTA.ry + 2; y++) for (let x = -MATTA.rx - 1; x <= MATTA.rx + 3; x++) { const d = Math.hypot((x - 2) / MATTA.rx, (y - 1.5) / MATTA.ry); if (d <= 1) P.darken(MATTA.x + x, MATTA.y + y, 1, 1, 0.8); }
+  for (let y = -MATTA.ry; y <= MATTA.ry; y++) for (let x = -MATTA.rx; x <= MATTA.rx; x++) {
+    const d = Math.hypot(x / MATTA.rx, y / MATTA.ry); if (d > 1) continue;
+    const ring = Math.floor(d * 7), c = [0xd8343c, 0xf4ecd8, 0x3a7bd5, 0xf0c030, 0xf4ecd8, 0x46a35a, 0xf4ecd8][ring % 7];
+    const ytt = d > 0.94, stygn = ((x * 2 + y) & 3) === 0;
+    P.px(MATTA.x + x, MATTA.y + y, ytt ? mul(c, 0.68) : stygn ? mul(c, 0.86) : (y < 0 && x < 0 && ((x + y) & 3) === 1) ? mix(c, 0xfff8ec, 0.25) : c);
+  }
+  // löparen framför sängen: trasmatta med ränder av gamla tyger och fransar i ändarna
+  { const x0 = 12, x1 = 98, y0 = 146, y1 = 159, TYG = [0xd8343c, 0x3a7bd5, 0xf4ecd8, 0x46a35a, 0xf0c030, 0x8a5aa8, 0xf4ecd8, 0xe07a3a];
+    for (let x = x0 + 1; x <= x1 + 2; x++) P.darken(x, y1 + 1, 1, 1, 0.78); for (let y = y0 + 1; y <= y1 + 1; y++) P.darken(x1 + 1, y, 1, 1, 0.8);
+    let sx = x0, k = 0; while (sx < x1) { const w = 2 + ((hash(k, 1, 13) * 5) | 0), c = TYG[(hash(k, 2, 13) * TYG.length) | 0]; for (let x = sx; x < Math.min(x1, sx + w); x++) for (let y = y0; y <= y1; y++) P.px(x, y, y === y0 || y === y1 ? mul(c, 0.7) : ((x + y) & 1) && (y & 1) ? mul(c, 0.86) : c); sx += w; k++; }
+    for (let y = y0 + 1; y < y1; y += 2) { P.hl(x0 - 2, y, 2, 0xe8e0cc); P.hl(x1, y, 2, 0xe8e0cc); } }
+  // tofflorna vid sängen
+  for (const [tx, ty] of [[102, 146], [108, 148]]) { P.rect(tx, ty, 5, 3, 0xa8282e); P.hl(tx, ty, 5, 0xd8484c); P.rect(tx, ty + 1, 2, 1, 0xf4ecd8); P.hl(tx + 1, ty + 3, 5, 0x3a2818, 0.35); }
+  // golvplåten framför kaminen (nitad, ljus framkant)
+  { const gx = STUGA.KAMIN.x - 15, gy = STUGA.KAMIN.y - 6, gw = 30, gh = 12;
+    P.rect(gx, gy, gw, gh, JARN[3]); P.box(gx, gy, gw, gh, JARN[1]); P.hl(gx + 1, gy + gh - 2, gw - 2, JARN[4]); P.hl(gx + 1, gy + gh, gw, 0x3a2818, 0.4);
+    for (const [nx, ny] of [[2, 2], [gw - 3, 2], [2, gh - 4], [gw - 3, gh - 4]]) { P.px(gx + nx, gy + ny, JARN[4]); P.px(gx + nx + 1, gy + ny + 1, JARN[1]); } }
+  // den flätade mattan under gungstolen
+  { const gx = STUGA.GUNGSTOL.x, gy = STUGA.GUNGSTOL.y - 2;
+    for (let y = -8; y <= 9; y++) for (let x = -24; x <= 26; x++) { const d = Math.hypot((x - 2) / 24, (y - 1) / 8); if (d <= 1) P.darken(gx + x, gy + y, 1, 1, 0.82); }
+    for (let y = -8; y <= 8; y++) for (let x = -24; x <= 24; x++) { const d = Math.hypot(x / 24, y / 8); if (d > 1) continue; const ring = Math.floor(d * 6), c = [0x5a7a9a, 0xd8d0bc, 0x8aa4bc, 0xb8a88a, 0x5a7a9a, 0x3e5a76][ring]; P.px(gx + x, gy + y, ((x + (ring & 1)) & 1) && d < 0.97 ? mul(c, 0.86) : c); } }
+  // dörrmattorna: kokos med mörk kant
+  for (const [mx, mw] of [[DOOR.x0 - 4, DOOR.x1 - DOOR.x0 + 8], [VERANDA.x0 - 4, VERANDA.x1 - VERANDA.x0 + 8]]) {
+    for (let y = WALL_Y + 4; y < WALL_Y + 14; y++) for (let x = mx; x < mx + mw; x++) { const kant = y === WALL_Y + 4 || y === WALL_Y + 13 || x === mx || x === mx + mw - 1; P.px(x, y, kant ? 0x5a3a1c : (y & 1) ? ((x >> 1) & 1 ? 0x9a7442 : 0x8a6636) : ((x >> 1) & 1 ? 0x8a6636 : 0xa8804a)); }
+    P.hl(mx + 1, WALL_Y + 14, mw, 0x2a1a10, 0.35);
+  }
+  // en pelargon på en pall mellan bänken och bokhyllan
+  { const kx = 262, ky = 84; P.rect(kx - 6, ky - 2, 13, 2, 0x2a1a10, 0.3); P.rect(kx - 5, ky - 10, 11, 3, TRA[3]); P.hl(kx - 5, ky - 10, 11, TRA[4]); P.vl(kx - 4, ky - 7, 7, TRA[1]); P.vl(kx + 4, ky - 7, 7, TRA[1]); PENNOR.kruka(P, kx - 2, ky - 10, 0xe04848); }
   P.box(0, 0, W, H, 0x0e0d12);
   BG = P.flush();
   return BG;
 }
 
+// platta band med ett rutmönster på skarven (s = andelar av höjden där nästa ton börjar)
+function bandRuta(ctx, x, y, w, h, toner, s) {
+  const y1 = Math.round(y + h * s[0]), y2 = Math.round(y + h * s[1]);
+  ctx.fillStyle = toner[0]; ctx.fillRect(x, y, w, y1 - y); ctx.fillStyle = toner[1]; ctx.fillRect(x, y1, w, y2 - y1); ctx.fillStyle = toner[2]; ctx.fillRect(x, y2, w, y + h - y2);
+  for (const [yy, c] of [[y1, toner[0]], [y2, toner[1]]]) { ctx.fillStyle = c; for (let i = (yy & 1); i < w; i += 2) ctx.fillRect(x + i, yy, 1, 1); }
+}
+// ett sken i platta steg (cachat), i stället för en radiell gradient
+const SKEN = new Map();
+function sken(r, rgb, a) {
+  const k = `${r}|${rgb}|${a}`; if (SKEN.has(k)) return SKEN.get(k);
+  const P = new Pix(r * 2, r * 2); for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const t = Math.hypot((x + 0.5 - r) / r, (y + 0.5 - r) / r); if (t < 1) P.px(x, y, rgb, a * (t < 0.35 ? 1 : t < 0.68 ? 0.6 : 0.28)); } const c = P.flush(); SKEN.set(k, c); return c;   // tre platta ringar
+}
 // ---------- utsikten (varje bildruta): himmel, hav med vågor, segelbåten, måsarna, fyren om natten ----------
 export function ritaUtsikt(ctx, t, natt, kvall) {
   const F = FONSTER, w = F.x1 - F.x0, h = F.y1 - F.y0;
-  const sky = natt ? ['#0e1a3a', '#1e2e5a'] : kvall ? ['#f0a060', '#f8d0a0'] : ['#8ad0f8', '#c8e8fc'], sea = natt ? ['#102a48', '#1a3a5a'] : kvall ? ['#2a5a8a', '#4a7aa8'] : ['#2a7ab8', '#4aa0d8'];
-  const g = ctx.createLinearGradient(0, F.y0, 0, F.y0 + h * 0.5); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(F.x0, F.y0, w, Math.round(h * 0.5));
-  const g2 = ctx.createLinearGradient(0, F.y0 + h * 0.5, 0, F.y1); g2.addColorStop(0, sea[0]); g2.addColorStop(1, sea[1]); ctx.fillStyle = g2; ctx.fillRect(F.x0, F.y0 + Math.round(h * 0.5), w, h - Math.round(h * 0.5));
+  // himlen och havet i platta band (tre toner var), med en rad rutmönster mellan banden i stället för en gradient
+  const SKY = natt ? ['#0e1a3a', '#16244a', '#1e2e5a'] : kvall ? ['#f0a060', '#f4b880', '#f8d0a0'] : ['#8ad0f8', '#a8dcfa', '#c8e8fc'];
+  const SEA = natt ? ['#0c2240', '#102a48', '#1a3a5a'] : kvall ? ['#244e7a', '#2a5a8a', '#4a7aa8'] : ['#22689e', '#2a7ab8', '#4aa0d8'];
+  const sky = [SKY[0], SKY[2]], sea = [SEA[0], SEA[2]], hh = Math.round(h * 0.5);
+  bandRuta(ctx, F.x0, F.y0, w, hh, SKY, [0.42, 0.78]); bandRuta(ctx, F.x0, F.y0 + hh, w, h - hh, SEA, [0.3, 0.66]);
+  ctx.fillStyle = natt ? '#2a3a5e' : kvall ? '#f8e0b0' : '#e8f6fc'; ctx.fillRect(F.x0, F.y0 + hh, w, 1);   // horisonten
   if (natt) { ctx.fillStyle = '#fff6d0'; ctx.fillRect(F.x0 + 70, F.y0 + 6, 5, 5); ctx.fillStyle = sky[0]; ctx.fillRect(F.x0 + 72, F.y0 + 5, 4, 5); for (let k = 0; k < 10; k++) { ctx.fillStyle = (Math.floor(t * 2 + k) % 5) ? '#f4f1ea' : sky[1]; ctx.fillRect(F.x0 + 4 + ((hash(k, 1, 5) * (w - 8)) | 0), F.y0 + 2 + ((hash(k, 2, 5) * 16) | 0), 1, 1); } }
   else if (!kvall) for (let k = 0; k < 2; k++) { const cx = F.x0 + ((t * 2 + k * 50) % (w + 30)) - 15; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(cx, F.y0 + 5 + k * 7, 14, 3); ctx.fillRect(cx + 3, F.y0 + 3 + k * 7, 7, 2); }
   else { ctx.fillStyle = '#ffd880'; ctx.fillRect(F.x0 + 60, F.y0 + 14, 6, 6); ctx.fillStyle = 'rgba(255,220,140,.4)'; ctx.fillRect(F.x0 + 40, F.y0 + 24, 46, 1); }
@@ -113,7 +189,7 @@ export function ritaUtsikt(ctx, t, natt, kvall) {
 const S = new Map();
 function bild(key, w, h, ax, ay, fn) { if (S.has(key)) return S.get(key); const P = new Pix(w, h, -ax, -ay); fn(P); const s = { img: P.flush(), ax, ay }; S.set(key, s); return s; }
 const put = (ctx, s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ax, Math.round(y) - s.ay);
-const skugga = (ctx, x, y, w) => { ctx.fillStyle = 'rgba(20,12,30,.24)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y) - 1, Math.round(w), 3); };
+const skugga = (ctx, x, y, w) => { ctx.fillStyle = 'rgba(30,16,8,.3)'; const x0 = Math.round(x - w / 2) + 2, y0 = Math.round(y); ctx.fillRect(x0 + 2, y0 - 1, Math.round(w) - 4, 1); ctx.fillRect(x0, y0, Math.round(w), 1); ctx.fillRect(x0 + 1, y0 + 1, Math.round(w) - 2, 1); ctx.fillRect(x0 + 4, y0 + 2, Math.max(2, Math.round(w) - 8), 1); };   // markskuggan: platt, ljuset uppifrån vänster
 export function ritaSang(ctx, x, y, sover = false, t = 0) {
   skugga(ctx, x, y, 66);
   put(ctx, bild('sang', 76, 54, 38, 50, (P) => {
@@ -135,7 +211,7 @@ export function ritaKamin(ctx, x, y, t, eld = true) {
     P.rect(-10, -2, 5, 2, JARN[0]); P.rect(5, -2, 5, 2, JARN[0]);
     P.rect(-4, -38, 8, 6, JARN[2]); P.rect(-5, -40, 10, 2, JARN[3]); P.px(5, -36, JARN[3]); P.px(6, -37, JARN[3]);   // kaffepannan på plattan
   }), x, y);
-  if (eld) { const R = (c, px, py, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), w, h); }; for (let k = 0; k < 5; k++) { const ph = t * 7 + k * 1.3, hh = 3 + Math.round(Math.sin(ph) * 1.5 + Math.sin(ph * 2.3)), fx = x - 5 + k * 2; for (let j = 0; j < hh; j++) R(j < hh - 2 ? '#ffe060' : '#ff8a20', fx, y - 17 - j, 2, 1); } R('#ff6a20', x - 6, y - 16, 12, 1); const g = ctx.createRadialGradient(x, y - 20, 1, x, y - 20, 26); g.addColorStop(0, 'rgba(255,150,60,.3)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.fillRect(x - 26, y - 46, 52, 52); if (Math.floor(t * 3) % 2) R('rgba(255,255,255,.5)', x + 2, y - 44 - (Math.floor(t * 5) % 3), 1, 2); }
+  if (eld) { const R = (c, px, py, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), w, h); }; for (let k = 0; k < 5; k++) { const ph = t * 7 + k * 1.3, hh = 3 + Math.round(Math.sin(ph) * 1.5 + Math.sin(ph * 2.3)), fx = x - 5 + k * 2; for (let j = 0; j < hh; j++) R(j < hh - 2 ? '#ffe060' : '#ff8a20', fx, y - 17 - j, 2, 1); } R('#ff6a20', x - 6, y - 16, 12, 1); ctx.drawImage(sken(26, 0xff963c, 0.3), x - 26, y - 46); if (Math.floor(t * 3) % 2) R('rgba(255,255,255,.5)', x + 2, y - 44 - (Math.floor(t * 5) % 3), 1, 2); }
 }
 export function ritaVedkorg(ctx, x, y) { skugga(ctx, x, y, 16); put(ctx, bild('ved', 22, 18, 11, 16, (P) => { fyll(P, -9, -10, 9, 0, (X, Y) => (Y === -10 ? 0xd8a860 : ((X + Y) % 3 === 0 ? 0x8a6236 : 0xb8864a))); for (let k = 0; k < 4; k++) { P.rect(-7 + k * 4, -14 + (k % 2), 3, 5, 0x6a4a28); P.px(-6 + k * 4, -13 + (k % 2), 0xd8b890); } }), x, y); }
 export function ritaBank(ctx, x, y) { skugga(ctx, x, y, 60); put(ctx, bild('bank', 68, 20, 34, 18, (P) => { P.rect(-30, -14, 60, 4, TRA[3]); P.hl(-30, -14, 60, TRA[4]); for (const kx of [-28, 26]) P.rect(kx, -10, 3, 10, TRA[1]); P.rect(-26, -17, 20, 4, 0xd8343c); P.hl(-26, -17, 20, 0xf07a7a); P.rect(4, -17, 20, 4, 0x3a7bd5); P.hl(4, -17, 20, 0x8ab4e8); P.rect(-12, -19, 10, 3, 0xf0c030); }), x, y); }
@@ -154,4 +230,4 @@ export function ritaGungstol(ctx, x, y, t) { const g = Math.round(Math.sin(t * 1
 export function ritaFiltkorg(ctx, x, y) { skugga(ctx, x, y, 16); put(ctx, bild('filtkorg', 22, 20, 11, 18, (P) => { fyll(P, -9, -10, 9, 0, (X, Y) => ((X + Y) % 3 === 0 ? 0x8a6236 : 0xb8864a)); P.hl(-9, -10, 19, 0xd8a860); P.rect(-7, -15, 14, 5, 0xd8343c); P.hl(-7, -15, 14, 0xf07a7a); P.rect(-5, -18, 10, 3, 0x3a7bd5); P.hl(-5, -18, 10, 0x8ab4e8); }), x, y); }
 export function ritaStovlar(ctx, x, y) { for (const dx of [-5, 2]) { ctx.fillStyle = '#2a5a2a'; ctx.fillRect(x + dx, y - 10, 4, 10); ctx.fillRect(x + dx, y - 3, 7, 3); ctx.fillStyle = '#4a8a4a'; ctx.fillRect(x + dx, y - 10, 1, 9); } }
 export function ritaSpo(ctx, x, y) { for (let j = 0; j < 40; j++) { ctx.fillStyle = j > 34 ? '#6a4a28' : '#c8a060'; ctx.fillRect(x - Math.round(j * 0.15), y - j, 1, 1); } ctx.fillStyle = '#3a3a42'; ctx.fillRect(x - 2, y - 30, 3, 3); }
-export function ritaLampsken(ctx, natt) { if (!natt) return; const g = ctx.createRadialGradient(LAMPA.x, LAMPA.y + 14, 2, LAMPA.x, LAMPA.y + 14, 60); g.addColorStop(0, 'rgba(255,220,140,.45)'); g.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = g; ctx.fillRect(LAMPA.x - 60, LAMPA.y - 46, 120, 120); }
+export function ritaLampsken(ctx, natt) { if (!natt) return; ctx.drawImage(sken(60, 0xffdc8c, 0.45), LAMPA.x - 60, LAMPA.y + 14 - 60); }
