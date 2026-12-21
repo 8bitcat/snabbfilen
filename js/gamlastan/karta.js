@@ -34,7 +34,7 @@ export const HUS = {
 };
 export const HUSLISTA = Object.keys(HUS);
 // söder om gatan
-export const TORG = { x: 880, y: 396, rx: 200, ry: 82 };     // Stortorget (ringar av gatsten runt brunnen)
+export const TORG = { x: 880, y: 396, rx: 200, ry: 82 };     // Stortorget (solfjäder och tre svaga stenringar runt brunnen)
 export const BRUNN = { x: 880, y: 390 };                      // brunnen med tak och hink
 export const STAND = [                                        // kvällsmarknadens stånd (typ styr varorna)
   { id: 'brod', x: 712, y: 342, typ: 'brod' }, { id: 'blommor', x: 1050, y: 342, typ: 'blommor' },
@@ -118,7 +118,7 @@ export function takCanvas(night) {
 // vänsterkant, mörk underkant, och fogen i en mörkare ton av stenen. Uppifrån och ner: granithällar längs husen
 // (trottoaren) med kantsten, STORGATAN i kullersten med det slitna stråket i mitten och stråk från varje dörr,
 // rännstenen med gallren, kantstenen, torgytan i smågatsten med granitband och slitna stigar mot torget,
-// STORTORGET i ringar runt brunnens stenfot med kompassrosen, och gräskanten längst i söder.
+// STORTORGET i solfjäder med tre svaga ringar och en liten kompassros runt brunnens stenfot, och gräskanten längst i söder.
 const KS = [0x544e48, 0x6e675e, 0x8a8278, 0xa59c90, 0xc0b6a8];     // kullersten (mörk → ljus)
 const GR = [0x5a5752, 0x7a7670, 0x99948c, 0xb7b1a7, 0xd4cec2];     // granit (hällar, kantsten, band, stenfoten)
 const FOG = 0x564f47;                                                // fogarna (sand och smuts)
@@ -238,9 +238,27 @@ export function paintGround() {
   // husfotens skugga på hällarna (takfoten och sockeln skuggar lite)
   for (let x = 0; x < TW; x++) { P.px(x, G.BASE, 0x2a1c1e, 0.28); P.px(x, G.BASE + 1, 0x2a1c1e, 0.16); P.px(x, G.BASE + 2, 0x2a1c1e, 0.08); }
 
-  // STORTORGET: ringar av gatsten runt brunnen (var femte ring i röd porfyr, varannan i blågrå), granitkant ytterst,
-  // stenarna skuggade efter ljuset (kanten mot ljuset är ljus) och kompassrosen i åtta armar
+  // STORTORGET: solfjädern fortsätter över torget, med bara tre svaga stenringar runt brunnen (den mellersta i
+  // blek röd porfyr), granitkanten ytterst och en liten kompassros inlagd i stenar nära stenarnas egen ton
   const RS = TORG.rx / TORG.ry;
+  const RINGAR = [[35, 0], [80, 0.14], [146, 0.06]];   // [innerkant, porfyr]: ringarna är 5 bildpunkter breda
+  // kompassrosen: tre långa och fyra korta armar (den norra skulle stå bakom brunnen), varje arm ljus på ena sidan
+  // och mörk på den andra. Ingen del ligger där brunnen står (stenfoten och mellan stolparna).
+  const ROS0 = 41, brunnFot = (x, y) => Math.hypot((x - BRUNN.x) / 36, (y - BRUNN.y - 6) / 15) < 1 || (Math.abs(x - BRUNN.x) <= 28 && y <= BRUNN.y + 6);
+  const ros = (x, y) => {
+    if (brunnFot(x, y)) return -1;
+    const dx = x - TORG.x, dy = (y - TORG.y) * RS;
+    for (let a = 0; a < 8; a++) {
+      if (a === 6) continue;
+      const al = a * Math.PI / 4, L = a % 2 ? 63 : 72, ca = Math.cos(al), sa = Math.sin(al), along = dx * ca + dy * sa, lat = -dx * sa + dy * ca;
+      if (along < ROS0 || along > L) continue;
+      if (Math.abs(lat) > (a % 2 ? 10 : 9.5) * (1 - (along - ROS0) / (L - ROS0))) continue;
+      return a * 2 + (lat < 0 ? 0 : 1);
+    }
+    return -1;
+  };
+  const ROSF = [mix(KS[4], 0xb07650, 0.1), mix(KS[0], 0x9a5040, 0.12), mix(KS[3], KS[4], 0.6), mix(KS[0], KS[1], 0.35)];   // lång ljus, lång mörk, kort ljus, kort mörk (1–2 toner från stenarna)
+  const ROSK = FOG;
   for (let y = TORG.y - TORG.ry; y <= TORG.y + TORG.ry; y++) for (let x = TORG.x - TORG.rx; x <= TORG.x + TORG.rx; x++) {
     const dx = x - TORG.x, dy = (y - TORG.y) * RS, d = Math.hypot(dx, dy);
     if (d > TORG.rx) continue;
@@ -250,21 +268,21 @@ export function paintGround() {
       const n = Math.round(2 * Math.PI * TORG.rx / 14), pos = (th + Math.PI) / (2 * Math.PI) * n, k = Math.floor(pos), fr = (pos - k) * 14, dr = TORG.rx - d;
       c = dr < 1.2 ? GR[0] : fr < 1 ? mix(FOG, GR[0], 0.4) : q(GR, 0.58 + (hash(k, 3, 37) - 0.5) * 0.12 + (dr > 5.5 ? -0.14 : dr < 2.4 ? 0.14 : 0) * (e >= 0 ? -1 : 1));
     } else {
-      const ring = Math.floor(d / 7), dr = d - ring * 7, n = Math.max(8, Math.round(2 * Math.PI * (ring * 7 + 3.5) / 10)), pos = (th + Math.PI) / (2 * Math.PI) * n + (ring & 1) * 0.5, k = Math.floor(pos), fr = (pos - k) * (2 * Math.PI * (ring * 7 + 3.5) / n);
-      if (dr < 1 || fr < 1) c = FOG;
-      else {
-        const h = hash(ring, k, 38);
-        let v = 0.53 + (h - 0.5) * 0.12 + (dr < 2.2 ? 0.12 * e : dr > 5.6 ? -0.12 * e : 0) + (fr < 2.4 ? 0.06 : 0);
-        c = q(KS, v + 0.04);
-        if (ring % 5 === 2) c = mix(q(KS, v), 0x9a5040, 0.3);
+      c = fan(x, y, slitTorg);
+      for (const [r0, por] of RINGAR) {
+        const dr = d - r0;
+        if (dr < 0 || dr >= 5) continue;
+        const rm = r0 + 2.5, n = Math.max(8, Math.round(2 * Math.PI * rm / 10)), pos = (th + Math.PI) / (2 * Math.PI) * n, k = Math.floor(pos), fr = (pos - k) * (2 * Math.PI * rm / n);
+        if (dr < 1 || fr < 1) c = mix(FOG, KS[2], 0.35);
+        else {
+          const v = 0.53 + (hash(r0, k, 38) - 0.5) * 0.12 + (dr < 2 ? 0.1 * e : dr > 3.8 ? -0.1 * e : 0);
+          c = por ? mix(q(KS, v), 0x9a5040, por) : q(KS, v);
+        }
       }
-      // kompassrosen: fyra långa och fyra korta armar, varje arm ljus på ena sidan och mörk på den andra
-      if (d >= 42 && d <= 96) for (let a = 0; a < 8; a++) {
-        const al = a * Math.PI / 4, L = a % 2 ? 70 : 96, d0 = 42, ca = Math.cos(al), sa = Math.sin(al), along = dx * ca + dy * sa, lat = -dx * sa + dy * ca;
-        if (along < d0 || along > L) continue;
-        const hw = 13 * (1 - (along - d0) / (L - d0));
-        if (Math.abs(lat) > hw) continue;
-        c = Math.abs(lat) > hw - 1.5 ? 0x4a3c30 : lat < 0 ? (a % 2 ? 0xc8bca8 : 0xe6dcc8) : (a % 2 ? 0x8a6a52 : 0x7a5a44);
+      if (d >= ROS0 - 1 && d <= 73) {
+        const r = ros(x, y);
+        const arm = r >> 1, ut = (xx, yy) => ros(xx, yy) >> 1 !== arm;
+        if (r >= 0) c = ut(x - 1, y) || ut(x + 1, y) || ut(x, y - 1) || ut(x, y + 1) ? ROSK : ROSF[(r >> 1) % 2 ? 2 + (r & 1) : r & 1];
       }
     }
     P.px(x, y, c);
