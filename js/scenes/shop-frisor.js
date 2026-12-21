@@ -1167,7 +1167,8 @@ function paintSalon() {
     const mx = (x + 3) % 12, my = (y + (((x + 3) / 12) | 0) * 5) % 10;
     if (band && Math.abs(mx - 2.5) + Math.abs(my - 4.5) < 1.6) c = 0xe6f4ec;
     if (!band && mx === 6) c = 0xbcdacb;
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.035 + (hash(x >> 3, y >> 3, 5) - 0.5) * 0.02);
+    if (band && mx === 0) c = 0xe0f0e7;                       // bandets ljusa kant (ljuset från vänster)
+    if (y >= WALL_Y - 22 && y < WALL_Y - 16) c = mul(c, 0.94); // skuggan ovanför boaseringens guldlist
     P.px(x, y, c);
   }
   // taket + taklist
@@ -1186,12 +1187,13 @@ function paintSalon() {
         if (py === 0 || px === 4) c = NAVY_DK; else if (py === 7 || px === 35) c = NAVY_HI; else c = NAVY2;
       }
     }
-    P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.04));
+    P.px(x, y, c);
   }
   paintFloor(P); // golvet först – möblerna står ovanpå
+  paintWallExtras(P);
   // taklampor: mässingskupor som lyser på väggen
   for (const lx of LAMPS) {
-    P.ell(lx + 0.5, 26, 22, 30, 0xfff4d8, 0.2, 5);
+    oval(P, lx + 0.5, 26, 22, 30, 0xfff4d8, 0.14, 0.5, 0.2); // ljuset på tapeten i två platta toner
     P.vl(lx, 3, 7, 0x2a2430);
     P.rect(lx - 4, 10, 9, 2, GOLD); P.rect(lx - 3, 9, 7, 1, GOLD_HI); P.rect(lx - 5, 12, 11, 2, GOLD_LO); P.hl(lx - 4, 12, 9, GOLD);
     P.hl(lx - 2, 14, 5, 0xfff6c8); P.px(lx, 15, 0xffffff);
@@ -1214,7 +1216,6 @@ function paintSalon() {
     else if (y > 68) c = ROSE_LO;
     if ((lx === 6 || lx === 13) && (y === 56 || y === 63)) c = ROSE_DK;
     if ((lx === 9 || lx === 10) && y === 59) c = ROSE_DK;
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.05);
     P.px(x, y, c);
   }
   for (let y = 72; y < 80; y++) for (let x = sx0; x < sx1; x++) { // sittdynorna
@@ -1312,7 +1313,7 @@ function paintSalon() {
   // ===== stationerna: speglar med glödlampor, disklist med verktyg =====
   for (const cx of STATIONS) {
     const fx0 = cx - 16, fx1 = cx + 16, fy0 = 8, fy1 = 52;
-    P.ell(cx, 30, 26, 28, 0xfff4d8, 0.16, 5);
+    oval(P, cx, 30, 26, 28, 0xfff4d8, 0.12, 0.55, 0.16);
     P.rect(fx0, fy0, fx1 - fx0, fy1 - fy0, GOLD_LO); P.rect(fx0 + 1, fy0 + 1, fx1 - fx0 - 2, fy1 - fy0 - 2, GOLD);
     P.hl(fx0 + 1, fy0 + 1, fx1 - fx0 - 2, GOLD_HI); P.vl(fx0 + 1, fy0 + 1, fy1 - fy0 - 2, GOLD_HI);
     // glaset: den motsatta väggen (skyltfönster) och golvet långt bort
@@ -1457,24 +1458,217 @@ function paintSalon() {
     P.px(kx - 3, ky - 4, WHITE); }
 
   P.box(0, 0, W, H, 0x0e0d12);
-  return P.flush();
+  return paintPortrait(P.flush());
 }
 
-// Golvet: svartvita rutor (dämpade), matta med sax och kam, ljuspölar, skugga längs väggen
+// Golvet: schackrutor med en ramp i varje ruta (fog, ljus kant uppe till vänster, skugga nere
+// till höger, en blank glans i hörnet), lampornas och boaseringens spegling i platta band,
+// mattor, markskuggor under allt som står på golvet, sopskyffeln med en hög hår och några
+// hårtussar som frisörerna missat. Allt är platta toner – inget brus.
+const FL_LIGHT = [0xbcb2a0, 0xd6ccba, 0xe8e0d0, 0xf5f0e4, 0xfffbf2]; // fog, skugga, yta, ljus kant, glans
+const FL_DARK = [0x323042, 0x444258, 0x535168, 0x666482, 0x84829e];
+// platt oval (två toner: kärna och kant) – skuggor och mattor
+function oval(P, cx, cy, rx, ry, c, a = 1, core = 0.62, ca = a) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const e = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (e < 1) P.px(x, y, c, e < core ? ca : a * 0.55);
+  }
+}
+// en hårtuss på golvet: en liten böjd lock i tre toner
+function tuft(P, x, y, c, k = 0) {
+  const lo = mul(c, 0.72), hi = mix(c, 0xffffff, 0.25);
+  const shapes = [[[0, 0, lo], [1, -1, c], [2, -1, c], [3, 0, hi]], [[0, -1, c], [1, 0, lo], [2, 0, c], [2, -1, hi]], [[0, 0, c], [1, 0, hi], [1, -1, lo], [2, -2, c]]];
+  for (const [dx, dy, cc] of shapes[k % 3]) P.px(x + dx, y + dy, cc);
+}
+const HAIRS = [0x3b2619, 0x1d1714, 0xd9a95c, 0xb7392b, 0x6b4226, 0xc65fa0, 0xecd489];
+// en ramp ur en färg: mörkast, skugga, yta, ljus, glans
+const rampOf = (c) => [mul(c, 0.5), mul(c, 0.74), c, mix(c, 0xfff6e8, 0.3), mix(c, 0xffffff, 0.6)];
+
+// Saker längs väggarna: rockkrok med kappa, hatt och paraply, en hög sansevieria, diplomet och
+// ett porträtt mellan speglarna, papperskorg och handdukskorg under varje disklist, kvasten och
+// sopskyffeln (med en hög hår) vid väggen och en hylla med en hängväxt.
+function paintWallExtras(P) {
+  const floorShadow = (x0, x1) => { P.hl(x0, WALL_Y + 2, x1 - x0, 0x1a1420, 0.3); P.hl(x0 + 1, WALL_Y + 3, x1 - x0 - 2, 0x1a1420, 0.16); };
+  // ---- rockkroken till vänster om dörren ----
+  { const y = 22;
+    P.hl(71, y, 16, GOLD_HI); P.hl(71, y + 1, 16, GOLD); P.hl(71, y + 2, 16, GOLD_LO);
+    for (const hx of [75, 83]) { P.vl(hx, y + 3, 2, GOLD_LO); P.px(hx + 1, y + 4, GOLD); }
+    // kappan (kamelbrun) på första kroken
+    const C = rampOf(0xa8743e);
+    for (let yy = y + 4; yy < 49; yy++) {
+      const k = yy - (y + 4), half = k < 2 ? 2 + k * 2 : k < 4 ? 5 : 5 + (k > 14 ? 1 : 0);
+      for (let xx = 75 - half; xx <= 75 + half - (k < 2 ? 0 : 1); xx++) {
+        let c = C[2];
+        if (xx === 75 - half) c = C[3]; else if (xx >= 75 + half - 2) c = C[1];
+        if (yy === 48) c = C[1];
+        if (xx === 75 && k > 3) c = C[1];                          // framkanten
+        if (xx === 76 && k > 5 && k % 5 === 1) c = 0x3a2418;       // knapparna
+        P.px(xx, yy, c);
+      }
+    }
+    P.px(73, y + 5, C[0]); P.px(77, y + 5, C[0]);                  // kragen
+    // den röda halsduken över kappan, med frans
+    for (let yy = y + 6; yy < y + 20; yy++) { P.px(72, yy, yy % 4 === 0 ? 0xf4f1ea : 0xd8323a); P.px(73, yy, yy % 4 === 0 ? 0xf4f1ea : 0xa8202a); }
+    P.px(72, y + 20, 0xd8323a); P.px(73, y + 21, 0xa8202a);
+    // hatten och paraplyet på andra kroken
+    const N = rampOf(NAVY2);
+    P.rect(80, y + 4, 8, 2, N[2]); P.hl(80, y + 4, 8, N[3]); P.rect(81, y + 2, 6, 2, N[2]); P.hl(81, y + 2, 6, N[3]); P.hl(79, y + 6, 10, N[1]); P.hl(81, y + 4, 6, 0xd8323a);
+    for (let yy = y + 8; yy < y + 26; yy++) { const w = yy < y + 12 ? 1 : yy < y + 22 ? 2 : 1; P.rect(84 - (w >> 1), yy, w + 1, 1, yy % 3 ? N[2] : N[1]); P.px(84 - (w >> 1), yy, N[3]); }
+    P.px(85, y + 7, CHROME); P.px(86, y + 8, CHROME_LO); P.vl(84, y + 26, 2, CHROME_LO);
+  }
+  // ---- en hög sansevieria i guldkruka mellan hyllan och första spegeln ----
+  { const x0 = 266, w = 11, base = WALL_Y + 2;
+    const pot = rampOf(GOLD);
+    for (let yy = base - 11; yy < base; yy++) for (let xx = x0; xx < x0 + w; xx++) {
+      if (yy > base - 3 && (xx === x0 || xx === x0 + w - 1)) continue;
+      P.px(xx, yy, xx === x0 ? pot[3] : xx >= x0 + w - 2 ? pot[1] : yy === base - 11 ? pot[4] : pot[2]);
+    }
+    P.hl(x0, base - 9, w, pot[1]); P.hl(x0 + 1, base - 11, w - 2, 0x3a2418);
+    const G = [0x1e5a34, 0x2e7a44, 0x46a35a, 0x7ac86a];
+    for (const [lx, top, lean] of [[x0 + 2, base - 34, -1], [x0 + 4, base - 40, 0], [x0 + 6, base - 37, 1], [x0 + 8, base - 30, 1], [x0 + 3, base - 26, -1]]) {
+      for (let yy = top; yy < base - 11; yy++) {
+        const k = (yy - top) / (base - 11 - top), xx = Math.round(lx + lean * (1 - k) * 2);
+        const wide = k > 0.15;
+        P.px(xx, yy, G[2]); if (wide) P.px(xx + 1, yy, G[1]);
+        if (wide && yy % 5 === 0) P.px(xx, yy, G[3]);
+        if (k > 0.3 && yy % 7 === 2) P.px(xx + 1, yy, G[0]);
+      }
+      P.px(Math.round(lx + lean * 2), top - 1, 0xc8c060);
+    }
+    floorShadow(x0, x0 + w);
+  }
+  // ---- diplomet mellan första och andra spegeln ----
+  { const x0 = 327, y0 = 21, w = 19, h = 16;
+    P.rect(x0 - 1, y0 + 1, w + 2, h + 1, 0x1a1420, 0.18);                   // skugga på tapeten
+    P.rect(x0, y0, w, h, GOLD_LO); P.rect(x0 + 1, y0 + 1, w - 2, h - 2, GOLD); P.hl(x0 + 1, y0 + 1, w - 2, GOLD_HI); P.vl(x0 + 1, y0 + 1, h - 2, GOLD_HI);
+    P.rect(x0 + 2, y0 + 2, w - 4, h - 4, 0xfaf4e4); P.hl(x0 + 2, y0 + h - 3, w - 4, 0xe8dcc0);
+    P.hl(x0 + 5, y0 + 4, w - 10, 0x6a5a48); P.hl(x0 + 4, y0 + 6, w - 8, 0xb8a888); P.hl(x0 + 4, y0 + 8, w - 10, 0xb8a888);
+    P.rect(x0 + w - 8, y0 + 9, 4, 3, 0xd8b060); P.px(x0 + w - 7, y0 + 10, GOLD_HI); P.px(x0 + w - 8, y0 + 12, 0xd8323a); P.px(x0 + w - 5, y0 + 12, 0xd8323a);
+    P.vl(x0 + w / 2, y0 - 4, 4, 0x8a8e9a); P.px(x0 + w / 2, y0 - 5, GOLD);
+  }
+  // ---- porträttets ram mellan andra och tredje spegeln (huvudet målas in efteråt) ----
+  { const x0 = PORTRAIT.x0, y0 = PORTRAIT.y0, w = PORTRAIT.w, h = PORTRAIT.h;
+    P.rect(x0 - 1, y0 + 1, w + 2, h + 1, 0x1a1420, 0.18);
+    P.rect(x0, y0, w, h, NAVY_DK); P.rect(x0 + 1, y0 + 1, w - 2, h - 2, GOLD); P.hl(x0 + 1, y0 + 1, w - 2, GOLD_HI); P.vl(x0 + 1, y0 + 1, h - 2, GOLD_HI);
+    P.rect(x0 + 2, y0 + 2, w - 4, h - 4, 0xf7dbe2); P.rect(x0 + 2, y0 + 2, w - 4, 5, 0xefb4c0);
+    P.vl(x0 + w / 2, y0 - 4, 4, 0x8a8e9a); P.px(x0 + w / 2, y0 - 5, GOLD);
+  }
+  // ---- under varje disklist: papperskorg med hår och en korg med handdukar ----
+  for (const cx of STATIONS) {
+    const B = [CHROME_DK, CHROME_LO, CHROME, CHROME_HI];
+    for (let yy = 64; yy < WALL_Y + 2; yy++) for (let xx = cx - 13; xx < cx - 6; xx++) P.px(xx, yy, xx === cx - 13 ? B[3] : xx >= cx - 8 ? B[1] : yy === 64 ? B[3] : B[2]);
+    P.hl(cx - 13, 64, 7, B[0]); P.hl(cx - 13, WALL_Y + 1, 7, B[0]);
+    tuft(P, cx - 12, 64, HAIRS[(cx >> 3) % HAIRS.length], 0); tuft(P, cx - 10, 63, HAIRS[(cx >> 2) % HAIRS.length], 2);
+    const K = rampOf(0xb08a60);
+    for (let yy = 66; yy < WALL_Y + 2; yy++) for (let xx = cx + 3; xx < cx + 14; xx++) {
+      let c = (xx + yy) % 3 === 0 ? K[1] : K[2];
+      if (xx === cx + 3) c = K[3]; else if (xx === cx + 13) c = K[1]; else if (yy === 66) c = K[3];
+      P.px(xx, yy, c);
+    }
+    P.hl(cx + 3, WALL_Y + 1, 11, K[0]);
+    // de rullade handdukarna sticker upp
+    for (const [tx, tc] of [[cx + 5, 0xf4f1ea], [cx + 9, NAVY_HI]]) { P.rect(tx, 63, 4, 3, tc); P.hl(tx, 63, 4, mix(tc, 0xffffff, 0.4)); P.px(tx + 1, 64, mul(tc, 0.75)); }
+    floorShadow(cx - 13, cx + 14);
+  }
+  // ---- hyllan med hängväxten och kvasten + sopskyffeln vid väggen bakom tvätthoarna ----
+  { const sx = 464, sy = 26;
+    P.rect(sx, sy, 19, 2, 0x8a6446); P.hl(sx, sy, 19, 0xb08a60); P.hl(sx + 1, sy + 2, 17, 0x1a1420, 0.2);
+    P.rect(sx + 3, sy + 2, 2, 3, 0x6b4a33);
+    const pot = rampOf(0xf4f1ea);
+    P.rect(sx + 6, sy - 6, 7, 6, pot[2]); P.vl(sx + 6, sy - 6, 6, pot[3]); P.vl(sx + 12, sy - 6, 6, pot[1]); P.hl(sx + 6, sy - 6, 7, pot[1]);
+    const G = [0x2e7a44, 0x46a35a, 0x7ac86a];
+    for (const [vx, len] of [[sx + 5, 14], [sx + 8, 20], [sx + 11, 11], [sx + 13, 17]]) {
+      for (let k = 0; k < len; k++) { const xx = vx + Math.round(Math.sin(k * 0.55 + vx) * 1.2); P.px(xx, sy - 4 + k, k % 3 === 0 ? G[2] : G[1]); if (k % 4 === 1) P.px(xx + 1, sy - 4 + k, G[0]); }
+    }
+    // kvasten lutar mot väggen
+    const bx = 470;
+    for (let k = 0; k < 30; k++) { const xx = bx + Math.round(k * 0.12); P.px(xx, 36 + k, 0xa87a48); P.px(xx + 1, 36 + k, 0x7a5430); }
+    P.rect(bx - 1, 64, 8, 2, NAVY); P.hl(bx - 1, 64, 8, NAVY_HI);
+    const Y = rampOf(0xe0bc5a);
+    for (let yy = 66; yy < WALL_Y + 2; yy++) for (let xx = bx - 2 - (yy - 66 >> 1); xx < bx + 8 + (yy - 66 >> 1); xx++) P.px(xx, yy, (xx & 1) ? Y[2] : yy > 69 ? Y[1] : Y[3]);
+    // sopskyffeln (röd) med en hög hår i munnen
+    const Rr = rampOf(0xd8323a), dx0 = 480;
+    P.vl(dx0 + 8, 60, 8, Rr[1]); P.vl(dx0 + 9, 60, 8, Rr[0]); P.px(dx0 + 8, 59, Rr[3]);
+    for (let yy = 67; yy < WALL_Y + 2; yy++) for (let xx = dx0; xx < dx0 + 10; xx++) P.px(xx, yy, yy === 67 ? Rr[3] : xx === dx0 ? Rr[3] : xx >= dx0 + 8 ? Rr[1] : Rr[2]);
+    [[dx0 - 2, WALL_Y + 1], [dx0 + 1, WALL_Y], [dx0 + 3, WALL_Y + 1], [dx0 + 2, 69], [dx0 + 5, 70], [dx0 - 4, WALL_Y + 2]].forEach(([x, y], i) => tuft(P, x, y, HAIRS[i % HAIRS.length], i));
+    floorShadow(bx - 4, dx0 + 11);
+  }
+}
+const PORTRAIT = { x0: 398, y0: 20, w: 20, h: 22 };
+// porträttet: en kund med ny frisyr (målas en gång på bakgrunden)
+const PORTRAIT_LOOK = { skin: '#c68b5e', hair: '#7b4fb8', style: 'bob', hairFx: 'tips', hair2: '#f28bb3', top: 'tee', shirt: '#1c2a4a', build: 4, blush: true };
+function paintPortrait(cv) {
+  const ctx = cv.getContext('2d'), { x0, y0, w, h } = PORTRAIT;
+  ctx.save(); ctx.beginPath(); ctx.rect(x0 + 2, y0 + 2, w - 4, h - 4); ctx.clip();
+  try { drawPerson(ctx, x0 + w / 2, y0 + 36, PORTRAIT_LOOK, 'down', 0); } catch { /* porträttet är aldrig ett krav */ }
+  ctx.restore();
+  return cv;
+}
 function paintFloor(P) {
   for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
     const tx = Math.floor(x / 12), ty = Math.floor((y - WALL_Y) / 10), lx = x % 12, ly = (y - WALL_Y) % 10;
-    const dark = (tx + ty) % 2 === 1;
-    let c = dark ? 0x5e5c6e : 0xe8e2d6;
-    c = mix(c, dark ? 0x6c6a7c : 0xd8d0c2, hash(tx, ty, 13) * 0.4);
-    if (lx === 0 || ly === 0) c = dark ? 0x4e4c5c : 0xcac2b4;
-    else if (ly === 1) c = mix(c, WHITE, dark ? 0.08 : 0.3);
-    if (hash(x, y, 4) > 0.985) c = mul(c, 0.95);
+    const dark = (tx + ty) % 2 === 1, R = dark ? FL_DARK : FL_LIGHT;
+    let c = hash(tx, ty, 13) > 0.82 ? mix(R[2], R[1], 0.4) : R[2];   // några rutor är lite mattare (en ton per ruta)
+    if (lx === 0 || ly === 0) c = R[0];
+    else if (ly === 1 || lx === 1) c = R[3];
+    else if (ly === 9 || lx === 11) c = R[1];
+    else if (hash(tx, ty, 17) > 0.4 && lx <= 5 && ly <= 5 && (lx + ly === 5 || (lx + ly === 6 && lx > 2 && ly > 2))) c = R[4]; // glansen
     P.px(x, y, c);
   }
-  // blanka golvet speglar lamporna och speglarna lite
-  for (const lx of LAMPS) P.ell(lx, WALL_Y + 22, 30, 16, 0xfff6e0, 0.18, 4);
-  for (const cx of STATIONS) P.ell(cx, WALL_Y + 8, 12, 6, 0xffffff, 0.1, 3);
+  // väggens fot: kontaktskugga och boaseringens blå spegling (platta band)
+  P.darken(0, WALL_Y, W, 1, 0.66); P.darken(0, WALL_Y + 1, W, 1, 0.8);
+  P.rect(0, WALL_Y + 2, W, 3, NAVY, 0.16); P.rect(0, WALL_Y + 5, W, 3, NAVY, 0.08);
+  // det blanka golvet speglar taklamporna: en ljusstrimma under varje lampa som tonar ut i tre steg
+  for (const lx of LAMPS) {
+    for (const [y0, y1, a] of [[WALL_Y + 8, WALL_Y + 20, 0.42], [WALL_Y + 20, WALL_Y + 32, 0.28], [WALL_Y + 32, WALL_Y + 42, 0.14]]) {
+      P.rect(lx - 4, y0, 9, y1 - y0, 0xfff4dc, a * 0.4);
+      P.rect(lx - 2, y0, 4, y1 - y0, 0xfffbf0, a * 0.8);
+      P.rect(lx - 1, y0, 2, y1 - y0, 0xffffff, a);
+    }
+  }
+  // speglarnas guldramar glittrar i golvet framför disklisten
+  for (const cx of STATIONS) { P.rect(cx - 14, WALL_Y + 6, 28, 2, GOLD, 0.16); P.rect(cx - 12, WALL_Y + 10, 24, 1, GOLD, 0.1); }
+  // ljuset från glasdörren faller in på golvet
+  P.rect(DOOR.x0 - 2, WALL_Y + 9, DOOR.x1 - DOOR.x0 + 4, 10, 0xffffff, 0.14);
+  P.rect(DOOR.x0, WALL_Y + 19, DOOR.x1 - DOOR.x0, 10, 0xffffff, 0.08);
+  // väntplatsens ovala matta under glasbordet (gräddvit med rosa kant och små romber)
+  { const cx = 42, cy = 101, rx = 38, ry = 12;
+    oval(P, cx, cy + 1, rx + 1, ry + 1, 0x1a1420, 0.3);
+    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+      const e = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+      if (e >= 1) continue;
+      let c = 0xf2e4d8;
+      if (e > 0.9) c = ROSE_LO; else if (e > 0.82) c = ROSE; else if (e > 0.76) c = 0xe2cfc2;
+      else if ((Math.abs(((x - cx) % 8 + 8) % 8 - 4) + Math.abs(((y - cy) % 6 + 6) % 6 - 3)) === 1) c = ROSE_HI;
+      if (e <= 0.76 && y > cy + ry * 0.45) c = mix(c, 0xb89a8c, 0.25);   // framkanten i lite skugga
+      P.px(x, y, c);
+    }
+  }
+  // barnhörnans runda matta under bilen (blå med gula stjärnor)
+  { const cx = KIDCAR.x, cy = KIDCAR.y - 4, rx = 30, ry = 10;
+    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+      const e = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+      if (e >= 1) continue;
+      let c = e > 0.88 ? 0x1c3a7a : e > 0.8 ? 0xf0b429 : e > 0.74 ? 0x2a5ab0 : y > cy + 3 ? 0x2f5aa8 : 0x3a6ac0;
+      P.px(x, y, c);
+    }
+    for (const [sx, sy] of [[-20, -3], [-12, 4], [14, -5], [21, 2], [4, 6], [-4, -6]]) { P.px(cx + sx, cy + sy, 0xffe070); P.px(cx + sx - 1, cy + sy, 0xf0b429); P.px(cx + sx + 1, cy + sy, 0xf0b429); P.px(cx + sx, cy + sy - 1, 0xf0b429); P.px(cx + sx, cy + sy + 1, 0xf0b429); }
+  }
+  // nagelbarens randiga matta (rosa och gräddvit, med frans)
+  { const x0 = NAILS.x - 34, x1 = NAILS.x + 34, y0 = NAILS.y - 14, y1 = NAILS.y + 8;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const e = Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y);
+      let c = ((x - x0) >> 2) % 2 ? 0xf7dbe2 : 0xe8a4b0;
+      if (e === 0) c = ROSE_DK; else if (e === 1) c = ROSE; else if (e === 2) c = ROSE_HI;
+      if (y === y1 - 2 && e > 0) c = mul(c, 0.86);
+      P.px(x, y, c);
+    }
+    for (let y = y0 + 1; y < y1 - 1; y += 2) { P.px(x0 - 1, y, 0xf4f1ea); P.px(x1, y, 0xf4f1ea); }   // fransarna
+  }
+  // golvbrunnen vid tvätthoarna
+  { const gx = (WASH[0] + WASH[1]) >> 1, gy = 106;
+    P.rect(gx - 4, gy, 9, 5, CHROME_DK); P.rect(gx - 3, gy + 1, 7, 3, CHROME_LO); P.hl(gx - 4, gy, 9, CHROME);
+    for (let x = gx - 3; x <= gx + 3; x += 2) P.vl(x, gy + 1, 3, 0x2a2a32); }
   // mattan framför stolarna: marinblå med guldkant, stor sax och kam
   { const { x0, x1, y0, y1 } = RUG;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -1483,7 +1677,8 @@ function paintFloor(P) {
       if (e < 2) c = NAVY_DK; else if (e < 4) c = GOLD; else if (e === 4) c = GOLD_LO; else if (e === 7) c = NAVY_HI;
       else if ((x + y) % 10 === 0 && e > 8) c = mix(NAVY2, NAVY_HI, 0.5);
       if ((e === 0 || e === 1) && (x + y) % 2) c = mix(c, 0x000000, 0.2);
-      P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.05));
+      if (e === 2) c = y === y0 + 2 || x === x0 + 2 ? GOLD_HI : c;   // guldkantens ljusa sida
+      P.px(x, y, c);
     }
     for (let x = x0 + 2; x < x1 - 2; x += 3) { P.px(x, y0 - 1, GOLD_LO); P.px(x, y1, GOLD_LO); }
     const mx = Math.round((x0 + x1) / 2) + 8, my = Math.round((y0 + y1) / 2) - 4;
@@ -1495,9 +1690,30 @@ function paintFloor(P) {
     const star = (sx, sy) => { P.px(sx, sy - 1, GOLD_HI); P.px(sx - 1, sy, GOLD_HI); P.px(sx, sy, WHITE); P.px(sx + 1, sy, GOLD_HI); P.px(sx, sy + 1, GOLD_HI); };
     star(mx - 40, my - 8); star(mx + 30, my + 10); star(mx - 34, my + 12); star(mx + 36, my - 10); star(mx - 58, my + 2); star(mx + 56, my + 2);
   }
-  for (const cx of STATIONS) P.ell(cx, SEAT_Y + 3, 13, 4, 0x1a1420, 0.28, 3);
-  for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.8 + i * 0.04);
-  P.ell(DOOR_CX, WALL_Y + 18, 18, 10, 0xffffff, 0.08, 3);
+  // markskuggor under allt som står på golvet (platta, två toner)
+  const sh = (cx, cy, rx, ry, a = 0.3) => oval(P, cx, cy, rx, ry, 0x1a1420, a, 0.6);
+  for (const cx of STATIONS) sh(cx, SEAT_Y + 3, 14, 4, 0.32);
+  sh((DESK.x0 + DESK.x1) / 2, DESK.y1, (DESK.x1 - DESK.x0) / 2 + 4, 4);
+  sh((TABLE.x0 + TABLE.x1) / 2, TABLE.y1 + 1, (TABLE.x1 - TABLE.x0) / 2 + 2, 3, 0.22);
+  sh((GONDOLA.x0 + GONDOLA.x1) / 2, GONDOLA.y, (GONDOLA.x1 - GONDOLA.x0) / 2 + 4, 4);
+  sh(NAILS.x, NAILS.y, 26, 4);
+  sh(KIDCAR.x, KIDCAR.y, 20, 3);
+  sh(BOOK.x, BOOK.y + 1, 11, 3);
+  for (const [x, y] of PLANTS) sh(x, y, 11, 3);
+  for (const x of TROLLEYS) sh(x, 86, 9, 2, 0.26);
+  for (const x of WASH) sh(x, 96, 12, 3, 0.26);
+  for (const x of DRYERS) sh(x, 94, 13, 3, 0.26);
+  // det blanka golvet speglar möblerna: ett par rader i möbelns färg under skuggan
+  const refl = (x0, x1, y, c, a = 0.2) => { P.rect(x0, y, x1 - x0, 2, c, a); P.rect(x0 + 1, y + 2, x1 - x0 - 2, 2, c, a * 0.5); };
+  for (const cx of STATIONS) refl(cx - 10, cx + 10, SEAT_Y + 7, LEATHER, 0.24);
+  for (const x of WASH) refl(x - 8, x + 9, 98, LEATHER, 0.2);
+  for (const x of DRYERS) refl(x - 9, x + 10, 97, ROSE, 0.2);
+  refl(DESK.x0 + 1, DESK.x1 - 1, DESK.y1 + 2, NAVY, 0.22);
+  refl(GONDOLA.x0, GONDOLA.x1, GONDOLA.y + 2, NAVY, 0.22);
+  refl(SOFA.x0, SOFA.x1, 89, ROSE, 0.18);
+  refl(KIDCAR.x - 14, KIDCAR.x + 14, KIDCAR.y + 2, 0xd8323a, 0.22);
+  // några hårtussar ligger kvar mellan stolarna (sopskyffelns hög ritas vid väggen)
+  [[324, 124], [331, 127], [352, 122], [396, 125], [424, 123], [431, 127], [276, 121], [466, 124], [312, 119], [386, 120]].forEach(([x, y], i) => tuft(P, x, y, HAIRS[(i * 3 + 1) % HAIRS.length], i));
 }
 
 // Frisörstolen bakifrån (ryggen mot oss): rygg, armstöd, sits, pump och fot
