@@ -1055,7 +1055,7 @@ html.desk-mobil #mobilen { width: 640px; padding: 8px 10px 8px; gap: 6px; max-he
 html.desk-mobil #mobilen .mob-topp { min-height: 66px; }
 html.desk-mobil #mobilen .mob-kugge { min-height: 66px; padding: 4px 14px 4px 8px; font-size: var(--f15); }
 html.desk-mobil #mobilen .mob-kugge .pix-ik { width: 40px; height: 40px; }
-html.desk-mobil #mobilen .mob-appar { grid-template-columns: repeat(5, 1fr); gap: 2px 4px; padding: 6px 4px 4px; }
+html.desk-mobil #mobilen .mob-appar { grid-template-columns: repeat(6, 1fr); gap: 2px 4px; padding: 6px 4px 4px; }
 html.desk-mobil #mobilen .mob-docka { padding: 4px 4px 4px; }
 html.desk-mobil #mobilen .mob-ruta { width: 56px; height: 56px; }
 html.desk-mobil #mobilen .mob-app { gap: 2px; }
