@@ -1,3 +1,11 @@
+# Inför nästa appversion (1.8) – gör först
+
+1. **Åldersdeklarationen:** Apples fråga «Dating and Relationships» (`datingAndRelationships`) är obesvarad, och appen
+   har dejter och bröllop mellan spelare sedan 0.197.0. Besvara den ärligt i ASC:s åldersdeklaration och beskriv
+   funktionen i Review Notes: tecknade dejter på förutbestämda ställen, bara mellan vänner åt båda hållen, ingen ny chatt,
+   en kyss och ett bröllop utan något sexuellt. Blir åldersgränsen högre än 4+ accepteras det (BESLUT.md 21 dec kväll).
+2. Djurikonen (alternativ appikon) ska med i bygget och testas med PPO (se avsnittet om PPO nedan).
+
 # Tillägg 2026-12-21 – Dejter, ihop och bröllop (v0.197.0)
 
 - Spec och protokoll: `docs/RELATIONER.md`. Data: `js/core/relation.js` (g.relation, g.dejter).
