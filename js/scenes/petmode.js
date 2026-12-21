@@ -11,7 +11,8 @@
 //   • INREDA (🧺): lådan med det man köpt ligger nederst. Dra en sak in i rummet, dra den dit den ska stå, dra den
 //     tillbaka till lådan. Akvariesaker ställs i ett akvarium; tavlor och fönster hamnar på väggen.
 //   • 🏬 går till affären, ⬅ till startsidan. Dra i tomrummet = se resten av rummet.
-import { BIG, SMALL, ctxText, textW, css, mix, mul, hash } from '../core/floor-pix.js';
+import { BIG, SMALL, ctxText, textW, css, mix, mul, hash, Pix, text } from '../core/floor-pix.js';
+import { KANT, ton, flat, fyll, rekt, morka, ljusa, tass, markskugga } from './petmode-pensel.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { play } from '../core/sound.js';
 import { drawPerson, makeLook } from '../core/people.js';
@@ -38,23 +39,243 @@ const T = () => ({
 });
 
 // ---------------------------------------------------------------- rummet (målas en gång)
+// (omritat 2026-12-21 i Landets och Söderkyrkans stil: tapet med ramp och rosenknoppar, taklist, bröstpanel med
+// pärlspont, golvlist, ekgolv med ådring, kvistar och spikar, två fönster med gardiner och element under, hyllan,
+// kroken med kopplet, taklampor, en vävd matta och en flätad trasmatta, och solljuset som faller in på golvet.
+// Dörren, skylten och dörrmattan ligger där de låg. Allt målas en gång, pixel för pixel.)
 let BG = null;
 const rc = (ctx, x, y, w, h, c) => { ctx.fillStyle = typeof c === 'number' ? css(c) : c; ctx.fillRect(x, y, w, h); };
+const TAPET = [0xceb088, 0xdec49c, 0xecd6b0, 0xf6e6c8, 0xfdf3de];
+const ROS = [0xb8605c, 0xd88a7c, 0xf0b4a0];
+const LIST = [0x9e9282, 0xc6bca8, 0xe2d8c4, 0xf2eada, 0xfffaf0];
+const EK = [0x6a3e1e, 0x8a562e, 0xa8703e, 0xc48c52, 0xdcaa6c];
+const DORR = [0x4e2c1a, 0x6e4026, 0x8e5834, 0xae7444, 0xca935c];
+const GARD = [0x7a2430, 0xa83a44, 0xcc5a5c, 0xe88480, 0xf8b4a8];
+const HIM = [0x6a9ad8, 0x88b4e6, 0xa8ccf0, 0xc8e2f8, 0xe4f2fc];
+const LOV = [0x2a5a24, 0x3a7a2e, 0x4e963a, 0x6ab44c, 0x8ecc66];
+const MASS = [0x7a5a10, 0xa88420, 0xd8b030, 0xf4d458, 0xfff0a8];
+const ELEM = [0x8a8478, 0xaaa496, 0xcac4b4, 0xe2dccc, 0xf4f0e4];
+const SKARM = [0x3a5a44, 0x4e7a5a, 0x6a9a72, 0x8cba8e, 0xb8dcb4];
+const MATTA = [0x2a3c62, 0x3a5488, 0x5274ac, 0x7a9acc, 0xa8c0e4];
+const MROD = [0x6a1c22, 0x962a30, 0xc04040, 0xe0705c, 0xf4a488];
+const TERR = [0x7a3a1c, 0xa4522a, 0xc8703c, 0xe09458, 0xf0b884];
+const FONSTER = [236, 588];
+const EKV = [EK, EK.map((c) => mul(c, 0.93)), EK.map((c) => mix(c, 0xe8b878, 0.14)), EK.map((c) => mix(c, 0x8a4a30, 0.1))];   // (varje planka har sin egen ton)
 function malaRum() {
-  const cv = document.createElement('canvas'); cv.width = RW; cv.height = FH;
-  const ctx = cv.getContext('2d');
-  rc(ctx, 0, 0, RW, VAGG, 0xf4e6c8);
-  for (let x = 0; x < RW; x += 16) { rc(ctx, x, 0, 8, VAGG, 0xf0dfbc); for (let y = 6; y < VAGG - 22; y += 18) { const yy = y + ((x >> 4) & 1) * 9; rc(ctx, x + 11, yy + 1, 2, 1, 0xe8b8a0); rc(ctx, x + 10, yy, 1, 1, 0xe8b8a0); rc(ctx, x + 13, yy, 1, 1, 0xe8b8a0); rc(ctx, x + 11, yy - 1, 2, 1, 0xe8b8a0); } }
-  rc(ctx, 0, VAGG - 22, RW, 22, 0xfbf6ea); rc(ctx, 0, VAGG - 22, RW, 2, 0xd8c8a8); for (let x = 0; x < RW; x += 24) rc(ctx, x, VAGG - 18, 1, 14, 0xe8dcc4);
-  rc(ctx, 0, VAGG - 4, RW, 4, 0xc8a878); rc(ctx, 0, VAGG - 4, RW, 1, 0xe8d0a8);
-  for (let y = VAGG; y < FH; y += 14) for (let x = -((y / 14 | 0) % 2) * 30; x < RW; x += 60) { rc(ctx, x, y, 60, 14, mix(0xd8a868, 0xc8944e, hash(x / 60 | 0, y / 14 | 0, 3) * 0.9)); rc(ctx, x, y, 1, 14, 0xa87a40); }
-  for (let y = VAGG; y < FH; y += 14) rc(ctx, 0, y, RW, 1, 0xb0824a);
-  rc(ctx, 0, VAGG, RW, 4, 'rgba(60,40,20,.2)');
-  // dörren till affären längst till vänster
-  rc(ctx, 14, 30, 36, VAGG - 30, 0x5a3a28); rc(ctx, 17, 33, 30, VAGG - 33, 0xa86a3c); rc(ctx, 20, 37, 24, 26, 0xb87a48); rc(ctx, 20, 68, 24, 30, 0xb87a48); rc(ctx, 41, 66, 3, 3, 0xe8c040);
-  const sk = $t('AFFÄREN'), sw = textW(SMALL, sk) + 8; rc(ctx, 32 - sw / 2 | 0, 19, sw, 10, 0xd8433c); ctxText(ctx, SMALL, sk, (32 - sw / 2 | 0) + 4, 21, '#fffdf4');
-  rc(ctx, 12, VAGG + 2, 40, 9, 0x8a5a3a); rc(ctx, 14, VAGG + 4, 36, 5, 0xc89a62);
-  return cv;
+  const P = new Pix(RW, FH);
+  const RAIL = VAGG - 22, PANEL0 = VAGG - 19, LIST0 = VAGG - 5;
+  // ---- tapeten: ränder i två toner, rosenknoppar, mörkare upp mot taket och ljusare runt fönstren ----
+  fyll(P, 0, 6, RW - 1, RAIL - 1, (x, y) => {
+    const rand = (x & 15) < 8, nara = Math.min(Math.abs(x - FONSTER[0]), Math.abs(x - FONSTER[1]));
+    if (y >= 16 && nara >= 40) return rand ? TAPET[2] : TAPET[3];
+    return ton(TAPET, (rand ? 0.525 : 0.775) - (y < 9 ? 0.25 : Math.max(0, 16 - y) * 0.03) + Math.max(0, 40 - nara) * 0.005, x, y);
+  });
+  for (let x = 0; x < RW; x += 16) for (let y = 12; y < RAIL - 4; y += 18) {
+    const yy = y + ((x >> 4) & 1) * 9, cx = x + 11;
+    P.px(cx, yy - 1, ROS[2]); P.px(cx + 1, yy - 1, ROS[1]); P.px(cx - 1, yy, ROS[2]); P.px(cx, yy, ROS[1]); P.px(cx + 1, yy, ROS[1]); P.px(cx + 2, yy, ROS[0]);
+    P.px(cx, yy + 1, ROS[1]); P.px(cx + 1, yy + 1, ROS[0]); P.px(cx + 1, yy + 2, LOV[3]); P.px(cx, yy + 3, LOV[2]); P.px(cx + 2, yy + 2, LOV[2]);
+  }
+  // taklisten
+  fyll(P, 0, 0, RW - 1, 5, (x, y) => ton(LIST, [0.3, 0.62, 0.8, 0.95, 0.55, 0.28][y], x, y));
+  for (let x = 0; x < RW; x++) { P.px(x, 6, KANT, 0.22); P.px(x, 7, KANT, 0.1); }
+  // ---- bröstpanelen: listen, pärlsponten och golvlisten ----
+  fyll(P, 0, RAIL, RW - 1, RAIL + 2, (x, y) => ton(LIST, [0.95, 0.72, 0.3][y - RAIL], x, y));
+  fyll(P, 0, RAIL + 3, RW - 1, LIST0 - 1, (x, y) => { const b = x & 7; return flat(LIST, b === 0 ? 0.25 : b === 1 ? 1 : y <= PANEL0 ? 0.5 : 0.75); });
+  fyll(P, 0, LIST0, RW - 1, VAGG - 1, (x, y) => ton(LIST, [0.96, 0.74, 0.62, 0.5, 0.22][y - LIST0], x, y));
+  // ---- golvet: ekplankor i rader om 14 med olika längd, ådring, kvistar och spikar ----
+  const rader = [];   // varje rad: plankorna { a, b, pal, ådringens två linjer, kvisten }
+  for (let r = 0; r * 14 < FH - VAGG; r++) {
+    const L = []; let x = -Math.floor(hash(r, 0, 5) * 60);
+    while (x < RW) {
+      const b = x + 44 + Math.floor(hash(r, L.length, 6) * 52), id = r * 97 + L.length;
+      L.push({ a: x, b, pal: EKV[(hash(id, r, 7) * EKV.length) | 0], id,
+        g: [3 + ((hash(id, 1, 8) * 3) | 0), 8 + ((hash(id, 2, 8) * 3) | 0)].map((g) => ({ g, f: 7 + hash(id, g, 9) * 9 })),
+        kx: hash(id, 3, 9) < 0.3 ? x + 8 + Math.floor(hash(id, 4, 9) * Math.max(1, b - x - 16)) : null });
+      x = b;
+    }
+    rader.push(L);
+  }
+  rader.forEach((L, r) => {
+    const y0 = VAGG + r * 14, h = Math.min(13, FH - 1 - y0);
+    rekt(P, 0, y0, RW, 1, EK[0]);
+    for (const q of L) {
+      const { a, b, pal } = q, w = b - a - 1;
+      rekt(P, a, y0 + 1, 1, h, EK[0]); rekt(P, a + 1, y0 + 1, w, h, pal[2]);
+      rekt(P, a + 1, y0 + 1, w, 1, pal[3]); rekt(P, a + 1, y0 + 1, 1, h, pal[3]);
+      if (h === 13) rekt(P, a + 2, y0 + 13, w - 1, 1, pal[1]); rekt(P, b - 1, y0 + 2, 1, h - 1, pal[1]);
+      // ådringen: två vågiga linjer med glapp
+      for (const G of q.g) for (let x = Math.max(0, a + 2); x < Math.min(RW, b - 1); x++) {
+        const yy = G.g + Math.round(Math.sin((x + q.id * 13) / G.f) * 0.8);
+        if (yy >= 2 && yy <= 12 && yy <= h && hash(x >> 2, q.id, 3) > 0.2) rekt(P, x, y0 + yy, 1, 1, pal[1]);
+      }
+      // kvisten
+      if (q.kx != null && h >= 9) for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) { const t = Math.hypot(dx / 2.6, dy / 1.5); if (t < 1) rekt(P, q.kx + dx, y0 + 7 + dy, 1, 1, t < 0.45 ? pal[0] : pal[1]); }
+      // spikarna
+      for (const nx of [a + 3, b - 4]) for (const ny of [3, 10]) if (ny <= h) rekt(P, nx, y0 + ny, 1, 1, pal[0]);
+    }
+  });
+  for (let i = 0; i < 5; i++) P.darken(0, VAGG + i, RW, 1, 0.66 + i * 0.07);                                    // golvlistens skugga
+  // ---- den vävda mattan (blå med röd bård och fransar) ----
+  const M = { x0: 262, x1: 372, y0: 148, y1: 186 };
+  fyll(P, M.x0, M.y0, M.x1, M.y1, (x, y) => {
+    const e = Math.min(x - M.x0, M.x1 - x, y - M.y0, M.y1 - y);
+    if (e === 0) return MROD[0];
+    if (e <= 4) return flat(MROD, e === 1 ? 0.75 : e === 4 ? 0.25 : (x + y) % 6 === 0 && e === 2 ? 1 : 0.5);
+    const mx = (M.x0 + M.x1) / 2, my = (M.y0 + M.y1) / 2, rom = Math.abs(x - mx) / 2 + Math.abs(y - my);
+    const ruta = (Math.abs(x - mx) * 0.5 + Math.abs(y - my)) % 8;
+    if (rom < 9) return flat(MROD, rom < 4 ? 1 : rom >= 8 ? 0 : 0.5);
+    return flat(MATTA, ruta < 1 ? 0.25 : ruta < 2 ? 0.75 : 0.5);
+  });
+  for (let y = M.y0 + 1; y < M.y1; y += 2) { P.hl(M.x0 - 3, y, 3, LIST[y % 4 ? 3 : 2]); P.hl(M.x1 + 1, y, 3, LIST[y % 4 ? 2 : 1]); }
+  for (let x = M.x0 + 1; x <= M.x1 + 1; x++) morka(P, x, M.y1 + 1, 0.72);
+  // ---- den flätade trasmattan (oval, i ringar) ----
+  const O = { x: 612, y: 176, rx: 50, ry: 15 }, RINGF = [MROD, TAPET, SKARM, TAPET, MATTA, TAPET];
+  fyll(P, O.x - O.rx, O.y - O.ry, O.x + O.rx, O.y + O.ry, (x, y) => {
+    const t = Math.hypot((x + 0.5 - O.x) / O.rx, (y + 0.5 - O.y) / O.ry); if (t >= 1) return null;
+    const ring = Math.floor(t * 7), pal = RINGF[ring % RINGF.length], fl = (x + y * 2 + ring) % 4;
+    return t > 0.95 ? mul(pal[1], 0.85) : flat(pal, fl < 2 ? 0.75 : 0.5);
+  });
+  for (let x = O.x - O.rx + 6; x <= O.x + O.rx - 4; x++) { const yy = Math.round(O.y + O.ry * Math.sqrt(Math.max(0, 1 - ((x - O.x) / O.rx) ** 2))); morka(P, x + 1, yy, 0.72); }
+  // ---- fönstren: karm, spröjs, himmel och träd utanför, gardiner, fönsterbräda och element ----
+  for (const c of FONSTER) {
+    const x0 = c - 22, x1 = c + 22, y0 = 18, y1 = 68, gx0 = x0 + 4, gx1 = x1 - 4, gy0 = y0 + 4, gy1 = y1 - 3, sy = gy0 + 21;
+    fyll(P, x0, y0, x1, y1, (x, y) => {
+      if (x >= gx0 && x <= gx1 && y >= gy0 && y <= gy1) {
+        if (x === c || x === c - 1) return flat(LIST, x === c - 1 ? 1 : 0.5);
+        if (y === sy || y === sy + 1) return flat(LIST, y === sy ? 1 : 0.5);
+        if (x === gx0 || y === gy0) return ton(LIST, 0.25, x, y);                                       // (fönstersmygens skugga)
+        const kulle = gy1 - 13 + Math.round(Math.sin((x + c) / 6) * 2 + Math.sin(x / 2.7) * 1);
+        if (y >= kulle) return ton(LOV, 0.72 - (y - kulle) * 0.04 + (((x * 3 + y) % 7) === 0 ? -0.2 : 0) - (y > gy1 - 4 ? 0.1 : 0), x, y);
+        const moln = Math.hypot((x - c + 9) / 6, (y - gy0 - 7) / 2.4) < 1 || Math.hypot((x - c + 4) / 4, (y - gy0 - 5) / 2.4) < 1;
+        if (moln) return y > gy0 + 7 ? HIM[3] : 0xfffaf0;
+        return ton(HIM, 0.3 + (y - gy0) / (gy1 - gy0) * 0.62, x, y);
+      }
+      if (x === x0 || y === y0) return LIST[1];
+      if (x === x1) return LIST[0];
+      const inner = x >= gx0 - 1 && x <= gx1 + 1 && y >= gy0 - 1 && y <= gy1 + 1;
+      if (inner) return ton(LIST, x === gx0 - 1 || y === gy0 - 1 ? 0.3 : 0.95, x, y);
+      return flat(LIST, 0.75);
+    });
+    // glasets blänk
+    for (const [px0, py0] of [[gx0 + 3, gy0 + 3], [c + 3, gy0 + 3], [gx0 + 4, sy + 4]]) for (let k = 0; k < 7; k++) { P.px(px0 + k, py0 + 6 - k, 0xffffff, 0.45); if (k < 4) P.px(px0 + k + 3, py0 + 6 - k, 0xffffff, 0.3); }
+    // fönsterbrädan
+    fyll(P, x0 - 4, y1 + 1, x1 + 4, y1 + 4, (x, y) => (x === x0 - 4 ? LIST[2] : x === x1 + 4 ? LIST[0] : ton(LIST, [0.96, 0.8, 0.55, 0.3][y - y1 - 1], x, y)));
+    for (let x = x0 - 3; x <= x1 + 5; x++) { morka(P, x, y1 + 5, 0.78); morka(P, x, y1 + 6, 0.9); }
+    // krukväxt på brädan (pelargon vid det första, kaktus vid det andra)
+    const kx = c === FONSTER[0] ? x0 + 4 : x1 - 9;
+    fyll(P, kx, y1 - 5, kx + 6, y1, (x, y) => (y === y1 - 5 ? TERR[4] : x === kx + 6 || y === y1 ? TERR[0] : flat(TERR, x === kx ? 0.75 : 0.5)));
+    if (c === FONSTER[0]) {
+      for (let k = 0; k < 26; k++) { const vx = kx + 3 + Math.round((hash(k, 1, 31) - 0.5) * 10), vy = y1 - 6 - Math.floor(hash(k, 2, 31) * 9); P.px(vx, vy, LOV[1 + Math.floor(hash(k, 3, 31) * 3)]); }
+      for (const [bx, by] of [[kx + 1, y1 - 13], [kx + 5, y1 - 15], [kx + 3, y1 - 11]]) { P.px(bx, by, GARD[3]); P.px(bx + 1, by, GARD[2]); P.px(bx, by + 1, GARD[1]); P.px(bx - 1, by, GARD[4]); }
+    } else {
+      fyll(P, kx + 2, y1 - 15, kx + 4, y1 - 6, (x, y) => ton(LOV, x === kx + 2 ? 0.8 : x === kx + 4 ? 0.2 : 0.55, x, y));
+      fyll(P, kx, y1 - 12, kx + 1, y1 - 9, (x, y) => ton(LOV, x === kx ? 0.75 : 0.45, x, y)); P.px(kx + 3, y1 - 16, GARD[3]);
+    }
+    // gardinstången och gardinerna, uppknutna med ett band
+    fyll(P, x0 - 11, y0 - 6, x1 + 11, y0 - 5, (x, y) => ton(MASS, y === y0 - 6 ? 0.85 : 0.35, x, y));
+    for (const fx of [x0 - 12, x1 + 10]) fyll(P, fx, y0 - 7, fx + 2, y0 - 4, (x, y) => ton(MASS, 0.9 - (x - fx) * 0.25, x, y));
+    const topp = y0 - 4, kn = y0 + 30, bott = y1 + 8;
+    const bredd = (y) => (y < kn ? 13 - (y - topp) / (kn - topp) * 6 : Math.min(12, 7 + (y - kn) * 0.3));
+    for (const sida of [-1, 1]) {
+      const ytter = sida < 0 ? x0 - 10 : x1 + 10;
+      fyll(P, ytter - (sida < 0 ? 0 : 13), topp, ytter + (sida < 0 ? 13 : 0), bott, (x, y) => {
+        const d = -(x - ytter) * sida, w = bredd(y); if (d < 0 || d > w) return null;
+        if (y === bott || d >= w - 0.6) return GARD[0];
+        if (y >= kn && y <= kn + 1) return ton(MASS, y === kn ? 0.85 : 0.4, x, y);
+        return flat(GARD, 0.5 + Math.sin(d * 1.3 + (y < kn ? 0 : 0.9)) * 0.3 + (sida < 0 ? 0.06 : -0.06));
+      });
+    }
+    // elementet under fönstret, på bröstpanelen
+    fyll(P, c - 18, RAIL + 4, c + 18, LIST0 - 2, (x, y) => {
+      if (y === RAIL + 4) return ton(ELEM, 0.95, x, y); if (y === LIST0 - 2) return ELEM[0];
+      if (x === c - 18) return ELEM[3]; if (x === c + 18) return ELEM[0];
+      const r = (x - c + 18) % 3; return flat(ELEM, r === 0 ? 1 : r === 1 ? 0.5 : 0.25);
+    });
+    fyll(P, c + 19, LIST0 - 6, c + 21, LIST0 - 4, (x, y) => flat(MASS, 0.75 - (x - c - 19) * 0.25));
+    for (let y = RAIL + 5; y < LIST0 - 1; y++) morka(P, c + 19, y, 0.82);
+    // solljuset som faller in genom rutorna och hamnar på golvet
+    for (let y = VAGG + 3; y < VAGG + 72; y++) {
+      const sh = (y - VAGG) * 0.85 + 4, niva = 1.3 - (y - VAGG) / 52;
+      if ((y - VAGG) % 34 === 15 || (y - VAGG) % 34 === 16) continue;   // (spröjsens skugga)
+      for (let x = Math.round(gx0 + sh); x <= gx1 + sh; x++) if (Math.abs(x - c - sh) > 1) ljusa(P, x, y, niva, 0xfff0c4, 0.18);
+    }
+  }
+  // ---- väggens saker: hyllan, kroken med kopplet, strömbrytaren, taklamporna och klockan ----
+  const HY = { x0: 386, x1: 450, y: 52 };
+  // böckerna
+  [[0, 11, MATTA], [4, 9, GARD], [8, 12, SKARM], [12, 10, MASS]].forEach(([dx, h, pal]) => fyll(P, HY.x0 + 4 + dx, HY.y - h, HY.x0 + 7 + dx, HY.y - 1, (x, y) => (y === HY.y - h + 2 ? pal[4] : flat(pal, x === HY.x0 + 4 + dx ? 0.75 : x === HY.x0 + 7 + dx ? 0.25 : 0.5))));
+  // godisburken med benen
+  fyll(P, HY.x0 + 24, HY.y - 12, HY.x0 + 34, HY.y - 1, (x, y) => {
+    if (y <= HY.y - 11) return flat(MROD, y === HY.y - 12 ? 0.75 : 0.5);
+    if (x === HY.x0 + 24 || x === HY.x0 + 34 || y === HY.y - 1) return 0x8ab0c0;
+    const ben = (y - HY.y + 9) % 4 === 0 && ((x + y) % 5 !== 0) && y > HY.y - 9;
+    return ben ? 0xf4e8cc : flat(HIM, x - HY.x0 - 24 < 4 ? 1 : 0.75);
+  });
+  P.vl(HY.x0 + 26, HY.y - 9, 6, 0xffffff, 0.6);
+  // krukan med hängväxten
+  fyll(P, HY.x0 + 44, HY.y - 7, HY.x0 + 52, HY.y - 1, (x, y) => (y === HY.y - 7 ? TERR[4] : x === HY.x0 + 52 ? TERR[0] : flat(TERR, x < HY.x0 + 47 ? 0.75 : 0.5)));
+  for (let k = 0; k < 40; k++) { const vx = HY.x0 + 41 + Math.floor(hash(k, 1, 33) * 16), vy = HY.y - 14 + Math.floor(hash(k, 2, 33) * 7); P.px(vx, vy, LOV[1 + Math.floor(hash(k, 3, 33) * 3)]); }
+  for (const [rx, l] of [[HY.x0 + 43, 12], [HY.x0 + 50, 8], [HY.x0 + 54, 14]]) for (let k = 0; k < l; k++) P.px(rx + (k > 5 && (k & 2) ? 1 : 0), HY.y + 1 + k, LOV[(k % 3) + 1]);
+  // hyllplanet och konsolerna
+  fyll(P, HY.x0, HY.y, HY.x1, HY.y + 2, (x, y) => (x === HY.x1 ? EK[0] : flat(EK, [1, 0.5, 0.25][y - HY.y])));
+  for (let x = HY.x0 + 1; x <= HY.x1 + 1; x++) { morka(P, x, HY.y + 3, 0.76); morka(P, x, HY.y + 4, 0.9); }
+  for (const bx of [HY.x0 + 6, HY.x1 - 8]) for (let k = 0; k < 7; k++) { P.hl(bx, HY.y + 3 + k, Math.max(1, 6 - k), k === 0 ? EK[3] : EK[1]); P.px(bx + Math.max(1, 6 - k), HY.y + 3 + k, KANT, 0.25); }
+  // kroken bredvid dörren: kopplet och halsbandet
+  fyll(P, 58, 42, 78, 45, (x, y) => (x === 78 || y === 45 ? EK[0] : flat(EK, y === 42 ? 1 : 0.5)));
+  for (const kx of [62, 73]) { P.px(kx, 46, MASS[3]); P.px(kx, 47, MASS[1]); P.px(kx + 1, 47, MASS[0]); }
+  for (const [ax, ay, bx, by] of [[62, 48, 59, 55], [59, 55, 62, 61], [62, 61, 65, 55], [65, 55, 62, 48]]) P.line(ax, ay, bx, by, MROD[2]);
+  P.line(63, 49, 65, 55, MROD[1]); P.vl(62, 62, 12, MROD[2]); P.vl(63, 62, 12, MROD[0]); P.rect(61, 74, 3, 3, ELEM[3]); P.px(63, 76, ELEM[0]);
+  for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283, x = Math.round(73 + Math.cos(a) * 4), y = Math.round(54 + Math.sin(a) * 5); P.px(x, y, Math.cos(a - 2.4) > 0.3 ? MATTA[4] : Math.cos(a - 2.4) < -0.3 ? MATTA[1] : MATTA[2]); }
+  P.rect(72, 59, 3, 3, MASS[2]); P.px(72, 59, MASS[4]); P.px(74, 61, MASS[0]);
+  fyll(P, 56, 60, 59, 65, (x, y) => (x === 59 || y === 65 ? LIST[1] : y >= 62 && y <= 63 && x >= 57 && x <= 58 ? LIST[2] : LIST[4]));
+  // taklamporna med skärm, och ljuset på väggen under dem
+  for (const lx of [150, 432, 690]) {
+    for (let y = 8; y < 42; y++) for (let x = lx - 18; x <= lx + 18; x++) { const t = Math.hypot((x - lx) / 18, (y - 22) / 18); if (t < 1) ljusa(P, x, y, (1 - t) * 1.8, 0xfff4d0, 0.16); }
+    P.vl(lx, 6, 7, 0x4a3a40); P.px(lx - 1, 6, 0x6a5a60);
+    for (let dy = 0; dy < 8; dy++) { const hw = [2, 4, 5, 6, 7, 7, 8, 8][dy]; for (let x = lx - hw; x <= lx + hw; x++) P.px(x, 13 + dy, x === lx - hw || x === lx + hw ? SKARM[0] : flat(SKARM, 0.9 - (x - lx + hw) / (2 * hw) * 0.7)); }
+    P.hl(lx - 8, 21, 17, SKARM[0]); P.hl(lx - 3, 22, 7, 0xfff4c0); P.hl(lx - 2, 23, 5, 0xffe08a);
+  }
+  // väggklockan
+  { const kx = 716, ky = 38;
+    for (let y = ky - 8; y <= ky + 8; y++) for (let x = kx - 8; x <= kx + 8; x++) { const d = Math.hypot(x - kx, y - ky); if (d > 8) continue; P.px(x, y, d > 7 ? EK[0] : d > 5.6 ? flat(EK, x + y < kx + ky ? 0.75 : 0.5) : LIST[4]); }
+    for (let k = 0; k < 12; k++) P.px(Math.round(kx + Math.cos(k / 12 * 6.283) * 4.6), Math.round(ky + Math.sin(k / 12 * 6.283) * 4.6), k % 3 ? LIST[1] : KANT);
+    P.vl(kx, ky - 4, 4, KANT); P.hl(kx, ky, 3, KANT); P.px(kx, ky, MROD[2]); P.px(kx + 4, ky + 9, KANT, 0.3); }
+  // ---- dörren till affären (samma plats som förut) ----
+  fyll(P, 12, 29, 51, VAGG - 1, (x, y) => {
+    if (x >= 16 && x <= 47 && y >= 33) return null;
+    if (x === 12 || y === 29) return LIST[1]; if (x === 51) return LIST[0];
+    if ((x === 15 || y === 32) && x <= 48) return LIST[1]; if (x === 48) return LIST[3];
+    return flat(LIST, 0.75);
+  });
+  fyll(P, 16, 33, 47, VAGG - 1, (x, y) => {
+    if (x === 47) return DORR[0];
+    let v = (x === 16 ? 0.75 : 0.5) + (((x * 7 + (y >> 3)) % 11) === 0 ? -0.25 : 0);
+    for (const [py0, py1] of [[37, 63], [69, 97]]) {
+      if (x >= 20 && x <= 43 && y >= py0 && y <= py1) {
+        v = (y === py0 || x === 20) ? 0.18 : (y === py1 || x === 43) ? 0.75 : (y === py0 + 1 || x === 21) ? 0.25 : 0.5;
+      }
+    }
+    return flat(DORR, v);
+  });
+  fyll(P, 41, 63, 45, 70, (x, y) => (x === 45 || y === 70 ? MASS[0] : flat(MASS, x < 43 ? 0.75 : 0.5)));
+  fyll(P, 42, 65, 44, 67, (x, y) => (x === 42 && y === 65 ? MASS[4] : x === 44 && y === 67 ? MASS[0] : MASS[3]));
+  for (let x = 13; x <= 52; x++) morka(P, x, VAGG, 0.75);
+  // skylten AFFÄREN
+  const sk = $t('AFFÄREN'), sw = textW(SMALL, sk) + 8, sx = 32 - sw / 2 | 0;
+  fyll(P, sx, 19, sx + sw - 1, 28, (x, y) => (x === sx || y === 19 ? MROD[1] : x === sx + sw - 1 || y === 28 ? MROD[0] : y === 20 ? MROD[3] : y === 27 ? MROD[1] : MROD[2]));
+  for (let x = sx + 1; x < sx + sw + 1; x++) morka(P, x, 29, 0.82);
+  text(P, SMALL, sk, sx + 5, 22, MROD[0]); text(P, SMALL, sk, sx + 4, 21, 0xfffdf4);
+  // dörrmattan i kokos med en tass
+  fyll(P, 12, VAGG + 2, 51, VAGG + 10, (x, y) => {
+    if (x === 12 || y === VAGG + 2) return mul(TERR[1], 0.8); if (x === 51 || y === VAGG + 10) return mul(TERR[0], 0.8);
+    if (x === 13 || x === 50 || y === VAGG + 3 || y === VAGG + 9) return ton(TERR, 0.3, x, y);
+    return flat(TERR, ((x >> 1) + y) & 1 ? 0.75 : 0.5);
+  });
+  tass(P, 30, VAGG + 4, 0.7);
+  for (let x = 13; x <= 52; x++) morka(P, x, VAGG + 11, 0.78);
+  // hörnens skugga i rummets ändar
+  for (let i = 0; i < 6; i++) { P.darken(i, 0, 1, FH, 0.72 + i * 0.045); P.darken(RW - 1 - i, 0, 1, FH, 0.72 + i * 0.045); }
+  return P.flush();
 }
 // tankebubblans ikon (7×5)
 const IKON = {
@@ -565,6 +786,8 @@ export function makePetmode(A, opts = {}) {
     for (const f of braker) L.push({ y: f.y + 1, brak: f });
     if (lage === 'skota') for (const b of banor) if (!b.still) b.bilar.forEach((c, i) => { if (c.u) paTag.add(c.u); const q = bilPos(b.key, i); if (q && q.x - cx > -30 && q.x - cx < w + 30) L.push({ y: q.y, bil: c.id, q, jag: !!jagAker && jagAker.key === b.key && jagAker.i === i }); });
     if (jagAker && !bilPos(jagAker.key, jagAker.i)) jagAker = null;
+    // markskuggor under allt som står på golvet (djuren och figurerna har egna), före allt annat så att ingen skugga hamnar på någon
+    for (const it of S.rum) { const s = sakAv(it.id); if (s.vagg || s.platt || it.i || !synlig(it) || paTag.has(it.u)) continue; markskugga(ctx, it.x - cx, it.y, s.w / 2 + 1, Math.min(4, Math.max(2.5, s.w / 8)), 0.32); }
     for (const it of S.rum) { const s = sakAv(it.id); if (!s.vagg && !s.platt && !it.i && synlig(it) && !paTag.has(it.u)) L.push({ y: it.y, it }); }
     for (const p of S.djur) { const r = R(p); if (arFisk(p) || r.iKar || r.brak > 0 || r.dorr) continue; L.push({ y: p.y + (r.gomd ? -0.6 : r.lyft ? 0.5 : 0), p }); }
     L.sort((a, b) => a.y - b.y);
