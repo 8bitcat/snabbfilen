@@ -3,7 +3,7 @@
 //   himlen i band, skogsbrynet, häcken och gräsmattan med Landets gräsramp och klippränder,
 //   det riktiga huset på Äppelvägen 1 (Villaområdets målare, js/city/buildings-villa.js), äppelträden
 //   (stadens träd, propKit) med äpplen, stenplattorna till grinden, spjälstaketet, brevlådan, cykeln,
-//   trottoarens plattor med kritteckningar, parasollet, gatupratarens tavla och själva ståndet:
+//   trottoarens plattor med kritteckningar (hopphage, sol och hjärta), parasollet, gatupratarens tavla och själva ståndet:
 //   rutig duk med veck och fåll, ben, skylten, glaskannan, glasen på brickan, kassaskrinet, citronskålen,
 //   ishinken och sockerburken. Allt målas EN gång med Pix (ett pixelkorn), tonramper med Bayer-dither,
 //   ljuset uppifrån vänster, kontur i en mörkare ton av grannfärgen och markskugga under allt som står.
@@ -234,15 +234,58 @@ function paintMark(P, FW, FH) {
   }
   // staketets skugga på trottoarens första rad
   for (let x = 0; x < FW; x++) for (let y = 100; y < 103; y++) if (bayer(x, y) < (103 - y) / 3.3) P.px(x, y, 0x0a0c18, 0.22);
-  // kritteckningar: hage till vänster, en sol och en blomma till höger
-  const krita = (x, y, c, a = 0.78) => { if (hash(x, y, 180) > 0.06) P.px(x, y, c, a); };
-  const ruta = (x0, y0, w, h, c) => { for (let i = 0; i < w; i++) { krita(x0 + i, y0, c); krita(x0 + i, y0 + h - 1, c); } for (let j = 0; j < h; j++) { krita(x0, y0 + j, c); krita(x0 + w - 1, y0 + j, c); } };
-  ruta(16, 103, 11, 5, 0xffb0d2); ruta(10, 108, 11, 6, 0xffb0d2); ruta(21, 108, 11, 6, 0xffb0d2); ruta(15, 114, 12, 6, 0xffb0d2); ruta(9, 120, 12, 7, 0xffb0d2); ruta(21, 120, 12, 7, 0xffb0d2);
-  krita(20, 105, 0xfff8ec); krita(21, 105, 0xfff8ec); krita(14, 111, 0xfff8ec); krita(26, 111, 0xfff8ec); krita(26, 110, 0xfff8ec);
-  ellipse(377, 108, 3.6, 2.6, (x, y, t) => { if (t > 0.6) krita(x, y, 0xffe050); });
-  for (const [dx, dy] of [[-6, 0], [6, 0], [0, -4], [0, 4], [-5, -3], [5, -3], [-5, 3], [5, 3]]) krita(377 + dx, 108 + dy, 0xffe050);
-  for (const [dx, dy] of [[0, -2], [-2, 0], [2, 0], [0, 2]]) krita(366 + dx, 124 + dy, 0x9cb2ff);
-  krita(366, 124, 0xffe050); for (let j = 3; j < 8; j++) krita(366, 124 + j, 0x72d27a);
+  // kritteckningar som ett barn har ritat: ett hopphage till vänster, en sol och ett hjärta till höger om parasollet.
+  // Kritlinjerna är 1 bildpunkt breda i några få klara färger, med små luckor där kritan hoppade och ett
+  // hack i linjen här och där (ojämn hand). Inga halvgenomskinliga toner.
+  const KRITA = { rosa: 0xf2589a, bla: 0x3c8ee0, gul: 0xffbe1a, rod: 0xe8343e, orange: 0xf07a1e };
+  const krita = (x, y, c) => { if (hash(x, y, 180) > 0.08) P.px(x, y, c); };
+  const bit = (x, y, c) => P.px(x, y, c);   // små figurer (siffror, ansikten) ritas utan luckor, så att de går att läsa
+  // ett streck: följer linjen, men glider en bildpunkt i sidled ibland
+  const streck = (x0, y0, x1, y1, c, s) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), ligg = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+    for (let i = 0; i <= n; i++) {
+      const t = n ? i / n : 0, hack = vnoise(i, s, 7, 181) > 0.8 ? 1 : 0;
+      const x = Math.round(x0 + (x1 - x0) * t) + (ligg ? 0 : hack), y = Math.round(y0 + (y1 - y0) * t) + (ligg ? hack : 0);
+      krita(x, y, c);
+    }
+  };
+  const SIFFROR = { 1: '.#.##..#..#.###', 2: '##...#.#.#..###', 3: '##...#.#...###.', 4: '#.##.####..#..#', 5: '####..##...###.', 6: '.###..####.####', 7: '###..#.#..#..#.' };
+  const siffra = (x, y, s, c) => { const m = SIFFROR[s]; for (let i = 0; i < 15; i++) if (m[i] === '#') bit(x + (i % 3), y + ((i / 3) | 0), c); };
+  // hopphaget liggande längs trottoaren: 1, 2, 3/4, 5, 6/7 och himlen som en halvcirkel
+  const HX = [3, 12, 21, 30, 39, 48], HY0 = 105, HY1 = 123, HM = 114;
+  streck(HX[0], HY0, HX[5], HY0, KRITA.rosa, 1); streck(HX[0], HY1, HX[5], HY1, KRITA.rosa, 2);
+  HX.forEach((x, i) => streck(x, HY0, x, HY1, KRITA.rosa, 3 + i));
+  streck(HX[2], HM, HX[3], HM, KRITA.rosa, 10); streck(HX[4], HM, HX[5], HM, KRITA.rosa, 11);
+  for (let i = 0; i <= 24; i++) {   // himlen
+    const a = -Math.PI / 2 + (i / 24) * Math.PI, x = Math.round(HX[5] + Math.cos(a) * 7.5), y = Math.round(HM + Math.sin(a) * 9);
+    krita(x, y, KRITA.rosa);
+  }
+  siffra(6, 112, 1, KRITA.bla); siffra(15, 112, 2, KRITA.bla); siffra(24, 116, 3, KRITA.bla); siffra(24, 107, 4, KRITA.bla);
+  siffra(33, 112, 5, KRITA.bla); siffra(42, 116, 6, KRITA.bla); siffra(42, 107, 7, KRITA.bla);
+  krita(50, 112, KRITA.gul); krita(51, 113, KRITA.gul); krita(50, 114, KRITA.gul); krita(49, 113, KRITA.gul);   // en stjärna i himlen
+  // solen: en ring med åtta strålar (G), ögon och en glad mun (o)
+  const SOL = [
+    '.......#.......',
+    '.#.....#.....#.',
+    '..#.........#..',
+    '......###......',
+    '....##...##....',
+    '....#.o.o.#....',
+    '...#.......#...',
+    '##.#.......#.##',
+    '...#.o...o.#...',
+    '....#.ooo.#....',
+    '....##...##....',
+    '......###......',
+    '..#.........#..',
+    '.#.....#.....#.',
+    '.......#.......',
+  ];
+  SOL.forEach((rad, j) => { for (let i = 0; i < rad.length; i++) if (rad[i] !== '.') bit(368 + i, 101 + j, rad[i] === 'o' ? KRITA.orange : KRITA.gul); });
+  // hjärtat: två bågar och en spets, ritat med en linje
+  const HJ = ['.##...##.', '#..#.#..#', '#...#...#', '#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....'];
+  HJ.forEach((rad, j) => { for (let i = 0; i < rad.length; i++) if (rad[i] === '#') bit(370 + i, 124 + j, KRITA.rod); });
+  bit(375, 132, KRITA.rod);   // spetsen drogs lite för långt
 }
 
 // ---------- villan, äppelträden och rabatterna ----------
