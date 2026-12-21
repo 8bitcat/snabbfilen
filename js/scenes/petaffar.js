@@ -15,6 +15,7 @@ import { $t } from '../core/i18n.js';
 import { SPECIES, drawPet } from '../pets/sprites.js';
 import * as PM from '../pets/petmode-sim.js';
 import { AVDELNINGAR, SAKER, sakerI, sakAv, sakBild, drawSakHel, sakIkon, karInre, ART_GRUPP } from '../pets/petmode-saker.js';
+import { djurdagGjort, arLeksak } from '../pets/djurdag.js';
 import { pmStore, pmSpara, pmAdoptera, prisFor, emo, hjarta, knapp, traff } from '../pets/petmode-lager.js';
 import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { pmKopIn } from '../pets/petmode-lager.js';
@@ -315,6 +316,7 @@ export function makePetaffar(A, opts = {}) {
         if (!PM.kop(S, id, s.pris).ok) return;
         if (s.ger) { S.saker[id]--; if (!(S.saker[id] > 0)) delete S.saker[id]; for (const [gid, n] of s.ger) PM.ge(S, gid, n); }   // (ett paket: innehållet hamnar i lådan)
         play('buy'); pmSpara(); puff = { txt: '-' + s.pris, t: 0 }; toast($t`🧺 ${s.namn} ligger i din låda hemma.`, 'good'); oppnaSak(id);
+        if (arLeksak(id)) djurdagGjort('leksak');   // 🐾 djurets dag: en ny leksak (apprapporten s2)
       } },
       { label: $t('Stäng'), onClick: closeModal },
     ]);

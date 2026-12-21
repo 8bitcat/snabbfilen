@@ -1083,7 +1083,7 @@ function boot() {
   A.planeraNotiser = () => planera().catch(() => {});
   import('./pets/petmode-notiser.js').then((m) => { setExtraNotiser(m.djurNotiser, 'djur'); planera().catch(() => {}); }).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) planera().catch(() => {}); });
-  try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7154 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.('notis'); }); } catch { /* webben */ }
+  try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7155 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.('notis'); }); } catch { /* webben */ }
   // 📊 statistiken: appen öppnad via en notis (telefonens egna notiser och pushnotiserna från servern)
   for (const [pl, ev] of [['LocalNotifications', 'localNotificationActionPerformed'], ['PushNotifications', 'pushNotificationActionPerformed']]) {
     try { window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.[pl]?.addListener?.(ev, () => { try { window.stats8?.h('notis_oppnad'); } catch { /* ok */ } })?.catch?.(() => {}); } catch { /* webben */ }

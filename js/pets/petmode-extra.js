@@ -21,6 +21,7 @@ export function visaStreak() {
   openModal($t('🔥 Din svit'), `<p style="font-size:2em;margin:.2em 0">🔥 <b>${n}</b> ${n === 1 ? $t('dag') : $t('dagar')}</p>
     <p>${klar ? $t('Dagens omsorg är räknad. Kom tillbaka i morgon så växer sviten!') : n ? $t('Sköt om ett djur i dag så fortsätter sviten.') : $t('Sköt om ett djur varje dag. För varje dag i rad får du fler hjärtan.')}</p>
     <p>${$t`I morgon: ${PM.streakHjartan((klar ? n : Math.max(0, n)) + 1)} hjärtan.`} ${S.streak?.bast > n ? $t`Din längsta svit: ${S.streak.bast} dagar.` : ''}</p>
+    <p><small>${PM.streakFrys(S, nu) ? $t('🧊 Frysskydd: 1. Missar du en dag räddar det sviten. Du får ett nytt varje vecka.') : $t('🧊 Veckans frysskydd är använt. Ett nytt kommer på måndag.')}</small></p>
     ${kommande.length ? `<h3>${$t('Presenter på vägen')}</h3>${kommande.map((d) => `<p>${ikonHtml(PM.STREAK_GAVOR[d], 30)} <b>${$t`Dag ${d}`}</b>: ${esc(sakNamn(PM.STREAK_GAVOR[d]))}</p>`).join('')}` : ''}`,
   [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
 }

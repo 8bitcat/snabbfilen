@@ -16,7 +16,10 @@
 //   tycker bäst om (dragets favorit) växer det också extra. Bandet har fem nivåer (bandNiva). Humöret (humor)
 //   styr vad djuret hittar på själv (valj) och hur det ser ut.
 //   Ingenting dör: behoven stannar vid BOTTEN, och frånvaro räknas högst FRANVARO_MAX minuter.
+import { svitSteg, svitNu, frysKvar } from '../core/svit.js';   // 🧊 sviten som förlåter (ren logik)
 export const PM_KEY = 'snabbfilen_petmode1';
+const DAG_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const ONSK_TYPER = ['promenad', 'leksak', 'bad', 'onskan', 'mata'];   // 🐾 djurets dag (js/pets/djurdag.js)
 export const PM_MAX = 12;
 export const RUM_W = 768, GOLV_Y0 = 112, GOLV_Y1 = 204, SAKER_MAX = 220;   // rummet: två skärmar brett; golvet i y-led
 export const BAND_MAX = 2000;
@@ -203,7 +206,16 @@ export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => tr
   if (!o || o.v !== 1 || !Array.isArray(o.djur)) return nyStore(nu);
   const S = { v: 1, hjartan: Math.max(0, Math.min(99999, +o.hjartan || 0)), djur: [], sedd: +o.sedd || nu, nasta: Math.max(1, +o.nasta || 1), saker: {}, rum: [], nastaU: Math.max(1, +o.nastaU || 1), sett: {} };
   if (o.sett && typeof o.sett === 'object') for (const [k, v] of Object.entries(o.sett).slice(0, 40)) if (v) S.sett[String(k).slice(0, 24)] = 1;
-  if (o.streak && typeof o.streak === 'object') S.streak = { n: kl(Math.floor(+o.streak.n || 0), 0, 9999), dag: +o.streak.dag || 0, bast: kl(Math.floor(+o.streak.bast || 0), 0, 9999) };
+  if (o.streak && typeof o.streak === 'object') S.streak = { n: kl(Math.floor(+o.streak.n || 0), 0, 9999), dag: +o.streak.dag || 0, bast: kl(Math.floor(+o.streak.bast || 0), 0, 9999), ...(DAG_RE.test(String(o.streak.frysV || '')) ? { frysV: String(o.streak.frysV), frys: kl(Math.floor(+o.streak.frys || 0), 0, 1) } : {}) };
+  // 🐾 djurets dag (js/pets/djurdag.js): dagens tre önskningar och önskesviten med frysskydd (äldre sparfiler saknar dem)
+  if (o.dagens && typeof o.dagens === 'object' && DAG_RE.test(String(o.dagens.dag || '')) && Array.isArray(o.dagens.lista)) {
+    const lista = o.dagens.lista.filter((x) => ONSK_TYPER.includes(x)).slice(0, 3);
+    if (lista.length === 3) S.dagens = { dag: String(o.dagens.dag), lista, klara: (Array.isArray(o.dagens.klara) ? o.dagens.klara : []).filter((x) => lista.includes(x)).slice(0, 3), prom: kl(+o.dagens.prom || 0, 0, 9999), ...(o.dagens.alla ? { alla: 1 } : {}) };
+  }
+  if (o.onskesvit && typeof o.onskesvit === 'object') {
+    const v = o.onskesvit;
+    S.onskesvit = { dagar: kl(Math.floor(+v.dagar || 0), 0, 9999), senast: DAG_RE.test(String(v.senast || '')) ? String(v.senast) : '', bast: kl(Math.floor(+v.bast || 0), 0, 9999), ...(DAG_RE.test(String(v.frysV || '')) ? { frysV: String(v.frysV), frys: kl(Math.floor(+v.frys || 0), 0, 1) } : {}), ...(DAG_RE.test(String(v.raddad || '')) ? { raddad: String(v.raddad) } : {}), ...([3, 7, 14, 30].includes(+v.fira) ? { fira: +v.fira } : {}) };
+  }
   if (o.jul && typeof o.jul === 'object' && Array.isArray(o.jul.oppnade)) S.jul = { ar: +o.jul.ar || 0, oppnade: [...new Set(o.jul.oppnade.map(Number).filter((n) => n >= 1 && n <= 24))] };
   if (o.saker && typeof o.saker === 'object') for (const [id, n] of Object.entries(o.saker)) if (finnsSak(id) && +n > 0) S.saker[id] = Math.min(99, Math.floor(+n));
   if (Array.isArray(o.rum)) for (const r of o.rum.slice(0, SAKER_MAX)) {
@@ -252,21 +264,25 @@ export const basteVan = (p) => Object.entries(p.vanner || {}).sort((x, y) => y[1
 
 // ---------------------------------------------------------------- 🔥 streak (Carl 2026-12-02: "streaks mode för djurdelen")
 // En dag räknas när man har skött om ett djur (första lyckade handlingen den dagen). Dag efter dag växer sviten:
-// fler hjärtan för varje dag (högst 25) och en sak vissa dagar (STREAK_GAVOR). Missar man en dag börjar den om på 1.
-// S.streak = { n, dag (ÅÅÅÅMMDD i telefonens tid), bast }
+// fler hjärtan för varje dag (högst 25) och en sak vissa dagar (STREAK_GAVOR). 🧊 Apprapporten 17 dec (s3): en missad
+// dag börjar inte längre om – ett frysskydd i veckan räddar sviten (samma regler som presenterna, js/core/svit.js).
+// S.streak = { n, dag (ÅÅÅÅMMDD i telefonens tid), bast, frys?, frysV? }
 export function dagNr(ms) { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
-const igar = (ms) => { const d = new Date(ms); d.setDate(d.getDate() - 1); return dagNr(d.getTime()); };
+const nrNyckel = (nr) => (nr > 0 ? `${Math.floor(nr / 10000)}-${String(Math.floor(nr / 100) % 100).padStart(2, '0')}-${String(nr % 100).padStart(2, '0')}` : '');
+const somSvit = (s) => ({ dagar: s.n | 0, senast: nrNyckel(s.dag), frys: s.frys, frysV: s.frysV, bast: s.bast | 0 });
 export const STREAK_GAVOR = { 3: 'sq_dumpling_rosa', 7: 'fjadergunga', 14: 'lekrutsch', 21: 'sq_glitter_guld', 30: 'tagset', 50: 'lekkarusell', 100: 'katt_slott' };
-export const streakNu = (S, nu) => (S.streak && (S.streak.dag === dagNr(nu) || S.streak.dag === igar(nu)) ? S.streak.n : 0);
+export const streakNu = (S, nu) => (S.streak ? svitNu(somSvit(S.streak), nrNyckel(dagNr(nu))) : 0);
 export const streakKlar = (S, nu) => S.streak?.dag === dagNr(nu);
+export const streakFrys = (S, nu) => frysKvar(S.streak ? somSvit(S.streak) : null, nrNyckel(dagNr(nu)));
 export const streakHjartan = (n) => Math.min(25, 3 + n * 2);
 export function streakTick(S, nu) {
   const idag = dagNr(nu), s = S.streak || (S.streak = { n: 0, dag: 0, bast: 0 });
   if (s.dag === idag) return null;
-  s.n = s.dag === igar(nu) ? s.n + 1 : 1; s.dag = idag; s.bast = Math.max(s.bast || 0, s.n);
+  const v = somSvit(s), st = svitSteg(v, nrNyckel(idag));
+  s.n = v.dagar; s.dag = idag; s.bast = Math.max(s.bast || 0, v.bast, s.n); s.frys = v.frys; s.frysV = v.frysV;
   const hjartan = streakHjartan(s.n), gava = STREAK_GAVOR[s.n] || null;
   S.hjartan += hjartan; if (gava) ge(S, gava);
-  return { n: s.n, hjartan, gava };
+  return { n: s.n, hjartan, gava, raddad: st?.raddad || 0 };
 }
 
 // ---------------------------------------------------------------- 🎄 julkalendern (Carl 2026-12-02: "en julkalender för pet mode")

@@ -493,6 +493,8 @@ export function createPetStore({ storage = null, rng = Math.random, key = PETS_S
       const back = [];
       for (const p of S.pets) {
         if (!p.out || (petId && p.id !== petId)) continue;
+        // 🐾 djurets dag i Pet mode (apprapporten s2): en promenad i staden uppfyller önskan om en promenad
+        if ((p.outTot || 0) >= 5 && typeof window !== 'undefined') import('./djurdag.js').then((m) => m.djurdagGjort('promenad')).catch(() => {});
         S._endWalk(p);
         back.push(p);
       }
