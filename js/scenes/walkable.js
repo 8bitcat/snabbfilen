@@ -320,6 +320,22 @@ export function nameTag(ctx, x, y, av) {
   const w = textW(SMALL, av.name || '?') + 6;
   ctx.fillStyle = c.bg; ctx.fillRect(x - w / 2 | 0, y | 0, w, 9);
   ctxText(ctx, SMALL, av.name || '?', (x - w / 2 | 0) + 3, (y | 0) + 2, c.fg);
+  relMark(ctx, (x - w / 2 | 0) + w + 1, y | 0, av);
+}
+// 💕 ihop / 💍 gift (js/core/relation.js): ett litet pixlat hjärta eller en ring till höger om namnskylten.
+// Andras status kommer från världen (world.js lägger rl på av), ens egen från spelfilen.
+const REL_PIX = {
+  par: ['.kk.kk.', 'krrkrrk', 'krwrrrk', 'krrrrRk', '.krrRk.', '..kRk..', '...k...'],
+  gift: ['..kck..', '.kcwck.', '..kkk..', '.kyyyk.', 'ky...yk', 'ky...Yk', '.kYYYk.'],
+};
+const REL_FARG = { k: '#17151a', r: '#e0405a', R: '#a02040', w: '#ffd0da', c: '#a8e4ff', y: '#ffd23f', Y: '#c89018' };
+export function relMark(ctx, x, y, av) {
+  const SF = typeof window !== 'undefined' ? window.SF : null;
+  const rl = av?.rl || (SF && av === SF.avatar && SF.game?.relation ? { s: SF.game.relation.status } : null);
+  const karta = rl ? REL_PIX[rl.s === 'gift' ? 'gift' : 'par'] : null;
+  if (!karta) return;
+  x = Math.round(x); y = Math.round(y);   // hela punkter, annars blir hjärtat suddigt när kameran står mellan två
+  karta.forEach((rad, j) => { for (let i = 0; i < rad.length; i++) { const f = REL_FARG[rad[i]]; if (f) { ctx.fillStyle = f; ctx.fillRect(x + i, y + 1 + j, 1, 1); } } });
 }
 
 export function emoteBubble(ctx, x, y, e, k = 1) {

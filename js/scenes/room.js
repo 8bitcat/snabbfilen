@@ -58,6 +58,7 @@ import { openWeek } from '../core/week.js';
 import { openBrasa } from '../core/brasa.js'; // 🔥 brasan i spisarna + marshmallows
 import { myAction, folkAction, drawActing, actionByEmote } from '../core/drakt.js'; // 🎭 dräkternas rörelser
 import { $t, $n } from '../core/i18n.js';
+import { relMark } from './walkable.js';   // 💕 hjärtat/ringen vid namnskylten (js/core/relation.js)
 import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 första dagen: handen pekar på UT
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
@@ -3454,6 +3455,7 @@ function nameTag(ctx, x, y, av) {
   const w = textW(SMALL, av.name || '?') + 6;
   ctx.fillStyle = c.bg; ctx.fillRect(x - w / 2 | 0, y | 0, w, 9);
   ctxText(ctx, SMALL, av.name || '?', (x - w / 2 | 0) + 3, (y | 0) + 2, c.fg);
+  relMark(ctx, (x - w / 2 | 0) + w + 1, y | 0, av);   // 💕/💍 ihop eller gift (walkable.js)
 }
 
 export function emoteBubble(ctx, x, y, e, k = 1) {

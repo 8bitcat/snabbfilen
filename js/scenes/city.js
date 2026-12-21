@@ -213,6 +213,7 @@ const SCENE_DOORS = {
   bling: 'bling',                                                                                    // 💎 BLING BLING i Linnéstaden (smycken, väskor, egen design)
   maskerad: 'maskerad',                                                                              // MASKERADBUTIKEN i förorten (Halloween)
   disco: 'disco',                                                                                    // 🪩 DISCOT i Musikpaviljongen (kvällar 19–23)
+  kyrka: 'kyrka',                                                                                    // ⛪ SÖDERKYRKAN: titta in, eller gifta sig (js/scenes/kyrka.js + js/net/brollop.js)
   klubb: 'klubb',                                                                                    // 🪩 NEONKLUBBEN på Kajgatan (liveband, bar, dansgolv)
 };
 // Kameran på STORA BRON: på däcket lyfts kameran så att tornens spetsbågar, krönen och kablarnas
@@ -1194,6 +1195,7 @@ export function makeCity(A) {
       guard('pir.talks', () => { for (const b of S.pier?.talks?.() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
       guard('tjuvjakt.talks', () => { for (const b of tjuv?.talks() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
       if (!foto.pa) guard('vägvisaren', () => drawGuide(ctx));
+      guard('hjärtan', () => A.ritaHjartan?.(ctx));   // 💕 dejten: hjärtan stiger över paret (js/core/dejtapp.js)
       ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
       if (!foto.pa) {   // (📸 fotoläget: bara världen)
         drawFolkMarkers(ctx, cx, cy);

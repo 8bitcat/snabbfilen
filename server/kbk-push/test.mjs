@@ -168,6 +168,31 @@ try {
   const sh = await post('/van/sambo/hamta', { ...MOA });
   ok(sh.fragor?.length === 1 && sh.fragor[0].fvid === MIRA.vid && sh.fragor[0].fran === 'Mira', `sambo: Moas väntande fråga (en per vän, den senaste) (${sh.fragor?.length})`);
   ok((await post('/van/sambo/hamta', { ...MOA })).fragor.length === 0, 'sambo: frågan lämnas ut en gång');
+  // ---------- 💕 relationerna: dejter och att vara ihop (Mira och Moa är vänner åt båda hållen) ----------
+  const f7 = mottaget.length, om1h = Date.now() + 3600e3;
+  const ri = await post('/van/rel', { ...MIRA, till: MOA.vid, m: { t: 'dejt', mid: 'mid000001', id: 'dejt000001', plats: 'kafe', tid: om1h, namn: 'Mira', skrap: '<script>' }, vanta: true });
+  ok(ri.ok && ri.skickade === 1, `rel: Mira bjuder Moa på dejt (${ri.skickade} telefon)`);
+  const rn = mottaget.slice(f7).find((m) => m.token === IPAD);
+  ok(rn?.body?.aps?.alert?.body === '💕 Mira vill gå på dejt med dig!' && rn.body.rel === MIRA.vid && rn.headers['apns-collapse-id'] === `rel-${MIRA.vid}`, `rel: Moas telefon får «💕 Mira vill gå på dejt med dig!» med Miras vän-id (${rn?.body?.aps?.alert?.body})`);
+  const rl = await post('/van/rel', { ...MOA, till: MIRA.vid, m: { t: 'dejtsvar', id: 'dejt000001', svar: 'ja' }, vanta: true });
+  const rln = mottaget.slice(f7).filter((m) => m.token === IPAD).map((m) => m.body?.aps?.alert?.body);
+  ok(rl.ok && rln.includes('💕 Moa sa ja till dejten!'), `rel: svaret ja ger «💕 Moa sa ja till dejten!» (${JSON.stringify(rln)})`);
+  ok((await post('/van/rel', { ...MIRA, till: LEO.vid, m: { t: 'dejt', id: 'dejt000002', plats: 'bio', tid: om1h } })).status === 403, 'rel: bara vänner åt båda hållen (Leo → 403)');
+  ok((await post('/van/rel', { ...MIRA, till: MOA.vid, m: { t: 'kyss' } })).status === 400, 'rel: okänd typ → 400');
+  ok((await post('/van/rel', { ...MIRA, till: MOA.vid, m: { t: 'dejt', id: 'dejt000003', plats: 'kafe', tid: Date.now() + 30 * 864e5 } })).status === 400, 'rel: en dejt om en månad → 400');
+  ok((await post('/van/rel', { ...MIRA, hemlig: H('0'), till: MOA.vid, m: { t: 'slut' } })).status === 403, 'rel: fel nyckel → 403');
+  const rh = await post('/van/rel/hamta', { ...MOA });
+  const rm = rh.rel?.[0];
+  ok(rh.rel?.length === 1 && rm.fran === 'Mira' && rm.fvid === MIRA.vid && rm.m.t === 'dejt' && rm.m.plats === 'kafe' && rm.m.tid === om1h && rm.m.mid === 'mid000001' && !('skrap' in rm.m) && !('namn' in rm.m), `rel: Moas brevlåda har inbjudan, bara kända fält (${JSON.stringify(rm?.m)})`);
+  await post('/van/rel', { ...MIRA, till: MOA.vid, m: { t: 'ihop' } });
+  await post('/van/rel', { ...MOA, till: MIRA.vid, m: { t: 'ihopsvar', svar: 'ja', sedan: Date.now() } });
+  ok((await post('/van/rel/hamta', { ...MIRA })).rel?.map((x) => x.m.t).join(',') === 'dejtsvar,ihopsvar', 'rel: Miras brevlåda har svaret på dejten och på frågan om att bli ihop');
+  let rs = null;
+  for (let i = 0; i < 30; i++) rs = await post('/van/rel', { ...MIRA, till: MOA.vid, m: { t: 'traff', id: 'dejt000001' } });
+  ok(rs?.status === 429, `rel: det 31:a meddelandet samma dag till samma vän → 429 (${rs?.status})`);
+  const rh2 = await post('/van/rel/hamta', { ...MOA });
+  const rk = await post('/van/rel/kvittera', { ...MOA, ids: (rh2.rel || []).map((x) => x.id) });
+  ok(rk.ok && rk.kvar === 0 && (await post('/van/rel/hamta', { ...MOA })).rel.length === 0, `rel: /van/rel/kvittera tömmer brevlådan (${rh2.rel?.length} hämtade)`);
   // ---------- 📣 utskick till alla ----------
   ok(leoN?.body?.van === MIRA.vid && leoN?.body?.namn === 'Mira', 'vänner: kompisnotisen bär vännens id och namn (ett tryck tar spelaren till vännen)');
   const NY1 = '1a'.repeat(32), NY2 = '2b'.repeat(32);

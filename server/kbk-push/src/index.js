@@ -48,6 +48,16 @@
 // KV: vm:<vid> = brevlådan (en nyckel), vmt:<från>:<dag> = dagens räknare { n, p: { [till]: n } } – två skrivningar per
 // meddelande (brevlådan + räknaren) och en när mottagaren kvitterar, så att gratiskvoten räcker länge.
 // Notiserna från samma vän ersätter varandra på telefonen (apns-collapse-id), så att en pratig vän inte fyller den.
+//
+// 💕 RELATIONER MELLAN VÄNNER (Carl 2026-12-21: "fråga en vän att gå på date … bli ett par", docs/RELATIONER.md): när
+// vännen inte är inne går spelets små relationsmeddelanden hit – en dejtinbjudan, ja/nej, avbokning, vi sågs, vill du
+// bli ihop, svaret och att man gör slut. Bara mellan vänner åt BÅDA hållen, högst 30 om dagen till samma vän och 100
+// totalt. Meddelandet ligger i vännens brevlåda tills det hämtas (högst 50, raderas efter 14 dagar) + pushnotis vars
+// text servern bygger efter m.t (spelet skickar ingen fri text – bara kända fält tas med).
+//   POST /van/rel          {vid, hemlig, namn, till, m}   → { ok, id }   (m = { t, mid, id, plats, tid, svar, sedan })
+//   POST /van/rel/hamta    {vid, hemlig}                  → { ok, rel: [{ id, fran, fvid, m, t }] }
+//   POST /van/rel/kvittera {vid, hemlig, ids}
+// KV: vr:<vid> = brevlådan (en nyckel), vrt:<från>:<dag> = dagens räknare { n, p: { [till]: n } }.
 // 🐾 djurNET MELLAN VÄNNER (Carl 2026-10-13: "man ska kunna köpa och sälja djur, appen ska heta djurNET"): man lägger ut
 // ett eget djur (högst tre annonser) och vänner åt BÅDA hållen ser annonsen i djurNET och kan köpa djuret. Djuret
 // skickas som en liten beskrivning (art, ras, namn, ålder, stadium, rosetter … – inga platser, inget annat) och flyttar
@@ -129,6 +139,33 @@ const SAMBOTEXT = {
   tr: (n) => `🏠 ${n} Pixelcity'de seninle aynı eve taşınmak istiyor – cevaplamak için dokun!`, vi: (n) => `🏠 ${n} muốn dọn về ở chung với bạn trong Pixelcity – chạm để trả lời!`,
 };
 const SAMBO_TTL = 24 * 60 * 60;   // frågan gäller i ett dygn
+// 💕 relationerna: pushnotisens text efter meddelandets typ (svenska och engelska; andra språk får engelska)
+const RTEXT = {
+  sv: { dejt: (n) => `💕 ${n} vill gå på dejt med dig!`, ja: (n) => `💕 ${n} sa ja till dejten!`, nej: (n) => `${n} kan inte gå på dejten den gången.`,
+    avboka: (n) => `${n} har avbokat er dejt.`, traff: (n) => `💕 Du och ${n} sågs på dejten!`, ihop: (n) => `💕 ${n} vill bli ihop med dig!`,
+    ihopja: (n) => `💕 ${n} sa ja – ni är ihop nu!`, ihopnej: (n) => `${n} vill vara vänner just nu.`, slut: (n) => `💔 ${n} har gjort slut.` },
+  en: { dejt: (n) => `💕 ${n} wants to go on a date with you!`, ja: (n) => `💕 ${n} said yes to the date!`, nej: (n) => `${n} can't make the date this time.`,
+    avboka: (n) => `${n} cancelled your date.`, traff: (n) => `💕 You and ${n} met on your date!`, ihop: (n) => `💕 ${n} wants to be a couple with you!`,
+    ihopja: (n) => `💕 ${n} said yes – you're a couple now!`, ihopnej: (n) => `${n} wants to stay friends for now.`, slut: (n) => `💔 ${n} broke up with you.` },
+};
+const RTYPER = new Set(['dejt', 'dejtsvar', 'avboka', 'traff', 'ihop', 'ihopsvar', 'slut']);
+// ett relationsmeddelande som servern godtar: bara kända fält med rimliga värden (null = trasigt)
+export function renRel(m, nu = Date.now()) {
+  if (!m || typeof m !== 'object' || !RTYPER.has(m.t)) return null;
+  const ut = { t: m.t };
+  if (/^[a-z0-9]{6,24}$/.test(String(m.mid || ''))) ut.mid = String(m.mid);
+  if (['dejt', 'dejtsvar', 'avboka', 'traff'].includes(m.t)) { if (!/^[a-z0-9]{6,20}$/.test(String(m.id || ''))) return null; ut.id = String(m.id); }
+  if (m.t === 'dejt') {
+    if (!/^[a-z]{2,16}$/.test(String(m.plats || ''))) return null;
+    const tid = Math.round(+m.tid || 0);
+    if (tid < nu - 2 * 3600e3 || tid > nu + 8 * 864e5) return null;
+    ut.plats = String(m.plats); ut.tid = tid;
+  }
+  if (m.t === 'dejtsvar' || m.t === 'ihopsvar') ut.svar = m.svar === 'ja' ? 'ja' : 'nej';
+  if (m.t === 'ihopsvar' && ut.svar === 'ja') { const s = Math.round(+m.sedan || 0); if (s > nu - 365 * 864e5 && s <= nu + 864e5) ut.sedan = s; }
+  return ut;
+}
+const relText = (m) => (m.t === 'dejtsvar' ? m.svar : m.t === 'ihopsvar' ? 'ihop' + m.svar : m.t);
 // 🐾 Pet mode: ETT DJUR IHOP (js/net/djurdela.js). dd:<del> = { med: [vid], namn: { vid: namn }, ver, stamp, pet }.
 // Man bjuder in en vän (notis + inkorg vdj:<vid>) eller vem som helst med en kod (dk:<KOD>, sju dagar). Djuret
 // synkas med versionsnummer: den som skickar en gammal version får tillbaka den nya i stället.
@@ -646,6 +683,36 @@ export default {
         if (d.vanta) { const res = await jobb; return svar({ ok: true, id, text, skickade: tel.length, svar: res }); }
         ctx.waitUntil(jobb);
         return svar({ ok: true, id, text, skickade: tel.length });
+      }
+      // ---------- 💕 relationerna: dejter och att vara ihop (vännen är inte inne) ----------
+      if (url.pathname === '/van/rel') {
+        const till = String(d.till || '');
+        if (!VID_RE.test(till) || till === vid) return svar({ ok: false, fel: 'okänd vän' }, 400);
+        const m = renRel(d.m);
+        if (!m) return svar({ ok: false, fel: 'trasigt meddelande' }, 400);
+        const mina = (await env.KBK.get(`vl:${vid}`, 'json')) || [], deras = (await env.KBK.get(`vl:${till}`, 'json')) || [];
+        if (!mina.includes(till) || !deras.includes(vid)) return svar({ ok: false, fel: 'inte vänner' }, 403);
+        const tk = `vrt:${vid}:${idag()}`, rk = await env.KBK.get(tk, 'json');
+        const rakn = rk && typeof rk === 'object' && rk.p && typeof rk.p === 'object' ? rk : { n: 0, p: {} };
+        if ((rakn.p[till] | 0) >= 30 || (rakn.n | 0) >= 100) return svar({ ok: false, fel: 'för många i dag' }, 429);
+        const bk = `vr:${till}`, lada = (await env.KBK.get(bk, 'json')) || [];
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        lada.push({ id, fran: jag.namn, fvid: vid, m, t: Date.now() });
+        await env.KBK.put(bk, JSON.stringify(lada.slice(-50)), { expirationTtl: 60 * 60 * 24 * 14 });
+        rakn.n = (rakn.n | 0) + 1; rakn.p[till] = (rakn.p[till] | 0) + 1;
+        await env.KBK.put(tk, JSON.stringify(rakn), { expirationTtl: 60 * 60 * 48 });
+        const tel = (await lista(env, `vp:${till}:`)).map((k) => ({ token: k.name.split(':')[2], lang: k.metadata?.lang, glom: k.name }));
+        const jobb = Promise.all(tel.map((t) => skicka(env, t.token, (t.lang === 'sv' ? RTEXT.sv : RTEXT.en)[relText(m)](jag.namn), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `rel-${vid}`, data: { rel: vid, namn: jag.namn } }).catch((e) => ({ status: 0, reason: String(e) }))));
+        if (d.vanta) { const res = await jobb; return svar({ ok: true, id, skickade: tel.length, svar: res }); }
+        ctx.waitUntil(jobb);
+        return svar({ ok: true, id, skickade: tel.length });
+      }
+      if (url.pathname === '/van/rel/hamta') return svar({ ok: true, rel: (await env.KBK.get(`vr:${vid}`, 'json')) || [] });
+      if (url.pathname === '/van/rel/kvittera') {
+        const ids = new Set((Array.isArray(d.ids) ? d.ids : []).map(String));
+        const bk = `vr:${vid}`, lada = (await env.KBK.get(bk, 'json')) || [], kvar = lada.filter((x) => !ids.has(x.id));
+        if (kvar.length !== lada.length) { if (kvar.length) await env.KBK.put(bk, JSON.stringify(kvar), { expirationTtl: 60 * 60 * 24 * 14 }); else await env.KBK.delete(bk); }
+        return svar({ ok: true, kvar: kvar.length });
       }
       if (url.pathname === '/van/dock') {
         const till = String(d.till || '');

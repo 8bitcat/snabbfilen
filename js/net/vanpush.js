@@ -45,7 +45,7 @@ export async function vanPushRegistrera(A, { fraga = false } = {}) {
     if (!lyssnar) {
       lyssnar = true;
       // en notis medan spelet är öppet (ett SMS eller en present) → hämta direkt
-      await P.addListener('pushNotificationReceived', () => { if (A0) { vanSmsHamta(A0); vanPresentHamta(A0); } });
+      await P.addListener('pushNotificationReceived', () => { if (A0) { vanSmsHamta(A0); vanPresentHamta(A0); hamtaAndra(); } });
       await P.addListener('registration', async ({ value } = {}) => {
         const a = auth(A0);
         if (!a || !value || !vanLista(A0.avatar).length || lsGet(REG)[a.vid] === value) return;   // (redan registrerad)
@@ -143,11 +143,16 @@ export async function vanPushStart(A) {
   await vanPresentHamta(A);
   if (!koll) koll = setInterval(() => { if (A0 && !A0.attract) vanPresentHamta(A0); }, 90000);
   await vanSmsHamta(A);
+  hamtaAndra();
   if (!smsKoll) {
-    smsKoll = setInterval(() => { if (A0 && !A0.attract && !document.hidden) vanSmsHamta(A0); }, 30000);
-    document.addEventListener('visibilitychange', () => { if (A0 && !document.hidden) { vanSmsHamta(A0); vanPresentHamta(A0); } });
+    smsKoll = setInterval(() => { if (A0 && !A0.attract && !document.hidden) { vanSmsHamta(A0); hamtaAndra(); } }, 30000);
+    document.addEventListener('visibilitychange', () => { if (A0 && !document.hidden) { vanSmsHamta(A0); vanPresentHamta(A0); hamtaAndra(); } });
   }
 }
+// fler brevlådor som hämtas i samma slinga som SMS:en (💕 js/net/relnat.js – dejterna och att vara ihop)
+const andraHamtare = new Set();
+export const vanOnHamta = (f) => andraHamtare.add(f);
+function hamtaAndra() { andraHamtare.forEach((f) => { try { Promise.resolve(f(A0)).catch(() => {}); } catch { /* ok */ } }); }
 
 // ---------- 💬 SMS mellan vänner (Carl 2026-10-13: "skicka sms till sina kompisar via mobiltelefonen i spelet") ----------
 // Skicka: { ok, id, text } (text = som servern sparade det – länkar och telefonnummer bortstrukna) eller { ok:false, fel } (null = offline)

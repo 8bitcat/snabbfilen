@@ -9,6 +9,8 @@
 //   • 🎄 Julkalender (js/core/julkalender.js, Carl 2026-12-01): syns i december – siffran = luckor som väntar.
 //   • 💛 Vänner (js/core/vannerapp.js, Carl 2026-10-12): ens vänner, vilka som är i stan nu (siffran på appen).
 //   • 💬 SMS (js/core/smsapp.js, Carl 2026-10-13): meddelanden till vännerna – siffran = olästa, röd prick på mobilen.
+//   • 💕 Dejter (js/core/dejtapp.js, Carl 2026-12-21): bjuda en vän på dejt, bli ihop – siffran = obesvarade inbjudningar
+//     + dejter i dag, röd prick när en inbjudan väntar.
 //   • 🐾 djurNET (js/core/djurnetapp.js, Carl 2026-10-13): köpa och sälja djur – siffran = nya bud och hälsningar.
 //   • 📷 Kamera och 🖼️ Bilder (js/core/foto.js): fotoläget med filter, ramar och poser, och albumet.
 //   • 🔍 Mysteriet (js/core/mysterium.js): anteckningsboken – NY när ett nytt kapitel väntar (ett om dagen).
@@ -32,6 +34,7 @@ import { openKbkApp, kbkAppSyns, lagInne } from './kbklag.js';   // ⚽ KBK-appe
 import { openVannerApp, vanInneAntal } from './vannerapp.js';   // 💛 Vänner (Carl 2026-10-12)
 import { openPresenter, presenterVantar } from './presenter.js';
 import { openSmsApp, smsOlast } from './smsapp.js';   // 💬 SMS till vännerna (Carl 2026-10-13)
+import { openDejtApp, dejtBadge, dejtInbjudningar, dejtStart } from './dejtapp.js';   // 💕 dejter och att vara ihop (Carl 2026-12-21)
 import { openKamera, openBilder } from './foto.js';   // 📷 fotoläget och 🖼️ albumet
 import { openMysteriet, mysteriumStart, kapitelVantar } from './mysterium.js';   // 🕵️ mysteriet i kapitel
 import { openDjurnet, djurnetBadge, djurnetStart } from './djurnetapp.js';   // 🐾 djurNET – köpa och sälja djur
@@ -56,6 +59,7 @@ const APPAR = [
   { id: 'kompisar', src: 'hud-friends', ik: 'kompisar', namn: $t('Kompisar') },
   { id: 'vanner', fn: (A) => openVannerApp(A), ik: 'vanner', namn: $t('Vänner') },
   { id: 'sms', fn: (A) => openSmsApp(A), ik: 'sms', namn: $t('SMS') },
+  { id: 'dejter', fn: (A) => openDejtApp(A), ik: 'dejter', namn: $t('Dejter') },   // 💕
   { id: 'chatt', src: 'hud-chat', ik: 'chatt', namn: $t('Chatt') },
   { id: 'rost', src: 'hud-voice', ik: 'rost', namn: $t('Röst') },
   { id: 'mal', src: 'hud-goals', ik: 'mal', namn: $t('Livsmål') },
@@ -126,6 +130,7 @@ export function mountMobilen(app0) {
   uppdatera();
   mysteriumStart(A);
   djurnetStart(A);
+  dejtStart(A);   // 💕 påminnelserna, träffen vid dörren och årsdagarna
 }
 
 // var fjärde tiondels sekund: snabbknapparna på plats, siffrorna, klockan – och stäng när något annat öppnas
@@ -144,7 +149,8 @@ function uppdatera() {
   const sms = smsOlast(A);   // 💬 olästa SMS → också röd prick
   const djur = djurnetBadge(A);   // 🐾 nya bud och hälsningar på djurNET
   const jul = luckorVantar(A);   // 🎄 luckor som väntar i julkalendern
-  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur && !jul);
+  const dejt = dejtInbjudningar(A);   // 💕 en dejtinbjudan väntar på svar
+  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur && !jul && !dejt);
   // 🧭 startguiden lär ut mobilen: knappen och appen pulserar (Jobb → Burgarbaren, Hem på kvällen)
   const peka = A?.attract ? null : guidePeka();
   knapp.classList.toggle('sg-pulse', !!peka && !oppen);
@@ -162,6 +168,8 @@ function uppdatera() {
   badge('presenter', pres ? String(pres) : '');
   badge('julkalender', jul ? String(jul) : '');
   badge('sms', sms ? String(sms) : '');
+  const dj = dejtBadge(A);
+  badge('dejter', dj ? String(dj) : '');
   badge('djurnet', djur ? String(djur) : '');
   badge('mysterium', kapitelVantar(A) ? $t('NY') : '');
   badge('nyheter', ny || tidningOlast() ? $t('NY') : '');   // (📰 ett oläst nummer av Pixelposten räknas som nyheter)

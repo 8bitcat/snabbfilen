@@ -19,6 +19,8 @@ import { FOOD, foodOf, katalogOf, fmt } from '../game.js';
 import { samboFragaVan } from '../net/sambo.js';   // 🏠 flytta ihop med en vän (också en som inte är inne)
 import { openSamtal } from './smsapp.js';   // 💬 SMS till vännen (Carl 2026-10-13)
 import { dubbletter } from './pixelkort.js';   // 🃏 dubbletterna kan bli vänskapspresenter
+import { relationText } from './relation.js';   // 💕 ihop / 💍 gift (Carl 2026-12-21)
+import { openBjud } from './dejtapp.js';   // 💕 bjud vännen på dejt
 
 let A = null;
 const send = (m) => sendJob({ k: 'van', key: worldMyKey(), vi: vanEgen(A?.avatar)?.vid || '', namn: String(A?.avatar?.name || '').slice(0, 16), ...m });
@@ -83,13 +85,14 @@ export async function openVannerApp(A0) {
   A = A0;
   const lista = [...vanLista(A.avatar)], inne = vanInne(A.avatar, playersList());
   const p0 = (v) => inne.find((x) => x.v.vid === v.vid)?.p || null;
-  lista.sort((a, b) => (p0(b) ? 1 : 0) - (p0(a) ? 1 : 0) || (b.sett || 0) - (a.sett || 0));
+  const R = A.game?.relation, hjarta = (v) => (R && v.vid === R.vid ? (R.status === 'gift' ? '💍 ' : '💕 ') : '');   // 💕 partnern överst
+  lista.sort((a, b) => (b.vid === R?.vid) - (a.vid === R?.vid) || (p0(b) ? 1 : 0) - (p0(a) ? 1 : 0) || (b.sett || 0) - (a.sett || 0));
   const lage = await vanPushLage();   // null = webben
   const rad = (v, i) => {
     const p = p0(v);
     return `<div class="prow"><span data-vface="${i}"></span>
-      <span class="nm">${esc(p?.av?.name || v.namn)}<br><small class="sp">${p ? `🟢 ${esc(A.placeOf ? A.placeOf(p) : $t('i Pixelstaden'))}` : esc(senast(v.sett))}</small></span>
-      <span class="pbtns">${p && p.scene === 'city' ? `<button class="btn btn-small" data-vgoto="${esc(p.id)}">${$t('🚶 Gå dit')}</button>` : ''}${p ? `<button class="btn btn-small btn-go" data-vvisit="${esc(p.id)}">${$t('🚗 Åk hem till')}</button>` : ''}${!A.game?.sambo ? `<button class="btn btn-small" data-vsambo="${i}" title="${esc($t('Flytta ihop – dela hem, möbler och hyra'))}">🏠</button>` : ''}<button class="btn btn-small" data-vsms="${i}" title="${esc($t('Skicka ett SMS'))}">💬</button><button class="btn btn-small btn-gold" data-vpres="${i}" title="${esc($t('Skicka en present'))}">🎁</button><button class="btn btn-small" data-vbort="${i}" title="${esc($t('Ta bort vännen'))}">💔</button></span>
+      <span class="nm">${hjarta(v)}${esc(p?.av?.name || v.namn)}<br><small class="sp">${p ? `🟢 ${esc(A.placeOf ? A.placeOf(p) : $t('i Pixelstaden'))}` : esc(senast(v.sett))}</small></span>
+      <span class="pbtns">${p && p.scene === 'city' ? `<button class="btn btn-small" data-vgoto="${esc(p.id)}">${$t('🚶 Gå dit')}</button>` : ''}${p ? `<button class="btn btn-small btn-go" data-vvisit="${esc(p.id)}">${$t('🚗 Åk hem till')}</button>` : ''}${!A.game?.sambo ? `<button class="btn btn-small" data-vsambo="${i}" title="${esc($t('Flytta ihop – dela hem, möbler och hyra'))}">🏠</button>` : ''}<button class="btn btn-small" data-vsms="${i}" title="${esc($t('Skicka ett SMS'))}">💬</button><button class="btn btn-small" data-vdejt="${i}" title="${esc($t('Bjud på dejt'))}">💕</button><button class="btn btn-small btn-gold" data-vpres="${i}" title="${esc($t('Skicka en present'))}">🎁</button><button class="btn btn-small" data-vbort="${i}" title="${esc($t('Ta bort vännen'))}">💔</button></span>
     </div>`;
   };
   const notisRad = lage === null ? `<p class="sp" style="font-size:var(--f2)">${$t('🔔 I appen Pixelcity får du en notis när en vän börjar spela – även när appen är stängd.')}</p>`
@@ -111,6 +114,7 @@ export async function openVannerApp(A0) {
   dlg.querySelectorAll('[data-vpres]').forEach((b) => (b.onclick = () => openSkickaPresent(A, lista[+b.dataset.vpres])));
   dlg.querySelectorAll('[data-vsambo]').forEach((b) => (b.onclick = async () => { b.disabled = true; if (await samboFragaVan(lista[+b.dataset.vsambo])) closeModal(); else b.disabled = false; }));
   dlg.querySelectorAll('[data-vsms]').forEach((b) => (b.onclick = () => openSamtal(A, lista[+b.dataset.vsms])));
+  dlg.querySelectorAll('[data-vdejt]').forEach((b) => (b.onclick = () => openBjud(A, { vid: lista[+b.dataset.vdejt].vid })));
   dlg.querySelectorAll('[data-vbort]').forEach((b) => (b.onclick = () => {
     const v = lista[+b.dataset.vbort];
     openModal($t('💔 Ta bort vännen?'), `<p style="font-size:var(--f2);margin-top:0">${$t`Vill du ta bort <b>${esc(v.namn)}</b> som vän? Ni försvinner från varandras listor och får inga hälsningar när den andra hoppar in.`}</p>`, [
@@ -131,7 +135,7 @@ export function openNaraLista(A0, folks) {
   A = A0;
   const lista = playersList();
   const rader = folks.map((f) => { const p = lista.find((q) => q.id === f.id) || { id: f.id, av: f.av }; return { f, p, van: arVan(A.avatar, p) }; });
-  const rad = (r, i) => `<div class="prow shoprow"><span data-nara-face="${i}"></span><span class="nm">${esc(r.p.av?.name || $t('En kompis'))}${r.van ? ' <small class="sp">💛</small>' : ''}</span>
+  const rad = (r, i) => `<div class="prow shoprow"><span data-nara-face="${i}"></span><span class="nm">${esc(r.p.av?.name || $t('En kompis'))}${r.van ? ' <small class="sp">💛</small>' : ''}${r.p.rl ? ` <small class="sp">${esc(relationText({ namn: r.p.rl.n, status: r.p.rl.s }))}</small>` : ''}</span>
     ${r.van ? `<button class="btn btn-small btn-go" data-nara-sms="${i}">${$t('💬 Skicka SMS')}</button>` : r.p.vi ? `<button class="btn btn-small btn-gold" data-nara-van="${i}">${$t('💛 Bli vänner')}</button>` : ''}</div>`;
   play('click');
   const dlg = openModal($t('👥 Spelare nära dig'), `<div class="plist">${rader.map(rad).join('')}</div>`, [{ label: $t('Stäng'), onClick: closeModal }]);
@@ -147,12 +151,15 @@ export function openSpelarkort(A0, f) {
   const rad = van ? $t('Ni är vänner! 💛 Skicka ett SMS här, eller en vänskapspresent i 💛 Vänner i mobilen.')
     : p.vi ? $t('Tryck 💛 Bli vänner så får hen en fråga – säger hen ja ses ni i 💛 Vänner i mobilen och kan skicka SMS till varandra.')
     : $t('💛 Den spelaren har en för gammal version – be hen ladda om sidan.');
+  // 💕 ihop / 💍 gift med någon (världens rl) – min egen partner säger det rakt ut
+  const R = A.game?.relation, minPartner = R && p.vi && p.vi === R.vid;
+  const relRad = minPartner ? (R.status === 'gift' ? $t('💍 Ni är gifta!') : $t('💕 Ni är ihop!')) : p.rl ? relationText({ namn: p.rl.n, status: p.rl.s }) : '';
   const knappar = [];
   if (van && v) knappar.push({ label: $t('💬 Skicka SMS'), cls: 'btn-go', onClick: () => { closeModal(); openSamtal(A, v); } });
   else if (!van && p.vi) knappar.push({ label: $t('💛 Bli vänner'), cls: 'btn-gold', onClick: () => { if (vanFraga(A, p)) closeModal(); } });
   knappar.push({ label: $t('Stäng'), onClick: closeModal });
   play('click');
-  const dlg = openModal(esc(namn), `<div style="display:flex;gap:10px;align-items:center"><span data-kort-face></span><p style="font-size:var(--f2);margin:0">${rad}</p></div>`, knappar);
+  const dlg = openModal(esc(namn), `<div style="display:flex;gap:10px;align-items:center"><span data-kort-face></span><p style="font-size:var(--f2);margin:0">${relRad ? `<b data-kort-rel>${esc(relRad)}</b><br>` : ''}${rad}</p></div>`, knappar);
   const el = dlg?.querySelector?.('[data-kort-face]');
   if (el && p.av) el.replaceWith(avatarPortrait({ name: p.av.name, look: p.av.look, color: p.av.color }, 48));
 }

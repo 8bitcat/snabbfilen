@@ -231,8 +231,10 @@ export const worldMarkActive = markActive;
 
 // ---------- min publicerade state ----------
 function myState(A) {
-  return { av: { name: A.avatar.name, look: A.avatar.look, color: A.avatar.color }, scene: myScene(A), x: A.scene?.worldX ?? 190, y: A.scene?.worldY ?? 174, home: A.game?.home || "", deco: A.game?.deco || {}, key: myKey(), ver: VERSION, vo: voiceFlag() ? 1 : 0, si: mySit(A), ak: myAk(A), fd: myRide(A), fe: A.fest ? 1 : 0, hu: myHu(A), kb: kbkNr(A.avatar), vi: vanVid(A.avatar) };
+  return { av: { name: A.avatar.name, look: A.avatar.look, color: A.avatar.color }, scene: myScene(A), x: A.scene?.worldX ?? 190, y: A.scene?.worldY ?? 174, home: A.game?.home || "", deco: A.game?.deco || {}, key: myKey(), ver: VERSION, vo: voiceFlag() ? 1 : 0, si: mySit(A), ak: myAk(A), fd: myRide(A), fe: A.fest ? 1 : 0, hu: myHu(A), kb: kbkNr(A.avatar), vi: vanVid(A.avatar), rl: myRl(A) };
 }
+// 💕 Är jag ihop med någon (js/core/relation.js)? { n: partnerns namn, s: 'par' | 'gift' } – namnskylten visar 💕/💍
+function myRl(A) { const r = A.game?.relation; return r ? { n: String(r.namn || '').slice(0, 16), s: r.status === 'gift' ? 'gift' : 'par' } : null; }
 // Bor jag ihop med någon (js/net/sambo.js)? Hushållets id – då är vi hemma i SAMMA rum (myScene)
 // och den som hälsar på hamnar hos oss båda.
 function myHu(A) { const S = A.game?.sambo; return S && S.hu && S.hem === A.game.home ? S.hu : ''; }
@@ -273,6 +275,7 @@ function myScene(A, sub = A.roomSub) {
   // jobbar man ihop (💼-inbjudan, js/jobs/shift.js) bär platsen passets id: bara de i SAMMA
   // pass ser varandra – andra som råkar jobba på samma ställe har sina egna pass
   if (where && A.coop?.sid && A.coop.scene === A.sceneName) return 'away:' + where + '.' + A.coop.sid;
+  if (where === 'kyrka' && A.brollop?.bid) return 'away:kyrka.' + A.brollop.bid;   // 💒 alla i samma bröllop ser varandra (js/net/brollop.js)
   return where ? 'away:' + where : 'away';
 }
 const isAway = (s) => String(s).startsWith('away');
@@ -294,6 +297,7 @@ function cleanP(p, old = {}) {
     if (p.fe !== undefined) out.fe = p.fe ? 1 : 0;   // 🎉 fest hemma (besökare ser pyntet)
     if (p.kb !== undefined) out.kb = Number.isInteger(+p.kb) && +p.kb > 0 && +p.kb < 100 ? +p.kb : 0;   // ⚽ lagnumret i KBK (js/net/kbk.js)
     if (p.vi !== undefined) out.vi = /^[0-9a-f]{16}$/.test(String(p.vi)) ? String(p.vi) : '';            // 💛 vän-id:t (js/net/vanner.js)
+    if (p.rl !== undefined) out.rl = p.rl && typeof p.rl === 'object' && p.rl.n ? { n: tvatta(String(p.rl.n).replace(/[\u0000-\u001f<>]/g, '').slice(0, 16)), s: p.rl.s === 'gift' ? 'gift' : 'par' } : null;   // 💕 ihop/gift med (relation.js)
     if (p.fd !== undefined) out.fd = /^[a-z]{2,16}:#[0-9a-f]{6}$/i.test(String(p.fd)) ? String(p.fd).toLowerCase() : '';
     if (p.deco !== undefined && p.deco && typeof p.deco === 'object') {
       out.deco = {};
@@ -310,6 +314,7 @@ function cleanP(p, old = {}) {
     }
   }
   out.av = out.av || cleanAvatar({});
+  out.av.rl = out.rl || null;   // (💕 namnskylten läser av.rl – walkable.js nameTag)
   out.scene = out.scene || 'away';
   if (out.x === undefined) { out.x = 190; out.tx = 190; }
   if (out.y === undefined) { out.y = 174; out.ty2 = 174; }
@@ -438,7 +443,7 @@ export function worldTick(A, myX, dt) {
   if (!W || !W.open) return;
   const now = performance.now();
   const myY = A.scene?.worldY ?? null;
-  const meta = JSON.stringify([A.avatar.look, A.avatar.name, myScene(A), A.game?.home || "", A.game?.deco || {}, voiceFlag() ? 1 : 0, mySit(A), myAk(A), myRide(A), A.fest ? 1 : 0, myHu(A), kbkNr(A.avatar)]);
+  const meta = JSON.stringify([A.avatar.look, A.avatar.name, myScene(A), A.game?.home || "", A.game?.deco || {}, voiceFlag() ? 1 : 0, mySit(A), myAk(A), myRide(A), A.fest ? 1 : 0, myHu(A), kbkNr(A.avatar), A.game?.relation?.status || '', A.game?.relation?.namn || '']);
   const metaChanged = meta !== W.lastMeta;
   const posChanged = myX !== null && (Math.abs(myX - W.lastX) > 0.5 || Math.abs((myY ?? 0) - (W.lastY ?? 0)) > 0.5);
   if ((metaChanged || posChanged) && now - W.lastSent > 90) {
@@ -471,7 +476,7 @@ export function worldFolksHere(A, sub) {
   const out = [];
   for (const [id, p] of W.players) {
     if (p.scene !== here || isBlockedKey(p.key)) continue;   // blockerade finns inte för en (skydd.js)
-    out.push({ id, av: p.av, x: p.x, y: p.y, tx: p.tx ?? p.x, ty: p.ty2 ?? p.y, vo: p.vo | 0, walking: Math.hypot((p.tx ?? p.x) - p.x, (p.ty2 ?? p.y) - p.y) > 1, sit: p.si ? SIT_DIR[p.si[0]] : null, eat: p.si?.[1] === 'e', ak: p.ak || '', ride: p.fd ? { id: p.fd.split(':')[0], c: p.fd.split(':')[1] } : null, emote: (p.emote && p.emote.until > Date.now() ? p.emote.e : null) || (talkSrc(id) ? TALK_EMOTE : null), say: p.say && p.say.until > Date.now() ? p.say.text : null });
+    out.push({ id, av: p.av, x: p.x, y: p.y, tx: p.tx ?? p.x, ty: p.ty2 ?? p.y, vo: p.vo | 0, walking: Math.hypot((p.tx ?? p.x) - p.x, (p.ty2 ?? p.y) - p.y) > 1, sit: p.si ? SIT_DIR[p.si[0]] : null, eat: p.si?.[1] === 'e', ak: p.ak || '', ride: p.fd ? { id: p.fd.split(':')[0], c: p.fd.split(':')[1] } : null, emote: (p.emote && p.emote.until > Date.now() ? p.emote.e : null) || (talkSrc(id) ? TALK_EMOTE : null), say: p.say && p.say.until > Date.now() ? p.say.text : null, rl: p.rl || null });
   }
   return out;
 }
@@ -543,7 +548,7 @@ export const worldMyKey = () => myKey(); // fast per webbläsare och figur – r
 // ---------- besök ----------
 export function playersList() {
   if (!W || !W.open) return [];
-  return [...W.players].filter(([, p]) => !isBlockedKey(p.key)).map(([id, p]) => ({ id, av: p.av, scene: p.scene, home: p.home, x: p.x, y: p.y, ver: p.ver || null, key: p.key || null, hu: p.hu || '', kb: p.kb || 0, vi: p.vi || '' }));   // (kb: ⚽ lagnumret i KBK, js/core/kbklag.js)
+  return [...W.players].filter(([, p]) => !isBlockedKey(p.key)).map(([id, p]) => ({ id, av: p.av, scene: p.scene, home: p.home, x: p.x, y: p.y, ver: p.ver || null, key: p.key || null, hu: p.hu || '', kb: p.kb || 0, vi: p.vi || '', rl: p.rl || null }));   // (kb: ⚽ lagnumret i KBK, js/core/kbklag.js)
 }
 // Namnet på den som har ett visst spelar-id (för "hemma hos …")
 export function playerName(id) {
