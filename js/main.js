@@ -83,7 +83,8 @@ import { startKop, djurKo, openButik, butikFinns } from './core/kop.js';   // �
 import { startAction, actionFor } from './core/drakt.js'; // 🎭 dräkternas rörelser
 import { startWorld, worldTick, worldInfo, playersList, visitPlayer, sendEmote, sendSay, worldFolksHere, playerName } from './net/world.js';
 import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js';
-import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot } from './core/menu.js';
+import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot, close as closeMenu, nyttSpel } from './core/menu.js';
+import { skaVisaStartval, openStartval } from './core/startval.js'; // 🏠🐾 första rutan: eget liv eller husdjur (apprapporten s1)
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
 import { guideTick, startGuide, resumeGuide, offerGuide, guideOn } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
 import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
@@ -1088,7 +1089,11 @@ function boot() {
   mountTidning(A); // 📰 Pixelposten blinkar ovanför mobilen tills det nya numret är läst
   applyHud();
   // huvudmenyn: staden lever bakom panelen tills man väljer figur och trycker Fortsätt
-  if (shouldShowMenuAtBoot()) { A.attract = true; fit(); A.go('city'); openMenu(A, { onStart: start }); }
+  // 🏠🐾 helt nya spelare väljer först: «Ett eget liv» = dagens start (figurskaparen), «Ett husdjur» = Pet mode med
+  // djuraffären. Pet mode lämnas till huvudmenyn (A.attract), där 🆕 Nytt spel skapar figuren när man vill.
+  const startval = (liv) => openStartval({ liv, djur: () => { closeMenu(); A.attract = true; A.openPetmode(); } });
+  if (shouldShowMenuAtBoot()) { A.attract = true; fit(); A.go('city'); openMenu(A, { onStart: start }); if (skaVisaStartval()) startval(nyttSpel); }
+  else if (skaVisaStartval()) { A.attract = true; fit(); A.go('city'); startval(start); }
   else start();
 
   // porträttet i HUD:en

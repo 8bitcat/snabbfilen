@@ -104,6 +104,7 @@ function newGame() {
     onCancel: () => render(),
   });
 }
+export const nyttSpel = () => newGame();   // 🏠 «Ett eget liv» i första rutan (js/core/startval.js) = samma som 🆕 Nytt spel
 function restartCurrent(av) {
   openModal($t('🔄 Börja om från början?'), $t`<p><b>${esc(av.name)}</b> börjar om i husvagnen med startpengarna. Pengar, kläder, möbler och allt annat försvinner.</p><p>En säkerhetskopia läggs under versionsknappen om du ångrar dig.</p>`, [
     { label: $t('Avbryt'), onClick: () => closeModal() },

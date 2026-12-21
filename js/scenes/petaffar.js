@@ -8,7 +8,8 @@
 import { BIG, SMALL, ctxText, textW, css, mix, mul, hash } from '../core/floor-pix.js';
 import { drawPerson, makeLook, SHOPKEEPER } from '../core/people.js';
 import { loadAvatar } from '../core/avatar.js';
-import { openModal, closeModal, toast, esc } from '../core/ui.js';
+import { openModal, closeModal, toast, esc, modalOpen } from '../core/ui.js';
+import { taDjurStart, openForstaDjur, djurStartAdopterad } from '../core/startval.js';   // 🐾 husdjursstarten (apprapporten s1)
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 import { SPECIES, drawPet } from '../pets/sprites.js';
@@ -259,6 +260,7 @@ export function makePetaffar(A, opts = {}) {
   const look = (A.avatar?.look && Object.keys(A.avatar.look).length ? A.avatar.look : null) || loadAvatar()?.look || makeLook(() => 0.37);
   const jag = { x: opts.x ?? 96, y: GANG, dir: 'right', gar: false, mal: null, da: null, fart: 95 };
   let t = 0, cam = 0, hej = opts.forsta || !S.djur.length ? 7 : 0, puff = null;
+  const snabb = !S.djur.length && taDjurStart();   // 🐾 man valde «Ett husdjur» i första rutan: visa djuren direkt
   // burarnas djur (en ras i taget, byts då och då) och avdelningarnas maskotar
   const burdjur = (b, n) => { const br = SPECIES[b.sp].breeds; return { id: 'bur-' + b.sp, species: b.sp, breed: br[n % br.length].id, stage: 'ung', sex: 'hona' }; };
   const maskot = [];
@@ -331,6 +333,7 @@ export function makePetaffar(A, opts = {}) {
       { label: !rad ? $t`Du behöver ❤ ${pris - S.hjartan} till` : pris ? $t`Adoptera för ❤ ${pris}` : $t('Adoptera'), cls: 'btn-go', disabled: !rad, onClick: () => {
         const n = (dlg.querySelector('[data-namn]')?.value || '').trim().slice(0, 12) || namn;
         const r = pmAdoptera({ species: sp, breed: ras.id, sex, namn: n }); if (!r) return;
+        djurStartAdopterad(sp);   // 📊 start_forsta_djur: sekunder från valet i första rutan
         play('fanfare'); hej = 0;
         const fick = r.fick.map((id) => sakAv(id)?.namn).filter(Boolean);
         openModal($t`🎉 ${esc(r.p.namn)} följer med dig hem!`, `<p>${$t`${esc(r.p.namn)} är en liten unge än och behöver mat, vatten, lek, sömn och massor av gos.`}</p>${fick.length ? `<p>${$t('Du får med dig:')} <b>${esc(fick.join(', '))}</b></p>` : ''}`, [
@@ -370,7 +373,15 @@ export function makePetaffar(A, opts = {}) {
 
   return {
     dockskap: true,   // (spelklockan står still och pixelmätarna ritas inte – samma som i Dockskåpet)
-    enter() { document.body.classList.add('dock-on'); kollaInkorg(A, flyttatIn).catch(() => {}); },
+    enter() {
+      document.body.classList.add('dock-on'); kollaInkorg(A, flyttatIn).catch(() => {});
+      // 🐾 husdjursstarten: «Välj ditt första djur» efter handlarens hälsning. Ett tryck → figuren springer till buren
+      // och adoptionsrutan öppnas (gratis). «Titta runt i affären först» stänger, och burarna går att trycka på som vanligt.
+      if (snabb) setTimeout(() => {
+        if (A.sceneName !== 'petaffar' || S.djur.length || modalOpen()) return;
+        openForstaDjur({ onVal: (sp) => { const b = P.delar.find((d) => d.id === 'djur')?.burar.find((q) => q.sp === sp); if (b) gaTill(b.x, () => oppnaArt(sp), 520); else oppnaArt(sp); } });
+      }, 900);
+    },
     exit() { document.body.classList.remove('dock-on'); pmSpara(); },
     update(dt) {
       dt = Math.min(0.1, Math.max(0, dt)); t += dt;
