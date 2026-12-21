@@ -13,7 +13,8 @@
 //
 // _debug-API för tools/disco-test.mjs.
 import { drawPerson } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, text, mix, mul, hash, bayer } from '../core/floor-pix.js';
+import { SMALL, ctxText, textW, hash } from '../core/floor-pix.js';
+import { paintDiscoBg, paintKaglor, loungeSprite, stabordSprite, barSprite, SAMMET } from './disco-art.js';
 import { toast, openModal, closeModal } from '../core/ui.js';
 import { play, toner } from '../core/sound.js';
 import { createWalker, selfDrawable, folkDrawables, createSpeech } from './walkable.js';
@@ -63,59 +64,21 @@ const DANI_SAY = [
 ];
 
 // ================= bakgrunden =================
-let BG = null;
+let BG = null, KAG = null, BARS = null, BORDS = null;
+// bakgrunden och de fasta sakerna ritas en gång (js/scenes/disco-art.js); bara ljuset lever
 function paintBg() {
-  const P = new Pix(W, H);
-  // draperierna: mörklila sammet i veck
-  for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < W; x++) {
-    const v = (x % 14) / 14, fold = 0.75 + 0.35 * Math.sin(v * Math.PI);
-    let c = mul(0x3a1a52, fold);
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.06);
-    P.px(x, y, c);
-  }
-  // paviljongens tak: röd plåthuv med vit list
-  P.rect(0, 0, W, 8, 0x5a1a14); P.hl(0, 8, W, 0xa4402c); P.hl(0, 9, W, 0xf4f1ea); P.hl(0, 10, W, 0x6a5a4e);
-  // vita stolpar
-  for (const sx of [6, 120, 356, 470]) { P.rect(sx - 3, 10, 6, WALL_Y - 10, 0xe8e3d6); P.vl(sx - 3, 10, WALL_Y - 10, 0xfff8ec); P.vl(sx + 2, 10, WALL_Y - 10, 0xa8a090); }
-  // öppningen UT: parken i kvällsmörker med stjärnor och en parklykta
-  for (let y = 12; y < WALL_Y; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) P.px(x, y, mix(0x10183a, 0x1e3050, (y - 12) / 60));
-  for (let i = 0; i < 9; i++) P.px(DOOR.x0 + 2 + ((hash(i, 2, 5) * (DOOR.x1 - DOOR.x0 - 4)) | 0), 14 + ((hash(i, 7, 3) * 30) | 0), 0xfff8ec, 0.8);
-  for (let x = DOOR.x0; x < DOOR.x1; x++) for (let y = WALL_Y - 10; y < WALL_Y; y++) P.px(x, y, mix(0x1a3a22, 0x24502c, hash(x >> 1, y >> 1, 9) * 0.5));
-  P.vl(DOOR.x0 + 26, 34, WALL_Y - 34, 0x2a2a34); P.rect(DOOR.x0 + 24, 31, 5, 4, 0xffe6a8); P.ell(DOOR.x0 + 26, 33, 8, 6, 0xffc870, 0.18, 3);
-  P.box(DOOR.x0 - 1, 11, DOOR.x1 - DOOR.x0 + 2, WALL_Y - 11, 0x1a0a24);
-  P.rect(DOOR.x0 + 7, 16, 22, 9, 0x1d2b1f); text(P, SMALL, $t('UT'), DOOR.x0 + 13, 18, 0x6fe08a);
-  // DISCO-skylten ovanför DJ-bordet
-  bigSign(P, $t('DISCO'), DJ.x + DJ.w / 2, 14, 0x1a0a24, 0xff4fa3, 0xffc0e0);
-  bigSign(P, $t('SAFTBAR'), BAR.x + BAR.w / 2, 24, 0x1a0a24, 0x46c8b0, 0xc8fff0);
-  // golvet: paviljongens trägolv i varma plankor
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
-    const row = ((y - WALL_Y) / 7) | 0, off = (hash(row, 1, 7) * 40) | 0, pin = (x + off) % 40;
-    let c = mul(0x6a4428, 0.9 + hash(((x + off) / 40) | 0, row, 9) * 0.12);
-    if ((y - WALL_Y) % 7 === 6) c = mul(c, 0.72); else if (pin === 0) c = mul(c, 0.8);
-    P.px(x, y, c);
-  }
-  for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.7 + i * 0.06);
-  // dansgolvets ram (plattorna ritas levande)
-  const f = FLOOR, fw = f.cols * f.tw, fh = f.rows * f.th;
-  P.rect(f.x0 - 3, f.y0 - 3, fw + 6, fh + 6, 0x1a0a24); P.box(f.x0 - 3, f.y0 - 3, fw + 6, fh + 6, 0xc0c4d0); P.hl(f.x0 - 2, f.y0 - 2, fw + 4, 0xfff8ec);
-  // saftbarens hylla med flaskor på väggen
-  P.rect(BAR.x + 4, 46, BAR.w - 8, 3, 0xc89a60); P.hl(BAR.x + 4, 46, BAR.w - 8, 0xe8c080); P.hl(BAR.x + 4, 49, BAR.w - 8, 0x5a3a20);
-  for (let i = 0; i < 9; i++) { const bx = BAR.x + 8 + i * 8, col = [0xff4fa3, 0xffe14f, 0x7cff6b, 0x4fd8ff, 0xff9d0e][i % 5]; P.rect(bx, 38, 4, 8, col); P.rect(bx + 1, 35, 2, 3, mul(col, 0.7)); P.px(bx, 39, 0xfff8ec, 0.6); }
-  P.box(0, 0, W, H, 0x0e0d12);
-  return P.flush();
+  return paintDiscoBg({ W, H, WALL_Y, DOOR, FLOOR, DJ, BAR, BORD, SKYLT: { ut: $t('UT'), disco: $t('DISCO'), bar: $t('SAFTBAR') } });
 }
-function bigSign(P, lbl, cx, y, board, trim, neon) {
-  const tw = textW(BIG, lbl), w = tw + 16, x0 = Math.round(cx - w / 2), h = 13;
-  P.ell(cx, y + h / 2, w * 0.7, h, trim, 0.18, 4);
-  P.rect(x0, y, w, h, board); P.box(x0, y, w, h, trim);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(P, BIG, lbl, x0 + 8 + dx, y + 3 + dy, trim, 0.35);
-  text(P, BIG, lbl, x0 + 8, y + 3, neon);
+function paintSaker() {
+  KAG = paintKaglor(W, H);
+  BARS = barSprite(BAR);
+  BORDS = BORD.map(([x, y], i) => (i === 0 ? loungeSprite(x, y, SAMMET.rosa, 0) : i === 1 ? loungeSprite(x, y, SAMMET.teal, 2) : stabordSprite(x, y)));
 }
 
 // ================= scenen =================
 export function makeDisco(A) {
   const g = A.game;
-  if (!BG) BG = paintBg();
+  if (!BG) { BG = paintBg(); paintSaker(); }
   if (!g.disco || typeof g.disco !== 'object') g.disco = { best: 0, dag: 0 };
   let VW = 384;
   const syncView = () => { VW = Math.max(384, Math.min(A.W || 384, W)); };
@@ -354,13 +317,11 @@ export function makeDisco(A) {
   }
   function drawBar(ctx) {
     drawPerson(ctx, BAR.x + 40, BAR.y + 8, SONJA, 'down', Math.sin(t * 1.3) > 0.94 ? 4 : 0);
-    ctx.fillStyle = '#1a2a2a'; ctx.fillRect(BAR.x, BAR.y + 4, BAR.w, BAR.h - 4);
-    ctx.fillStyle = '#46c8b0'; ctx.fillRect(BAR.x, BAR.y + 4, BAR.w, 2);
-    ctx.fillStyle = '#24403c'; ctx.fillRect(BAR.x + 2, BAR.y + 10, BAR.w - 4, BAR.h - 13);
-    for (let x = BAR.x + 6; x < BAR.x + BAR.w - 4; x += 12) { ctx.fillStyle = LJUS[((x / 12) | 0) % LJUS.length]; ctx.fillRect(x, BAR.y + 16, 6, 2); }
+    ctx.drawImage(BARS.c, BARS.x, BARS.y);
+    for (let x = BAR.x + 6; x < BAR.x + BAR.w - 4; x += 12) { ctx.fillStyle = LJUS[(((x / 12) | 0) + (beat() >> 1)) % LJUS.length]; ctx.fillRect(x, BAR.y + 16, 6, 1); }
     // glasen på disken
     const gl = [['#ff4fa3', 10], ['#ffe14f', 22], ['#7cff6b', 58], ['#4fd8ff', 68]];
-    for (const [c, dx] of gl) { ctx.fillStyle = '#e8ecf4'; ctx.fillRect(BAR.x + dx, BAR.y - 2, 5, 6); ctx.fillStyle = c; ctx.fillRect(BAR.x + dx + 1, BAR.y, 3, 3); ctx.fillStyle = '#fff8ec'; ctx.fillRect(BAR.x + dx + 3, BAR.y - 5, 1, 4); }
+    for (const [c, dx] of gl) { ctx.fillStyle = '#c8d0dc'; ctx.fillRect(BAR.x + dx, BAR.y - 2, 5, 6); ctx.fillStyle = '#e8ecf4'; ctx.fillRect(BAR.x + dx, BAR.y - 2, 1, 6); ctx.fillStyle = c; ctx.fillRect(BAR.x + dx + 1, BAR.y, 3, 3); ctx.fillStyle = '#fff8ec'; ctx.fillRect(BAR.x + dx + 3, BAR.y - 5, 1, 4); }
   }
   function drawDansare(ctx, d) {
     const b = beat() + d.fas, sek = b % 8;
@@ -370,18 +331,12 @@ export function makeDisco(A) {
     ctx.fillStyle = 'rgba(10,6,14,.3)'; ctx.fillRect(d.x - 5, d.y - 1, 10, 2);
     drawPerson(ctx, d.x, d.y - hopp, d.look, dir, fr);
   }
-  function drawBord(ctx, x, y) {
-    // runt ståbord i krom med neonkant och ett glas, en pall på var sida
-    ctx.fillStyle = 'rgba(10,6,14,.32)'; ctx.fillRect(x - 17, y - 1, 34, 3);
-    for (const sx of [x - 13, x + 13]) {
-      ctx.fillStyle = '#8a909a'; ctx.fillRect(sx, y - 8, 1, 8); ctx.fillRect(sx - 2, y - 1, 5, 1);
-      ctx.fillStyle = '#ff4fa3'; ctx.fillRect(sx - 3, y - 10, 7, 2); ctx.fillStyle = '#ffc0e0'; ctx.fillRect(sx - 3, y - 10, 7, 1);
-    }
-    ctx.fillStyle = '#c0c4d0'; ctx.fillRect(x, y - 14, 2, 14); ctx.fillStyle = '#6a7080'; ctx.fillRect(x - 3, y - 1, 8, 1);
-    ctx.fillStyle = '#2a2830'; ctx.fillRect(x - 8, y - 17, 18, 3);
-    ctx.fillStyle = LJUS[(Math.floor(x / 50) + beat()) % LJUS.length]; ctx.fillRect(x - 8, y - 14, 18, 1);
-    ctx.fillStyle = '#3a3842'; ctx.fillRect(x - 7, y - 17, 16, 1);
-    ctx.fillStyle = '#e8ecf4'; ctx.fillRect(x + 3, y - 22, 3, 5); ctx.fillStyle = LJUS[(Math.floor(x / 30)) % LJUS.length]; ctx.fillRect(x + 3, y - 20, 3, 2);
+  function drawBord(ctx, i) {
+    // loungerna och ståbordet är färdigritade; bara ljuset lever (värmeljusen, ståbordets neonkant)
+    const [x, y] = BORD[i], sp = BORDS[i];
+    ctx.drawImage(sp.c, sp.x, sp.y);
+    if (i < 2) { ctx.fillStyle = Math.floor(t * 8 + x) % 3 ? '#ffc040' : '#ff9a30'; ctx.fillRect(x, y - 9, 1, 1); }
+    else { ctx.fillStyle = LJUS[(Math.floor(x / 50) + beat()) % LJUS.length]; ctx.fillRect(x - 8, y - 15, 18, 1); }
   }
   function drawMe(ctx) {
     const mv = steg && t < steg.until ? steg : null;
@@ -427,8 +382,9 @@ export function makeDisco(A) {
       list.push({ fy: DJ.y + DJ.h, draw: () => { if (focus?.id === 'dj') { ctx.fillStyle = 'rgba(255,225,79,.3)'; ctx.fillRect(DJ.x - 2, DJ.y - 30, DJ.w + 4, DJ.h + 32); } drawDJ(ctx); } });
       list.push({ fy: BAR.y + BAR.h, draw: () => { if (focus?.id === 'bar') { ctx.fillStyle = 'rgba(255,225,79,.3)'; ctx.fillRect(BAR.x - 2, BAR.y - 34, BAR.w + 4, BAR.h + 36); } drawBar(ctx); } });
       for (const d of DANSARE) list.push({ fy: d.y, draw: () => drawDansare(ctx, d) });
-      for (const [x, y] of BORD) list.push({ fy: y, draw: () => drawBord(ctx, x, y) });
+      BORD.forEach(([, y], i) => list.push({ fy: y, draw: () => drawBord(ctx, i) }));
       list.sort((a, b) => a.fy - b.fy).forEach((d) => d.draw(ctx));
+      ctx.drawImage(KAG, cx, 0, VW, H, cx, 0, VW, H);
       drawBall(ctx);
       drawSpots(ctx, cx);
       talk.draw(ctx, { x0: cx, x1: cx + VW });
