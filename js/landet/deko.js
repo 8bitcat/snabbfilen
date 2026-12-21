@@ -80,6 +80,9 @@ function stolpe(P, x, y0, y1, w, pal, seed = 0) {
   }
 }
 
+// verktygen och paletterna delas med andra scener i landets stil (agilitybanan, js/scenes/agility.js)
+export { tone, kontur, markskugga, skuggpx, stolpe, brada, TRA, GRA, VIT, STAL, JARN, STEN, BLAD, KONTUR };
+
 // ---------- staketen ----------
 // stil: tra = slanstaket (bruna stolpar, grånade slanor), vit = vitmålat brädstaket, nat = vita stolpar med hönsnät
 const STK = {
@@ -344,7 +347,7 @@ export const ritaTrad = (ctx, x, y, sort, t) => {
 };
 
 // ---------- småsakerna ----------
-function malaBuske(P, rx, ry, seed, blom) {
+export function malaBuske(P, rx, ry, seed, blom) {
   for (let y = -2 * ry; y <= 0; y++) for (let x = -rx; x <= rx; x++) {
     const d = Math.hypot(x / rx, (y + ry) / ry) + (hash(x >> 1, y >> 1, seed) - 0.5) * 0.3;
     if (d >= 1) continue;

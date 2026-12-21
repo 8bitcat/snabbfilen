@@ -160,6 +160,8 @@ const SOIL = [0x46301f, 0x5a3e28, 0x705032, 0x86633e, 0x9c7a50];
 const WHEAT = [0x7a5c22, 0xa88432, 0xc8a444, 0xdcbc5a, 0xecd078, 0xf8e49c];
 const RAPSC = [0x3a6426, 0x5a8a2e, 0x9cae2c, 0xd8bc1c, 0xf0d624, 0xfbea5a, 0xfff7a0];
 const WAT = [0x245a80, 0x2f6f9a, 0x3d86b6, 0x55a0cc, 0x7cbee0, 0xc4e8f4];
+// landets gräs, sand och brus delas med andra scener i samma stil (agilitybanan, js/scenes/agility.js)
+export { GR, WEED, STONE, HSAND, EARTH, vnoiseP };
 // gräs: fläckigt i flera skalor, små tuvor med ljus ovansida. sort: 0 gräs, 1 äng (högre, gulare), 2 bete (kort), 3 skogsmark
 const gA = cn(30, 101), gB = cn(30 / 2.3, 102), gC = cn(30 / 5.1, 103), gD = cn(9, 102), gE = cn(3.4, 105), gF = cn(3.4, 105), gG = cn(11, 151), gH = cn(17, 152), gI = cn(7, 153), gJ = cn(90, 160);
 function grassPx(x, y, bias, sort, tuv = 0.85) {
