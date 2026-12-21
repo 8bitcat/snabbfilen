@@ -235,88 +235,159 @@ function drawBag(sel) {
 const big = (cv, k) => { const o = document.createElement('canvas'); o.width = cv.width * k; o.height = cv.height * k; const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, o.width, o.height); return o; };
 
 // ---------- butiken: bakgrunden (väggar, golv, skyltar, väggvaror) ----------
-const GOLD = 0xe8b84a, GOLDD = 0xb9862a, GOLDL = 0xfff0b0, PINK = 0xf7dce8, PINK2 = 0xf1cfe0;
+// Omritad 2026-12-21 (granskningen: «allt är ljusrosa och vitt med få toner, så montrarna smälter in i golvet»):
+// golvet har en mörkare rosa marmorramp med fasade plattor och reflexer, guldlisterna har tre toner (ljus, mellan,
+// mörk) och en mörkare kontur, väggens saker kastar skugga snett nedåt höger och allt som står på golvet har en
+// markskugga (footShadow, ritas in i den cachade bakgrunden en gång). Platta ytor, inga övertoningar.
+const GOLD = 0xe8b84a, GOLDD = 0xb9862a, GOLDL = 0xfff0b0, GOLDO = 0x7e5a1e;   // guldrampen + konturen
+const WP1 = 0xf2d2e0, WP2 = 0xeac4d6;                                           // tapetens ränder
+const CREAM = 0xfbf0ea, CREAM2 = 0xf1dfd6, CREAM3 = 0xdcc2b6, CREAML = 0xfffaf6; // vit lack: ljus, mellan, mörk
+const FLOOR_A = 0xeccfdb, FLOOR_B = 0xdfbccd, JOINT = 0xc9a0b4;                 // golvets marmor och fogar
 const DOOR = { x0: 178, x1: 206 };
-function paintBG() {
+// guldlist i tre toner (uppifrån: ljus, mellan, mörk) och en ram med ljus kant uppe/vänster och mörk nere/höger
+const goldList = (P, x, y, w) => { P.hl(x, y, w, GOLDL); P.hl(x, y + 1, w, GOLD); P.hl(x, y + 2, w, GOLDD); };
+function goldFrame(P, x, y, w, h, t = 3) {
+  P.rect(x, y, w, h, GOLD);
+  P.hl(x + 1, y + 1, w - 2, GOLDL); P.vl(x + 1, y + 1, h - 2, GOLDL);
+  P.hl(x + 1, y + h - 2, w - 2, GOLDD); P.vl(x + w - 2, y + 1, h - 2, GOLDD);
+  P.box(x, y, w, h, GOLDO);
+  if (t > 2) P.box(x + t - 1, y + t - 1, w - 2 * t + 2, h - 2 * t + 2, GOLDD);
+}
+const wallShadow = (P, x, y, w, h) => { P.darken(x + 2, y + 2, w, h, 0.86); };   // ljuset uppifrån vänster
+// markskugga: platt ellips i två toner (mörkare kärna), förskjuten åt höger som ljuset
+function footShadow(P, cx, cy, rx, ry) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const t = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+    if (t < 1) P.darken(x, y, 1, 1, t < 0.5 ? 0.68 : 0.83);
+  }
+}
+function paintBG(F = []) {
   const P = new Pix(RW, H);
   for (let y = 0; y < WALL; y++) for (let x = 0; x < RW; x++) {
-    let c = Math.floor(x / 12) % 2 ? PINK : PINK2;
-    if (y < 7) c = y === 6 ? GOLDD : y === 5 ? GOLD : 0xfff7f0;
-    else if (y < 9) c = y === 7 ? GOLDL : GOLD;
-    else if ((x % 12 === 6) && (y % 12 === 2)) c = GOLD;
-    else if ((x % 12 === 6 && (y % 12 === 1 || y % 12 === 3)) || ((x % 12 === 5 || x % 12 === 7) && y % 12 === 2)) c = mix(c, GOLD, 0.45);
-    if (y >= WALL - 18) { const lx = x % 32; c = y === WALL - 18 ? GOLD : y === WALL - 17 ? GOLDD : (lx === 2 || lx === 29 || y === WALL - 15 || y === WALL - 3) && y > WALL - 16 ? mix(0xfff7f0, GOLD, 0.6) : 0xfff7f0; }
-    if (y === WALL - 1) c = GOLDD;
+    let c = Math.floor(x / 12) % 2 ? WP1 : WP2;
+    const mx = x % 12, my = y % 12;
+    if (mx === 6 && my === 2) c = GOLD;                                           // tapetens små guldrosor
+    else if ((mx === 6 && my === 1) || (mx === 5 && my === 2)) c = mix(c, GOLDL, 0.6);
+    else if ((mx === 6 && my === 3) || (mx === 7 && my === 2)) c = mix(c, GOLDD, 0.45);
+    if (y < 3) c = y === 2 ? 0xf3e2da : 0xfff7f0;                                 // taket
+    else if (y < 8) c = [GOLDL, GOLD, GOLD, GOLDD, GOLDO][y - 3];                 // taklisten
+    else if (y === 8) c = mul(c, 0.86); else if (y === 9) c = mul(c, 0.93);       // listens skugga på tapeten
+    if (y >= WALL - 18) {                                                         // bröstpanelen
+      const lx = x % 32, yy = y - (WALL - 18);
+      if (yy < 3) c = [GOLDL, GOLD, GOLDD][yy];
+      else if (yy === 3) c = mul(CREAM, 0.9);
+      else if (yy < 13) {
+        c = CREAM;
+        if (lx >= 3 && lx <= 28 && yy >= 5 && yy <= 11) {                         // infälld spegel i panelen
+          c = yy === 5 || lx === 3 ? CREAM3 : yy === 11 || lx === 28 ? CREAML : CREAM2;
+          if (yy === 8 && lx >= 6 && lx <= 25) c = mix(CREAM2, GOLD, 0.5);
+        }
+      } else c = [GOLD, 0xc07890, 0x9a5670, 0x9a5670, 0x70384e][yy - 13];       // guldlist + golvlist i rosenträ
+    }
     P.px(x, y, c);
   }
-  // golvet: marmorplattor i två toner med guldfogar och ådring
+  // golvet: rosa marmor i två toner, fasade plattor (ljus kant uppe/vänster, mörk nere/höger), guldfogar, ådring och reflexer
   for (let y = WALL; y < H; y++) for (let x = 0; x < RW; x++) {
     const tx = Math.floor(x / 24), ty = Math.floor((y - WALL) / 14), lx = x % 24, ly = (y - WALL) % 14;
-    let c = (tx + ty) % 2 ? 0xf6f0f4 : 0xfbe9f1;
+    const base = (tx + ty) % 2 ? FLOOR_A : FLOOR_B, hi = mix(base, 0xffffff, 0.42), lo = mul(base, 0.9);
+    let c = base;
     const v = Math.sin(x * 0.13 + y * 0.31 + Math.sin(x * 0.05 + tx) * 2.6);
-    if (v > 0.96) c = mul(c, 0.94);
-    if (lx === 0 || ly === 0) c = (tx % 2 === 0 && lx === 0) || (ty % 2 === 0 && ly === 0) ? mix(GOLD, 0xffffff, 0.35) : mul(c, 0.93);
-    if (ly === 1) c = mix(c, 0xffffff, 0.4);
+    if (v > 0.975 && hash(tx, ty, 33) > 0.45) c = mul(base, 0.88);             // ådring på ungefär varannan platta
+    const g = hash(tx, ty, 21);                                                   // en blank reflex på varannan platta
+    if (g > 0.45) { const k = 5 + Math.floor(g * 9), s = lx + ly; if ((s === k && ly >= 2 && ly <= 6) || (s === k + 2 && ly >= 3 && ly <= 4)) c = hi; }
+    if (lx === 1 || ly === 1) c = hi; else if (lx === 23 || ly === 13) c = lo;
+    if (lx === 0 || ly === 0) c = (tx % 2 === 0 && lx === 0) || (ty % 2 === 0 && ly === 0) ? mix(GOLD, base, 0.25) : JOINT;
+    if (y - WALL < 3) c = mul(c, [0.76, 0.86, 0.93][y - WALL]);                   // väggens skugga på golvet
     P.px(x, y, c);
   }
-  for (let x = 0; x < RW; x++) { P.px(x, WALL, 0x000000, 0.18); P.px(x, WALL + 1, 0x000000, 0.08); }
-  // den runda mattan
-  for (let y = 132; y < 196; y++) for (let x = 104; x < 280; x++) {
+  // den runda mattan: guldkant i tre toner, mörk rosa bård, rombmönster i mitten; kanten kastar en tunn skugga
+  for (let y = 132; y < 200; y++) for (let x = 104; x < 284; x++) {
     const e = ((x - 192) / 86) ** 2 + ((y - 164) / 30) ** 2;
-    if (e > 1) continue;
-    let c = e > 0.88 ? GOLD : e > 0.8 ? 0xd84a8a : e > 0.5 ? 0xf07ab0 : 0xf8a4c8;
-    if (e < 0.5 && (Math.floor((x - 192) / 6) + Math.floor((y - 164) / 4)) % 2 === 0 && hash(x >> 1, y >> 1, 3) > 0.5) c = mix(c, 0xffffff, 0.2);
-    if (e > 0.6 && e < 0.68) c = GOLDL;
+    if (e > 1) { if (e < 1.09 && y >= 164 && x >= 106) P.darken(x, y, 1, 1, 0.84); continue; }
+    const dx = Math.abs(x - 192), dy = Math.abs(y - 164);
+    let c;
+    if (e > 0.955) c = GOLDD;
+    else if (e > 0.9) c = y < 164 ? GOLDL : GOLD;
+    else if (e > 0.86) c = GOLD;
+    else if (e > 0.78) c = (dx + 2 * dy) % 8 < 2 ? 0xd84a8a : 0xb83070;
+    else if (e > 0.69) c = 0xf07ab0;
+    else if (e > 0.63) c = e > 0.66 ? GOLD : GOLDL;
+    else { c = 0xf590bc; if ((dx + 2 * dy) % 14 === 0) c = 0xfab4d2; else if ((dx + 2 * dy) % 14 === 7) c = 0xe86aa4; if (e < 0.08) c = 0xd84a8a; }
     P.px(x, y, c);
   }
-  // dörren UT
-  P.rect(DOOR.x0 - 3, 44, DOOR.x1 - DOOR.x0 + 6, WALL - 44, GOLD); P.rect(DOOR.x0 - 2, 45, DOOR.x1 - DOOR.x0 + 4, 1, GOLDL);
-  for (let y = 47; y < WALL - 1; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) { let c = mix(0xbfe6f6, 0xe8f6fc, (y - 47) / 41); if (x === (DOOR.x0 + DOOR.x1) >> 1) c = GOLDD; if ((x - y + 400) % 11 < 2) c = mix(c, 0xffffff, 0.6); P.px(x, y, c); }
-  P.rect(190, 60, 1, 10, GOLDD); P.rect(193, 60, 1, 10, GOLDD);
-  P.rect(183, 35, 18, 8, 0x2a8a4a); P.box(183, 35, 18, 8, 0x1a5a2a); { const ut = safeTxt($t('UT')); pixText(P, SMALL, ut, 192 - (textW(SMALL, ut) >> 1), 36, 0xffffff); }
+  // dörren UT: guldram i tre toner, glas i tre band (ljusare uppåt) med snedreflexer
+  wallShadow(P, DOOR.x0 - 3, 44, DOOR.x1 - DOOR.x0 + 6, WALL - 46);
+  goldFrame(P, DOOR.x0 - 3, 44, DOOR.x1 - DOOR.x0 + 6, WALL - 44, 3);
+  for (let y = 47; y < WALL - 1; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) {
+    let c = y < 60 ? 0xe2f4fb : y < 75 ? 0xcfebf7 : 0xbadff0;
+    if (x === (DOOR.x0 + DOOR.x1) >> 1) c = GOLDD; else if (x === ((DOOR.x0 + DOOR.x1) >> 1) - 1) c = GOLDL;
+    else if ((x - y + 400) % 11 < 2) c = 0xf6fcff;
+    P.px(x, y, c);
+  }
+  P.rect(190, 60, 1, 10, GOLDO); P.rect(189, 60, 1, 10, GOLD); P.rect(193, 60, 1, 10, GOLD); P.rect(194, 60, 1, 10, GOLDO);
+  wallShadow(P, 183, 35, 18, 8);
+  P.rect(183, 35, 18, 8, 0x2a8a4a); P.box(183, 35, 18, 8, 0x1a5a2a); P.hl(184, 36, 16, 0x3aa85e); { const ut = safeTxt($t('UT')); pixText(P, SMALL, ut, 192 - (textW(SMALL, ut) >> 1), 36, 0xffffff); }
   // skylten BLING BLING (glitter: guld med rosa skugga)
   const nm = 'BLING BLING', tw = textW(BIG, nm, 2), nx = 192 - (tw >> 1);
-  P.rect(nx - 8, 11, tw + 16, 22, 0x2a1a2e); P.box(nx - 8, 11, tw + 16, 22, GOLD); P.box(nx - 7, 12, tw + 14, 20, GOLDD);
+  wallShadow(P, nx - 8, 11, tw + 16, 22);
+  P.rect(nx - 8, 11, tw + 16, 22, 0x2a1a2e); P.box(nx - 8, 11, tw + 16, 22, GOLDO); P.hl(nx - 7, 12, tw + 14, GOLDL); P.vl(nx - 7, 12, 20, GOLDL);
+  P.hl(nx - 7, 31, tw + 14, GOLDD); P.vl(nx + tw + 6, 12, 20, GOLDD); P.box(nx - 6, 13, tw + 12, 18, GOLD); P.hl(nx - 5, 14, tw + 10, 0x3e2844);
   pixText(P, BIG, nm, nx, 17, 0xb83a78, 1, 2); pixText(P, BIG, nm, nx, 15, GOLD, 1, 2);
   for (let x = nx; x < nx + tw; x++) for (let y = 15; y < 19; y++) if (P.get(x, y) === GOLD) P.px(x, y, GOLDL);
   for (let x = nx; x < nx + tw; x++) for (let y = 25; y < 29; y++) if (P.get(x, y) === GOLD) P.px(x, y, GOLDD);
   // vänstra väggen: SMYCKEN och byster med halsband på en hylla
-  const plate = (x, s) => { const w = textW(SMALL, s) + 10; P.rect(x, 14, w, 11, GOLD); P.box(x, 14, w, 11, GOLDD); P.hl(x + 1, 15, w - 2, GOLDL); pixText(P, SMALL, s, x + 5, 17, 0x5a3a10); return w; };
+  const plate = (x, s) => {
+    const w = textW(SMALL, s) + 10; wallShadow(P, x, 14, w, 11);
+    P.rect(x, 14, w, 11, GOLD); P.hl(x + 1, 15, w - 2, GOLDL); P.vl(x + 1, 15, 9, GOLDL); P.hl(x + 1, 23, w - 2, GOLDD); P.vl(x + w - 2, 15, 9, GOLDD); P.box(x, 14, w, 11, GOLDO);
+    pixText(P, SMALL, s, x + 5, 17, 0x5a3a10); return w;
+  };
   plate(54, safeTxt($t('SMYCKEN'))); { const v = safeTxt($t('VÄSKOR')); plate(Math.min(288, 378 - textW(SMALL, v) - 10), v); }
   { const m = safeTxt($t('MÖSSOR')), mw = textW(SMALL, m) + 10; plate(Math.round(433 - mw / 2), m); }
   { const m = safeTxt($t('MOBILSKAL')), mw = textW(SMALL, m) + 10; plate(Math.max(482, Math.min(RW - 4 - mw, Math.round(529 - mw / 2))), m); }
+  // hyllorna: vit ovansida, guldkant i tre toner och skugga på tapeten
+  const shelf = (x, y, w) => { P.darken(x + 2, y + 4, w, 2, 0.86); P.hl(x, y, w, CREAML); P.hl(x, y + 1, w, CREAM2); goldList(P, x, y + 2, w); P.px(x, y + 2, GOLDO); P.px(x + w - 1, y + 3, GOLDO); };
   // mössväggen: två hyllor (huvudena med mössorna ritas på i makeShopBling, de är spelets figurer)
-  for (const sy of [45, 69]) { P.rect(392, sy, 82, 2, 0xfff7f0); P.hl(392, sy + 2, 82, GOLDD); P.hl(392, sy + 3, 82, 0x000000, 0.12); }
+  for (const sy of [45, 69]) shelf(392, sy, 82);
   // mobilskalsväggen: lila hålplatta med skal på krokar
-  for (let y = 28; y < 72; y++) for (let x = 486; x < 572; x++) P.px(x, y, (x - 486) % 6 === 3 && (y - 28) % 6 === 3 ? 0xc8b0e0 : 0xeadcf6);
-  P.box(485, 27, 88, 46, GOLD);
+  wallShadow(P, 485, 27, 88, 46);
+  for (let y = 28; y < 72; y++) for (let x = 486; x < 572; x++) P.px(x, y, (x - 486) % 6 === 3 && (y - 28) % 6 === 3 ? 0xc8b0e0 : y < 30 ? 0xd8c4ec : 0xeadcf6);
+  P.hl(486, 30, 86, 0xe2d0f2);
+  P.box(485, 27, 88, 46, GOLD); P.hl(485, 27, 88, GOLDL); P.vl(485, 27, 46, GOLDL); P.hl(486, 72, 87, GOLDD); P.vl(572, 28, 45, GOLDD);
   { const CS = [0xf07ab0, 0x9a74d8, 0x34323e, 0x6fb4e8, 0x6fd0aa, 0xf0a0d0], CH = [0xe8394f, 0xf6d02f, 0x3ccfc8, 0xffffff, 0x5cc070, 0xf5a3c7];
     for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) {
       const x = 490 + k * 14, y = 31 + r * 21, c = CS[(k + r * 3) % 6];
+      P.darken(x + 11, y + 2, 1, 16, 0.86); P.darken(x + 2, y + 18, 9, 1, 0.86);    // skalets skugga på plattan
       P.px(x + 5, y - 2, 0x8a929c); P.px(x + 5, y - 1, 0x8a929c);
-      P.rect(x + 1, y, 9, 18, c); P.rect(x, y + 1, 11, 16, c); P.rect(x + 2, y + 2, 7, 14, mix(c, 0xffffff, 0.55));
+      P.rect(x + 1, y, 9, 18, c); P.rect(x, y + 1, 11, 16, c); P.vl(x + 10, y + 1, 16, mul(c, 0.78)); P.vl(x, y + 1, 16, mix(c, 0xffffff, 0.3));
+      P.rect(x + 2, y + 2, 7, 14, mix(c, 0xffffff, 0.55));
       P.rect(x + 2, y + 2, 3, 4, 0x3a3a46); P.px(x + 3, y + 3, 0x5a7ab8);
       P.px(x + 6, y + 8, CH[(k * 2 + r) % 6]); P.px(x + 7, y + 8, CH[(k * 2 + r) % 6]); P.px(x + 4, y + 12, CH[(k + r * 2 + 3) % 6]);
     } }
-  P.rect(14, 58, 120, 3, 0xfff7f0); P.hl(14, 61, 120, GOLDD); P.hl(14, 62, 120, 0x000000, 0.12);
+  shelf(14, 58, 120);
   const NECKS = [['parlor', 0xf6f2ea], ['guld', 0xe8b84a], ['sammet', 0x8e1f3c], ['regnbage', 0], ['silver', 0xd8dee6]];
   NECKS.forEach(([k, c], i) => {
     const cx = 26 + i * 24;
-    for (let y = 32; y < 58; y++) for (let x = cx - 9; x <= cx + 9; x++) { const neck = Math.abs(x - cx) <= 3 && y < 46; const sh = y >= 44 && Math.abs(x - cx) <= 3 + (y - 44) * 0.75 + 1; if (neck || sh) P.px(x, y, x < cx - 1 ? 0x3a3c78 : 0x23244f); }
-    P.rect(cx - 4, 57, 9, 1, GOLDD);
+    P.darken(cx + 4, 34, 3, 24, 0.9);                                             // bystens skugga på tapeten
+    for (let y = 32; y < 58; y++) for (let x = cx - 9; x <= cx + 9; x++) { const neck = Math.abs(x - cx) <= 3 && y < 46; const sh = y >= 44 && Math.abs(x - cx) <= 3 + (y - 44) * 0.75 + 1; if (neck || sh) P.px(x, y, x < cx - 1 ? 0x3a3c78 : x > cx + 2 + Math.max(0, y - 46) * 0.6 ? 0x1a1b40 : 0x23244f); }
+    P.rect(cx - 4, 57, 9, 1, GOLDD); P.hl(cx - 4, 56, 9, GOLD); P.px(cx - 4, 56, GOLDL);
     for (let t = 0; t <= 16; t++) { const u = t / 16, x = cx - 6 + u * 12, y = 44 + 6 * (1 - (2 * u - 1) ** 2); const col = k === 'regnbage' ? [0xe8394f, 0xf2c94e, 0x4fb06a, 0x3a7bd5, 0x9a62d8][t % 5] : c; P.px(Math.round(x), Math.round(y), col); }
     if (k === 'guld') stamp(P, ['#.#', '###', '.#.'], cx - 1, 51, 0xe8394f);
     if (k === 'sammet') P.rect(cx - 1, 46, 3, 2, 0xf2c14e);
   });
   // spegeln (smyckeskrinet) till vänster om dörren
-  P.rect(144, 38, 24, 50, GOLD); P.box(144, 38, 24, 50, GOLDD); P.hl(145, 39, 22, GOLDL);
-  for (let y = 41; y < 85; y++) for (let x = 147; x < 165; x++) { let c = mix(0xd8eef8, 0xf6fbff, (y - 41) / 44); if ((x - y + 300) % 13 < 3) c = mix(c, 0xffffff, 0.7); P.px(x, y, c); }
-  stamp(P, ['.#.', '###', '.#.'], 155, 34, GOLDL);
+  wallShadow(P, 144, 38, 24, 50);
+  goldFrame(P, 144, 38, 24, 50, 3);
+  for (let y = 41; y < 85; y++) for (let x = 147; x < 165; x++) { let c = y < 55 ? 0xf2f9fd : y < 70 ? 0xe2f1f9 : 0xd2e9f4; if ((x - y + 300) % 13 < 3) c = 0xfbfeff; P.px(x, y, c); }
+  P.vl(147, 41, 44, 0xc2dcea); P.hl(147, 41, 18, 0xc2dcea);                     // glaset ligger en aning inne i ramen
+  stamp(P, ['.#.', '###', '.#.'], 155, 34, GOLD, GOLDO); P.px(156, 35, GOLDL);
   // högra väggen: väskhyllorna (3 × 6 fack) fulla med väskor
   const cols = [0xf07ab0, 0xd8394a, 0x3a7bd5, 0xf2c94e, 0x9a62d8, 0x2ab0b0, 0x2b2a33, 0xf0902e, 0x4fb06a, 0xf2efe8, 0xe8b84a, 0xc8d0da];
+  wallShadow(P, 232, 36, 144, 48);
   for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) {
     const x = 233 + k * 24, y = 37 + r * 16;
-    P.rect(x - 1, y - 1, 24, 16, 0xfff7f0); P.box(x - 1, y - 1, 24, 16, GOLD); P.hl(x, y + 13, 22, GOLDD);
+    P.rect(x - 1, y - 1, 24, 16, CREAM2);                                         // facket: baksidan i skugga uppe/vänster
+    P.hl(x, y, 22, CREAM3); P.vl(x, y, 13, CREAM3); P.hl(x + 1, y + 1, 21, mul(CREAM2, 0.95)); P.vl(x + 1, y + 1, 12, mul(CREAM2, 0.95));
+    P.box(x - 1, y - 1, 24, 16, GOLD); P.vl(x - 1, y - 1, 16, GOLDL); P.hl(x, y + 13, 22, GOLDL); P.hl(x - 1, y + 14, 24, GOLDD);
     const c = cols[(k * 5 + r * 7) % cols.length], d = mul(c, 0.7), kind = (k + r * 2) % 5, bx = x + 5;
     if (kind === 0) { P.rect(bx, y + 6, 12, 7, c); P.hl(bx, y + 6, 12, mix(c, 0xffffff, 0.3)); for (let a = 0; a <= 10; a++) { const t = Math.PI * a / 10; P.px(Math.round(bx + 6 + Math.cos(t) * 4), Math.round(y + 6 - Math.sin(t) * 4), d); } P.px(bx + 6, y + 8, 0xf2c14e); }
     else if (kind === 1) { P.rect(bx + 1, y + 4, 10, 9, c); P.rect(bx + 1, y + 4, 10, 3, d); P.px(bx + 6, y + 7, 0xf2c14e); P.line(bx + 1, y + 4, bx + 4, y + 1, d); P.line(bx + 10, y + 4, bx + 7, y + 1, d); }
@@ -324,15 +395,28 @@ function paintBG() {
     else if (kind === 3) { stamp(P, ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], bx + 2, y + 6, c, d); P.line(bx + 2, y + 6, bx + 5, y + 2, d); P.line(bx + 8, y + 6, bx + 5, y + 2, d); }
     else { P.rect(bx, y + 5, 12, 8, c); for (let xx = 0; xx < 12; xx += 3) P.vl(bx + xx, y + 5, 8, mix(c, 0xffffff, 0.4)); P.line(bx + 2, y + 5, bx + 3, y + 2, 0x5a4a3a); P.line(bx + 9, y + 5, bx + 8, y + 2, 0x5a4a3a); }
   }
+  // markskuggorna under allt som står på golvet (montrar, bord, disken, krukor, skylten, pallarna)
+  for (const f of F) { const w = f.img.width; footShadow(P, f.x + (f.shx ?? w / 2) + 3, f.fy - (f.shb || 0), f.shr ?? w / 2 + 2, f.shy ?? 4.5); }
   return P.flush();
 }
 
 // ---------- möblerna på golvet (ritas sorterade efter fotlinjen) ----------
-function caseSprite(w, items, seed) {   // glasmonter: sammetsbricka bakom glas, vit och guld fot
+function caseSprite(w, items, seed) {   // glasmonter: sammetsbricka bakom glas, vit lack och guldlister i tre toner
   const h = 30, P = new Pix(w, h);
-  P.rect(0, 12, w, 18, 0xfff7f0); P.box(0, 12, w, 18, GOLDD); P.hl(1, 13, w - 2, GOLD); P.hl(1, 27, w - 2, GOLD);
-  for (let x = 4; x < w - 4; x += 12) P.rect(x, 17, 8, 7, mix(0xfff7f0, GOLD, 0.25));
-  for (let y = 1; y < 12; y++) for (let x = 1; x < w - 1; x++) P.px(x, y, (x + y) % 7 === 0 ? 0x6e1830 : 0x8e1f3c);
+  // skåpet: vit lack med infällda speglar, guldlist uppe och sockel nere, mörkare kontur
+  P.rect(0, 12, w, 18, CREAM);
+  P.vl(1, 15, 11, CREAML); P.vl(w - 2, 15, 11, CREAM2);
+  goldList(P, 0, 12, w);
+  for (let x = 4; x < w - 4; x += 12) {
+    P.rect(x, 17, 8, 7, CREAM2); P.hl(x, 17, 8, CREAM3); P.vl(x, 18, 6, CREAM3); P.hl(x + 1, 23, 7, CREAML); P.vl(x + 7, 18, 5, CREAML);
+    P.px(x + 3, 20, GOLD); P.px(x + 4, 20, GOLDD);
+  }
+  goldList(P, 0, 26, w); P.hl(0, 29, w, GOLDO);
+  P.vl(0, 15, 11, CREAM3); P.vl(w - 1, 15, 11, CREAM3);
+  for (let y = 12; y < 15; y++) { P.px(0, y, GOLDD); P.px(w - 1, y, GOLDO); }
+  for (let y = 26; y < 29; y++) { P.px(0, y, GOLDD); P.px(w - 1, y, GOLDO); }
+  // sammeten: mörkast längst in (glasets skugga), ljusare framkant
+  for (let y = 1; y < 12; y++) for (let x = 1; x < w - 1; x++) { const b = y < 3 ? 0x5e1428 : y > 9 ? 0xa02848 : 0x8e1f3c; P.px(x, y, (x + y) % 7 === 0 ? mul(b, 0.78) : b); }
   // smyckena på sammeten
   let x = 4;
   for (const it of items) {
@@ -347,15 +431,17 @@ function caseSprite(w, items, seed) {   // glasmonter: sammetsbricka bakom glas,
     else if (it === 'diadem') { stamp(P, ['#.#.#', '#####'], x, cy + 2, GOLD); P.px(x + 2, cy + 2, 0xe8394f); x += 7; }
     P.rect(x - 3, cy + 7, 3, 2, 0xffffff);   // prislapp
   }
-  // glaset: blå skiftning och reflexer
-  for (let y = 0; y < 12; y++) for (let x2 = 0; x2 < w; x2++) if ((x2 + y * 2) % 19 < 2) P.px(x2, y, 0xffffff, 0.45);
-  P.box(0, 0, w, 12, 0xc8e6f2); P.hl(0, 0, w, 0xffffff);
+  // glaset: snedreflexer, framkant i ljusblått och guldstolpar i hörnen
+  for (let y = 1; y < 11; y++) for (let x2 = 1; x2 < w - 1; x2++) if ((x2 + y * 2) % 19 < 2) P.px(x2, y, 0xffffff, 0.4);
+  P.hl(1, 11, w - 2, 0xd2ecf6); P.hl(2, 11, 6, 0xf4fbff);
+  P.hl(0, 0, w, GOLDL); P.vl(0, 1, 11, GOLD); P.vl(w - 1, 1, 11, GOLDD); P.px(0, 0, GOLD); P.px(w - 1, 0, GOLD);
   return P.flush();
 }
 function tableSprite(kind) {   // ateljéns bord: pärlbrickor och spegel / tygrullar och symaskin, namnet på framsidan
   const w = 70, h = 32, P = new Pix(w, h);
-  P.rect(0, 8, w, 6, 0xfff7f0); P.hl(0, 8, w, 0xffffff); P.hl(0, 13, w, GOLDD); P.rect(0, 14, w, 14, 0x2a1a2e); P.box(0, 14, w, 14, GOLD);
-  P.rect(2, 28, 3, 4, GOLDD); P.rect(w - 5, 28, 3, 4, GOLDD);
+  P.rect(0, 8, w, 6, CREAM); P.hl(0, 8, w, 0xffffff); P.hl(0, 12, w, CREAM2); P.hl(0, 13, w, GOLDD); P.rect(0, 14, w, 14, 0x2a1a2e);
+  P.box(0, 14, w, 14, GOLD); P.hl(0, 14, w, GOLDL); P.vl(0, 15, 12, GOLDL); P.hl(0, 27, w, GOLDD); P.vl(w - 1, 15, 12, GOLDD); P.hl(1, 15, w - 2, 0x3e2844);
+  P.rect(2, 28, 3, 4, GOLD); P.vl(2, 28, 4, GOLDL); P.vl(4, 28, 4, GOLDD); P.rect(w - 5, 28, 3, 4, GOLD); P.vl(w - 5, 28, 4, GOLDL); P.vl(w - 3, 28, 4, GOLDD);
   const name = safeTxt(kind === 'neck' ? $t('HALSBAND') : kind === 'phone' ? $t('MOBILSKAL') : $t('VÄSKA')), des = safeTxt($t('DESIGNA'));
   pixText(P, SMALL, des, (w - textW(SMALL, des)) >> 1, 16, GOLDL); pixText(P, SMALL, name, (w - textW(SMALL, name)) >> 1, 22, 0xffb8dc);
   if (kind === 'phone') {
@@ -377,14 +463,19 @@ function tableSprite(kind) {   // ateljéns bord: pärlbrickor och spegel / tygr
 }
 function counterSprite() {
   const w = 64, P = new Pix(w, 20);
-  P.rect(0, 0, w, 4, 0xffffff); P.hl(0, 3, w, GOLD); P.rect(0, 4, w, 14, 0xf07ab0); P.box(0, 4, w, 14, 0xb83a78); P.hl(1, 5, w - 2, 0xf8a4c8);
-  for (let x = 6; x < w - 4; x += 10) stamp(P, ['.#.', '###', '.#.'], x, 9, GOLDL);
+  P.hl(0, 0, w, 0xffffff); P.hl(0, 1, w, CREAM); goldList(P, 0, 2, w);                       // bänkskivan + guldlist i tre toner
+  P.rect(0, 5, w, 10, 0xf07ab0); P.vl(1, 5, 10, 0xf8a4c8); P.vl(w - 2, 5, 10, 0xd8609a); P.hl(1, 5, w - 2, 0xf8a4c8);
+  goldList(P, 0, 15, w); P.vl(0, 5, 10, 0xb83a78); P.vl(w - 1, 2, 16, 0x8e2a5c); P.vl(0, 15, 3, GOLDD); P.vl(w - 1, 15, 3, GOLDO);
+  for (let x = 6; x < w - 4; x += 10) { stamp(P, ['.#.', '###', '.#.'], x, 8, GOLDL); P.px(x + 1, 11, 0xd8609a); P.px(x + 2, 10, 0xd8609a); }
   P.rect(44, -1, 12, 4, 0x2b2a33); P.rect(46, -1, 8, 1, 0x7ad07a); P.rect(6, 0, 7, 3, 0xffffff); P.rect(7, -2, 2, 2, GOLD);
   return P.flush();
 }
 function bagTableSprite() {
   const w = 56, P = new Pix(w, 34);
-  P.rect(4, 16, w - 8, 4, 0xfff7f0); P.hl(4, 16, w - 8, 0xffffff); P.hl(4, 19, w - 8, GOLDD); P.rect(w / 2 - 3, 20, 6, 12, GOLD); P.rect(w / 2 - 10, 31, 20, 3, GOLDD);
+  P.rect(4, 16, w - 8, 4, CREAM); P.hl(4, 16, w - 8, 0xffffff); P.hl(4, 18, w - 8, GOLD); P.hl(4, 19, w - 8, GOLDD); P.px(4, 19, GOLDO); P.px(w - 5, 19, GOLDO);
+  P.darken(w / 2 - 3, 20, 6, 2, 0.8);                                                         // skivans skugga på foten
+  P.rect(w / 2 - 3, 20, 6, 12, GOLD); P.vl(w / 2 - 3, 20, 12, GOLDL); P.vl(w / 2 + 2, 20, 12, GOLDD); P.hl(w / 2 - 3, 20, 6, GOLDD);
+  P.rect(w / 2 - 10, 31, 20, 3, GOLD); P.hl(w / 2 - 10, 31, 20, GOLDL); P.hl(w / 2 - 10, 33, 20, GOLDD); P.px(w / 2 - 10, 33, GOLDO); P.px(w / 2 + 9, 33, GOLDO);
   const bags = [[8, 0xd8394a, 'hand'], [22, 0x2ab0b0, 'rygg'], [36, 0xe8b84a, 'hand']];
   for (const [x, c, k] of bags) {
     if (k === 'hand') { P.rect(x, 9, 12, 7, c); P.hl(x, 9, 12, mix(c, 0xffffff, 0.3)); for (let a = 0; a <= 10; a++) { const t = Math.PI * a / 10; P.px(Math.round(x + 6 + Math.cos(t) * 4), Math.round(9 - Math.sin(t) * 5), mul(c, 0.7)); } P.px(x + 6, 11, GOLDL); }
@@ -395,8 +486,8 @@ function bagTableSprite() {
 function beadBarSprite() {   // pärlbaren: bricka med fack fulla av pärlor, burkar, ett halvfärdigt halsband; namnet på framsidan
   const w = 68, h = 30, P = new Pix(w, h);
   P.rect(0, 8, w, 5, 0xfff7f0); P.hl(0, 8, w, 0xffffff); P.hl(0, 12, w, GOLDD);
-  for (let y = 13; y < 26; y++) for (let x = 0; x < w; x++) P.px(x, y, mix(0xc8a8f0, 0x9a74d8, (y - 13) / 13));
-  P.box(0, 13, w, 13, GOLD);
+  for (let y = 13; y < 26; y++) for (let x = 0; x < w; x++) P.px(x, y, y < 16 ? 0xc0a0ec : y < 22 ? 0xa984e0 : 0x9070cc);
+  P.box(0, 13, w, 13, GOLD); P.hl(0, 13, w, GOLDL); P.hl(0, 25, w, GOLDD); P.vl(w - 1, 14, 11, GOLDD);
   const t = safeTxt($t('PÄRLA FÖR PÄRLA')); pixText(P, SMALL, t, Math.max(1, (w - textW(SMALL, t)) >> 1), 17, 0xffffff);
   P.rect(3, 26, 3, 4, GOLDD); P.rect(w - 6, 26, 3, 4, GOLDD);
   const C8 = [0xe8394f, 0xf0902e, 0xf6d02f, 0x3fae5a, 0x2ab0b0, 0x3a6ad5, 0x9a62d8, 0xf07ab0, 0xf6f0e6, 0xe8b84a];
@@ -429,7 +520,17 @@ function arrowSignSprite() {   // skylten som visar vägen till mössorna och mo
   P.rect(10, 3, 4, 7, 0xffffff); P.rect(11, 4, 2, 2, 0x3a3a46);
   return P.flush();
 }
-function plantSprite() { const P = new Pix(14, 26); P.rect(3, 18, 8, 8, GOLD); P.hl(2, 18, 10, GOLDL); P.vl(10, 19, 7, GOLDD); for (let y = 0; y < 19; y++) for (let x = 0; x < 14; x++) { const e = ((x - 7) / 6.5) ** 2 + ((y - 9) / 9.5) ** 2 + (hash(x, y, 5) - 0.5) * 0.4; if (e < 1) P.px(x, y, e < 0.3 && x < 7 ? 0x8cc462 : e < 0.6 ? 0x5a9e46 : 0x3a7e38); } return P.flush(); }
+function plantSprite() {   // krukväxt: blad i tre toner efter ljuset uppifrån vänster, guldkruka i tre toner
+  const P = new Pix(14, 26);
+  P.rect(3, 18, 8, 8, GOLD); P.vl(3, 19, 7, GOLDL); P.vl(10, 19, 7, GOLDD); P.hl(2, 18, 10, GOLDL); P.hl(3, 25, 8, GOLDD); P.px(2, 18, GOLDD); P.px(11, 18, GOLDO);
+  for (let y = 0; y < 19; y++) for (let x = 0; x < 14; x++) {
+    const nx = (x - 7) / 6.5, ny = (y - 9) / 9.5, a = Math.atan2(ny, nx), e = nx * nx + ny * ny + 0.16 * Math.max(0, Math.sin(a * 7));   // flikiga bladkanter
+    if (e >= 1) continue;
+    const l = -nx * 0.6 - ny * 0.8 + (((x + 2 * y) % 5) === 0 ? -0.25 : 0);   // bladnerver som mörka streck
+    P.px(x, y, e > 0.8 ? 0x2e6a30 : l > 0.35 ? 0x8cc462 : l > -0.25 ? 0x5a9e46 : 0x3a7e38);
+  }
+  return P.flush();
+}
 function poufSprite() { const P = new Pix(20, 12); for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) { const e = ((x - 10) / 10) ** 2 + ((y - 5) / 6) ** 2; if (e <= 1) P.px(x, y, y < 4 ? 0xb07ae0 : y < 9 ? 0x8a52c0 : 0x6a3a98); } P.hl(3, 2, 14, 0xd0a8f8); for (let x = 2; x < 18; x += 4) P.px(x, 6, GOLD); return P.flush(); }
 
 // ---------- scenen ----------
@@ -438,7 +539,24 @@ export function makeShopBling(A) {
   if (!Array.isArray(G.designs)) G.designs = [];
   // egna designer i sparfilen (game.js tvättar dem vid laddningen), högst 40
   const store = { list: () => G.designs, add: (d) => { G.designs.push(d); if (G.designs.length > 40) G.designs.shift(); G.save(); } };
-  const bg = paintBG();
+  const keeper = { x: 254, y: 98, look: { ...makeLookRich(), hair: '#ecd489', style: 'bun', top: 'tee', shirt: '#f07ab0', kid: false, bottom: 'skirt', pants: '#2b2a33', neck: 'pearls', jewel: 'hoops' } };
+  // möblerna: [sprite, x, fotlinje, hinder-rektangel]; shx/shr/shy/shb = markskuggans mitt, bredd, höjd och lyft
+  const POT = { shx: 7, shr: 6, shy: 2.5 };
+  const F = [
+    { img: caseSprite(62, ['halsband', 'parlor', 'halsband', 'diadem', 'halsband'], 1), x: 12, fy: 128, cat: 'halsband' },
+    { img: caseSprite(62, ['orhangen', 'orhangen', 'ring', 'orhangen', 'ring', 'orhangen'], 2), x: 82, fy: 128, cat: 'orhangen' },
+    { img: caseSprite(62, ['armband', 'klocka', 'ring', 'armband', 'klocka', 'ring'], 3), x: 24, fy: 184, cat: 'armband' },
+    { img: counterSprite(), x: 222, fy: 112, shb: 2 },
+    { img: bagTableSprite(), x: 306, fy: 160, cat: 'vaskor', shx: 28, shr: 13 },
+    { img: tableSprite('neck'), x: 92, fy: 214, design: 'neck' },
+    { img: tableSprite('bag'), x: 222, fy: 214, design: 'bag' },
+    { img: plantSprite(), x: 4, fy: 112, ...POT }, { img: arrowSignSprite(), x: 360, fy: 132, shx: 11, shr: 6, shy: 2.5 }, { img: plantSprite(), x: 212, fy: 104, ...POT },
+    { img: tableSprite('phone'), x: 470, fy: 214, design: 'phone' }, { img: plantSprite(), x: 558, fy: 120, ...POT }, { img: plantSprite(), x: 556, fy: 212, ...POT }, { img: poufSprite(), x: 410, fy: 176, shy: 3 },
+    { img: beadBarSprite(), x: 158, fy: 170 }, { img: poufSprite(), x: 132, fy: 176, shy: 3 }, { img: poufSprite(), x: 234, fy: 176, shy: 3 },
+    { img: ironSprite(), x: 304, fy: 212, shx: 35, shr: 23 },
+  ];
+  for (const f of F) { f.w = f.img.width; f.h = f.img.height; f.rect = [f.x, f.fy - Math.min(12, f.h), f.x + f.w, f.fy]; }
+  const bg = paintBG(F);   // (markskuggorna under möblerna målas in i den cachade bakgrunden)
   {   // mössorna på hyllorna: spelets figurer (ett skyltdocksansikte) med mössorna på, bara huvudet
     const c = bg.getContext('2d'); c.imageSmoothingEnabled = false;
     ['hat-catbeanie', 'hat-frogbeanie', 'hat-doublepom', 'hat-unibeanie', 'hat-bearbeanie', 'hat-dinobeanie', 'hat-chullo', 'hat-cablebeanie'].forEach((id, i) => {
@@ -447,22 +565,6 @@ export function makeShopBling(A) {
       c.drawImage(personSprite(L, 'down', 0), 4, 0, 16, 20, 395 + (i % 4) * 19, (i < 4 ? 45 : 69) - 20, 16, 20);
     });
   }
-  const keeper = { x: 254, y: 98, look: { ...makeLookRich(), hair: '#ecd489', style: 'bun', top: 'tee', shirt: '#f07ab0', kid: false, bottom: 'skirt', pants: '#2b2a33', neck: 'pearls', jewel: 'hoops' } };
-  // möblerna: [sprite, x, fotlinje, hinder-rektangel]
-  const F = [
-    { img: caseSprite(62, ['halsband', 'parlor', 'halsband', 'diadem', 'halsband'], 1), x: 12, fy: 128, cat: 'halsband' },
-    { img: caseSprite(62, ['orhangen', 'orhangen', 'ring', 'orhangen', 'ring', 'orhangen'], 2), x: 82, fy: 128, cat: 'orhangen' },
-    { img: caseSprite(62, ['armband', 'klocka', 'ring', 'armband', 'klocka', 'ring'], 3), x: 24, fy: 184, cat: 'armband' },
-    { img: counterSprite(), x: 222, fy: 112 },
-    { img: bagTableSprite(), x: 306, fy: 160, cat: 'vaskor' },
-    { img: tableSprite('neck'), x: 92, fy: 214, design: 'neck' },
-    { img: tableSprite('bag'), x: 222, fy: 214, design: 'bag' },
-    { img: plantSprite(), x: 4, fy: 112 }, { img: arrowSignSprite(), x: 360, fy: 132 }, { img: plantSprite(), x: 212, fy: 104 },
-    { img: tableSprite('phone'), x: 470, fy: 214, design: 'phone' }, { img: plantSprite(), x: 558, fy: 120 }, { img: plantSprite(), x: 556, fy: 212 }, { img: poufSprite(), x: 410, fy: 176 },
-    { img: beadBarSprite(), x: 158, fy: 170 }, { img: poufSprite(), x: 132, fy: 176 }, { img: poufSprite(), x: 234, fy: 176 },
-    { img: ironSprite(), x: 304, fy: 212 },
-  ];
-  for (const f of F) { f.w = f.img.width; f.h = f.img.height; f.rect = [f.x, f.fy - Math.min(12, f.h), f.x + f.w, f.fy]; }
   const SP = {
     door: { r: [DOOR.x0 - 3, 34, DOOR.x1 + 3, WALL + 2], go: [192, 98], label: $t('GÅ UT'), act: () => { play('door'); A.go('city'); } },
     halsband: { r: [12, 98, 74, 130], go: [43, 136], label: $t('HALSBAND'), act: () => catalog('halsband') },
