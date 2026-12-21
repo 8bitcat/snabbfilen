@@ -5,9 +5,10 @@
 // varje gång växer risken att hen tröttnar och går. Sålt till minst 80 % av riktvärdet = bra affär (rätt, lönen tickar);
 // under 50 % = bortslumpat (avdrag); kund som går = osåld (missad). Fem bra affärer i rad = LOPPISKUNGEN (bonus).
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, text, hash, mix } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
+import { paintLoppisBg, sakBild } from './loppis-art.js';
 import { $t } from '../core/i18n.js';
 
 const FW = 384, FH = 216;
@@ -22,6 +23,7 @@ export const SAKER = [
   { id: 'tavla', namn: $t('Tavla: älg i solnedgång'), varde: 80, pal: { k: 0x8a6a40, s: 0xf07e24, l: 0x3a2a1a }, ikon: ['kkkkkkk', 'ksssssk', 'ksslssk', 'ksllssk', 'klllllk', 'kkkkkkk', '.......'] },
 ];
 const PLATS = { x: 150, y: 112 };
+const BORD = [{ x: 14, y: 130, w: 110 }, { x: 250, y: 130, w: 120 }];   // borden (vänster med duk, höger tapetbord)
 const KNAPP = { salt: { x: 60, y: 184, w: 120, h: 22 }, pruta: { x: 204, y: 184, w: 120, h: 22 } };
 
 export function makeJobbLoppis(A, { onDone } = {}) {
@@ -77,51 +79,46 @@ export function makeJobbLoppis(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
-  const css = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
-  const ikon = (ctx, s, x, y, sc = 1) => { s.ikon.forEach((r, j) => { for (let i = 0; i < 7; i++) { const c = s.pal[r[i]]; if (c != null) { ctx.fillStyle = css(c); ctx.fillRect(x + i * sc, y + j * sc, sc, sc); } } }); };
+  // bakgrunden (huset, garaget, uppfarten, borden) och sakerna målas i loppis-art.js
   let BG = null;
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // himlen, villan med det öppna garaget, uppfarten, gräs vid sidorna, borden med saker, skylten GARAGELOPPIS
-    for (let y = 0; y < 56; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x7ab8e8, 0xd0e8f8, y / 56));
-    for (const [cx, cy] of [[40, 12], [300, 18]]) { Pz.rect(cx, cy, 20, 5, 0xffffff); Pz.rect(cx + 4, cy - 2, 12, 2, 0xffffff); }
-    for (let y = 24; y < 96; y++) for (let x = 90; x < 300; x++) Pz.px(x, y, mix(0xe8c0a0, 0xd8a888, ((y % 7) === 6 ? 0.6 : 0) + (hash(x >> 3, y >> 3, 3) - 0.5) * 0.1));   // rosa villan
-    for (let j = 0; j < 12; j++) Pz.hl(84 + j, 12 + j, 222 - j * 2, j % 3 === 2 ? 0x8a3a2a : 0xa84c34);
-    Pz.rect(110, 36, 22, 18, 0xf4f1ea); Pz.rect(111, 37, 20, 16, 0x8ab4d8); Pz.vl(121, 37, 16, 0xf4f1ea);
-    Pz.rect(168, 40, 110, 56, 0x2a2a30); for (let y = 40; y < 96; y += 2) Pz.hl(168, y, 110, mix(0x2a2a30, 0x4a4a52, hash(1, y, 4) * 0.4));   // öppna garaget (mörkt inne)
-    Pz.rect(168, 36, 110, 6, 0xf4f1ea); for (let x = 170; x < 278; x += 8) Pz.rect(x, 42, 6, 10, 0xe0dcd4);   // uppvikt port
-    for (let k = 0; k < 6; k++) { const bx = 176 + k * 17; Pz.rect(bx, 70 + (k % 2) * 8, 12, 14, [0x8a6a40, 0x6a4a28][k % 2]); Pz.hl(bx, 70 + (k % 2) * 8, 12, 0xa88450); }   // kartonger
-    for (let y = 56; y < FH; y++) for (let x = 0; x < FW; x++) { const upp = x >= 100 && x < 290; Pz.px(x, y, upp ? mix(0xb8b4ac, 0xa8a49c, hash(x >> 2, y >> 2, 5) * 0.6 + ((y % 12) === 11 ? 0.4 : 0)) : mix(0x4a8a3a, 0x6aa848, hash(x >> 1, y >> 1, 6) * 0.6)); }
-    // borden med sakerna (till vänster och höger om kunden)
-    for (const [bx, by, w] of [[14, 130, 110], [250, 130, 120]]) { Pz.rect(bx, by, w, 24, 0xf4f1ea); for (let y = by; y < by + 24; y += 6) for (let x = bx; x < bx + w; x += 6) if (((x / 6 + y / 6) | 0) & 1) Pz.rect(x, y, 6, 6, 0xe060a0); Pz.rect(bx - 2, by - 3, w + 4, 4, 0xa87848); Pz.rect(bx + 4, by + 24, 4, 12, 0x8a6236); Pz.rect(bx + w - 8, by + 24, 4, 12, 0x8a6236); }
-    Pz.rect(0, 100, 0, 0, 0);
-    const s = $t('GARAGELOPPIS'); Pz.rect(292, 100, textW(SMALL, s) + 10, 12, 0xf4f1ea); Pz.box(292, 100, textW(SMALL, s) + 10, 12, 0xd8343c); text(Pz, SMALL, s, 297, 103, 0xd8343c);
-    Pz.rect(20, 100, 60, 3, 0xf0c030); for (let k = 0; k < 6; k++) Pz.rect(22 + k * 10, 103, 6, 6, [0xd8343c, 0x3a7bd5, 0xf0c030, 0x46a35a][k % 4]);   // vimplar
-    for (let y = 176; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
-    BG = Pz.flush(); return BG;
+    BG = paintLoppisBg({ FW, FH, skylt: $t('GARAGELOPPIS'), BORD });
+    return BG;
   }
+  const sak = (ctx, s, x, y) => { const b = sakBild(s.id); ctx.drawImage(b.img, x - b.ax, y - b.ay); };
   function drawBord(ctx) {
-    SAKER.forEach((s, i) => { if (salda.includes(s.id) && (!kund || kund.sak.id !== s.id)) return; const bx = i < 4 ? 20 + i * 26 : 256 + (i - 4) * 28; ikon(ctx, s, bx, 112, 2); });
+    SAKER.forEach((s, i) => {
+      if (salda.includes(s.id) && (!kund || kund.sak.id !== s.id)) return;
+      const bx = i < 4 ? 20 + i * 26 : 256 + (i - 4) * 28;
+      ctx.fillStyle = 'rgba(10,12,24,0.3)'; ctx.fillRect(bx, 127, 14, 1); ctx.fillStyle = 'rgba(10,12,24,0.15)'; ctx.fillRect(bx + 2, 128, 10, 1);   // markskuggan på bordet
+      sak(ctx, s, bx, 112);
+    });
     const k = $t`KASSAN ${kassa} KR`; ctxText(ctx, SMALL, k, 8, 164, '#ffd23f');
   }
   function drawKund(ctx) {
     if (!kund) return;
     const K = kund, dy = K.st === 'in' ? Math.round((1 - K.k) * 40) : (K.st === 'gick' ? Math.round((1.3 - K.k) * 30) : 0);
     drawPerson(ctx, PLATS.x, PLATS.y - dy, K.look, 'down', K.st === 'salt' ? 10 : K.st === 'gick' ? 4 : 9);
-    ikon(ctx, K.sak, PLATS.x + 8, PLATS.y - dy - 26, 2);   // saken i handen
+    sak(ctx, K.sak, PLATS.x + 8, PLATS.y - dy - 26);   // saken i handen
     if (K.st !== 'vantar') return;
     // prislappen med riktvärdet (till vänster) och budet i bubblan (till höger)
-    const r = $t`RIKTVÄRDE ${K.sak.varde} KR`, rw = textW(SMALL, r) + 10;
-    ctx.fillStyle = '#ffe070'; ctx.fillRect(PLATS.x - 60 - rw, PLATS.y - 52, rw, 20); ctx.fillStyle = '#8a6a10'; ctx.fillRect(PLATS.x - 60 - rw, PLATS.y - 52, rw, 1); ctx.fillRect(PLATS.x - 60 - rw, PLATS.y - 33, rw, 1);
-    ctxText(ctx, SMALL, K.sak.namn, PLATS.x - 60 - rw + 5, PLATS.y - 49, '#5a3a20'); ctxText(ctx, SMALL, r, PLATS.x - 60 - rw + 5, PLATS.y - 40, '#1c1a20');
+    // (lappen är så bred som den längsta raden, och står kvar inom bilden)
+    const r = $t`RIKTVÄRDE ${K.sak.varde} KR`, rw = Math.max(textW(SMALL, r), textW(SMALL, K.sak.namn)) + 10, rx = Math.max(4, PLATS.x - 60 - rw), ry = PLATS.y - 52;
+    ctx.fillStyle = '#ffe070'; ctx.fillRect(rx, ry, rw, 20); ctx.fillStyle = '#fff4b0'; ctx.fillRect(rx, ry, rw, 1); ctx.fillRect(rx, ry, 1, 20);
+    ctx.fillStyle = '#c8a030'; ctx.fillRect(rx, ry + 19, rw, 1); ctx.fillRect(rx + rw - 1, ry, 1, 20);
+    ctx.fillStyle = '#6a4a10'; ctx.fillRect(rx, ry + 20, rw, 1); ctx.fillRect(rx + rw, ry + 1, 1, 20); ctx.fillStyle = 'rgba(10,12,24,0.25)'; ctx.fillRect(rx + 1, ry + 21, rw, 1);
+    ctxText(ctx, SMALL, K.sak.namn, rx + 5, ry + 3, '#5a3a20'); ctxText(ctx, SMALL, r, rx + 5, ry + 12, '#1c1a20');
     const b = K.text || $t`Jag ger ${K.bud} kr!`, w = textW(SMALL, b) + 10, x = PLATS.x + 24, y = PLATS.y - 62;
     ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = '#1c1a20'; ctx.fillRect(x - 1, y + 1, 1, 10); ctx.fillRect(x + w, y + 1, 1, 10); ctx.fillRect(x + 1, y - 1, w - 2, 1); ctx.fillRect(x + 1, y + 12, w - 2, 1);
     ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x - 2, y + 8, 2, 2); ctx.fillRect(x - 4, y + 10, 2, 2);
     ctxText(ctx, SMALL, b, x + 5, y + 3, '#1c1a20');
-    const bud = $t`BUD ${K.bud} KR · ${Math.round(K.bud / K.sak.varde * 100)} %`; ctxText(ctx, BIG, bud, PLATS.x + 24, y + 16, K.bud / K.sak.varde >= 0.8 ? '#8ae08a' : K.bud / K.sak.varde >= 0.5 ? '#ffd23f' : '#ff8a8a');
+    const bud = $t`BUD ${K.bud} KR · ${Math.round(K.bud / K.sak.varde * 100)} %`, risk = K.prut > 0 ? $t`RISK ${Math.round(K.risk * 100)} %` : '';
+    const pw = Math.max(textW(BIG, bud), risk ? 66 + textW(SMALL, risk) : 60) + 8;
+    ctx.fillStyle = 'rgba(20,18,26,0.78)'; ctx.fillRect(x - 4, y + 13, pw, 24);   // mörk platta så att budet syns mot garaget
+    ctxText(ctx, BIG, bud, PLATS.x + 24, y + 16, K.bud / K.sak.varde >= 0.8 ? '#8ae08a' : K.bud / K.sak.varde >= 0.5 ? '#ffd23f' : '#ff8a8a');
     const kk = Math.max(0, K.t / K.dur); ctx.fillStyle = '#2a2430'; ctx.fillRect(x, y + 30, 60, 3); ctx.fillStyle = kk > 0.5 ? '#46a35a' : kk > 0.25 ? '#f0c030' : '#e04848'; ctx.fillRect(x, y + 30, Math.round(60 * kk), 3);
-    if (K.prut > 0) { ctxText(ctx, SMALL, $t`RISK ${Math.round(K.risk * 100)} %`, x + 66, y + 28, '#ff8a8a'); }
+    if (risk) { ctxText(ctx, SMALL, risk, x + 66, y + 28, '#ff8a8a'); }
   }
   function drawKnappar(ctx) {
     const rita = (B, txt, nr, c, aktiv) => { ctx.fillStyle = aktiv ? '#2a2436' : '#1e1a26'; ctx.fillRect(B.x, B.y, B.w, B.h); ctx.fillStyle = aktiv ? c : '#3a3a42'; ctx.fillRect(B.x, B.y, B.w, 1); ctx.fillRect(B.x, B.y + B.h - 1, B.w, 1); ctx.fillRect(B.x, B.y, 1, B.h); ctx.fillRect(B.x + B.w - 1, B.y, 1, B.h); ctxText(ctx, BIG, txt, B.x + 12, B.y + 7, aktiv ? '#f4f1ea' : '#6a6a72'); ctxText(ctx, SMALL, nr, B.x + B.w - 8, B.y + 3, '#8a8a92'); };
