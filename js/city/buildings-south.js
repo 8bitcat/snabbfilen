@@ -19,6 +19,7 @@ import { Pix, mix, mul, hash, bayer, SMALL, BIG, text, textW, ctxText } from '..
 import { makeArt, jit, qmix, windowAt, WALLS, WHITE, rgba } from './facade-kit.js';
 import { baseOf } from './map.js';
 import { $t, LANG } from '../core/i18n.js';
+import { malaRadhus, malaPosten, konturOchSkugga } from './soder-hus.js';
 
 const rgb = (c) => `rgb(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255})`;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -345,64 +346,12 @@ const SPECS = {
   // bottenvåningen har dörrar, lampor och brevlådor men inga halvskymda fönster.)
   radhus: {
     wall: 0xe4d49c, wallKind: 'plaster', roof: 'gable', roofCol: 0x8a3a2a, ground: 'plain', frame: 0xf4f1ea, signBg: 0x4a6a3a, signFg: 0xf4f1ea, doorCol: 0x3a5a8a, groundH: 30, floorH: 24,
+    // (2026-12-21: omritade i Landets nivå – putsramp, lisener, sockel, fönster med omfattning och bleck,
+    // tegeltak med nock, hängränna, brandväggar, kupor och skorstenar; se soder-hus.js)
     extra(P, K) {
-      const tints = [0xe4d49c, 0xc8d8c0, 0xe8c0a8], doors = [0x8a3a2a, 0x3a5a8a, 0x2a6a4a];
-      const snow = !!(K.opts && K.opts.snow);
-      if (snow) snoTak(P, K);                                         // slätt snötak i stället för prickigt tegel
-      // fasadlådans puts på (x, y) – bara de pixlarna får radhusets egen färg
-      const puts = (x, y) => { let c = WALLS.plaster(x, y, K.wall, K.seed); if (x === K.fx0) c = mix(c, WHITE, 0.14); else if (x >= K.fx1 - 2) c = mul(c, x === K.fx1 - 1 ? 0.72 : 0.86); return c; };
-      // tre radhus i olika färger, brandväggar emellan, takkupor och skorstenar
-      for (let u = 0; u < 3; u++) {
-        const x0 = K.fx0 + u * 44, x1 = x0 + 44;
-        if (u !== 0) for (let y = K.ftop + 4; y < K.baseY - 5; y++) for (let x = x0; x < x1 && x < K.fx1; x++) { const c = P.get(x, y); if (c === puts(x, y)) P.px(x, y, mix(c, tints[u], 0.35)); }
-        if (u < 2) {                                                  // brandväggens murade krön över takfallet (vintertid: snö på krönet, blå skugga bredvid)
-          for (let y = K.rtop + 1; y < K.ftop; y++) {
-            P.px(x1 - 2, y, snow ? (y & 1 ? 0xf6f9fe : 0xeaf0f8) : jit(0xb8a488, x1 - 2, y, K.seed + 3, 0.06));
-            P.px(x1 - 1, y, jit(0x8a7862, x1 - 1, y, K.seed + 3, 0.06)); P.px(x1, y, snow ? 0xaab6ca : 0x5a4a3a);
-          }
-          P.hl(x1 - 3, K.rtop, 5, 0xd8ccb8); P.hl(x1 - 3, K.rtop + 1, 5, 0x9a8a74); P.px(x1 + 1, K.rtop + 1, 0x5a4a3a);
-          P.px(x1 + 1, K.rtop + 2, 0x000000, 0.25);
-          if (snow) { P.hl(x1 - 3, K.rtop - 1, 5, 0xeef2f8); P.hl(x1 - 3, K.rtop, 5, WHITE); P.hl(x1 - 2, K.rtop - 2, 3, 0xf6f9fe); }
-        }
-        // takkupa (vintertid med snö på det lilla sadeltaket)
-        const kx = x0 + 15, ky = K.rtop + 8;
-        P.rect(kx, ky, 14, 12, mix(tints[u], WHITE, 0.2)); P.vl(kx, ky, 12, 0xfff8ea); P.vl(kx + 13, ky, 12, mul(tints[u], 0.7));
-        for (let r = 0; r < 5; r++) P.hl(kx - 1 + (4 - r), ky - 5 + r, 16 - 2 * (4 - r), snow ? [WHITE, 0xf6f9fe, 0xeef2f8, 0xe2e9f3, 0xcdd6e4][r] : r === 0 ? 0xf4ecdc : 0x7a3226);
-        if (snow) { P.px(kx - 1, ky - 1, 0xb8c2d4); P.px(kx + 14, ky - 1, 0xb8c2d4); P.hl(kx - 1, ky + 12, 16, 0xf6f9fe); }
-        windowAt(P, kx + 3, ky + 3, 8, 7, { night: K.night, lit: K.night && hash(u, 3, K.seed) > 0.4, frame: 0xf4f1ea, sill: 0xd8d0c0 });
-        if (K.night && hash(u, 3, K.seed) > 0.4) K.lit.push([kx + 3 + K.box.x, ky + 3 + K.box.y, 8, 7]);
-        chimney(P, x0 + 32, K.rtop - 4, K.rtop + 10);
-        if (snow) skorstenSno(P, x0 + 32, K.rtop - 4, K.rtop + 10);
-        if (u !== 1) {
-          const dx = x0 + 14;                                       // grannarnas dörrar (stängda)
-          P.rect(dx - 2, K.baseY - 30, 20, 2, 0x6a5a48);
-          P.rect(dx, K.baseY - 28, 16, 28, doors[u]); P.box(dx, K.baseY - 28, 16, 28, mul(doors[u], 0.6));
-          P.rect(dx + 3, K.baseY - 24, 10, 6, K.night ? 0xffd88a : 0x9fc3e0); P.box(dx + 3, K.baseY - 24, 10, 6, mul(doors[u], 0.7));
-          P.box(dx + 3, K.baseY - 14, 10, 9, mul(doors[u], 0.75));
-          P.px(dx + 12, K.baseY - 12, 0xe8d070);
-          if (K.night) K.lit.push([dx + 3 + K.box.x, K.baseY - 24 + K.box.y, 10, 6]);
-        }
-        // husnummer och utelampa
-        P.rect(x0 + 5, K.baseY - 24, 7, 8, 0x1f4f9a); P.box(x0 + 5, K.baseY - 24, 7, 8, 0xeef2f8); text(P, SMALL, String(1 + u * 2), x0 + 7, K.baseY - 22, WHITE);
-        const lx = x0 + 32;
-        P.rect(lx, K.baseY - 27, 4, 5, 0x2a2a30); P.rect(lx + 1, K.baseY - 26, 2, 3, K.night ? 0xffe8a0 : 0xd8e0e0); P.hl(lx - 1, K.baseY - 28, 6, 0x3a3a44);
-        if (K.night) K.lit.push([lx + 1 + K.box.x, K.baseY - 26 + K.box.y, 2, 3]);
-        // brevlåda på väggen
-        P.rect(x0 + 36, K.baseY - 16, 6, 4, 0x2a2a2a); P.hl(x0 + 36, K.baseY - 16, 6, 0x6a6a6a); P.px(x0 + 38, K.baseY - 15, 0xe8d070);
-      }
-      // blomlådor under övervåningens fönster – varje hus sina egna blommor (vintertid snö i lådan)
-      const BLOM = [[0xd83a4a, 0xf4f0f4], [0xf4d23c, 0xe8883a], [0xb07ad8, 0xf0a0c8]];
-      for (const [wx, wy, ww, wh] of winGrid(K, SPECS.radhus)) {
-        const u = Math.max(0, Math.min(2, Math.floor((wx - K.fx0) / 44))), by = wy + wh + 2;
-        P.rect(wx - 1, by, ww + 2, 3, 0x8a5a36); P.hl(wx - 1, by, ww + 2, 0xb07a4a); P.hl(wx - 1, by + 3, ww + 2, 0x000000, 0.22);
-        for (let i = 0; i < ww + 2; i++) {
-          if (snow) { P.px(wx - 1 + i, by - 1, i % 3 ? 0xf6f9fe : 0xe2e9f3); continue; }
-          P.px(wx - 1 + i, by - 1, (i + u) % 2 ? 0x4f9a3a : 0x3f7a34);
-          if ((i + u) % 3 === 0) P.px(wx - 1 + i, by - 2, BLOM[u][(i >> 1) & 1]);
-          else if ((i + u) % 3 === 1) P.px(wx - 1 + i, by - 2, 0x5aaa4a);
-        }
-      }
-      K.out.smoke = [0, 1, 2].map((u) => [K.fx0 + u * 44 + 35 + K.box.x, K.rtop - 5 + K.box.y]);
+      malaRadhus(P, K, !!(K.opts && K.opts.snow));
+      konturOchSkugga(P, K, { mark: false });                          // (markskuggan ligger i trädgårdsbilden)
+      K.out.smoke = [0, 1, 2].map((u) => [K.fx0 + u * 44 + 35 + K.box.x, K.rtop - 10 + K.box.y]);
     },
     live(ctx, b, st, m) {
       if (!m.smoke) return;
@@ -419,11 +368,20 @@ const SPECS = {
       const snow = (st.env?.weather?.snowCover || 0) > 0.5, key = snow ? '_yardSno' : '_yard';
       if (!SPECS.radhus[key]) {
         const P = new Pix(W, H);
-        if (!snow) area(P, 0, 0, W, H, (X, Y) => { const n = hash(X, Y, 301); return n > 0.9 ? 0x6fae4a : n < 0.08 ? 0x3f7a34 : jit(0x5a9a3e, X, Y, 302, 0.08); });
+        // gräset i parkgräsets ramp: platt grundton, tuvor med ljus topp och skugga under (som Landet)
+        const GR = [0x2d5a28, 0x3a7131, 0x49863a, 0x5a9a42, 0x6daf4b, 0x88c458];
+        if (!snow) area(P, 0, 0, W, H, (X, Y) => { const n = hash(X, Y, 301), o = hash(X, Y - 1, 301); return n > 0.92 ? (hash(X, Y, 302) > 0.6 ? GR[5] : GR[4]) : o > 0.92 ? GR[2] : n < 0.035 ? GR[2] : hash(X >> 2, Y >> 2, 303) > 0.82 ? GR[4] : GR[3]; });
         else area(P, 0, 0, W, H, (X, Y, i, j) => qmix(0xdde5f0, 0xf4f8fe, Math.min(1, j / 6), X, Y, 3));   // snön, blå skugga närmast fasaden
         for (let u = 0; u < 3; u++) {
           const px = u * 44 + 14 + (u === 1 ? 2 : 0), pw = u === 1 ? 16 : 16;
-          if (!snow) area(P, px, 0, pw, H, (X, Y, i, j) => (((i >> 2) + (j >> 2)) & 1 ? 0xc8c0b0 : 0xb8b0a0));
+          // plattgången: kantsten och stenplattor i förband med fogar, ljus överkant och vänsterkant
+          if (!snow) area(P, px, 0, pw, H, (X, Y, i, j) => {
+            if (i === 0) return 0xd0c8b8; if (i === pw - 1) return 0x8a8276;
+            const r = j % 5, ii = i - 1 + (((j / 5) | 0) & 1) * 4, c = ii % 7;
+            if (r === 4 || c === 6) return 0xa8a090;
+            const k = hash((ii / 7) | 0, (j / 5) | 0, 309) > 0.5 ? 0xc8c0b0 : 0xc0b8a8;
+            return r === 0 || c === 0 ? mix(k, WHITE, 0.1) : k;
+          });
           else area(P, px, 0, pw, H, (X, Y, i, j) => (i === 0 || i === pw - 1 ? (i ? 0xd0d9e6 : WHITE) : i === 1 ? 0xc4ccd8 : (((i >> 2) + (j >> 2)) & 1 ? 0xb8bcc6 : 0xaab0bc)));
           for (let k = 0; k < 6; k++) {
             const fx = u * 44 + 3 + ((hash(k, u, 303) * 9) | 0), fy = 3 + ((hash(k, u, 304) * 16) | 0);
@@ -437,6 +395,7 @@ const SPECS = {
           }
         }
         P.hl(0, H - 1, W, 0x8a8478, 0.5);
+        for (let j = 0; j < 3; j++) P.hl(0, j, W, 0x2a1c1e, snow ? 0.16 - j * 0.05 : 0.3 - j * 0.09);   // husets markskugga längs husfoten
         SPECS.radhus[key] = P.flush();
       }
       const img = SPECS.radhus[key];
@@ -593,6 +552,11 @@ const SPECS = {
   posten: {
     wall: 0xe8dcc0, wallKind: 'plaster', roof: 'flat', ground: 'shop', noSign: true, frame: 0x1a3a8a, floorH: 24,
     extra(P, K) {
+      // (2026-12-21: huset omritat i Landets nivå – falsat plåttak med brutet takfall och två kupor, puts i ramp,
+      // två våningar fönster med blå karmar och bleck, gesims, kvaderfogad bottenvåning, skyltfönster med
+      // paket och affisch, blå dubbeldörr, sockel och markskugga; se soder-hus.js)
+      malaPosten(P, K, !!(K.opts && K.opts.snow));
+      konturOchSkugga(P, K);
       // emaljskylten: gul platta i tre toner, blå ram med ljus innerkant, präglade blå versaler
       const ss = $t('POSTEN'), sw = textW(BIG, ss) + 6, sh = 12, sx = K.X(344), sy = K.gtop - 15;
       P.darken(sx, sy + sh + 1, sw + 1, 1, 0.72); P.darken(sx + sw + 1, sy, 1, sh + 1, 0.8);        // skuggan på putsen
@@ -635,17 +599,14 @@ const SPECS = {
       P.px(kx + 9, ky + 3, 0x000000, 0.25); P.vl(kx + 9, ky + 4, 4, 0x000000, 0.25); P.hl(kx + 3, ky + 9, 6, 0x000000, 0.25);
       K.out.clock = { x: kx + 4 + K.box.x, y: ky + 4 + K.box.y, r: 3 };
       P.rect(kx - 2, ky + 12, 20, 8, 0xf4f1ea); P.box(kx - 2, ky + 12, 20, 8, 0x1a3a8a); text(P, SMALL, '8-18', kx, ky + 14, 0x1a3a8a);
-      // paketluckor i sidoväggen och en flaggstång på taket
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { const x = K.fx1 - 22 + i * 8, y = K.gtop + 8 + j * 6; P.rect(x, y, 7, 5, 0xb8b8c0); P.hl(x, y, 7, 0xe0e0e8); P.px(x + 5, y + 2, 0x1a3a8a); }
-      const fx = K.fx0 + 10; P.vl(fx, K.rtop - 20, K.ftop - K.rtop + 20, 0xd8d8e0); P.px(fx, K.rtop - 21, 0xffd23f);
+      // flaggstången står på det flacka taket (fot med plåtkrage och skugga); paketen syns i skyltfönstret
+      const fx = K.fx0 + 10, fot = K.rtop + 14;
+      P.vl(fx, K.rtop - 20, fot - K.rtop + 20, 0xd8d8e0); P.vl(fx + 1, K.rtop - 18, fot - K.rtop + 18, 0x9a9aa4); P.px(fx, K.rtop - 21, 0xffd23f);
+      P.hl(fx - 1, fot, 4, 0xb4bcc4); P.hl(fx - 1, fot + 1, 4, 0x6a727c); for (let i = 0; i < 6; i++) P.px(fx + 3 + i, fot + 1 - (i >> 1), 0x2a1c1e, 0.22);
       P.rect(fx + 1, K.rtop - 19, 8, 5, 0x1a5ab0); P.hl(fx + 1, K.rtop - 17, 8, 0xffd23f); P.vl(fx + 3, K.rtop - 19, 5, 0xffd23f);
       K.out.flag = { x: fx + 1 + K.box.x, y: K.rtop - 19 + K.box.y };
       vent(P, K.fx1 - 30, K.rtop + 6); vent(P, K.fx0 + 30, K.rtop + 12);
-      // kvaderhörn på övervåningen och stuprör mot Postgatan – kanterna ska
-      // läsas som husgavlar, inte som en fortsättning på gågatans tegel
-      quoins(P, K.fx0, K.ftop + 4, K.gtop - 2, 0xd8ccb4, 1);
-      quoins(P, K.fx1 - 1, K.ftop + 4, K.gtop - 2, 0xd8ccb4, -1);
-      downpipe(P, K.fx0 + 1, K.ftop + 4, K.baseY - 1);
+      // (hörnkedjorna och stupröret mot Postgatan målas i malaPosten – kanterna läses som husgavlar)
     },
     live(ctx, b, st, m) {
       if (m.clock) {
