@@ -12,10 +12,11 @@ import { MATSTAND } from './stand-mat.js';     // 🍦🍭🍿🍔 matstånden i
 import { SPELSTAND } from './stand-spel.js';   // 🎰🥫🎯 spelstånden
 import { STALL, MARKNAD_Y, DEKO } from './marknad.js';   // 🏮 marknadsgatan – tältstånden mitt på torget (v0.132) + dekorationerna
 import { ENTRE, malaBergskylt, malaSlott } from './entre.js';   // 🎟️ entrén nere i vänstra hörnet (v0.135) + slottet på berget
-import { fasadHinder } from './mainstreet.js';   // 🏪 Main Street-fasaderna
+import { fasadHinder, FASADER, MAINSTREET_Y } from './mainstreet.js';   // 🏪 Main Street-fasaderna
 import { ladHinder } from './lador.js';   // 🪴 blomlådorna längs promenaden (v0.136)
-import { temaHinder, malaVastern } from './teman.js';   // 🎭 temaländerna (saloonen och vattentornet på berget)
+import { temaHinder, malaVastern, TEMAN } from './teman.js';   // 🎭 temaländerna (saloonen och vattentornet på berget)
 import { malaMonorail } from './monorail.js';   // 🚝 Pixelberg Express – balken på berget
+import { PLATTA, PLATTA_SPOK, ENTREPL, GRANIT, ASFALT, GRAS, HACK, vnoise, platta, plattaTon, tegel, strak, markskugga, skugga, skuggEllips, brunn, galler, medaljong, konfettibit, popcorn, popcornstrut, biljett, glassklick } from './torgmark.js';   // 🧱 markens material och detaljer (omritningen 2026-12-21)
 
 export const TW = 2560, TH = 480;
 export const P = {
@@ -110,113 +111,254 @@ export function hinder() {
 }
 
 // ---------- utsikten (parallax): kullar, floden och Pixelstaden långt där nere ----------
+// (omritad 2026-12-21: klara toner i stället för disiga övergångar – blå fjäll med belysta sluttningar, gröna åsar med
+// skogsdungar och åkrar, floden och staden med tak och fönster. Platta ytor, en ramp per material, ljuset från vänster.)
 const UTSIKT = new Map();
 export function utsiktCanvas(natt) {
   const key = String(natt);
   if (UTSIKT.has(key)) return UTSIKT.get(key);
-  const W = 1200, H = 96, X = new Pix(W, H);
+  const W = 1200, H = 96, X = new Pix(W, H), TAU = Math.PI * 2;
+  const FJ = [0x3e6482, 0x4e7898, 0x608cac, 0x7aa4c2, 0x9cbed6];
+  const AS = [0x2a5a2e, 0x3a7034, 0x4c8a3c, 0x62a248, 0x82bc58];
+  const AKER = [0xc8bc5c, 0x8cbc52, 0xa8c45c, 0xd8c868, 0x9a7a4c];
+  const ljusVid = (f, x) => f(x + 3) - f(x - 3);                       // > 0: sluttningen vetter mot vänster (ljuset)
+  const fjall = (x) => 50 + Math.sin(TAU * 1 * x / W + 0.3) * 9 + Math.sin(TAU * 4 * x / W + 2) * 5 + Math.sin(TAU * 11 * x / W) * 2;
+  const as = (x) => 30 + Math.sin(TAU * 3 * x / W + 2) * 6 + Math.sin(TAU * 8 * x / W + 1) * 2;
+  const flod = (x) => Math.round(H - 14 + Math.sin(TAU * 3 * x / W) * 4);
   for (let x = 0; x < W; x++) {
-    const h1 = 50 + Math.sin(x / 90) * 10 + Math.sin(x / 31) * 4;                              // blå kullar långt bort
-    for (let y = Math.round(H - h1); y < H; y++) X.px(x, y, natt ? 0x2a3a5a : mix(0x8aa4c4, 0x7a94b4, (y - (H - h1)) / 40));
-    const h2 = 30 + Math.sin(x / 60 + 2) * 6;                                                   // gröna åsar
-    for (let y = Math.round(H - h2); y < H; y++) X.px(x, y, natt ? 0x1e3424 : mix(0x6a9a5a, 0x4a7a3a, (y - (H - h2)) / 30));
+    // fjällen långt bort: krönet ljust, sluttningen mot ljuset en ton ljusare, foten i skugga
+    const a = Math.round(H - fjall(x)), sa = ljusVid((u) => -fjall(u), x);
+    const fot = 18 + Math.round(Math.sin(x / 7) * 2 + Math.sin(x / 17) * 3);
+    for (let y = a; y < H; y++) {
+      const dep = y - a;
+      let i = sa < -0.6 ? 3 : sa < 0.4 ? 2 : 1;
+      if (dep === 0) i = 4; else if (dep === 1 && i === 3) i = 4; else if (dep > fot) i = Math.max(1, i - 1);   // ljus kam, mörkare fot
+      X.px(x, y, FJ[i]);
+    }
+    // de gröna åsarna: skogsdungar som buktar upp över krönet, åkrar i rader längre ner
+    const skog = vnoise(x, 0, 14, 802), bula = skog > 0.5 ? Math.round((skog - 0.5) * 8 * Math.abs(Math.sin(x * 0.7))) : 0;
+    const b = Math.round(H - as(x)), sb = ljusVid((u) => -as(u), x);
+    for (let y = b - bula; y < H; y++) {
+      const dep = y - b;
+      let c;
+      if (dep < 0) c = dep === -bula ? AS[2] : AS[1];                 // trädtopparna
+      else if (dep === 0) c = skog > 0.5 ? AS[1] : AS[4];
+      else if (dep < 5) c = AS[sb < -0.3 ? 3 : 2];
+      else {
+        const rad = Math.floor((dep - 5) / 5), lx = x + dep * 2, cell = Math.floor(lx / 34);
+        const ty = hash(cell, rad, 803);
+        c = ty < 0.45 ? AS[sb < -0.3 ? 3 : 2] : AKER[(ty * 7 | 0) % AKER.length];
+        if ((dep - 5) % 5 === 0 || lx % 34 === 0) c = AS[1];        // häckarna mellan åkrarna
+        if (ty > 0.45 && ((lx + dep) % 3 === 0)) c = mul(c, 0.88);  // plogfårorna
+      }
+      X.px(x, y, c);
+    }
+    // floden: mörk strand, vattnet i två toner och glitter
+    const fy = flod(x);
+    X.px(x, fy - 1, AS[1]);
+    for (let y = fy; y < fy + 3; y++) X.px(x, y, y === fy ? 0x3d86b6 : y === fy + 1 ? ((x % 17) < 3 ? 0xd8f0fa : 0x55a0cc) : 0x7cbee0);
+    X.px(x, fy + 3, AS[2]);
   }
-  for (let x = 0; x < W; x++) {                                                                  // floden som slingrar sig
-    const fy = Math.round(H - 14 + Math.sin(x / 70) * 4);
-    for (let y = fy; y < fy + 3; y++) X.px(x, y, natt ? 0x2a4a7a : (x + y) % 9 === 0 ? 0xd8f0fa : 0x7cc0e0);
-  }
-  for (let k = 0; k < 90; k++) {                                                                 // husen i staden: små klossar med fönster
-    const x = 140 + Math.floor(hash(k, 1, 51) * 900), w = 4 + Math.floor(hash(k, 2, 51) * 7), h = 5 + Math.floor(hash(k, 3, 51) * (hash(k, 4, 51) > 0.85 ? 22 : 10));
-    const c = [0xd8c8a8, 0xc8b8a0, 0xb8c8d8, 0xe8d0c0, 0xa8b0c0][k % 5], y0 = H - 8 - h - Math.round(Math.sin(x / 70) * 3);
+  // staden: hus med ljus vänsterkant, skuggad högerkant, tak och fönsterrader
+  const TAK = [0xb84a3a, 0x5a6a7a, 0x4a8a7a, 0x8a5a4a];
+  const fonster = [];
+  for (let k = 0; k < 90; k++) {
+    const x = 140 + Math.floor(hash(k, 1, 51) * 900), w = 4 + Math.floor(hash(k, 2, 51) * 7), hog = hash(k, 4, 51) > 0.85, h = 5 + Math.floor(hash(k, 3, 51) * (hog ? 22 : 10));
+    const c = [0xe4d2b0, 0xd0bca0, 0xbcd0e0, 0xf0d6c4, 0xb4bccc][k % 5], y0 = H - 8 - h - Math.round(Math.sin(TAU * 3 * x / W) * 3);
     for (let y = y0; y < y0 + h; y++) for (let i = 0; i < w; i++) {
-      let col = natt ? 0x2a2e44 : i === 0 ? mix(c, 0xffffff, 0.25) : i === w - 1 ? mul(c, 0.8) : c;
-      if ((y - y0) % 3 === 1 && i % 2 === 1 && i < w - 1) col = natt ? (hash(x + i, y, 52) > 0.45 ? 0xffd870 : 0x2a2e44) : 0x5a6a8a;
+      let col = i === 0 ? mix(c, 0xffffff, 0.35) : i === w - 1 ? mul(c, 0.74) : c;
+      if (y === y0 + h - 1) col = mul(c, 0.66);
+      if ((y - y0) % 3 === 1 && i % 2 === 1 && i < w - 1 && y < y0 + h - 1) { col = 0x46587a; fonster.push([x + i, y]); }
       X.px(x + i, y, col);
     }
-    if (h > 14) X.px(x + (w >> 1), y0 - 1, natt ? 0xff4848 : 0x8a8a9a);
+    if (hog) { X.hl(x - 0, y0 - 1, w, mul(c, 0.6)); if (h > 14) X.px(x + (w >> 1), y0 - 2, 0x8a8a9a); }
+    else { const t = TAK[k % TAK.length]; X.hl(x - 1, y0 - 1, w + 2, t); X.hl(x, y0 - 2, w, mix(t, 0xffffff, 0.25)); X.px(x - 1, y0 - 1, mul(t, 0.7)); }
+  }
+  if (natt) {
+    const d = X.d;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] *= 0.3; d[i + 1] *= 0.38; d[i + 2] *= 0.62; }
+    for (const [fx, fy] of fonster) if (hash(fx, fy, 52) > 0.45) X.px(fx, fy, 0xffd870);
   }
   const cv = X.flush(); UTSIKT.set(key, cv); return cv;
 }
 
 // ---------- marken (en gång) ----------
-const GRAS = [0x9ac860, 0x7aa84a, 0x5e8c3a, 0x4a7430];
-const gras = (x, y, k = 0) => GRAS[Math.min(3, Math.max(0, Math.round(1.4 + (hash(x >> 1, y >> 1, 53) - 0.5) * 2 + k + (bayer(x, y) - 0.5))))];
+// (omritad 2026-12-21: «marken ska få mönster och markskuggor under stånden». Plattor i förband med ljus överkant,
+// rosa stråk av smågatsten med kantsten, medaljonger i korsningarna, brunnslock och galler, konfetti där det firas,
+// popcorn vid popcornståndet och markskuggor under allt som står. Materialen: js/pixelberg/torgmark.js.)
+const M_PLATTA = 1, M_STRAK = 2, M_TEGEL = 3, M_ANNAT = 4;
 export function paintGround() {
-  const X = new Pix(TW, TH);
-  // bergets topp: gräs bakom torget, en klippkant mot utsikten
-  for (let y = P.HIMMEL; y < P.TORG[0]; y++) for (let x = 0; x < TW; x++) {
+  const X = new Pix(TW, TH), MAT = new Uint8Array(TW * TH);
+  const D = X.d;   // (direkt i bilddatan: marken är ogenomskinlig, ingen blandning behövs)
+  const satt = (x, y, c, m) => { if (x < 0 || y < 0 || x >= TW || y >= TH) return; const i = y * TW + x, k = i << 2; D[k] = (c >> 16) & 255; D[k + 1] = (c >> 8) & 255; D[k + 2] = c & 255; D[k + 3] = 255; MAT[i] = m; };
+  // bergets topp: en klippkant mot utsikten, gräs i fläckar med tuvor, en klippt häck längs torgets bakkant
+  const BERG = [0x5a544c, 0x766e62, 0x948a7a, 0xb0a692];
+  for (let x = 0; x < TW; x++) {
     const kant = P.HIMMEL + 6 + Math.round(Math.sin(x / 37) * 3 + Math.sin(x / 11) * 1.5);
-    if (y < kant) { if (y >= kant - 4) X.px(x, y, mix(0x8a8478, 0x6a645c, hash(x >> 1, y, 54))); continue; }
-    X.px(x, y, gras(x, y, 0.2));
+    const sten = Math.floor((x + Math.round(Math.sin(x / 5) * 2)) / 7), sx = (x + Math.round(Math.sin(x / 5) * 2)) - sten * 7;
+    for (let y = kant - 4; y < kant; y++) { const j = y - kant + 4; satt(x, y, j === 0 ? BERG[3] : sx === 0 ? BERG[0] : sx === 1 || j === 1 ? BERG[2] : j === 3 ? BERG[0] : BERG[1], M_ANNAT); }
+    for (let y = kant; y < P.TORG[0] - 6; y++) {
+      const n = vnoise(x, y, 11, 811) * 0.6 + vnoise(x, y, 4, 812) * 0.4;
+      satt(x, y, y === kant ? GRAS[1] : GRAS[n < 0.38 ? 2 : n < 0.62 ? 3 : 4], M_ANNAT);
+    }
+    for (let y = kant + 2; y < P.TORG[0] - 10; y++) {
+      const h = hash(x, y, 813);
+      if (h > 0.93) { X.px(x, y, GRAS[1]); X.px(x, y - 1, GRAS[5]); }                              // tuvor: ett strå med ljus topp
+      else if (h < 0.0025) { const f = [0xf6f4ec, 0xf6d23a, 0xe07aa2, 0x9a7ae0][(hash(x, y, 814) * 4) | 0]; X.px(x, y, f); X.px(x + 1, y, mul(f, 0.8)); X.px(x, y + 1, GRAS[1]); }   // blommor
+    }
   }
-  for (let x = 0; x < TW; x++) for (let y = P.TORG[0] - 10; y < P.TORG[0]; y++) {                // en låg häck längs torgets bakkant
-    const top = P.TORG[0] - 10 + Math.round(Math.sin(x / 5) * 1.2);
-    if (y >= top) X.px(x, y, y === top ? 0x7ab858 : (x + y) % 7 === 0 ? 0x2e5a26 : 0x3f8a3a);
+  // häcken: rundade buskar om nio pixlar, ljus ovansida och vänstersida, löv med skugga under, mörk fot
+  for (let x = 0; x < TW; x++) {
+    const u = ((x % 9) + 9) % 9, top = P.TORG[0] - 10 + Math.round(1.6 - Math.sin((u + 0.5) / 9 * Math.PI) * 1.8);
+    for (let y = top; y < P.TORG[0]; y++) {
+      const j = y - top;
+      let c = j === 0 ? (u < 5 ? HACK[4] : HACK[3]) : j < 3 ? (u < 4 ? HACK[3] : HACK[2]) : y >= P.TORG[0] - 2 ? HACK[1] : HACK[2];
+      if (u === 8 && j > 1) c = HACK[1];
+      if (y === P.TORG[0] - 1) c = HACK[0];
+      satt(x, y, c, M_ANNAT);
+    }
+    for (let y = top + 2; y < P.TORG[0] - 2; y++) if (hash(x >> 1, y >> 1, 815) > 0.72 && !(x & 1) && !(y & 1)) { X.px(x, y, HACK[3]); X.px(x + 1, y + 1, HACK[1]); }   // löven
   }
-  // torget: ljusa stenplattor med en mosaik av färgade cirklar, ljusare gångstråk
-  const MOS = [0xe04848, 0xf0c030, 0x3a7bd5, 0x46a35a, 0xd060a0];
-  for (let y = P.TORG[0]; y < TH; y++) for (let x = 0; x < TW; x++) {
-    const rx = x % 12, ry = (y + (Math.floor(x / 12) % 2) * 6) % 12;
-    let c = rx === 0 || ry === 0 ? 0xb8b0a0 : mix(0xe0d8c8, 0xd0c8b4, hash(Math.floor(x / 12), Math.floor((y + (Math.floor(x / 12) % 2) * 6) / 12), 55));
-    if (y > TH - 4) c = mix(c, 0x8a8478, 0.5);
-    X.px(x, y, c);
+  // torget: plattor i förband (Spökgränd har gamla grå gatsten med mossa i fogarna)
+  const PM = [mix(PLATTA[1], PLATTA[2], 0.5), mix(PLATTA[2], PLATTA[3], 0.5)], SM = [mix(PLATTA_SPOK[1], PLATTA_SPOK[2], 0.5), mix(PLATTA_SPOK[2], PLATTA_SPOK[3], 0.5)];
+  for (let y = P.TORG[0]; y < TH; y++) {
+    const r = y >> 3, off = (r & 1) * 6, ly = y - r * 8;
+    let sist = -1, R = PLATTA, v = 0, d = 0, m0 = 0, m1 = 0;
+    for (let x = 0; x < TW; x++) {
+      const xx = x + off, k = (xx / 12) | 0, lx = xx - k * 12;
+      if (k !== sist) { sist = k; const px = k * 12 - off; R = px > 2135 && px + hash(px, r * 8, 816) * 30 > 2165 ? PLATTA_SPOK : PLATTA; v = hash(k, r, 70); d = hash(k, r, 71); m0 = R === PLATTA ? PM[0] : SM[0]; m1 = R === PLATTA ? PM[1] : SM[1]; }
+      let c = plattaTon(R, m0, m1, v, d, lx, ly, 12, 8);
+      if (c === PLATTA_SPOK[0] && hash(x >> 1, y, 817) > 0.7) c = 0x5a6a4a;
+      satt(x, y, c, M_PLATTA);
+    }
   }
+  // 🌸 stråken: rosa smågatsten med kantsten – längs stånden, från porten upp till fontänen och ner mot gränderna
+  const strakM = (x0, y0, x1, y1) => { strak(X, x0, y0, x1, y1, TW); for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(TW, x1); x++) MAT[y * TW + x] = M_STRAK; };
+  strakM(200, 289, 1656, 304);                      // huvudstråket framför stånden
+  strakM(200, 289, 241, ENTRE.STAKET_Y + 1);        // från porten upp till fontänen
+  strakM(1914, 340, 2172, 355);                     // förbi kast- och skjutstånden
+  for (const sx of [672, 983, 1421]) strakM(sx, 300, sx + 17, MARKNAD_Y - 46);   // ner mot Ballonggatan, Tekoppstorget och Fontäntorget
   // 🧱 ministadens gator (v0.132): tegelpromenaden framför marknadsgatan, gången bakom den och tvärgränderna mellan
-  // grupperna av tältstånd – tegel i förband, en mörkare kantsten mot torgets plattor
-  const tegel = (x, y) => {
-    const r = Math.floor(y / 3), xx = x + (r & 1) * 3, b = Math.floor(xx / 6);
-    if (xx % 6 === 5 || y % 3 === 2) return 0xa89080;
-    return mix(0xb05a40, hash(b, r, 57) > 0.5 ? 0xc4704e : 0x9a4a36, hash(b, r, 58) * 0.6 + (bayer(x, y) - 0.5) * 0.1);
+  // grupperna av tältstånd – tegel i halvstensförband, kantsten av granit mot torgets plattor
+  const gata = (x0, y0, x1, y1) => {
+    for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(TW, x1); x++) {
+      const c = y === y0 || x === x0 || y === y1 - 1 || x === x1 - 1 ? GRANIT[1] : y === y0 + 1 ? GRANIT[3] : y === y1 - 2 ? GRANIT[2] : tegel(x, y);
+      satt(x, y, c, M_TEGEL);
+    }
   };
-  const gata = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(TW, x1); x++) X.px(x, y, y === y0 || y === y1 - 1 || x === x0 || x === x1 - 1 ? 0x6a5a50 : tegel(x, y)); };
   gata(ENTRE.STAKET_X1 + 6, MARKNAD_Y + 6, TW, TH - 6);                   // promenaden framför (börjar innanför entréstaketet)
   gata(ENTRE.STAKET_X1 + 6, MARKNAD_Y - 46, TW, MARKNAD_Y - 14);          // gången bakom tältstånden
   const sorterade = [...STALL].sort((a, b) => a.x - b.x);
   for (let i = 0; i < sorterade.length - 1; i++) { const a = sorterade[i], b = sorterade[i + 1], x0 = a.x + a.w + 3, x1 = b.x - 3; if (x1 - x0 >= 14) gata(x0, MARKNAD_Y - 46, x1, MARKNAD_Y + 7); }
-  for (const [cx, cy, r] of [[600, 300, 18], [540, 446, 22], [1004, 446, 24], [1436, 446, 22], [1890, 446, 24], [2290, 446, 20]]) {
-    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-      const d = Math.hypot(x, y * 1.6); if (d > r) continue;
-      const ring = Math.floor(d / 6), c = d > r - 2 ? 0x8a8478 : MOS[(ring + (cx >> 4)) % MOS.length];
-      X.px(cx + x, cy + Math.round(y / 1.6 * 1.6) / 1.6 | 0, mix(c, 0xffffff, 0.12));
-    }
-  }
-  // 🎟️ entrén: bussgatan längst ner (asfalt med kantsten och en gul linje), trottoaren av plattor utanför staketet,
-  // entréplatsen innanför med rabatten runt fontänen – och PIXELBERG-bokstäverna + slottet uppe på berget
+  // medaljongerna: i stråkens korsningar och längs promenaden
+  const MF = [[0xe04848, 0xf0c030], [0x3a7bd5, 0xf4f1ea], [0x46a35a, 0xf0c030], [0xd060a0, 0xf4f1ea], [0x228c96, 0xf0c030]];
+  [[220, 350, 15], [679, 296, 15], [991, 296, 15], [1429, 296, 15], [540, 446, 20], [1004, 446, 20], [1436, 446, 20], [1890, 446, 20], [2290, 446, 18]]
+    .forEach(([cx, cy, r], i) => medaljong(X, cx, cy, r, MF[i % MF.length][0], MF[i % MF.length][1], i));
+  // 🎟️ entrén: bussgatan längst ner (asfalt med lagningar och sprickor, kantsten och en gul linje), trottoaren av plattor
+  // utanför staketet, entréplatsen innanför med rabatten runt fontänen – och PIXELBERG-bokstäverna + slottet uppe på berget
   const E = ENTRE;
   for (let y = E.GATA[0]; y < TH; y++) for (let x = 0; x < E.STAKET_X1 + 2; x++) {
-    let c = mix(0x44444e, 0x56565e, hash(x >> 1, y >> 1, 56)); if (hash(x >> 3, y >> 2, 57) > 0.9) c = mul(c, 0.9);
-    if (y === E.GATA[0]) c = 0xc8c0b0; else if (y === E.GATA[0] + 1) c = 0x8a8478;
-    if (y === E.GATA[0] + 18 && (x % 16) < 8) c = 0xf0d060;
-    X.px(x, y, c);
+    const n = vnoise(x, y, 18, 818);
+    let c = ASFALT[n < 0.32 ? 1 : n < 0.7 ? 2 : 3];
+    if (hash(x >> 2, y >> 1, 819) > 0.985) c = ASFALT[4];
+    if (y === E.GATA[0]) c = GRANIT[4]; else if (y === E.GATA[0] + 1) c = GRANIT[2]; else if (y === E.GATA[0] + 2) c = GRANIT[0]; else if (y === E.GATA[0] + 3) c = ASFALT[0];
+    if (y === E.GATA[0] + 18 && (x % 16) < 8) c = 0xf0d060; else if (y === E.GATA[0] + 19 && (x % 16) < 8) c = 0xb8a048;
+    satt(x, y, c, M_ANNAT);
   }
-  for (let y = E.STAKET_Y + 2; y < E.GATA[0]; y++) for (let x = 0; x < E.STAKET_X1; x++) { const rx = x % 10, ry = (y + (Math.floor(x / 10) & 1) * 5) % 10; X.px(x, y, rx === 0 || ry === 0 ? 0xa8a090 : mix(0xd8d0c0, 0xc8c0b0, hash(Math.floor(x / 10), Math.floor(y / 10), 58))); }
-  for (let x = 0; x < E.STAKET_X1; x++) X.px(x, E.STAKET_Y + 1, 0x9a948a);
-  const rab = (cx, cy, rx, ry) => { for (let y = -ry - 3; y <= ry + 3; y++) for (let x = -rx - 3; x <= rx + 3; x++) { const d = Math.hypot(x / (rx + 3), y / (ry + 3)); if (d > 1 || Math.hypot(x / rx, y / ry) < 0.72) continue; const bl = hash(x, y, 59); X.px(cx + x, cy + y, d > 0.9 ? 0x8a8478 : bl > 0.72 ? [0xe0383c, 0xf0c030, 0xf06aa0, 0xffffff][(hash(x, y, 60) * 4) | 0] : bl > 0.4 ? 0x4a8a3a : 0x3a7a2a); } };
+  for (const [cx0, cy0, len] of [[40, 448, 26], [196, 458, 18], [270, 445, 14]]) for (let i = 0; i < len; i++) { const cx = cx0 + i, cy = cy0 + Math.round(Math.sin(i * 0.9 + cx0) * 1.3 + i * 0.12); X.px(cx, cy, ASFALT[0]); X.px(cx, cy - 1, ASFALT[4]); }   // sprickorna
+  for (let y = E.STAKET_Y + 2; y < E.GATA[0]; y++) for (let x = 0; x < E.STAKET_X1; x++) satt(x, y, platta(x, y, ENTREPL, 10, 10, 58), M_PLATTA);
+  for (let x = 0; x < E.STAKET_X1; x++) X.px(x, E.STAKET_Y + 1, GRANIT[2]);
+  galler(X, 146, E.GATA[0] + 4, 12, 4);
+  // rabatterna: kantsten av granit, gräs och blommor i klungor (ljus ovansida, blad under)
+  const rab = (cx, cy, rx, ry) => {
+    for (let y = -ry - 3; y <= ry + 3; y++) for (let x = -rx - 3; x <= rx + 3; x++) {
+      const d = Math.hypot(x / (rx + 3), y / (ry + 3)); if (d > 1 || Math.hypot(x / rx, y / ry) < 0.72) continue;
+      let c;
+      if (d > 0.9) c = x + y < 0 ? GRANIT[3] : GRANIT[1];
+      else if (d > 0.84) c = GRANIT[0];
+      else { const n = vnoise(cx + x, cy + y, 5, 820); c = GRAS[n < 0.4 ? 2 : n < 0.7 ? 3 : 4]; }
+      satt(cx + x, cy + y, c, M_ANNAT);
+    }
+    for (let y = -ry; y <= ry; y += 3) for (let x = -rx; x <= rx; x += 3) {
+      const e = Math.hypot(x / rx, y / ry), d = Math.hypot(x / (rx + 3), y / (ry + 3)); if (e < 0.8 || d > 0.8) continue;
+      if (hash(cx + x, cy + y, 821) < 0.35) continue;
+      const f = [0xe0383c, 0xf0c030, 0xf06aa0, 0xf6f4ec, 0x9a7ae0][(hash(cx + x, cy + y, 822) * 5) | 0], px = cx + x + ((hash(x, y, 823) * 2) | 0), py = cy + y;
+      X.px(px, py, mix(f, 0xffffff, 0.35)); X.px(px + 1, py, f); X.px(px, py + 1, f); X.px(px + 1, py + 1, mul(f, 0.7)); X.px(px + 1, py + 2, GRAS[0]);
+    }
+  };
   rab(E.FONTAN.x, E.FONTAN.y, 46, 20);
   for (const [px, py] of [[52, 300], [278, 300]]) rab(px, py, 12, 6);
   malaBergskylt(X, 166, 196); malaSlott(X, 680, 204); malaVastern(X, 1760, 206); malaMonorail(X, TW);
   // radiobilarnas golv: stålplattor med nitar och en blank strimma – bilarna lämnar inga spår
   for (let y = RADIO.y; y < RADIO.y + RADIO.h; y++) for (let x = RADIO.x; x < RADIO.x + RADIO.w; x++) {
     const lx = x - RADIO.x, ly = y - RADIO.y, px = lx % 25, py = ly % 17;
-    let c = mix(0x50545e, 0x484c56, hash(Math.floor(lx / 25), Math.floor(ly / 17), 58));
+    let c = hash(Math.floor(lx / 25), Math.floor(ly / 17), 58) > 0.5 ? 0x50545e : 0x4a4e58;
     if (px === 0 || py === 0) c = 0x363a44; else if (px === 1 || py === 1) c = 0x62666f;
     if ((px === 3 || px === 22) && (py === 3 || py === 14)) c = 0x7a7e88;
-    if (Math.abs((lx - ly * 1.6) % 90) < 2) c = mix(c, 0xb8c0d0, 0.25);
-    X.px(x, y, c);
+    if (Math.abs((lx - ly * 1.6) % 90) < 2) c = 0x6a707c;
+    satt(x, y, c, M_ANNAT);
+  }
+  // 🪦 kyrkogården i Spökgränd: vissnat gräs i fläckar och en grusgång mellan gravarna
+  const KG = TEMAN.KYRKOGARD, VISSEN = [0x3e4632, 0x4e5638, 0x5e6440, 0x70744c];
+  for (let y = KG.y0 - 2; y < KG.y1 + 2; y++) for (let x = KG.x0; x < Math.min(TW, KG.x1); x++) {
+    const n = vnoise(x, y, 7, 824);
+    let c = VISSEN[n < 0.3 ? 0 : n < 0.55 ? 1 : n < 0.8 ? 2 : 3];
+    if (Math.abs(y - 281 - Math.round(Math.sin(x / 19) * 2)) < 2) c = y % 2 ? 0x8a8070 : 0x9a9080;
+    if (hash(x, y, 825) > 0.94) { c = VISSEN[3]; X.px(x, y - 1, 0x8a8a5a); }
+    satt(x, y, c, M_ANNAT);
   }
   // spöktågets spår (en U-sväng framför spökhuset) och perrongen av gamla plankor
   const { x0, x1, y1, cx } = SPOK_SPAR;
-  const sliper = (x, y, ligg) => { if (ligg) X.rect(x - 4, y, 9, 2, 0x5a4a3a); else X.rect(x, y - 4, 2, 9, 0x5a4a3a); };
+  const sliper = (x, y, ligg) => { if (ligg) { X.rect(x - 4, y, 9, 2, 0x5a4a3a); X.hl(x - 4, y, 9, 0x7a6450); } else { X.rect(x, y - 4, 2, 9, 0x5a4a3a); X.vl(x, y - 4, 9, 0x7a6450); } };
   for (let y = SPOK.y; y <= y1; y += 4) { sliper(x0 - 1, y, true); sliper(x1 - 1, y, true); }
   for (let x = x0; x <= x1; x += 4) sliper(x, y1 - 1, false);
   for (const [ax, ay, bx, by] of [[x0, SPOK.y, x0, y1], [x1, SPOK.y, x1, y1], [x0, y1, x1, y1]]) {
-    if (ax === bx) for (let y = ay; y <= by + 3; y++) { X.px(ax - 3, y, 0x8a8a98); X.px(ax + 3, y, 0x8a8a98); X.px(ax - 3, y - 1, 0xb8b8c4, 0.5); }
-    else for (let x = ax - 3; x <= bx + 3; x++) { X.px(x, ay - 3, 0x8a8a98); X.px(x, ay + 3, 0x8a8a98); X.px(x, ay - 4, 0xb8b8c4, 0.6); }
+    if (ax === bx) for (let y = ay; y <= by + 3; y++) { X.px(ax - 3, y, 0x8a8a98); X.px(ax + 3, y, 0x8a8a98); X.px(ax - 2, y, 0xb8b8c4); X.px(ax + 4, y, 0x5a5a66); }
+    else for (let x = ax - 3; x <= bx + 3; x++) { X.px(x, ay - 3, 0x8a8a98); X.px(x, ay + 3, 0x8a8a98); X.px(x, ay - 4, 0xb8b8c4); X.px(x, ay + 4, 0x5a5a66); }
   }
   for (let y = y1 + 6; y < y1 + 14; y++) for (let x = cx - 26; x < cx + 26; x++) {
     const p = (x - cx + 26) % 9;
-    X.px(x, y, y === y1 + 6 ? 0xc89a68 : p === 0 ? 0x6a4a2a : mix(0xa87a48, 0x98683a, hash(Math.floor((x - cx) / 9), y >> 2, 60)));
+    satt(x, y, y === y1 + 6 ? 0xc89a68 : p === 0 ? 0x6a4a2a : p === 1 ? 0xb88a58 : hash(Math.floor((x - cx) / 9), y >> 2, 60) > 0.5 ? 0xa87a48 : 0x98683a, M_ANNAT);
   }
+  // 🕳️ brunnslock och avloppsgaller
+  for (const [bx, by] of [[118, 250], [560, 352], [905, 346], [1182, 358], [1540, 318], [2060, 347], [2120, 262], [760, 262]]) brunn(X, bx, by, 6);
+  for (const [gx, gy] of [[760, 305], [1100, 305], [1560, 305], [1990, 356], [470, 305], [300, 372]]) galler(X, gx, gy, 10, 4);
+  // 🎉 konfetti: lite överallt, mycket vid karusellen, porten, gränderna och torgen
+  const fest = [[KARUSELL.x, KARUSELL.y, 120, 0.16], [DEKO.konfetti.x, DEKO.konfetti.y, 80, 0.3], [PORT.x, ENTRE.STAKET_Y - 20, 80, 0.18], [DEKO.tekopp.x, DEKO.tekopp.y, 70, 0.12], [DEKO.fontan.x, DEKO.fontan.y, 70, 0.12], [HJUL.x, HJUL.fot + 10, 80, 0.1],
+    ...DEKO.portaler.map((p) => [(p.x0 + p.x1) / 2, p.y, 60, 0.08])];
+  const festKol = [];   // (per kolumn: de festplatser som når dit – så att loopen bara räknar på dem)
+  for (let gx = 0; gx < TW; gx += 4) festKol.push(fest.filter(([fx, , r]) => Math.abs(gx + 1 - fx) < r + 3));
+  for (let gy = P.TORG[0] + 2; gy < TH - 4; gy += 4) for (let gx = 0; gx < TW - 2; gx += 4) {
+    const x = gx + ((hash(gx, gy, 830) * 3) | 0), y = gy + ((hash(gx, gy, 831) * 3) | 0), m = MAT[y * TW + x];
+    if (m === 0 || m === M_ANNAT) continue;
+    let p = 0.012;
+    const nara = festKol[gx >> 2];
+    for (let i = 0; i < nara.length; i++) { const [fx, fy, r, a] = nara[i]; const dx = x - fx, dy = (y - fy) * 1.6; if (dx > r || dx < -r) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < r) p += a * (1 - d / r); }
+    if (hash(gx, gy, 832) < p) konfettibit(X, x, y, (hash(gx, gy, 833) * 64) | 0);
+  }
+  // 🍿 popcorn som spillts framför popcornståndet och vid borden, en vält strut, glass och biljettstumpar
+  const pc = STAND.find((s) => s.id === 'popcorn');
+  if (pc) for (let y = pc.y + 2; y < pc.y + 72; y += 3) for (let x = pc.cx - 70; x < pc.cx + 70; x += 3) {
+    const d = Math.hypot((x - pc.cx - 6) / 70, (y - pc.y - 14) / 50);
+    if (d < 1 && hash(x, y, 834) < 0.34 * (1 - d) ** 1.4) popcorn(X, x + ((hash(x, y, 835) * 2) | 0), y, hash(x, y, 836) > 0.5);
+  }
+  for (const u of UTESERVERING.slice(3)) for (let k = 0; k < 7; k++) popcorn(X, u.x - 18 + Math.floor(hash(u.x, k, 837) * 36), u.y + 2 + Math.floor(hash(u.y, k, 838) * 8), k & 1);
+  if (pc) popcornstrut(X, pc.cx + 22, pc.y + 36);
+  const gl = STAND.find((s) => s.id === 'glass'), sv = STAND.find((s) => s.id === 'sockervadd');
+  if (gl) { glassklick(X, gl.cx + 18, gl.y + 14); glassklick(X, gl.cx - 30, gl.y + 50, 0xf4ecd8); }
+  if (sv) for (let k = 0; k < 9; k++) { const x = sv.cx - 30 + Math.floor(hash(k, 1, 839) * 60), y = sv.y + 6 + Math.floor(hash(k, 2, 839) * 22); X.px(x, y, 0xffd2e6); X.px(x + 1, y, 0xf898c0); X.px(x, y + 1, 0xd8a8c8); }   // sockervaddstussar
+  for (const [bx, by] of [[168, 404], [244, 414], [300, 396], [236, 330], [420, 300], [1350, 290]]) biljett(X, bx, by);
+  // 🌑 markskuggorna: ljuset uppifrån vänster – under och till höger om allt som står på marken
+  for (const s of STAND) markskugga(X, s.x, s.x + s.w - 1, s.y, 7, 5);
+  for (const Fa of FASADER) markskugga(X, Fa.x - 2, Fa.x + Fa.w + 1, MAINSTREET_Y, 6, 4);
+  for (const s of STALL) markskugga(X, s.x, s.x + s.w - 1, s.y, 5, 3);
+  markskugga(X, BILJETT.x, BILJETT.x + BILJETT.w - 1, BILJETT.y, 5, 3);
+  markskugga(X, BANA.station.x, BANA.station.x + BANA.station.w - 1, BANA.station.y, 6, 4);
+  markskugga(X, SPOK.x, SPOK.x + SPOK.w - 1, SPOK.y, 8, 5);
+  markskugga(X, RADIO.x, RADIO.x + RADIO.w - 1, RADIO.y, 4, 4);
+  markskugga(X, HJUL.x - 50, HJUL.x + 50, HJUL.fot, 4, 3);
+  skuggEllips(X, KARUSELL.x + 6, KARUSELL.y + 4, KARUSELL.rx + 4, KARUSELL.ry + 3);
+  for (let x = 0; x < TW; x++) { skugga(X, x, P.TORG[0]); if (bayer(x, P.TORG[0] + 1) < 0.5) skugga(X, x, P.TORG[0] + 1); }   // häckens skugga på plattorna
   return X.flush();
 }
 

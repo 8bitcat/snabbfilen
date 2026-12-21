@@ -24,8 +24,15 @@ function fasadBild(Fa, natt) {
   const w = Fa.w;
   return bild(`fasad|${Fa.id}|${natt ? 1 : 0}`, w + 16, H + 36, 8, H + 6, (P) => {
     const x0 = 0, x1 = w - 1, gy = 0, top = -H + 22, pal = Fa.pal;
-    // väggen: puts i pastell med en ljus list mellan våningarna och hörnkedjor
-    fyll(P, x0, top, x1, gy - 1, (X, Y) => tone(pal, 0.66 + (hash(X >> 1, Y >> 1, 3) - 0.5) * 0.08 - X / w * 0.1 + ((X < 3 || X > w - 4) && (Y - top) % 6 < 3 ? 0.18 : 0), X, Y));
+    // väggen: liggande panel i pastell (omritad 2026-12-21: platta bräder i stället för fläckig puts) – varje bräda har en
+    // ljus överkant och en skuggad underkant, hörnkedjorna är vita kvadrar med ljus vänsterkant
+    const BAS = mix(pal[2], pal[3], 0.6);
+    fyll(P, x0, top, x1, gy - 1, (X, Y) => {
+      const r = (Y - top) & 3, hk = (X < 3 || X > w - 4) && (Y - top) % 8 < 5;
+      if (hk) return (Y - top) % 8 === 4 ? VIT[1] : X === 0 || X === w - 3 ? VIT[4] : VIT[3];
+      if (X === 3 || X === w - 4) return pal[1];                                   // skuggan bredvid hörnkedjan
+      return r === 0 ? pal[3] : r === 3 ? pal[2] : X > w - 10 ? mix(BAS, pal[2], 0.35) : BAS;
+    });
     P.hl(x0, -52, w, VIT[4]); P.hl(x0, -51, w, VIT[2]); P.hl(x0, -50, w, 0x000000, 0.15);
     // takkrönet: parapet med balustrad, ett mittparti med spira och en liten flagga
     fyll(P, x0 - 2, top - 8, x1 + 2, top, (X, Y) => tone(VIT, (Y === top - 8 ? 0.98 : Y === top ? 0.45 : 0.8) - (X - x0) / w * 0.1, X, Y));
