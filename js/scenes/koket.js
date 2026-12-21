@@ -132,79 +132,255 @@ const CARD = { x0: 4, x1: 112, y0: 4, y1: 94 };
 const KIND = { gryta1: 'gryta', gryta2: 'gryta', panna1: 'panna', panna2: 'panna', form: 'form', skal: 'skal', mixer: 'mixer', tallrik: 'tallrik' };
 
 // ================= målat en gång: väggen, bänken, spisen, ugnen =================
+// (Carl 2026-12-21: «gör om allting så det blir fint» – omritat i Landets kvalitet: platta ytor med
+// ramper i 3–5 toner, ljus uppifrån vänster, skuggor under det som står på bänken och hänger på väggen,
+// luckor med ådring och mässingsknoppar, ugnen med glas och glans, plattorna med ringar i tre toner.)
+const WOOD = [0x3e2412, 0x5e3a1c, 0x7a4c26, 0x96602f, 0xb27a40, 0xcc9658];
+const BEECH = [0x7a4a20, 0xa86e34, 0xc48a48, 0xdaa462, 0xeec080];
+const BRASS = [0x5a3a12, 0x9a6a22, 0xd09a38, 0xffe08a];
+const STONE = [0x9a9282, 0xb8b0a0, 0xd2cbbb, 0xe4ddcf, 0xf4efe4];
+const STEEL = [0x3a3e46, 0x6a707a, 0x9aa0aa, 0xc8ccd4, 0xeef0f4];
+const GLASS = [0x16161c, 0x1e1e26, 0x2a2a34, 0x3a3a48, 0x5a5a6a];
+const TILE = [0xc4bcae, 0xe2dccf, 0xf2ede2, 0xfffaf0];
 let BG = null;
+const shadeEll = (P, cx, cy, rx, ry, f) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) P.darken(x, y, 1, 1, f); };
+// ådringen: vågiga fibrer längs virket. a = tvärs fibrerna, b = längs. -1 mörk fiber, +1 ljus strimma, 0 grundton
+function grain(a, b, seed, mod = 23) {
+  const off = Math.round(Math.sin(b * 0.12 + seed) * 1.4 + Math.sin(b * 0.045 + seed * 1.7) * 2.2);
+  const m = (((a + off) * 5 + seed * 13) % mod + mod) % mod;
+  if (m < 2) return -1;
+  if (m === (mod >> 1) || (m === (mod >> 1) + 1 && ((b >> 3) + seed) % 2 === 0)) return 1;
+  return 0;
+}
+// en skåplucka: ram (stilar lodrätt, reglar vågrätt) runt en infälld fyllning, ljus kant uppe/vänster
+function lucka(P, x0, y0, w, h, seed, F = 4) {
+  const x1 = x0 + w - 1, y1 = y0 + h - 1;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const inP = x >= x0 + F && x <= x1 - F && y >= y0 + F && y <= y1 - F;
+    const stile = !inP && (x < x0 + F || x > x1 - F);
+    let ti = (inP ? 3 : 4) + (inP || stile ? grain(x, y, seed + (inP ? 3 : 0)) : grain(y, x, seed + 7));   // ramen ljusare än den infällda fyllningen
+    if (y === y0 || x === x0) ti = 5;
+    else if (y === y1 || x === x1) ti = 1;
+    else if (inP) {
+      if (y === y0 + F || x === x0 + F) ti = 1;                     // ramens skugga på fyllningen
+      else if (y === y0 + F + 1 || x === x0 + F + 1) ti = Math.min(ti, 2);
+      else if (y === y1 - F || x === x1 - F) ti = 4;                // fasen nere/höger fångar ljuset
+    } else if (y === y1 - 1 || x === x1 - 1) ti = Math.min(ti, 2);
+    P.px(x, y, WOOD[Math.max(0, Math.min(5, ti))]);
+  }
+  // en kvist i fyllningen
+  if (F > 2) {
+    const kx = x0 + F + 4 + Math.floor(hash(seed, 1, 5) * (w - 2 * F - 10)), ky = y0 + F + 5 + Math.floor(hash(seed, 2, 5) * (h - 2 * F - 12));
+    for (const [dx, dy, c] of [[-1, -2, 2], [0, -2, 2], [-2, -1, 2], [-1, -1, 1], [0, -1, 1], [1, -1, 2], [-2, 0, 2], [-1, 0, 1], [0, 0, 0], [1, 0, 1], [-1, 1, 2], [0, 1, 1], [1, 1, 4], [-1, 2, 2], [0, 2, 4]]) P.px(kx + dx, ky + dy, WOOD[c]);
+  }
+}
+// mässingsknopp 4×4 med ljuset uppe till vänster och skugga nere till höger
+const KNOPP = ['.22.', '2321', '2210', '.10.'];
+function knopp(P, cx, cy) {
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (KNOPP[j][i] !== '.') P.darken(cx - 1 + i, cy - 1 + j, 1, 1, 0.62);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const ch = KNOPP[j][i]; if (ch !== '.') P.px(cx - 2 + i, cy - 2 + j, BRASS[+ch]); }
+}
+// skåpraden under bänken: lådor överst, luckor under, sockel
+function skap(P, x0, x1, seed) {
+  P.rect(x0, 153, x1 - x0 + 1, 56, WOOD[0]);
+  const n = 2, dw = Math.floor((x1 - x0 + 1) / n);
+  for (let d = 0; d < n; d++) {
+    const dx0 = x0 + d * dw, w = (d === n - 1 ? x1 - dx0 + 1 : dw) - 1;
+    lucka(P, dx0, 155, w, 11, seed + d * 5, 2);
+    knopp(P, dx0 + (w >> 1), 160);
+    lucka(P, dx0, 167, w, 42, seed + d * 5 + 2);
+    knopp(P, d === 0 ? dx0 + w - 7 : dx0 + 6, 175);
+  }
+  for (let x = x0; x <= x1; x++) { P.px(x, 153, 0x24160a); P.px(x, 154, WOOD[1]); }
+}
+// små siffror till ugnens display (3×5)
+const DIG = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 0: ['111', '101', '101', '101', '111'] };
 function paintBg() {
   const P = new Pix(FW, FH);
-  // kakelväggen: vitt tunnelbanekakel med grå fogar, lite gulare upptill (köksljus)
+  // kakelväggen: vitt tunnelbanekakel med fogar, varje platta med ljus kant uppe/vänster
   for (let y = 0; y < 96; y++) for (let x = 0; x < FW; x++) {
     const row = Math.floor(y / 6), off = row & 1 ? 6 : 0, fx = (x + off) % 12, fy = y % 6;
-    let c = mix(0xf4f0e6, 0xe2ddd0, y / 96);
-    if (fy === 5 || fx === 11) c = 0xc8c2b4;
-    else if (fy === 0 || fx === 0) c = mix(c, 0xffffff, 0.5);
-    P.px(x, y, mix(c, 0x000000, (hash(x >> 2, y >> 2, 3) - 0.5) * 0.04));
+    P.px(x, y, fy === 5 || fx === 11 ? TILE[0] : fy === 0 || fx === 0 ? TILE[3] : fy === 4 || fx === 10 ? TILE[1] : TILE[2]);
   }
-  // grytlisten (stålrör med krokar)
-  P.rect(124, 20, 168, 2, 0x8a909a); P.hl(124, 20, 168, 0xd8dce4); P.rect(122, 18, 3, 6, 0x5a606a); P.rect(291, 18, 3, 6, 0x5a606a);
-  for (const k of ['gryta1', 'gryta2', 'panna1', 'panna2']) { const x = RACK[k].x; P.vl(x, 22, 4, 0x5a606a); P.px(x + 1, 25, 0x5a606a); }
-  // hyllan för formen (till höger)
-  P.rect(312, 62, 68, 3, 0x8a5a30); P.hl(312, 62, 68, 0xb07a48); P.hl(312, 64, 68, 0x5a3a1e);
-  for (const x of [318, 372]) { P.vl(x, 65, 5, 0x5a3a1e); P.px(x - 1, 69, 0x5a3a1e); }
+  // grytlisten (stålrör med fästen och S-krokar) + skuggan på kaklet
+  P.darken(125, 22, 168, 1, 0.84);
+  P.hl(124, 20, 168, STEEL[4]); P.hl(124, 21, 168, STEEL[2]);
+  for (const x of [122, 291]) { P.darken(x + 1, 18, 3, 7, 0.84); P.rect(x, 17, 3, 7, STEEL[1]); P.vl(x, 17, 7, STEEL[3]); P.hl(x, 23, 3, STEEL[0]); }
+  for (const k of ['gryta1', 'gryta2', 'panna1', 'panna2']) { const x = RACK[k].x; P.vl(x, 22, 4, STEEL[1]); P.px(x + 1, 25, STEEL[0]); P.px(x - 1, 22, STEEL[3]); }
+  // redskapslisten till höger: slev, visp, stekspade och en rutig grytlapp
+  P.darken(301, 22, 62, 1, 0.84);
+  P.hl(300, 20, 62, STEEL[4]); P.hl(300, 21, 62, STEEL[2]);
+  for (const x of [298, 361]) { P.darken(x + 1, 18, 3, 7, 0.84); P.rect(x, 17, 3, 7, STEEL[1]); P.vl(x, 17, 7, STEEL[3]); P.hl(x, 23, 3, STEEL[0]); }
+  //   slev
+  P.darken(310, 24, 1, 16, 0.84); shadeEll(P, 311.5, 44, 3.5, 2.6, 0.84);
+  P.vl(308, 22, 18, STEEL[3]); P.vl(309, 22, 18, STEEL[1]);
+  for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) if ((x / 3.5) ** 2 + (y / 2.6) ** 2 <= 1) P.px(309 + x, 42 + y, y < 0 ? (x < 0 ? STEEL[4] : STEEL[3]) : x < 1 ? STEEL[2] : STEEL[1]);
+  P.hl(307, 41, 4, STEEL[0]);
+  //   vispen
+  P.darken(324, 24, 1, 8, 0.84); shadeEll(P, 325, 40, 3.6, 7.2, 0.9);
+  P.vl(322, 22, 10, 0x4a4a56); P.vl(323, 22, 10, 0x2a2a32); P.px(322, 22, 0x8a8a98);
+  for (let a = 0; a < 64; a++) { const th = a / 64 * Math.PI * 2, x = Math.round(322.5 + Math.cos(th) * 3.2), y = Math.round(39 + Math.sin(th) * 7); P.px(x, y, Math.cos(th) < -0.2 ? STEEL[4] : Math.cos(th) > 0.3 ? STEEL[1] : STEEL[3]); }
+  P.vl(322, 33, 13, STEEL[3]); P.vl(323, 33, 13, STEEL[2]);
+  //   stekspaden (trähandtag, svart blad med spår)
+  P.darken(337, 24, 2, 22, 0.84);
+  P.vl(335, 22, 14, WOOD[4]); P.vl(336, 22, 14, WOOD[2]); P.px(335, 23, WOOD[0]); P.px(336, 23, WOOD[0]);
+  P.rect(333, 36, 6, 9, 0x2a2a32); P.vl(333, 36, 9, 0x5a5a66); P.hl(333, 36, 6, 0x4a4a56); P.hl(334, 44, 5, 0x1a1a20);
+  for (const x of [335, 337]) P.vl(x, 38, 5, 0x14141a);
+  //   grytlappen (röd och gräddvit ruta)
+  P.darken(349, 26, 11, 11, 0.84);
+  P.vl(352, 22, 3, 0xa82a2a); P.vl(354, 22, 3, 0xa82a2a); P.hl(352, 22, 3, 0xd84a4a);
+  for (let y = 25; y < 35; y++) for (let x = 348; x < 358; x++) {
+    const e = x === 348 || y === 25 ? 1 : x === 357 || y === 34 ? -1 : 0;
+    const chk = ((x - 348) >> 1) + ((y - 25) >> 1) & 1;
+    P.px(x, y, e < 0 ? 0x7a1e1e : e > 0 ? (chk ? 0xf06a5a : 0xfffaf0) : chk ? 0xc83a3a : 0xf4ead8);
+  }
+  // hyllan för formen (till höger) med konsoler och skugga på kaklet
+  const hylla = (x0, x1, y) => {
+    P.darken(x0 + 1, y + 3, x1 - x0, 2, 0.84);
+    P.hl(x0, y, x1 - x0, WOOD[5]); P.hl(x0, y + 1, x1 - x0, WOOD[3]); P.hl(x0, y + 2, x1 - x0, WOOD[1]);
+    P.px(x0, y + 1, WOOD[4]); P.px(x1 - 1, y + 1, WOOD[2]);
+    for (let x = x0; x < x1; x += 7) P.px(x + (x * 3 % 5), y + 1, WOOD[2]);   // ådringen i hyllkanten
+  };
+  const konsol = (x, y) => {
+    P.darken(x + 2, y + 1, 1, 6, 0.8);
+    for (let k = 0; k < 6; k++) { P.px(x, y + k, STEEL[k < 1 ? 3 : 1]); P.px(x + 1, y + k, STEEL[0]); }
+    for (let k = 0; k < 4; k++) P.px(x - 1 - k, y + 4 - k - 1, k === 3 ? STEEL[0] : STEEL[1]);
+  };
+  hylla(312, 380, 62); for (const x of [320, 374]) konsol(x, 65);
   // ingredienshyllan
-  P.rect(SHELF.x0, SHELF.y, SHELF.x1 - SHELF.x0, 3, 0x9a6a3a); P.hl(SHELF.x0, SHELF.y, SHELF.x1 - SHELF.x0, 0xc89a68); P.hl(SHELF.x0, SHELF.y + 3, SHELF.x1 - SHELF.x0, 0x5a3a1e);
-  for (const x of [SHELF.x0 + 6, SHELF.x1 - 8]) { P.rect(x, SHELF.y + 3, 2, 5, 0x5a3a1e); }
-  // bänkskivan: ljus sten med kant
-  for (let y = 96; y < 150; y++) for (let x = 0; x < FW; x++) {
-    let c = mix(0xd8d2c4, 0xc4bcac, (y - 96) / 54);
-    if (hash(x, y, 11) > 0.93) c = mix(c, 0x8a8478, 0.35);
+  hylla(SHELF.x0, SHELF.x1, SHELF.y); for (const x of [SHELF.x0 + 8, SHELF.x1 - 8]) konsol(x, SHELF.y + 3);
+  // eluttaget på stänkskyddet
+  P.darken(334, 83, 12, 9, 0.86);
+  P.rect(332, 81, 12, 9, 0xfff8ec); P.hl(332, 81, 12, 0xffffff); P.vl(332, 81, 9, 0xffffff); P.hl(333, 89, 11, 0xc8c0b2); P.vl(343, 82, 8, 0xc8c0b2);
+  for (const sx of [334, 339]) { P.rect(sx, 83, 4, 4, 0xe2dccf); P.hl(sx, 83, 4, 0xb0a898); P.px(sx + 1, 85, 0x5a5048); P.px(sx + 2, 85, 0x5a5048); }
+
+  // bänkskivan: ljus sten med kontaktskugga mot väggen, glesa korn och en framkant i tre toner
+  for (let y = 96; y < 149; y++) for (let x = 0; x < FW; x++) {
+    let c = y === 96 ? STONE[0] : y < 99 ? STONE[1] : STONE[2];
+    const h = hash(x, y, 11);
+    if (y > 98) { if (h > 0.972) c = STONE[1]; else if (h < 0.02) c = STONE[3]; else if (h > 0.955 && hash(x + 1, y, 11) > 0.6) c = STONE[1]; }
     P.px(x, y, c);
   }
-  P.hl(0, 96, FW, 0xa8a090); P.hl(0, 149, FW, 0xf2eee4); P.rect(0, 150, FW, 3, 0x8a8274);
-  // skåpen under (trä), handtag
-  for (let y = 153; y < FH; y++) for (let x = 0; x < FW; x++) {
-    const door = x < 138 ? Math.floor(x / 69) : x > 250 ? 2 + Math.floor((x - 251) / 67) : -1;
-    if (door < 0) continue;
-    const dx0 = x < 138 ? door * 69 : 251 + (door - 2) * 67, lx = x - dx0;
-    let c = mix(0x9a6a3a, 0x7a5028, (y - 153) / 63);
-    if (lx < 2 || y === 156 || y === FH - 3) c = mul(c, 0.72);
-    else if (lx === 2 || y === 157) c = mix(c, 0xffffff, 0.15);
-    P.px(x, y, mix(c, 0x3a2410, (hash(x >> 1, y, 13) - 0.5) * 0.12));
+  P.hl(0, 149, FW, STONE[4]); P.hl(0, 150, FW, STONE[3]); P.hl(0, 151, FW, STONE[2]); P.hl(0, 152, FW, STONE[0]);
+  // skåpen under: lådor och luckor med ådring och mässingsknoppar, mörk sockel
+  skap(P, 0, 137, 3); skap(P, 252, FW - 1, 11);
+  for (let x = 0; x < FW; x++) { P.px(x, 209, 0x120a04); for (let y = 210; y < FH; y++) P.px(x, y, y === FH - 1 ? 0x1a100a : 0x2a1a0e); }
+
+  // spishällen: svart glas i en stålram, reflexer i platta band, plattorna med ringar i tre toner
+  for (let y = 100; y < 148; y++) for (let x = 138; x < 252; x++) {
+    let c = GLASS[1];
+    const u = (x - 140) + (y - 102) * 1.8;
+    if (x < 214 && ((u >= 8 && u < 13) || (u >= 17 && u < 19))) c = GLASS[2];
+    if (y === 100 || x === 138) c = STEEL[3];
+    else if (y === 147 || x === 251) c = STEEL[1];
+    else if (y === 101 || x === 139) c = GLASS[0];
+    P.px(x, y, c);
   }
-  for (const x of [60, 78, 300, 318]) { P.rect(x, 172, 2, 10, 0xd8d8de); P.px(x, 172, 0xffffff); }
-  P.rect(0, FH - 3, FW, 3, 0x3a2a1e);
-  // spishällen: svart glas med fyra plattor (ringar) och en reflex
-  for (let y = 100; y < 148; y++) for (let x = 138; x < 252; x++) P.px(x, y, mix(0x1a1a20, 0x2a2a32, (y - 100) / 48));
-  P.hl(138, 100, 114, 0x4a4a56); P.hl(138, 147, 114, 0x0a0a0e); P.vl(138, 100, 48, 0x3a3a44); P.vl(251, 100, 48, 0x0a0a0e);
-  for (let k = 0; k < 18; k++) P.px(144 + k, 106 + (k >> 2), 0x5a5a68);
-  for (const b of BURN) ring(P, b.x, b.y, 17, 6.5, 0x4a4a56, 0x34343c);
-  // panelen med vreden
-  P.rect(138, 152, 114, 10, 0x2a2a32); P.hl(138, 152, 114, 0x5a5a66);
-  // ugnen
-  P.rect(OVEN.x0, OVEN.y0, OVEN.x1 - OVEN.x0, OVEN.y1 - OVEN.y0, 0x2e2e36); P.hl(OVEN.x0, OVEN.y0, OVEN.x1 - OVEN.x0, 0x6a6a76);
-  P.rect(OVEN.x0 + 6, OVEN.y0 + 3, OVEN.x1 - OVEN.x0 - 12, 3, 0xc8ccd4); P.hl(OVEN.x0 + 6, OVEN.y0 + 3, OVEN.x1 - OVEN.x0 - 12, 0xffffff); // handtaget
-  P.rect(OVEN.x0 + 10, OVEN.y0 + 10, OVEN.x1 - OVEN.x0 - 20, 30, 0x101014); P.box(OVEN.x0 + 9, OVEN.y0 + 9, OVEN.x1 - OVEN.x0 - 18, 32, 0x4a4a56);
-  // diskhon: stålho med kant och kran
+  for (let x = 141; x < 151; x++) P.px(x, 102, GLASS[3]);
+  for (const b of BURN) {
+    for (let y = -7; y <= 7; y++) for (let x = -18; x <= 18; x++) if ((x / 17) ** 2 + (y / 6.5) ** 2 <= 1) P.px(b.x + x, b.y + y, GLASS[0]);
+    for (const [rx, ry, ton] of [[17, 6.5, 0], [16.2, 6, 0], [12.5, 4.6, 1], [6, 2.2, 2]]) {
+      for (let a = 0; a < 160; a++) {
+        const th = a / 160 * Math.PI * 2, lit = -(Math.cos(th) * 0.5 + Math.sin(th));
+        const c = ton === 2 ? GLASS[2] : lit > 0.35 ? GLASS[4 - ton] : lit > -0.35 ? GLASS[3 - ton] : GLASS[2];
+        P.px(Math.round(b.x + Math.cos(th) * rx), Math.round(b.y + Math.sin(th) * ry), c);
+      }
+    }
+  }
+  // panelen med vreden (vreden ritas varje bild) och en liten display i mitten
+  P.hl(138, 152, 114, 0x6a6a78); P.rect(138, 153, 114, 10, 0x2e2e38); P.hl(138, 163, 114, 0x1c1c22); P.vl(138, 153, 10, 0x4a4a56); P.vl(251, 153, 10, 0x1c1c22);
+  P.rect(186, 154, 21, 7, 0x0e1a14); P.hl(186, 154, 21, 0x1a1a20); P.vl(186, 154, 7, 0x1a1a20); P.hl(186, 160, 21, 0x5a5a66);
+  [1, 2, ':', 0, 0].reduce((x, ch) => {
+    if (ch === ':') { P.px(x, 156, 0x3ac070); P.px(x, 158, 0x3ac070); return x + 2; }
+    DIG[ch].forEach((r, j) => [...r].forEach((b, i) => b === '1' && P.px(x + i, 155 + j, 0x3ac070))); return x + 4;
+  }, 188);
+  // ugnen: huset i stål, luckan med handtag, glasfönster med glans, galler och lampa, ventilationsspår
+  P.rect(138, 164, 114, 45, 0x2a2a34); P.vl(138, 164, 45, 0x5a5a68); P.vl(251, 164, 45, 0x1c1c22);
+  P.vl(139, 164, 3, 0x3a3a46);
+  for (let y = 165; y < 209; y++) for (let x = OVEN.x0; x < OVEN.x1; x++) {
+    P.px(x, y, y === 165 ? 0x7a7a88 : x === OVEN.x0 ? 0x5a5a68 : y === 208 || x === OVEN.x1 - 1 ? 0x22222a : 0x3e3e4a);
+  }
+  P.darken(149, 170, 92, 2, 0.7);
+  P.hl(148, 167, 92, STEEL[4]); P.hl(148, 168, 92, STEEL[3]); P.hl(148, 169, 92, STEEL[1]); P.vl(148, 167, 3, STEEL[2]); P.vl(239, 167, 3, STEEL[0]);
+  for (const x of [150, 236]) P.rect(x, 170, 2, 1, STEEL[0]);
+  const WX0 = OVEN.x0 + 10, WX1 = OVEN.x1 - 10, WY0 = OVEN.y0 + 10, WY1 = OVEN.y0 + 40;
+  P.box(WX0 - 1, WY0 - 1, WX1 - WX0 + 2, WY1 - WY0 + 2, 0x14141a); P.hl(WX0 - 1, WY1 + 1, WX1 - WX0 + 2, 0x5a5a68); P.vl(WX1 + 1, WY0 - 1, WY1 - WY0 + 3, 0x5a5a68);
+  for (let y = WY0; y < WY1; y++) for (let x = WX0; x < WX1; x++) {
+    const back = x >= WX0 + 5 && x < WX1 - 5 && y >= WY0 + 3 && y < WY1 - 3;
+    let c = back ? GLASS[1] : GLASS[0];
+    if (y === WY0 + 15 && x > WX0 + 1 && x < WX1 - 2) c = GLASS[3];         // gallret
+    else if (y === WY0 + 16 && x > WX0 + 1 && x < WX1 - 2) c = GLASS[0];
+    const u = (x - WX0) + (y - WY0) * 1.4;
+    if ((u >= 3 && u < 7) || (u >= 10 && u < 12)) c = GLASS[3];             // glansen på glaset
+    else if (u >= 108 && u < 111) c = GLASS[2];
+    P.px(x, y, c);
+  }
+  for (let x = WX0 + 4; x < WX1 - 4; x += 6) P.vl(x, WY0 + 13, 2, GLASS[2]);
+  P.rect(WX1 - 8, WY0 + 1, 3, 2, 0x8a7a4a); P.px(WX1 - 8, WY0 + 1, 0xe0c878);  // lampan
+  for (let x = 150; x < 238; x += 6) { P.rect(x, 205, 3, 1, 0x14141a); P.rect(x, 206, 3, 1, 0x5a5a66); }
+  for (let x = 138; x < 252; x++) { P.px(x, 209, 0x0e0e12); for (let y = 210; y < FH; y++) P.px(x, y, y === FH - 1 ? 0x16161c : 0x202028); }
+
+  // diskhon: stålho i bänken – kant, skuggade väggar uppe/vänster, ljusa nere/höger, botten med silen
   for (let y = SINK.y0; y < SINK.y1; y++) for (let x = SINK.x0; x < SINK.x1; x++) {
-    const e = Math.min(x - SINK.x0, SINK.x1 - 1 - x, y - SINK.y0, SINK.y1 - 1 - y);
-    P.px(x, y, e < 2 ? 0xd8dce4 : e < 4 ? 0x9aa0aa : mix(0x7a808a, 0xa8aeb8, (y - SINK.y0) / 38));
+    const ix = x - SINK.x0, iy = y - SINK.y0, rx = SINK.x1 - 1 - x, ry = SINK.y1 - 1 - y, e = Math.min(ix, iy, rx, ry);
+    let c;
+    if (e === 0) c = STONE[0];
+    else if (e === 1) c = ix === 1 || iy === 1 ? STEEL[4] : STEEL[3];
+    else if (e === 2) c = STEEL[3];
+    else if (e < 6) c = iy === e ? STEEL[0] : ix === e ? STEEL[1] : ry === e ? STEEL[4] : STEEL[3];
+    else c = iy < 9 || ix < 8 ? 0x868c96 : STEEL[2];
+    P.px(x, y, c);
   }
-  P.rect(289, 140 - 3, 2, 1, 0x3a3e46);
-  for (let y = 84; y < 106; y++) P.rect(288, y, 3, 1, y < 86 ? 0xd8dce4 : 0xb8bec8);   // kranen
-  for (let x = 288; x < 302; x++) P.rect(x, 84, 1, 3, 0xd8dce4);
-  P.rect(300, 86, 3, 4, 0xb8bec8); P.rect(284, 100, 11, 4, 0x9aa0aa); P.hl(284, 100, 11, 0xd8dce4);
-  // skärbrädan (trä med ådring) och kniven
+  for (let y = -2; y <= 2; y++) for (let x = -4; x <= 4; x++) { const d = (x / 4.4) ** 2 + (y / 2.4) ** 2; if (d <= 1) P.px(290 + x, 133 + y, d > 0.55 ? (y < 0 ? STEEL[1] : STEEL[3]) : (x + y) & 1 ? 0x2e323a : 0x4a4e56); }
+  // kranen: pelare och pip i fyra toner, spak, fot och skugga
+  P.darken(291, 89, 2, 11, 0.82); P.darken(289, 88, 14, 1, 0.82); shadeEll(P, 292, 104.5, 7, 1.6, 0.8);
+  for (let y = 86; y < 101; y++) [STEEL[4], STEEL[3], STEEL[2], STEEL[1]].forEach((c, i) => P.px(287 + i, y, c));
+  for (let x = 287; x < 302; x++) [STEEL[4], STEEL[3], STEEL[2], STEEL[1]].forEach((c, j) => P.px(x, 84 + j, x === 287 && j === 0 ? TILE[2] : c));
+  P.rect(299, 88, 3, 3, STEEL[2]); P.vl(299, 88, 3, STEEL[3]); P.vl(301, 88, 3, STEEL[1]); P.hl(299, 91, 3, STEEL[0]);
+  P.darken(294, 98, 1, 2, 0.8); P.rect(291, 96, 3, 4, STEEL[2]); P.vl(291, 96, 4, STEEL[4]); P.vl(293, 96, 4, STEEL[1]); P.hl(291, 96, 3, STEEL[3]);   // spaken på foten
+  P.hl(284, 100, 10, STEEL[4]); P.hl(283, 101, 12, STEEL[3]); P.hl(283, 102, 12, STEEL[2]); P.hl(284, 103, 10, STEEL[1]);
+
+  // skärbrädan (bok med ådring, tjocklek, hål att hänga den i) och kniven, med skugga på bänken
+  P.darken(BOARD.x1, BOARD.y0 + 2, 2, BOARD.y1 - BOARD.y0, 0.8); P.darken(BOARD.x0 + 2, BOARD.y1, BOARD.x1 - BOARD.x0 - 2, 2, 0.8);
   for (let y = BOARD.y0; y < BOARD.y1; y++) for (let x = BOARD.x0; x < BOARD.x1; x++) {
     const e = Math.min(x - BOARD.x0, BOARD.x1 - 1 - x, y - BOARD.y0, BOARD.y1 - 1 - y);
-    let c = mix(0xd8a868, 0xc08a4a, ((y + Math.sin(x * 0.3) * 2) % 5) / 5);
-    if (e === 0) c = 0x7a4a20; else if (e === 1) c = 0xe8c088;
+    let c;
+    if (e === 0) c = BEECH[0];
+    else if (y >= BOARD.y1 - 3) c = BEECH[1];
+    else if (y === BOARD.y0 + 1 || x === BOARD.x0 + 1) c = BEECH[4];
+    else if (x === BOARD.x1 - 2) c = BEECH[2];
+    else c = BEECH[Math.max(0, Math.min(4, 3 + grain(y, x, 4, 13)))];
     P.px(x, y, c);
   }
-  P.rect(BOARD.x1 - 12, BOARD.y0 + 6, 2, 22, 0xd8dce4); P.vl(BOARD.x1 - 12, BOARD.y0 + 6, 22, 0xffffff); P.rect(BOARD.x1 - 13, BOARD.y0 + 26, 4, 8, 0x2a2a32); // kniven
-  // mixerns fot
-  P.rect(MIXER.x - 8, MIXER.y - 8, 16, 9, 0x2a2a32); P.hl(MIXER.x - 8, MIXER.y - 8, 16, 0x5a5a66); P.rect(MIXER.x - 2, MIXER.y - 5, 4, 3, 0xd84a3a);
+  for (const [dx, dy, c] of [[1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 1], [2, 1, 1], [3, 1, 2], [0, 2, 0], [1, 2, 1], [2, 2, 2], [3, 2, 3], [1, 3, 2], [2, 3, 3]]) P.px(BOARD.x0 + 4 + dx, BOARD.y0 + 13 + dy, c === 0 ? BEECH[0] : STONE[c - 1]);
+  const KX = BOARD.x1 - 13;
+  P.darken(KX + 3, BOARD.y0 + 6, 1, 28, 0.84);
+  for (let y = BOARD.y0 + 4; y < BOARD.y0 + 26; y++) { const tip = y < BOARD.y0 + 7; P.px(KX, y, tip ? STEEL[3] : STEEL[4]); P.px(KX + 1, y, STEEL[3]); if (!tip || y === BOARD.y0 + 6) P.px(KX + 2, y, STEEL[1]); }
+  P.hl(KX - 1, BOARD.y0 + 26, 5, STEEL[2]);
+  P.rect(KX - 1, BOARD.y0 + 27, 5, 7, 0x2a2a32); P.vl(KX - 1, BOARD.y0 + 27, 7, 0x4a4a56); P.vl(KX + 3, BOARD.y0 + 27, 7, 0x1a1a20);
+  for (const y of [BOARD.y0 + 29, BOARD.y0 + 32]) P.px(KX + 1, y, STEEL[3]);
+  // markskuggorna under bunken och tallriken (de ritas varje bild ovanpå)
+  shadeEll(P, BOWL.x + 2, BOWL.y + 5, 15, 3, 0.8);
+  shadeEll(P, PLATE.x + 2, PLATE.y + 2, 21, 9, 0.8);
+  // mixerns fot: svart plast med ljus kant, röd knapp och skugga
+  P.darken(MIXER.x - 7, MIXER.y + 1, 17, 2, 0.8); P.darken(MIXER.x + 8, MIXER.y - 6, 2, 7, 0.8);
+  P.rect(MIXER.x - 8, MIXER.y - 8, 16, 9, 0x2a2a32); P.hl(MIXER.x - 8, MIXER.y - 8, 16, 0x6a6a78); P.vl(MIXER.x - 8, MIXER.y - 7, 8, 0x4a4a56); P.vl(MIXER.x + 7, MIXER.y - 7, 8, 0x1a1a20); P.hl(MIXER.x - 7, MIXER.y, 15, 0x1a1a20);
+  P.rect(MIXER.x - 2, MIXER.y - 5, 4, 3, 0xd84a3a); P.px(MIXER.x - 2, MIXER.y - 5, 0xff9a8a); P.hl(MIXER.x - 2, MIXER.y - 3, 4, 0x8a2a20);
+  // salt- och pepparkvarnen mellan spisen och diskhon
+  shadeEll(P, 258.5, 109, 4.5, 1.4, 0.8);
+  for (const [x0, pal] of [[253, [0xfffaf0, 0xe4ddcf, 0xb0a898]], [257, [0xb27a40, 0x7a4c26, 0x4a2c14]]]) {
+    for (let y = 99; y < 109; y++) pal.forEach((c, i) => P.px(x0 + i, y, y === 108 ? pal[2] : y === 101 ? STEEL[2] : c));
+    P.px(x0 + 1, 98, pal[1]);
+  }
+  // olivoljan längst till höger
+  shadeEll(P, 377.5, 113, 5, 1.5, 0.8);
+  P.rect(375, 95, 2, 2, WOOD[3]); P.px(375, 95, WOOD[5]);
+  for (let y = 97; y < 113; y++) {
+    const w = y < 101 ? [375, 376] : [373, 374, 375, 376, 377, 378];
+    w.forEach((x, i) => P.px(x, y, i === 0 ? 0x8aa84a : i === w.length - 1 ? 0x2a4210 : i === 1 && y > 101 ? 0xb8d070 : 0x5a7a2a));
+  }
+  P.rect(373, 104, 6, 4, 0xfff8ec); P.hl(373, 105, 6, 0xc83a3a); P.vl(378, 104, 4, 0xd8cfbe); P.hl(373, 112, 6, 0x2a4210);
   return P.flush();
-}
-function ring(P, cx, cy, rx, ry, c, c2) {
-  for (let a = 0; a < 120; a++) { const th = a / 120 * Math.PI * 2; P.px(Math.round(cx + Math.cos(th) * rx), Math.round(cy + Math.sin(th) * ry), c); P.px(Math.round(cx + Math.cos(th) * (rx - 4)), Math.round(cy + Math.sin(th) * (ry - 1.6)), c2); }
 }
 
 // ================= kärlen =================
