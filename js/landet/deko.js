@@ -411,6 +411,8 @@ const SMATT = {
     kontur(P, mix(KONTUR, 0x5a3a1e, 0.4), 0x5a4420, 0.5); markskugga(P, 3, 1, 17, 2.4, 0.3);
   }),
 };
+// Trädgården bakom bostaden (js/scenes/tradgard.js) ritar staket, buskar och stenar med samma pennor.
+export const DEKOPENNOR = { tone, bild, put, tom, kontur, markskugga, skuggpx, brada, stolpe, malaLopa, malaSida, malaBuske, malaSten, STK, TRA, GRA, VIT, STAL, JARN, STEN, TEGEL, BLAD, KONTUR };
 let DEKO = null;
 export function dekoBitar() {
   if (DEKO) return DEKO;

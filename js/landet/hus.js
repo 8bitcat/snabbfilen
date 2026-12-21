@@ -141,7 +141,8 @@ function vagglykta(P, x, y, natt, M) {
   if (natt) { M.ljus.push([x - 1, y - 8, 5, 6]); M.sken.push([x + 1, y - 5, 9]); }
 }
 // fönster med foder, spröjs, gardiner, kruka på brädan och blomlåda
-// o: ram, tand (lyser på kvällen), sp [kolumner, rader], gardin (färg), spets, kruka (färg), lada (blomfärger), krona
+// o: ram, tand (lyser på kvällen), sp [kolumner, rader], gardin (färg), spets, kruka (färg), lada (blomfärger), krona,
+//    glas (X, Y, u) → färg på dagen
 function fonster(K, x, y, w, h, o = {}) {
   const { P, natt, M } = K, R = o.ram || VIT, tand = natt && o.tand !== false;
   P.rect(x - 1, y - 1, w + 2, h + 2, mul(R[0], 0.6));
@@ -151,6 +152,7 @@ function fonster(K, x, y, w, h, o = {}) {
     const u = (Y - gy0) / Math.max(1, gh - 1);
     if (tand) return tone(GLN, 0.9 - u * 0.4, X, Y);
     if (natt) return tone(GLM, 0.6 - u * 0.35, X, Y);
+    if (o.glas) return o.glas(X, Y, u);   // egen glasyta (trädgården: platta band)
     let v = (o.mork ? 0.5 : 0.82) - u * 0.5; if ((((X * 2 - Y * 3) % 19) + 19) % 19 < 2) v += 0.26;
     return tone(GLD, v, X, Y);
   });
@@ -550,6 +552,8 @@ function bild(id, natt) {
   HUSBILD.set(key, b);
   return b;
 }
+// Trädgården bakom bostaden (js/scenes/tradgard.js) målar fasaden med samma pennor (fönster, stuprör, takfot, sockel).
+export const HUSPENNOR = { fonster, stupror, takfot, natursten, skugga, liggpanel, lockpanel, vagglykta, kontur, GLD };
 export function husBild(id, natt) { return bild(id, natt).cv; }
 // husbildens övre vänstra hörn i världen (foten – bildens markrad – står på H.base)
 export const husPos = (id) => { const H = HUS[id]; return { x: H.x - MX, y: H.base - (H.h + TOPM) }; };

@@ -205,6 +205,9 @@ function tuft(x, y, s, big = false) {
   if (big) { put(x - 1, y - 2, WEED[1]); put(x, y - 3, WEED[3]); put(x + 1, y - 1, WEED[2]); put(x + 2, y - 2, WEED[1]); put(x - 2, y - 1, WEED[2]); }
   if (hash(x, y, s + 2) > 0.86) put(x, y - (big ? 4 : 2), 0xf2d23a);
 }
+// Trädgården bakom bostaden (js/scenes/tradgard.js) målar sitt gräs, sin jord och sina stenar med samma pennor.
+// use(P) pekar pennorna på en Pix utan förskjutning (ox = oy = 0).
+export const MARKPENNOR = { use, put, get, shade, grassPx, rampPx, gravel, stone, tuft, GR, WEED, STONE, SOIL, EARTH, SAND };
 // ---------- asfalt (stadens, med hjulspåren i landsvägens körfält) ----------
 const ASPH = 0x46484f;
 const TRACKS = [[233, 236], [240, 244], [259, 262], [266, 270]];
