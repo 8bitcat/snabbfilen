@@ -887,3 +887,9 @@ export function paintLand() {
   MM = null;
   return P.flush();
 }
+
+// ---------------------------------------------------------------- markverktygen för andra scener
+// Samma gräs, grus, stenar och tuvor som Landet, för scener som målar en egen bit mark (foodtruckens park,
+// js/jobs/jobb-truck.js). use(P) gör P till den aktiva bilden (Pix utan förskjutning), sedan skriver
+// put/shade/grassPx … rakt i den. paintLand och hillsCanvas tar själva tillbaka sin bild med use.
+export const markVerktyg = { use, put, get, shade, blend, grassPx, gravel, rampPx, stone, tuft, ellipse, vnoise, pick, GR, WEED, STONE, SAND, EARTH, WAT };
