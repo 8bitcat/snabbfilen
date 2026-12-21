@@ -4,7 +4,8 @@
 // 3–5 toner, ljuset uppifrån vänster och mörka kanter i grannfärgens ton (aldrig svart):
 //   • väggen: taklist, tapet med mönster (efter tapeten eller rummet), bröstlist, fyllningspanel och golvlist;
 //     fönstren får fönsterbleck, gardinstång och gardiner (inte badrummet), och varje rum några egna småsaker på väggen
-//   • golvet: parkett med ådring och kvistar (sovrummet rutparkett), klinker med fogar och glans, sten, marmor med ådror och glans eller gräs;
+//   • golvet (andra varvet 2026-12-22, lugnare): brädor med sparsam ådring (sovrummet breda brädor), stora klinkerplattor,
+//     sten, terrakotta, marmor med en mjuk åder, stora schackrutor eller gräs;
 //     badrummet kakelgolv efter kakelstilen; skugga där golvet möter väggen och solfläckar under fönstren på dagen
 // Allt målas EN gång per (rum, tema, dag/natt) och cachas som bild, precis som buildBg.
 import { Pix, mix, mul, hash, SMALL, textW } from '../core/floor-pix.js';
@@ -19,8 +20,8 @@ const MONSTER_TAPET = { sand: 'medaljong', mint: 'blommor', rosa: 'hjartan', him
 const MONSTER_RUM = { vardagsrum: 'medaljong', kok: 'rutor', barnrum: 'stjarnor', sovrum: 'rander' };
 // golvets slag: efter valt golv, annars efter rummet
 const GOLV_TEMA = { ek: 'planka', morkek: 'planka', furu: 'planka', gra: 'sten', marmor: 'marmor', rosa: 'planka', mint: 'planka', himmel: 'planka',
-  terrakotta: 'sten', schack: 'schack', gras: 'gras', natt: 'planka' };
-const GOLV_RUM = { vardagsrum: 'planka', kok: 'klinker', barnrum: 'planka', sovrum: 'ruta' };
+  terrakotta: 'terra', schack: 'schack', gras: 'gras', natt: 'planka' };
+const GOLV_RUM = { vardagsrum: 'planka', kok: 'klinker', barnrum: 'planka', sovrum: 'bred' };
 const GARDIN = { vardagsrum: 0x9a3a3e, kok: 0xd89a3a, barnrum: 0x5a9ad0, sovrum: 0x8a78b8 };
 // badrummets kakelgolv (fogen som room.js BATH, plattorna lite större så att golvet blir lugnare)
 const KAKELGOLV = { bla: { fw: 14, fh: 10, checker: true, grout: 0xb8c4c8 }, vit: { fw: 12, fh: 8, grout: 0x74787c }, marmor: { fw: 23, fh: 15, grout: 0xc4baa8, vein: 0xb0a898 },
@@ -213,93 +214,96 @@ function smasaker(P, def, night) {
 }
 
 // ---------- golvet ----------
+// Andra varvet (Carl 2026-12-22: «golvet … är för plottrigt»): lugna golv med stora ytor och få linjer. Varje golv har
+// 3–4 toner: själva ytan (två–tre närliggande toner så att brädor och plattor skiljer sig lite), en ljus överkant och
+// en mjuk fog. Ådring och kvistar sparsamt (högst en sak per bräda), ingen glans på snedden och inga prickar i fogkorsen.
 // golvets målare för (slag, färger): tonerna räknas ut en gång, sedan en färg per pixel
+const ljusna = (c, t) => mix(c, GRADDE, t);
+// brädgolv: rader om rh px, brädor mellan lMin och lMax långa med skarvarna förskjutna rad för rad.
+// En bräda får antingen en ådring (ett streck) eller en kvist – eller inget.
+function bradgolv(A, B, rh, lMin, lMax, seed) {
+  const T = [A, mix(A, B, 0.38), mix(A, B, 0.72)], L = T.map((c) => ljusna(c, 0.2));
+  const morkt = mul(B, 0.78), G = T.map((c) => mix(c, morkt, 0.32)), fog = mix(B, morkt, 0.7), kvist = mix(B, morkt, 0.55);
+  const rader = [];
+  const rad = (r) => {   // skarvarnas lägen i raden (räknas en gång per rad)
+    let s = -((hash(r, 0, seed) * lMax) | 0), k = 0;
+    const b = [s];
+    while (s < FW + 4) { s += lMin + ((hash(r, ++k, seed + 1) * (lMax - lMin)) | 0); b.push(s); }
+    return (rader[r] = b);
+  };
+  return (x, yy) => {
+    const r = Math.floor(yy / rh), ly = yy - r * rh, b = rader[r] || rad(r);
+    let k = 0;
+    while (b[k + 1] <= x) k++;
+    const lx = x - b[k], len = b[k + 1] - b[k];
+    if (ly === rh - 1 || lx === 0) return fog;                                   // fogen under brädan och skarven
+    const ti = (hash(k + r * 7, r, seed + 2) * 3) | 0;
+    if (ly === 0) return L[ti];                                                    // ljus överkant
+    const h = hash(k, r, seed + 3);
+    if (h < 0.5) {                                                                 // ådringen: ett streck
+      const gy = 2 + ((hash(k, r, seed + 4) * (rh - 4)) | 0), ga = 6 + ((hash(k, r, seed + 5) * (len - 34)) | 0), gl = 12 + ((h * 30) | 0);
+      if (ly === gy && lx >= ga && lx < ga + gl) return G[ti];
+    } else if (h > 0.86) {                                                         // eller en kvist
+      const kx = 10 + ((hash(k, r, seed + 6) * (len - 22)) | 0), ky = rh >> 1;
+      if (ly === ky && (lx === kx || lx === kx + 1)) return kvist;
+      if (ly === ky - 1 && lx === kx) return G[ti];
+    }
+    return T[ti];
+  };
+}
+// plattor om w × h (förband: varannan rad förskjuten ox px). Fog uppe och till vänster, ljus kant innanför fogen och
+// en mörkare nederkant, ytan i närliggande toner: rutigt (två toner) eller blandat (tre toner).
+function plattgolv(A, B, w, h, ox, rutigt, seed, fogF = 0.78) {
+  const T = rutigt ? [A, mix(A, B, 0.45)] : [A, mix(A, B, 0.4), mix(A, B, 0.75)];
+  const L = T.map((c) => ljusna(c, 0.24)), S = T.map((c) => mix(c, B, 0.5)), fog = mul(B, fogF);
+  return (x, yy) => {
+    const ty = Math.floor(yy / h), o = ty & 1 ? ox : 0, tx = Math.floor((x + o) / w), lx = x + o - tx * w, ly = yy - ty * h;
+    if (lx === 0 || ly === 0) return fog;
+    const i = rutigt ? (tx + ty) & 1 : (hash(tx, ty, seed) * 3) | 0;
+    if (ly === 1 || lx === 1) return L[i];
+    if (ly === h - 1) return S[i];
+    return T[i];
+  };
+}
 function golvMaler(typ, A, B, golvId) {
-  const lt = (c, t) => mix(c, GRADDE, t);
-  if (typ === 'planka') {   // parkett: stavar om 48 × 6 i tre toner, ljus överkant, fogar, ådring och någon kvist
-    const T = [mix(A, B, 0.62), mix(A, B, 0.3), A], L30 = T.map((c) => lt(c, 0.3)), L20 = T.map((c) => lt(c, 0.2)), G60 = T.map((c) => mix(c, B, 0.6)), G45 = T.map((c) => mix(c, B, 0.45));
-    const fog = mul(B, 0.74), kvist = mul(B, 0.8);
+  if (typ === 'planka') return bradgolv(A, B, 8, 56, 112, 51);                     // parkett: brädor om 8 px
+  if (typ === 'bred') return bradgolv(A, B, 12, 104, 176, 71);                    // sovrummet: breda, långa brädor
+  if (typ === 'klinker') return plattgolv(A, B, 24, 16, 0, true, 0, 0.9);       // köket: stora plattor i två närliggande toner
+  if (typ === 'sten') return plattgolv(A, B, 28, 16, 14, false, 57);               // grå sten i förband
+  if (typ === 'terra') return plattgolv(A, B, 20, 16, 0, false, 58, 0.74);        // terrakotta: kvadratiska plattor
+  if (typ === 'schack') {   // stora rutor utan fog: de mörka får en ljus överkant, de ljusa en mjuk nederkant
+    const LB = mix(B, A, 0.16), SA = mix(A, B, 0.1);
     return (x, yy) => {
-      const row = Math.floor(yy / 6), ly = yy - row * 6, u = x + ((hash(row, 0, 51) * 48) | 0), k = Math.floor(u / 48), lx = u - k * 48;
-      if (ly === 5 || lx === 0) return fog;
-      const ti = (hash(k, row, 52) * 3) | 0;
-      if (lx === 1) return L30[ti];
-      if (ly === 0) return L20[ti];
-      const g = hash(k, row, 53), g2 = hash(k, row, 55), a0 = 4 + ((g * 18) | 0), a1 = a0 + 8 + ((g2 * 12) | 0);
-      if (ly === 2 + ((g * 2) | 0) && lx >= a0 && lx < a1) return G60[ti];            // ådringen
-      if (ly === 3 && lx >= a1 + 6 && lx < a1 + 14) return G45[ti];
-      if (lx >= 30 && lx < 32 && (ly === 2 || ly === 3) && hash(k, row, 54) > 0.82) return ly === 2 ? kvist : G60[ti];   // en kvist
-      return T[ti];
+      const tx = Math.floor(x / 24), ty = Math.floor(yy / 16), ly = yy - ty * 16, morkR = (tx + ty) & 1;
+      if (morkR) return ly === 0 ? LB : B;
+      return ly === 15 ? SA : A;
     };
   }
-  if (typ === 'ruta') {   // rutparkett: rutor om 12 px med tre stavar, varannan ruta liggande och varannan stående
-    const T = [mix(A, B, 0.6), mix(A, B, 0.28), A], L = T.map((c) => lt(c, 0.24)), G = T.map((c) => mix(c, B, 0.5)), fog = mul(B, 0.72), fog2 = mul(B, 0.84);
+  if (typ === 'marmor') {   // stora plattor om 32 × 24 i två toner, en mjuk åder i varannan platta (guld i Vit marmor)
+    const T = [A, B], vein = golvId === 'marmor' ? 0xd0a850 : mul(B, 0.72), fog = mul(B, 0.88);
+    const L = T.map((c) => ljusna(c, 0.45)), V = T.map((c) => mix(c, vein, 0.42));
     return (x, yy) => {
-      const tx = Math.floor(x / 12), ty = Math.floor(yy / 12), lx = x - tx * 12, ly = yy - ty * 12, ligg = (tx + ty) & 1;
-      const a = ligg ? ly : lx, b = ligg ? lx : ly, s = a >> 2, sa = a & 3, ti = (hash(tx * 3 + s, ty, 65) * 3) | 0;
-      if (lx === 0 || ly === 0) return fog;
-      if (sa === 3) return fog2;
-      if (sa === 0 || b === 1) return L[ti];
-      const g = (hash(tx, ty + s, 66) * 4) | 0;
-      if (sa === 2 && b >= 4 + g && b < 8 + g) return G[ti];                              // ådringen
-      return T[ti];
-    };
-  }
-  if (typ === 'klinker' || typ === 'schack') {   // plattor om 16 × 12 med fog, ljus kant, glans (klinkern små blå insatser i korsen)
-    const schack = typ === 'schack', T = schack ? [A, B] : [mix(A, B, 0.12), mix(A, B, 0.6)];
-    const L = schack ? [lt(A, 0.28), mix(B, A, 0.22)] : T.map((c) => lt(c, 0.28)), S = schack ? [mul(A, 0.9), mul(B, 0.8)] : T.map((c) => mul(c, 0.9));
-    const GL = schack ? [lt(A, 0.5), mix(B, A, 0.3)] : T.map((c) => lt(c, 0.5)), fog = schack ? mix(A, B, 0.55) : mul(B, 0.8);
-    const ins = mix(B, 0x4a7a9a, 0.5), insM = mul(ins, 0.8), insL = mix(ins, GRADDE, 0.35);
-    return (x, yy) => {
-      const tx = Math.floor(x / 16), ty = Math.floor(yy / 12), lx = x - tx * 16, ly = yy - ty * 12, odd = (tx + ty) & 1;
-      if (!schack) {
-        const dx = Math.min(lx, 16 - lx), dy = Math.min(ly, 12 - ly);
-        if (dx + dy <= 1) return ins;
-        if (dx + dy === 2) return lx < 8 && ly < 6 ? insM : insL;
-      }
-      if (lx === 0 || ly === 0) return fog;
-      if (lx === 1 || ly === 1) return L[odd];
-      if (lx === 15 || ly === 11) return S[odd];
-      if (ly >= 2 && lx - ly === 1 && lx >= 3 && lx <= 5) return GL[odd];                // glansen
-      return T[odd];
-    };
-  }
-  if (typ === 'sten') {   // stenplattor om 20 × 12 i förband, tre toner, någon kantstött hörna
-    const T = [mix(A, B, 0.7), mix(A, B, 0.35), A], L = T.map((c) => lt(c, 0.22)), S = T.map((c) => mul(c, 0.86)), fog = mul(B, 0.72);
-    return (x, yy) => {
-      const ty = Math.floor(yy / 12), ox = ty & 1 ? 10 : 0, tx = Math.floor((x + ox) / 20), lx = x + ox - tx * 20, ly = yy - ty * 12;
-      if (lx === 0 || ly === 0) return fog;
-      const ti = (hash(tx, ty, 57) * 3) | 0;
-      if (lx === 1 || ly === 1) return L[ti];
-      if (lx === 19 || ly === 11 || (lx === 16 && ly === 8 && hash(tx, ty, 58) > 0.75)) return S[ti];
-      return T[ti];
-    };
-  }
-  if (typ === 'marmor') {   // marmor om 24 × 16 i två toner med ådror (guld i Vit marmor) och glans
-    const T = [A, B], vein = golvId === 'marmor' ? 0xd0a850 : mul(B, 0.72), fog = mul(B, 0.86);
-    const L = T.map((c) => lt(c, 0.5)), S = T.map((c) => mul(c, 0.93)), GL = T.map((c) => lt(c, 0.7)), V = T.map((c) => mix(c, vein, 0.55)), V2 = T.map((c) => mix(c, vein, 0.25));
-    return (x, yy) => {
-      const tx = Math.floor(x / 24), ty = Math.floor(yy / 16), lx = x - tx * 24, ly = yy - ty * 16, i = (tx + ty) & 1;
+      const tx = Math.floor(x / 32), ty = Math.floor(yy / 24), lx = x - tx * 32, ly = yy - ty * 24, i = (tx + ty) & 1;
       if (lx === 0 || ly === 0) return fog;
       if (lx === 1 || ly === 1) return L[i];
-      if (lx === 23 || ly === 15) return S[i];
-      if (lx + ly >= 6 && lx + ly <= 7 && lx < 9) return GL[i];                            // glansen
-      const h = hash(tx, ty, 59), a = 2 + h * 12, b = 2 + hash(tx, ty, 60) * 12;
-      const vy = Math.round(a + (b - a) * lx / 24 + Math.sin(lx * 0.45 + h * 6) * 1.6);
-      if (ly === vy) return V[i];                                                           // ådern
-      if (ly === vy + 1 && (lx + ty) % 5 < 2) return V2[i];
+      if (hash(tx, ty, 61) < 0.55) {                                               // ådern: en lugn båge tvärs över plattan
+        const h = hash(tx, ty, 59), a = 5 + h * 14, b = 5 + hash(tx, ty, 60) * 14;
+        if (ly === Math.round(a + (b - a) * lx / 32 + Math.sin(lx * 0.2 + h * 6) * 1.5)) return V[i];
+      }
       return T[i];
     };
   }
-  if (typ === 'gras') {   // stora mjuka fläckar i tre toner (som Landets gräs), tuvor i jämna rader och en och annan blomma
-    const ljus = lt(A, 0.12), mork = mix(A, B, 0.6), tuva = mul(B, 0.85), topp = lt(A, 0.25);
+  if (typ === 'gras') {   // stora mjuka fläckar i tre toner, glesa tuvor (ljus ovansida) och någon enstaka blomma
+    const ljus = ljusna(A, 0.14), mork = mix(A, B, 0.55), tuva = mul(B, 0.82), topp = ljusna(A, 0.3);
     return (x, yy) => {
-      const r = Math.floor(yy / 7), ox = r & 1 ? 5 : 0, cx = (x + ox) % 10, ly = yy - r * 7;
-      if (ly === 4 && cx === 4) return tuva;
-      if (ly === 3 && (cx === 3 || cx === 5)) return topp;
-      if (ly === 2 && cx === 6 && hash(x, r, 62) > 0.7) return 0xf4e070;
-      const v = Math.sin(x * 0.045 + yy * 0.11) + Math.sin(yy * 0.07 - x * 0.03 + 1.3);
-      return v > 0.7 ? ljus : v < -0.7 ? mork : A;
+      const cx = Math.floor(x / 14), cy = Math.floor(yy / 10), lx = x - cx * 14, ly = yy - cy * 10, h = hash(cx, cy, 62);
+      if (h < 0.34) {                                                              // en tuva mitt i rutan
+        const tx = 4 + ((hash(cx, cy, 63) * 6) | 0), tyy = 5 + ((hash(cx, cy, 64) * 3) | 0);
+        if (ly === tyy && lx >= tx - 1 && lx <= tx + 1) return tuva;
+        if (ly === tyy - 1 && (lx === tx - 1 || lx === tx + 1)) return topp;
+      } else if (h > 0.95 && lx === 7 && (ly === 4 || ly === 5)) return ly === 4 ? 0xf4e070 : mork;   // en blomma
+      const v = Math.sin(x * 0.03 + yy * 0.07) + Math.sin(yy * 0.05 - x * 0.021 + 1.3);
+      return v > 0.85 ? ljus : v < -0.85 ? mork : A;
     };
   }
   return () => A;
