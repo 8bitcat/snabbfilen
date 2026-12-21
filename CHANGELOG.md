@@ -16,6 +16,8 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 - När ni båda står vid dörren räknas dejten, och spelet kommer ihåg era dejter.
 - Efter en dejt kan ni bli ihop. Då syns ett hjärta vid era namn, i Kompisar, Vänner och på spelarkortet, och ni får grattis på årsdagarna.
 - 💒 Gifta er i Söderkyrkan: båda är inne och väljer det, och alla som är inne bjuds och sitter i bänkarna med sitt namn. Prästen läser löftena, sedan kyssen med ett stort hjärta och konfetti utanför kyrkan.
+- 📰 Pixelposten nr 4: tack till Nani, som önskade dejter och bröllop. Hennes önskan står också bland de uppfyllda i 💌 Önskemål.
+- 🥇🥈 Silver- och guldhjärtan till önskemålen: medan Apple granskar köpen står det «kommer snart» vid priset.
 
 ## [0.196.0] – 2026-12-21 – Landet i ny grafik
 - 🌾 Landet har fått ny grafik i samma kvalitet som staden: gräs med tuvor och ängsblommor, en riktig landsväg, vete- och rapsfält, bäcken med stenbro och kullar i fjärran.
