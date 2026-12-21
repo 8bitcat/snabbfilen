@@ -77,34 +77,172 @@ export function makeJobbTeater(A, { onDone } = {}) {
 
   // ---------- bilden ----------
   const css = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
-  let BG = null;
+  // Bakgrunden ritas EN gång till en cachad canvas (granskningen 21 dec: «kulissen fler toner, scengolv med ådring,
+  // strålkastare i platta steg»). Allt är platta ytor med ramper om 3–5 toner, ljuset faller uppifrån vänster
+  // (månen sitter uppe till vänster i fondmålningen) och konturerna är en mörkare ton av grannfärgen.
+  let BG = null, SPOT = null;
+  const RID = [0x4a0c14, 0x7a1620, 0xa8222c, 0xc8343a];   // ridåsammet: skugga → ljus
+  const FOLD = [1, 2, 3, 3, 2, 1, 0, 0];                    // ett veck på 8 punkter, ljuset från vänster
+  const GULD = [0xfff0a0, 0xe8c050, 0xb08a28, 0x6a5010];
+  const STEN = [0x6a6a94, 0x56567e, 0x46466a, 0x36365a, 0x262642];   // slottets sten: ljus, mellan, skugga, fog, kant
   function paintBg() {
     if (BG) return BG;
     const Pz = new Pix(FW, FH);
-    // salongen: mörkblått, scengolvet: brädor, fondmålningen: slott i månsken, ridåerna: röd sammet med guldfrans
     Pz.rect(0, 0, FW, FH, 0x0e0e1a);
-    for (let y = 20; y < 118; y++) for (let x = 44; x < 340; x++) { const u = (y - 20) / 98; Pz.px(x, y, mix(0x1a2450, 0x3a4a86, u + (hash(x, y, 3) - 0.5) * 0.06)); }
-    for (let k = 0; k < 40; k++) Pz.px(50 + ((hash(k, 1, 4) * 288) | 0), 22 + ((hash(k, 2, 4) * 50) | 0), hash(k, 3, 4) > 0.7 ? 0xffffff : 0xa8b8e8);
-    for (let j = -9; j <= 9; j++) { const w = Math.round(9 * Math.sqrt(Math.max(0, 1 - (j / 9.5) ** 2))); Pz.hl(290 - w, 44 + j, w * 2, j < -5 ? 0xfff6d0 : 0xf4e8b0); }
-    // slottet
-    for (const [bx, bw, bh] of [[120, 30, 46], [150, 60, 34], [210, 30, 50], [240, 40, 30]]) { for (let y = 118 - bh; y < 118; y++) for (let x = bx; x < bx + bw; x++) Pz.px(x, y, mix(0x2a2a44, 0x3e3e5c, hash(x >> 1, y >> 1, 5) * 0.6)); for (let x = bx; x < bx + bw; x += 4) Pz.rect(x, 118 - bh - 3, 2, 3, 0x2a2a44); for (let k = 0; k < 3; k++) Pz.rect(bx + 6 + k * 8, 118 - bh + 10, 3, 4, hash(bx, k, 6) > 0.4 ? 0xffd880 : 0x1a1a2a); }
-    for (let x = 44; x < 340; x++) { const h = 6 + Math.round(Math.sin(x * 0.2) * 3 + Math.sin(x * 0.07) * 4); for (let y = 118 - h; y < 118; y++) Pz.px(x, y, mix(0x16321e, 0x244a2a, hash(x, y, 7))); }   // skogsbrynet
-    // scengolvet: brädor
-    for (let y = 118; y < 170; y++) for (let x = 0; x < FW; x++) { const r = Math.floor(y / 6), xx = x + (r & 1) * 17, c = Math.floor(xx / 34); Pz.px(x, y, (y % 6 === 5) ? 0x4a3018 : (xx % 34 === 33) ? 0x5a3c20 : mix(0x8a5a30, 0xa8743e, hash(c, r, 8) * 0.6 + (hash(x, y, 9) - 0.5) * 0.1)); }
-    Pz.hl(0, 118, FW, 0x3a2410); Pz.hl(0, 119, FW, 0x6a4420);
-    // sidoridåerna och övre draperiet (sammet med veck), guldfrans
-    const RID = [0x4a0c14, 0x7a1620, 0xa8222c, 0xc8343a];
-    for (const [x0, x1] of [[0, 46], [338, FW]]) for (let y = 0; y < 172; y++) for (let x = x0; x < x1; x++) { const f = Math.sin(x * 0.9 + (x0 ? 1 : 0)) * 0.5 + 0.5; Pz.px(x, y, RID[Math.min(3, Math.max(0, Math.round(f * 2.4 + (hash(x, y, 10) - 0.5) * 0.6 + (y > 150 ? -0.6 : 0))))]); }
-    for (let y = 0; y < 22; y++) for (let x = 0; x < FW; x++) { const f = Math.sin(x * 0.5) * 0.5 + 0.5; Pz.px(x, y, RID[Math.min(3, Math.round(f * 2.4 + (y > 16 ? -0.8 : 0)))]); }
-    for (let x = 0; x < FW; x += 3) { Pz.rect(x, 22, 2, 4 + (x % 6 === 0 ? 2 : 0), 0xe8c050); Pz.px(x, 22, 0xfff0a0); }
-    for (const x0 of [44, 334]) for (let y = 22; y < 118; y++) { Pz.px(x0, y, 0xe8c050); Pz.px(x0 + (x0 < 100 ? 1 : -1), y, 0x8a6a10); }
-    Pz.hl(44, 20, 296, 0xe8c050); Pz.hl(44, 21, 296, 0x8a6a10);
-    // rampljusen och orkesterdiket
-    Pz.rect(0, 170, FW, 8, 0x14141e);
-    for (let x = 12; x < FW; x += 24) { Pz.rect(x - 2, 167, 5, 3, 0x2a2a30); Pz.rect(x - 1, 166, 3, 1, 0xfff0a0); }
-    // publikens rader: mörk salong (huvudena ritas levande)
-    for (let y = 178; y < FH; y++) Pz.hl(0, y, FW, mix(0x12122a, 0x0a0a16, (y - 178) / 38));
+    // ---- fondmålningen: natthimmel i platta, svagt böljande penselband + månen med gloria i två steg
+    const HIM = [0x141c44, 0x18224e, 0x1e2a5a, 0x243268, 0x2c3c76, 0x344684];
+    const MX = 92, MY = 48;
+    for (let y = 22; y < 118; y++) for (let x = 48; x < 336; x++) {
+      const b = Math.max(0, Math.min(5, Math.floor((y - 22 + Math.round(Math.sin(x * 0.045) * 2)) / 15)));
+      const d = Math.hypot(x - MX, y - MY);
+      Pz.px(x, y, d < 14 ? mix(HIM[b], 0x8a9ad0, 0.34) : d < 21 ? mix(HIM[b], 0x8a9ad0, 0.17) : HIM[b]);
+    }
+    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) {
+      if (x * x + y * y > 90) continue;
+      const s = x + y;
+      Pz.px(MX + x, MY + y, s < -7 ? 0xfffbe0 : s > 6 ? 0xd2c48c : 0xf0e4b0);
+    }
+    for (const [cx, cy, s] of [[2, -4, 3], [-4, 2, 2], [4, 3, 2], [-1, 6, 1]]) { Pz.rect(MX + cx, MY + cy, s, s, 0xdccf9a); Pz.hl(MX + cx, MY + cy, s, 0xc8ba80); }   // kratrar
+    // stjärnorna: små prickar och några korsstjärnor (ingen i månens gloria)
+    for (let k = 0; k < 46; k++) {
+      const x = 52 + ((hash(k, 1, 4) * 280) | 0), y = 34 + ((hash(k, 2, 4) * 46) | 0);
+      if (Math.hypot(x - MX, y - MY) < 24) continue;
+      if (hash(k, 3, 4) > 0.86) { Pz.px(x, y, 0xfffbe0); Pz.px(x - 1, y, 0x9aaae0); Pz.px(x + 1, y, 0x9aaae0); Pz.px(x, y - 1, 0x9aaae0); Pz.px(x, y + 1, 0x9aaae0); }
+      else Pz.px(x, y, hash(k, 4, 4) > 0.5 ? 0xd8e0f8 : 0x7a8ac8);
+    }
+    // målade molnstrimmor, ljusa ovanpå (månen)
+    for (const [x, y, w] of [[122, 42, 46], [238, 38, 58], [292, 56, 34], [58, 70, 30]]) { Pz.hl(x + 5, y, w - 12, 0x5a6aa8); Pz.hl(x, y + 1, w, 0x46569a); Pz.hl(x + 7, y + 2, w - 14, 0x34448a); }
+    // avlägsna kullar
+    for (let x = 48; x < 336; x++) { const h = 98 + Math.round(Math.sin(x * 0.03) * 4 + Math.sin(x * 0.011 + 1) * 3); Pz.px(x, h, 0x3a4680); for (let y = h + 1; y < 118; y++) Pz.px(x, y, 0x28325e); }
+    // ---- slottet: stenskift i förband, ljus vänsterkant, skuggad högerkant, tinnar, koniska tak och tända fönster
+    const mur = (bx, bw, top) => {
+      for (let y = top; y < 116; y++) for (let x = bx; x < bx + bw; x++) {
+        const i = x - bx, ly = y - top, rad = ly >> 2, fog = (i + (rad & 1) * 4) % 8 === 7 || ly % 4 === 3;
+        let c = i < 2 ? STEN[0] : i >= bw - 3 ? STEN[2] : STEN[1];
+        if (fog && i > 0 && i < bw - 1) c = i < 2 ? STEN[1] : STEN[3];
+        if (i === bw - 1) c = STEN[4];
+        Pz.px(x, y, c);
+      }
+      for (let x = bx; x + 3 <= bx + bw; x += 5) { Pz.rect(x, top - 3, 3, 3, STEN[1]); Pz.hl(x, top - 3, 3, STEN[0]); Pz.vl(x + 2, top - 2, 2, STEN[2]); }
+    };
+    const tak = (bx, bw, top, h) => {   // koniskt tak med takpannor i rader
+      for (let k = 0; k < h; k++) {
+        const w = Math.max(1, Math.round(((k + 1) / h) * (bw + 4))), x0 = bx + ((bw - w) >> 1);
+        for (let i = 0; i < w; i++) { let c = i < w * 0.34 ? 0x9a4252 : i < w * 0.7 ? 0x7a3040 : 0x56202e; if (k % 3 === 2) c = mul(c, 0.82); if (k === h - 1) c = 0x3e1622; Pz.px(x0 + i, top - h + k, c); }
+      }
+      const fx = bx + (bw >> 1);
+      Pz.vl(fx, top - h - 7, 7, 0x2a2a42); Pz.rect(fx + 1, top - h - 7, 4, 2, 0xe8c050); Pz.px(fx + 5, top - h - 7, 0xb08a28); Pz.hl(fx + 1, top - h - 5, 2, 0xb08a28);
+    };
+    const fonster = (x, y, tand) => {
+      const c1 = tand ? 0xffe08a : 0x1a1a30, c2 = tand ? 0xf0a840 : 0x14142a;
+      Pz.vl(x - 1, y + 1, 5, STEN[4]); Pz.vl(x + 3, y + 1, 5, STEN[4]); Pz.hl(x, y - 1, 3, STEN[4]); Pz.px(x - 1, y, STEN[4]); Pz.px(x + 3, y, STEN[4]);
+      Pz.hl(x, y, 3, c1); Pz.rect(x, y + 1, 3, 2, c1); Pz.rect(x, y + 3, 3, 2, c2); Pz.hl(x - 1, y + 6, 5, STEN[0]);
+    };
+    mur(110, 18, 90); mur(234, 36, 78); mur(150, 66, 82); mur(128, 22, 62); mur(214, 20, 54);
+    tak(128, 22, 59, 16); tak(214, 20, 51, 20);
+    for (const [x, y, l] of [[136, 70, 1], [136, 84, 0], [220, 62, 1], [220, 76, 1], [158, 92, 1], [170, 92, 0], [196, 92, 1], [242, 88, 1], [256, 88, 0], [116, 98, 1]]) fonster(x, y, l);
+    // porten: valv med fällgaller
+    for (let y = 98; y < 116; y++) for (let x = 176; x < 190; x++) { const dx = x - 182.5, top = 98 + Math.round(Math.max(0, 3 - Math.sqrt(Math.max(0, 49 - dx * dx)) + 4)); if (y >= top) Pz.px(x, y, (x - 176) % 3 === 1 || (y - 98) % 4 === 0 ? 0x3a3a5c : 0x16162a); }
+    // skogsbrynet: granar i tre toner, ljus vänsterkant
+    Pz.rect(48, 112, 288, 6, 0x102818);
+    for (let k = 0, x = 46; x < 340; k++) {
+      const h = 10 + ((hash(k, 5, 7) * 14) | 0), cx = x, top = 118 - h;
+      for (let y = top; y < 118; y++) {
+        const dy = y - top, hw = 1 + Math.floor(dy * 0.42) - (dy % 4 === 0 && dy > 0 ? 1 : 0);
+        for (let i = -hw; i <= hw; i++) { const px = cx + i; if (px < 48 || px >= 336) continue; Pz.px(px, y, i === -hw ? 0x2e6038 : i <= 0 ? 0x1e4a2a : i === hw ? 0x0c2014 : 0x163a20); }
+      }
+      x += 6 + ((hash(k, 6, 7) * 7) | 0);
+    }
+    // sidokulisserna: två utsågade buskar (platta) på scenen, med kontur och skugga på fonden
+    const buske = (cx, by) => {
+      const BL = [[0, -14, 9], [-7, -8, 8], [7, -8, 8], [-3, -20, 6], [5, -19, 5]];
+      for (const [dx, dy, r] of BL) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) Pz.px(cx + dx + x + 2, by + dy + y + 1, 0x101a3a);   // skuggan på fonden
+      for (const [dx, dy, r] of BL) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const q = x * x + y * y; if (q > r * r) continue; Pz.px(cx + dx + x, by + dy + y, q > (r - 1) * (r - 1) ? 0x0e2a16 : x + y < -r * 0.6 ? 0x3e7e44 : x + y > r * 0.5 ? 0x1a4422 : 0x28602e); }
+      Pz.rect(cx - 6, by - 1, 12, 2, 0x6a4a2a); Pz.hl(cx - 6, by - 1, 12, 0x8a6438);   // foten (brädlåda)
+    };
+    buske(64, 120); buske(320, 120);
+    // ---- scengolvet: brädor med ljus framkant, skuggad fog, ådring, kvistar och spikar
+    Pz.hl(48, 118, 288, 0x2a1a10); Pz.hl(0, 119, FW, 0x4a3018);
+    const PL = [0xa8743e, 0x9a6a38, 0xb07a44];
+    for (let y = 120; y < 165; y++) {
+      const r = Math.floor((y - 120) / 5), ly = (y - 120) % 5, off = (r * 29) % 52;
+      for (let x = 0; x < FW; x++) {
+        const bx = x + off, bi = Math.floor(bx / 52), lx = bx % 52, base = PL[(hash(bi, r, 21) * 3) | 0];
+        let c = ly === 0 ? mul(base, 1.12) : ly === 3 ? mul(base, 0.88) : ly === 4 ? 0x5a3a1e : base;
+        if (lx === 0) c = 0x5a3a1e; else if (lx === 1 && ly < 4) c = mul(base, 1.08);
+        if (ly === 1 || ly === 2) { const s0 = 3 + ((hash(bi, r * 3 + ly, 22) * 34) | 0), sl = 6 + ((hash(bi, r * 3 + ly, 23) * 12) | 0); if (lx >= s0 && lx < s0 + sl) c = mul(base, 0.9); }
+        if ((lx === 3 || lx === 49) && ly === 2) c = 0x4a3020;
+        if (ly === 2 && hash(bi, r, 24) > 0.7 && lx === 18 + ((hash(bi, r, 25) * 20) | 0)) c = 0x5a3a1e;   // kvist
+        Pz.px(x, y, c);
+      }
+    }
+    // fallucka, tejpmärken (där skådespelarna ska stå)
+    Pz.box(238, 130, 30, 14, 0x5a3a1e); Pz.hl(239, 131, 28, 0xc0884c); Pz.rect(241, 129, 3, 2, 0x3a3a44); Pz.rect(262, 129, 3, 2, 0x3a3a44); Pz.rect(251, 140, 4, 2, 0x6a6a78); Pz.hl(251, 140, 4, 0x9a9aa8);
+    Pz.hl(116, 152, 7, 0xd8d4c8); Pz.vl(119, 153, 3, 0xd8d4c8);
+    Pz.hl(290, 140, 6, 0xc83a3a); Pz.vl(290, 141, 3, 0xc83a3a);
+    // ---- scenkanten (rampen) och rampljusen: huv, glödlampa och ljuset på golvet i två platta steg
+    Pz.hl(0, 165, FW, 0xd09a5c); Pz.rect(0, 166, FW, 4, 0x4a2c18); Pz.hl(0, 166, FW, 0x5e3a20);
+    for (let x = 0; x < FW; x += 32) { Pz.vl(x, 167, 3, 0x341e10); Pz.vl(x + 1, 167, 3, 0x5e3a20); }
+    for (let x = 12; x < FW; x += 24) {
+      Pz.rect(x - 8, 160, 17, 3, 0xffe0a0, 0.12); Pz.rect(x - 5, 159, 11, 4, 0xffe0a0, 0.16);
+      Pz.rect(x - 3, 163, 7, 3, 0x2a2a30); Pz.hl(x - 3, 163, 7, 0x4a4a54); Pz.px(x + 3, 164, 0x1a1a20); Pz.hl(x - 1, 162, 3, 0xfff0a0);
+    }
+    // ---- orkesterdiket: notställ med små lampor och mässingsräcket
+    Pz.rect(0, 170, FW, 8, 0x16141e); Pz.hl(0, 170, FW, 0x0c0a12);
+    for (let x = 30; x < FW; x += 56) { Pz.rect(x - 4, 171, 9, 3, 0x2a2420, 0.5); Pz.vl(x, 173, 3, 0x3a3a44); Pz.rect(x - 3, 171, 7, 2, 0xe8e0c8); Pz.hl(x - 3, 172, 7, 0xc8c0a8); Pz.px(x - 2, 170, 0xffd880); }
+    for (let x = 8; x < FW; x += 32) { Pz.vl(x, 173, 3, 0x6a5018); Pz.px(x, 173, 0xc89a40); }
+    Pz.hl(0, 176, FW, 0xc89a40); Pz.hl(0, 177, FW, 0x6a5018);
+    // ---- salongen: mörkt i tre steg och stolsryggar i röd sammet (huvudena ritas levande)
+    Pz.rect(0, 178, FW, 9, 0x14142a); Pz.rect(0, 187, FW, 10, 0x10101f); Pz.rect(0, 197, FW, FH - 197, 0x0c0c16);
+    for (const [ry, dx] of [[189, 0], [198, 8]]) for (let i = 0; i < 24; i++) {
+      const x = 6 + i * 16 + dx;
+      Pz.rect(x - 6, ry, 13, 5, 0x5e1a26); Pz.hl(x - 6, ry, 13, 0x8a2a36); Pz.vl(x - 6, ry + 1, 4, 0x761f2e); Pz.vl(x + 6, ry, 5, 0x3e1018);
+    }
+    // ---- ridåerna: sidoridåerna i platta veck (mörkare där de samlas mot golvet) med skuggkant inåt
+    for (const [x0, x1] of [[0, 44], [340, FW]]) for (let y = 22; y < 172; y++) for (let x = x0; x < x1; x++) {
+      let k = FOLD[x & 7];
+      if (y > 156) k = Math.max(0, k - 1);
+      if (y > 166) k = Math.max(0, k - 1);
+      if (x === 43 || x === 340) k = 0;
+      Pz.px(x, y, RID[k]);
+    }
+    // prosceniets förgyllda ram
+    for (const x0 of [44, 336]) for (let y = 22; y < 165; y++) for (let i = 0; i < 4; i++) Pz.px(x0 + i, y, GULD[i]);
+    // takbommen med strålkastarna (en i mitten riktad mot skådespelaren, färgfilter på de andra)
+    Pz.hl(48, 32, 288, 0x4a4a56); Pz.hl(48, 33, 288, 0x22222a);
+    for (const [lx, lins] of [[84, 0xffa8d0], [132, 0xa8d8ff], [ACTOR.x, 0xfff0c0], [252, 0xa8d8ff], [300, 0xffa8d0]]) {
+      const big = lx === ACTOR.x, w = big ? 9 : 7, h = big ? 7 : 6, x = lx - (w >> 1);
+      Pz.px(lx, 34, 0x22222a); Pz.hl(x - 1, 35, w + 2, 0x2a2a34);   // oket
+      Pz.rect(x, 35, w, h, 0x2e2e38); Pz.vl(x, 35, h, 0x50505e); Pz.hl(x, 35, w, 0x50505e); Pz.vl(x + w - 1, 36, h - 1, 0x1a1a22);
+      Pz.hl(x + 1, 35 + h, w - 2, lins); Pz.px(x + 2, 35 + h, 0xfffbe8);
+      Pz.px(x - 1, 35 + h - 1, 0x1a1a22); Pz.px(x + w, 35 + h - 1, 0x1a1a22);   // ljusluckorna
+    }
+    // ---- övre draperiet: girlanger (svängda veck) med guldfrans och tofsar
+    for (let x = 0; x < FW; x++) {
+      const u = (x % 48) / 48, sag = Math.round(Math.sin(u * Math.PI) * 5), bot = 18 + sag;
+      for (let y = 0; y <= bot; y++) {
+        const band = Math.floor((y - (sag * y) / bot) / 5);
+        let c = y < 3 ? RID[0] : band % 2 ? RID[1] : RID[2];
+        if (y === bot - 1 || y === bot) c = RID[1];
+        if (band % 2 === 0 && y > 3 && (x & 7) === 2) c = RID[3];
+        Pz.px(x, y, c);
+      }
+      if ((x & 1) === 0) { const L = 3 + ((x & 3) === 0 ? 1 : 0); Pz.px(x, bot + 1, 0xfff0a0); Pz.vl(x, bot + 2, L - 2, 0xe8c050); Pz.px(x, bot + L, 0xb08a28); }
+      else Pz.px(x, bot + 1, 0xb08a28);
+    }
+    for (let x = 48; x < FW - 8; x += 48) { Pz.rect(x - 1, 18, 3, 6, RID[1]); Pz.rect(x - 2, 24, 5, 2, GULD[1]); Pz.rect(x - 1, 26, 3, 4, GULD[2]); Pz.vl(x - 1, 26, 4, GULD[1]); Pz.px(x, 30, GULD[3]); }
     BG = Pz.flush(); return BG;
+  }
+  // strålkastarens ljus: en kägla och en ljuspöl i platta steg (ritas med 'lighter' över scenen)
+  function spotImg() {
+    if (SPOT) return SPOT;
+    const S = new Pix(FW, FH), cx = ACTOR.x, top = 43, fy = ACTOR.y;
+    for (let y = top; y < fy - 2; y++) {
+      const u = (y - top) / (fy - top), hw = Math.round(3 + u * 24), hi = Math.round(1 + u * 11);
+      S.hl(cx - hw, y, hw * 2 + 1, 0xfff0c8, 0.07); S.hl(cx - hi, y, hi * 2 + 1, 0xfff0c8, 0.07);
+    }
+    for (const [rx, ry, a] of [[34, 10, 0.1], [24, 7, 0.1], [14, 4, 0.12]]) for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 <= 1) S.px(cx + x, fy + y, 0xfff0c8, a);
+    SPOT = S.flush(); return SPOT;
   }
   const HEADS = Array.from({ length: 46 }, (_, i) => ({ x: 6 + (i % 23) * 16 + ((i / 23 | 0) ? 8 : 0), y: 185 + (i / 23 | 0) * 9, c: [0x2a2438, 0x332a40, 0x3a3048, 0x2e2a3c][i % 4], h: [0x1c1826, 0x4a3a30, 0x6a4a3a, 0x3a2a2a][(i * 7) % 4] }));
   function drawAudience(ctx) {
@@ -123,8 +261,7 @@ export function makeJobbTeater(A, { onDone } = {}) {
   function drawActor(ctx) {
     // strålkastaren
     ctx.globalCompositeOperation = 'lighter';
-    const gr = ctx.createRadialGradient(ACTOR.x, ACTOR.y - 20, 4, ACTOR.x, ACTOR.y - 20, 48 + Math.sin(t * 1.3) * 2);
-    gr.addColorStop(0, 'rgba(255,240,200,0.35)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gr; ctx.fillRect(ACTOR.x - 60, ACTOR.y - 80, 120, 100);
+    ctx.drawImage(spotImg(), 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(ACTOR.x - 7, ACTOR.y - 1, 14, 3);
     const look = A.avatar?.look || RUT.look;

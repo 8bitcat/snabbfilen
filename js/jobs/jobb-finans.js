@@ -43,41 +43,146 @@ const TICK = (i) => ({ x: MON[i].x + 2, y: 156, w: MON[i].w - 4, h: 22 });
 const HIST = 64;
 
 // ---------- bakgrunden: handelssalen ----------
+// Ritas EN gång till en cachad canvas (granskningen 21 dec: «kontor med mattor, stolar och fönster mot staden i
+// toner»). Platta ytor med ramper om 3–5 toner, ljuset uppifrån vänster, markskugga under det som står på golvet och
+// konturer i en mörkare ton av grannfärgen. Mönstren vid kanterna (takplattor, fönsterposter, mattrutor) upprepar sig
+// så att banden på sidorna i telefonläget fortsätter rummet.
 let BG = null;
+const LOV = [0x1c4628, 0x2a6234, 0x3e8044, 0x5a9c56];   // krukväxternas blad: kontur, skugga, mellan, ljus
+const STOL = [0x143238, 0x1f4c52, 0x2c6468, 0x428286];  // kontorsstolarnas tyg (petrol)
+// heltäckningsmatta i plattor om 12 punkter, varannan med ränder åt andra hållet
+function matta(x, y) {
+  const lx = x % 12, ly = (y - 92 + 1200) % 12, a = (Math.floor(x / 12) + Math.floor((y - 92 + 1200) / 12)) & 1;
+  if (lx === 0 || ly === 0) return 0x373d4e;
+  if (a ? ly % 3 === 0 : lx % 3 === 0) return a ? 0x41485a : 0x3d4456;
+  return a ? 0x474e62 : 0x434a5c;
+}
+function krukvaxt(P, cx, by, h) {
+  // kruka i terrakotta (ljus vänsterkant), stjälkar och bladklungor i fyra toner
+  P.hl(cx - 6, by, 13, 0x2a2e3a);                                                         // markskugga
+  P.rect(cx - 5, by - 8, 10, 8, 0xa85a36); P.vl(cx - 5, by - 8, 8, 0xc8784a); P.vl(cx - 4, by - 8, 8, 0xb8683e); P.vl(cx + 4, by - 8, 8, 0x7e4026);
+  P.rect(cx - 6, by - 10, 12, 2, 0xd08a5a); P.hl(cx - 6, by - 9, 12, 0xa85a36); P.hl(cx - 4, by - 10, 8, 0x3a2a1a);
+  P.vl(cx, by - h + 4, h - 13, 0x5a4a2a); P.line(cx, by - 14, cx - 5, by - h + 10, 0x5a4a2a); P.line(cx, by - 16, cx + 5, by - h + 8, 0x5a4a2a);
+  const BL = [[0, -h + 5, 5], [-6, -h + 10, 5], [6, -h + 9, 5], [-3, -h + 16, 4], [4, -h + 17, 4], [0, -h + 22, 4]];
+  for (const [dx, dy, r] of BL) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const q = x * x + y * y; if (q > r * r) continue;
+    P.px(cx + dx + x, by + dy + y, q > (r - 1) * (r - 1) ? LOV[0] : x + y < -r * 0.7 ? LOV[3] : x + y > r * 0.4 ? LOV[1] : LOV[2]);
+  }
+}
+function kontorsstol(P, cx, by) {
+  // utdragen kontorsstol från sidan (kollegan har rest sig): rygg, armstöd, sits, pelare, fot med hjul och markskugga
+  const K = 0x16262c, MET = [0x5a5e6a, 0x3a3c46, 0x24262e];
+  P.hl(cx - 6, by + 1, 14, 0x2a2e3a);
+  P.rect(cx + 2, by - 21, 6, 13, K); P.rect(cx + 3, by - 20, 4, 11, STOL[2]); P.vl(cx + 3, by - 20, 11, STOL[3]); P.vl(cx + 6, by - 19, 10, STOL[1]);
+  P.rect(cx + 4, by - 9, 2, 2, MET[1]);
+  P.rect(cx - 6, by - 10, 13, 5, K); P.rect(cx - 5, by - 9, 11, 3, STOL[2]); P.hl(cx - 5, by - 9, 11, STOL[3]); P.hl(cx - 5, by - 7, 11, STOL[1]);
+  P.hl(cx - 3, by - 13, 7, MET[0]); P.hl(cx - 3, by - 12, 7, MET[2]); P.vl(cx - 1, by - 11, 2, MET[1]);   // armstödet
+  P.rect(cx, by - 5, 2, 4, MET[1]); P.px(cx, by - 5, MET[0]);
+  P.hl(cx - 5, by - 1, 12, MET[1]); P.hl(cx - 5, by - 2, 12, MET[0]); for (const dx of [-5, 0, 6]) P.px(cx + dx, by, MET[2]);
+}
 function paintBg() {
   if (BG) return BG;
   const P = new Pix(FW, FH);
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
-    let c = y < 92 ? mix(0x2a3040, 0x3a4254, y / 92) : mix(0x4a4e58, 0x3a3e48, (y - 92) / 124);
-    if (y >= 92) c = mul(c, 1 + (hash(x >> 2, y >> 2, 3) - 0.5) * 0.05);        // heltäckningsmatta
-    P.px(x, y, c);
+  // ---- taket: akustikplattor (ljus kant uppe/vänster) och ljusarmaturer
+  for (let y = 0; y < 18; y++) for (let x = 0; x < FW; x++) P.px(x, y, x % 32 === 0 || y % 9 === 8 ? 0x343a48 : x % 32 === 1 || y % 9 === 0 ? 0x525a6c : 0x444b5c);
+  for (let x = 8; x < 300; x += 64) { P.rect(x, 2, 48, 5, 0xc8d4e2); P.hl(x + 1, 3, 46, 0xeef4fa); P.hl(x, 6, 48, 0x9aa6b6); P.box(x - 1, 1, 50, 7, 0x2c3240); }
+  // börstavlan: ram med ljus överkant och ett rutnät av släckta lysdioder (texten löper i draw)
+  P.rect(0, 18, FW, 18, 0x0a0a10); P.hl(0, 18, FW, 0x5a5e6a); P.hl(0, 19, FW, 0x2a2c34); P.hl(0, 35, FW, 0x2a2c34); P.hl(0, 36, FW, 0x14161c);
+  for (let y = 21; y < 34; y += 2) for (let x = 1; x < FW; x += 2) P.px(x, y, 0x15151e);
+  // ---- fönsterbandet mot downtown: himlen i platta band, moln, två lager skyskrapor och glasets reflexer
+  const SKY = [[38, 0x6c9ad0], [46, 0x80aad8], [55, 0x94bae2], [65, 0xa8c8ea], [75, 0xbcd6f0]];
+  for (let y = 38; y < 84; y++) { let c = SKY[0][1]; for (const [y0, cc] of SKY) if (y >= y0) c = cc; P.hl(0, y, FW, c); }
+  for (const [x, y, w] of [[30, 44, 28], [150, 41, 36], [262, 47, 24], [334, 43, 32]]) { P.rect(x + 5, y - 2, w - 14, 2, 0xf4f8fc); P.rect(x, y, w, 3, 0xe2ecf6); P.hl(x + 2, y + 3, w - 4, 0xc4d6ea); }
+  // bortre silhuetten i dis
+  for (let x = -4, k = 0; x < FW; k++) {
+    const w = 10 + ((hash(k, 1, 11) * 12) | 0), top = 54 + ((hash(k, 2, 11) * 12) | 0);
+    for (let y = top; y < 84; y++) for (let i = 0; i < w; i++) P.px(x + i, y, i === 0 || y === top ? 0xb2c6dc : 0x9cb0ca);
+    if (hash(k, 3, 11) > 0.65) P.vl(x + (w >> 1), top - 5, 5, 0x8ea2bc);
+    x += w;
   }
-  // fönsterband mot downtown (skyskraporna och himlen)
-  for (let y = 38; y < 84; y++) for (let x = 0; x < FW; x++) {
-    let c = mix(0x8ab8e0, 0xc8dcf0, (y - 38) / 46);
-    const col = Math.floor(x / 22), hgt = 38 + ((hash(col, 1, 7) * 26) | 0);
-    if (y > hgt) { c = mul(mix(0x4a5a74, 0x6a7a94, hash(col, 2, 7)), 1); if ((x % 22) % 4 === 1 && (y - hgt) % 5 === 2) c = 0xc8e0f0; }
-    if (x % 64 === 0 || x % 64 === 1) c = 0x1a1e28;                            // fönsterposterna
-    P.px(x, y, c);
+  // närmare skyskrapor: ljus vänsterkant, skuggsida till höger, fönsterrader, takhus och antenner
+  const BT = [[0x6a7e9c, 0x586a86, 0x44546e, 0x8094b0], [0x7e7c8e, 0x68667a, 0x504e62, 0x9492a4], [0x5c7488, 0x4c6276, 0x3a4e62, 0x728aa0]];
+  for (let x = -8, k = 0; x < FW; k++) {
+    const w = 18 + ((hash(k, 4, 12) * 18) | 0), top = 58 + ((hash(k, 6, 12) * 16) | 0), [m, s, d, l] = BT[(hash(k, 7, 12) * 3) | 0];
+    for (let y = top; y < 84; y++) for (let i = 0; i < w; i++) {
+      let c = i < 2 ? l : i >= w - 3 ? s : m;
+      if (y === top) c = l;
+      if (y > top + 2 && i >= 3 && i < w - 4 && (y - top - 3) % 4 < 2 && (i - 3) % 4 < 2) c = hash(k * 31 + i, y, 13) > 0.78 ? 0xe4ecf4 : d;
+      P.px(x + i, y, c);
+    }
+    if (hash(k, 8, 12) > 0.5) { P.rect(x + 3, top - 3, 6, 3, s); P.hl(x + 3, top - 3, 6, l); }
+    if (hash(k, 9, 12) > 0.65) { P.vl(x + w - 6, top - 9, 9, d); P.px(x + w - 6, top - 10, 0xe85a4a); }
+    x += w + ((hash(k, 5, 12) * 5) | 0);
   }
-  for (let x = 0; x < FW; x++) { P.px(x, 37, 0x1a1e28); P.px(x, 84, 0x1a1e28); P.px(x, 85, 0x5a6270); }
-  // börstavlans ram (texten löper i draw)
-  P.rect(0, 18, FW, 18, 0x0a0a10); P.hl(0, 18, FW, 0x3a3a44); P.hl(0, 35, FW, 0x3a3a44);
-  // kollegornas skrivbord bakom (en rad)
+  // glasets reflexer: två diagonala strimmor per ruta (en ljusare ton av det som syns bakom)
+  for (let y = 38; y < 84; y++) for (let x = 0; x < FW; x++) { const g = (x + 84 - y) % 64; if ((g >= 14 && g < 17) || g === 21) P.px(x, y, mix(P.get(x, y), 0xf4f8fc, 0.24)); }
+  // fönsterposterna (var 64:e punkt) med ljus vänsterkant, karmen och fönsterbänken
+  for (let y = 37; y < 85; y++) for (let x = 0; x < FW; x += 64) { P.px(x, y, 0x5e6676); P.px(x + 1, y, 0x404756); P.px(x + 2, y, 0x2e3440); P.px(x + 3, y, 0x1e2230); }
+  P.hl(0, 37, FW, 0x2e3440); P.hl(0, 84, FW, 0xa2aab8); P.hl(0, 85, FW, 0x747c8c); P.hl(0, 86, FW, 0x4a5060);
+  // väggen under fönstret: panel med lister
+  P.rect(0, 87, FW, 5, 0x3c4354); P.hl(0, 87, FW, 0x4c5466); P.hl(0, 91, FW, 0x2a3040);
+  // ---- golvet: heltäckningsmatta
+  for (let y = 92; y < FH; y++) for (let x = 0; x < FW; x++) P.px(x, y, matta(x, y));
+  // ---- kollegornas skrivbord bakom (en rad): skärmar, lampa, papper, och stolar framför
   for (let i = 0; i < 4; i++) {
     const x = 20 + i * 96;
-    P.rect(x, 86, 70, 5, 0x5a4a3a); P.hl(x, 86, 70, 0x8a7458);
-    P.rect(x + 8, 74, 20, 12, 0x1a1a24); P.rect(x + 9, 75, 18, 9, 0x2a4a7a); P.rect(x + 36, 74, 20, 12, 0x1a1a24); P.rect(x + 37, 75, 18, 9, 0x2a5a4a);
+    for (const [mx, sc] of [[x + 8, 0x2a4a7a], [x + 36, 0x2a5a4a]]) {
+      P.rect(mx, 73, 20, 12, 0x1c1e28); P.hl(mx, 73, 20, 0x3a3e4c); P.vl(mx, 74, 11, 0x2c303c);
+      P.rect(mx + 1, 74, 18, 9, sc); P.rect(mx + 1, 74, 18, 2, mul(sc, 1.3));
+      P.hl(mx + 3, 77, 9, mul(sc, 1.9)); P.hl(mx + 3, 79, 12, mul(sc, 1.55)); P.hl(mx + 3, 81, 6, mul(sc, 1.55));
+      P.rect(mx + 8, 85, 4, 1, 0x2a2c34);
+    }
+    P.rect(x, 86, 70, 6, 0x6e5640); P.hl(x, 86, 70, 0xa88a68); P.hl(x, 87, 70, 0x8c7052); P.hl(x, 91, 70, 0x4a3a2c); P.vl(x, 87, 4, 0x8c7052); P.vl(x + 69, 87, 4, 0x4a3a2c);
+    P.rect(x + 2, 92, 2, 3, 0x3a2e24); P.rect(x + 66, 92, 2, 3, 0x3a2e24); P.hl(x + 1, 92, 68, 0x2c3142);   // ben och skugga
+    P.vl(x + 63, 79, 7, 0x3a3e4a); P.rect(x + 60, 77, 7, 2, 0x2a7a5a); P.hl(x + 60, 77, 7, 0x3a9a72); P.hl(x + 61, 79, 5, 0xfff0b0);   // skrivbordslampan
+    P.rect(x + 1, 84, 6, 2, 0xe8e4da); P.hl(x + 1, 84, 6, 0xf6f2ea);   // pappershög
   }
-  // min desk: skivan under skärmarna och lappytan
-  P.rect(0, 150, FW, 34, 0x3a2e24); P.hl(0, 150, FW, 0x6a5440); P.hl(0, 151, FW, 0x5a4634); P.hl(0, 183, FW, 0x1a140e);
-  for (let x = 0; x < FW; x += 2) P.px(x, 152 + ((x >> 3) & 1), 0x4a3a2c);
-  // skärmarnas fötter
-  for (const M of MON) { P.rect(M.x + M.w / 2 - 4, M.y + M.h, 8, 3, 0x2a2a30); P.rect(M.x + M.w / 2 - 10, M.y + M.h + 2, 20, 2, 0x3a3a44); }
-  // tangentbord, telefonen, kaffekoppen och skylten FINANSHUSET
-  P.rect(150, 186, 84, 8, 0x2a2a30); for (let i = 0; i < 20; i++) P.rect(152 + i * 4, 188, 3, 2, 0x5a5a64);
-  P.rect(250, 186, 22, 10, 0x1a1a20); P.rect(252, 184, 18, 3, 0x2a2a30); P.hl(254, 190, 14, 0x3a7bd5);
-  P.rect(110, 186, 8, 8, 0xf4f1ea); P.rect(111, 187, 6, 3, 0x6a3a1a); P.vl(118, 188, 3, 0xf4f1ea);
+  for (let i = 0; i < 4; i++) kontorsstol(P, 52 + i * 96, 93);   // (i glappet mellan kollegans två skärmar)
+  krukvaxt(P, 103, 94, 34); krukvaxt(P, 295, 94, 30);
+  // ---- min desk: valnötsskiva med ådring, ljus framkant och skugga på mattan
+  P.hl(0, 150, FW, 0xa08060); P.hl(0, 151, FW, 0x86684a);
+  for (let y = 152; y < 192; y++) {
+    const off = (hash(y, 0, 15) * 64) | 0;
+    for (let x = 0; x < FW; x++) {
+      const seg = Math.floor((x + off) / 22), h = hash(seg, y, 16);
+      P.px(x, y, h > 0.86 ? 0x5a422e : h < 0.06 ? 0x765a40 : y < 156 ? 0x6c5038 : 0x644a34);
+    }
+  }
+  P.hl(0, 192, FW, 0x86684a); P.rect(0, 193, FW, 3, 0x4a3626); P.hl(0, 196, FW, 0x2e2018);
+  for (let y = 197; y < 200; y++) for (let x = 0; x < FW; x++) P.px(x, y, mul(matta(x, y), y === 197 ? 0.6 : 0.8));
+  // skärmarnas fötter (ljus vänsterkant och skugga på skivan)
+  for (const M of MON) {
+    const cx = M.x + (M.w >> 1);
+    P.rect(cx - 3, 152, 6, 3, 0x2a2c34); P.vl(cx - 3, 152, 3, 0x464854);
+    P.rect(cx - 10, 155, 20, 2, 0x3a3c46); P.hl(cx - 10, 155, 20, 0x585a66); P.hl(cx - 9, 157, 20, 0x4e3a28);
+  }
+  // ---- sakerna på desken: papper, kaffe, tangentbord, mus, telefon, pennburk, namnskylt och en liten växt
+  P.rect(41, 186, 22, 4, 0x4e3a28); P.rect(40, 181, 22, 7, 0xd8d2c4); P.rect(38, 180, 22, 7, 0xf0ece2); P.hl(38, 180, 22, 0xfaf8f2);
+  for (let k = 0; k < 3; k++) P.hl(41, 182 + k * 2, 12 + ((k * 5) % 7), 0xa8a294);
+  P.hl(111, 190, 10, 0x4e3a28); P.rect(110, 182, 8, 8, 0xece8de); P.vl(110, 182, 8, 0xfaf8f2); P.vl(117, 182, 8, 0xc4bcae); P.hl(111, 182, 6, 0x5a3418); P.px(111, 182, 0x7a4a26);
+  P.vl(118, 184, 4, 0xc4bcae); P.px(119, 185, 0xc4bcae); P.px(119, 186, 0xc4bcae);
+  P.px(113, 179, 0xc8ccd6); P.px(114, 178, 0xc8ccd6); P.px(113, 177, 0xc8ccd6); P.px(115, 180, 0xc8ccd6);   // ånga
+  P.hl(151, 190, 84, 0x4e3a28); P.rect(150, 182, 84, 8, 0x2a2c34); P.hl(150, 182, 84, 0x4a4c58); P.vl(150, 183, 7, 0x3a3c46);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 20; i++) { const kx = 152 + i * 4 + (r === 1 ? 1 : 0); if (kx + 3 > 232) continue; P.rect(kx, 184 + r * 2, 3, 1, 0x6a6c78); P.px(kx, 184 + r * 2, 0x82848e); }
+  P.rect(239, 182, 14, 9, 0x2a3a5a); P.hl(239, 182, 14, 0x3a4c70); P.rect(244, 184, 4, 5, 0x3a3c46); P.hl(244, 184, 4, 0x5a5c68); P.hl(245, 189, 3, 0x1e2230);
+  P.hl(257, 191, 22, 0x4e3a28); P.rect(256, 182, 22, 9, 0x22242c); P.hl(256, 182, 22, 0x3a3c46); P.rect(258, 179, 18, 3, 0x2c2e36); P.hl(258, 179, 18, 0x4a4c56);
+  P.hl(260, 185, 14, 0x3a7bd5); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) P.px(261 + i * 3, 187 + r * 2, 0x6a6c78);
+  P.hl(299, 190, 8, 0x4e3a28); P.rect(298, 183, 7, 7, 0x3a5a8a); P.vl(298, 183, 7, 0x4e72a6); P.vl(304, 183, 7, 0x2a4266);
+  P.vl(299, 179, 4, 0xd84a3a); P.vl(301, 178, 5, 0x2a4a8a); P.vl(303, 180, 3, 0xe8c050);
+  P.hl(321, 190, 28, 0x4e3a28); P.rect(320, 184, 28, 6, 0x2a2420); P.hl(320, 184, 28, 0xd8aa50); P.rect(322, 185, 24, 4, 0xc89a40); P.hl(325, 187, 18, 0x6a5018);
+  P.hl(358, 190, 10, 0x4e3a28); P.rect(359, 184, 8, 6, 0xe8e2d4); P.vl(359, 184, 6, 0xf6f2ea); P.vl(366, 184, 6, 0xbcb4a4);
+  P.rect(360, 180, 2, 4, LOV[2]); P.rect(363, 178, 2, 6, LOV[3]); P.rect(365, 181, 2, 3, LOV[1]); P.px(363, 178, 0x7cbc6a);
+  // ---- mattan under min stol: bård, fält med rutmönster och frans i ändarna
+  for (let y = 200; y < FH; y++) for (let x = 44; x < 340; x++) {
+    const bx = Math.min(x - 44, 339 - x), by = y - 200;
+    let c = 0x8a3a3a;
+    if (bx < 2 || by < 2) c = 0x5e2428;
+    else if (bx < 5 || by < 5) c = (bx === 3 || by === 3) ? 0xd8b070 : 0x6e2a2e;
+    else if ((x + y) % 12 === 0 || (x - y + 1200) % 12 === 0) c = 0xa84c44;
+    P.px(x, y, c);
+  }
+  P.hl(46, 200, 292, 0xa04a44);
+  for (let y = 201; y < FH; y += 2) { P.hl(41, y, 3, 0xd8c8a8); P.hl(340, y, 3, 0xd8c8a8); }
   const s = $t('FINANSHUSET'), sw = textW(SMALL, s) + 10;
   P.rect(FW - sw - 6, 4, sw, 10, 0x1a2a4a); P.box(FW - sw - 6, 4, sw, 10, 0xc89a40); text(P, SMALL, s, FW - sw - 1, 7, 0xf0d070);
   BG = P.flush();
@@ -547,7 +652,13 @@ export function makeJobbFinans(A, { onDone } = {}) {
   // stolen och mäklaren vid desken (ryggen mot oss)
   function drawSeat(ctx, x, look) {
     x = Math.round(x);
-    ctx.fillStyle = '#1a1a20'; ctx.fillRect(x - 12, 190, 24, 18); ctx.fillStyle = '#2a2a34'; ctx.fillRect(x - 11, 191, 22, 16);
+    // kontorsstolens rygg i tyg: kontur i en mörkare ton, ljus kant uppe/vänster, söm och markskugga på mattan
+    ctx.fillStyle = 'rgba(30,14,18,0.45)'; ctx.fillRect(x - 11, 208, 24, 3);
+    ctx.fillStyle = '#1c2232'; ctx.fillRect(x - 12, 190, 24, 18);
+    ctx.fillStyle = '#2c3650'; ctx.fillRect(x - 11, 191, 22, 16);
+    ctx.fillStyle = '#3c4866'; ctx.fillRect(x - 11, 191, 21, 1); ctx.fillRect(x - 11, 192, 1, 14);
+    ctx.fillStyle = '#52608a'; ctx.fillRect(x - 10, 191, 8, 1);
+    ctx.fillStyle = '#242c42'; ctx.fillRect(x - 9, 199, 18, 1); ctx.fillRect(x + 9, 192, 1, 15);
     if (look) drawPerson(ctx, x, 214, look, 'up', 5);
   }
 
