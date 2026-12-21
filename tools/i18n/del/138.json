@@ -1,0 +1,887 @@
+[
+ {
+  "i": 20000,
+  "f": "js/core/dejtapp.js",
+  "k": "i dag"
+ },
+ {
+  "i": 20001,
+  "f": "js/core/dejtapp.js",
+  "k": "i övermorgon"
+ },
+ {
+  "i": 20002,
+  "f": "js/core/dejtapp.js",
+  "k": "i går"
+ },
+ {
+  "i": 20003,
+  "f": "js/core/dejtapp.js",
+  "k": "{0} kl. {1}"
+ },
+ {
+  "i": 20004,
+  "f": "js/core/dejtapp.js",
+  "k": "💍 Gift med {0} sedan i dag"
+ },
+ {
+  "i": 20005,
+  "f": "js/core/dejtapp.js",
+  "k": "💍 Gift med {0} i {1}"
+ },
+ {
+  "i": 20006,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ihop med {0} sedan i dag"
+ },
+ {
+  "i": 20007,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ihop med {0} i {1}"
+ },
+ {
+  "i": 20008,
+  "f": "js/core/dejtapp.js",
+  "k": "Gifte er {0}"
+ },
+ {
+  "i": 20009,
+  "f": "js/core/dejtapp.js",
+  "k": "Ihop sedan {0}"
+ },
+ {
+  "i": 20010,
+  "f": "js/core/dejtapp.js",
+  "k": "<b>{0}</b> vill gå på dejt med dig!"
+ },
+ {
+  "i": 20011,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ja, gärna!"
+ },
+ {
+  "i": 20012,
+  "f": "js/core/dejtapp.js",
+  "k": "{0} med <b>{1}</b>"
+ },
+ {
+  "i": 20013,
+  "f": "js/core/dejtapp.js",
+  "k": "väntar på svar …"
+ },
+ {
+  "i": 20014,
+  "f": "js/core/dejtapp.js",
+  "k": "nu!"
+ },
+ {
+  "i": 20015,
+  "f": "js/core/dejtapp.js",
+  "k": "Avboka"
+ },
+ {
+  "i": 20016,
+  "f": "js/core/dejtapp.js",
+  "k": "✅ Ni sågs"
+ },
+ {
+  "i": 20017,
+  "f": "js/core/dejtapp.js",
+  "k": "😢 Ni missade varandra"
+ },
+ {
+  "i": 20018,
+  "f": "js/core/dejtapp.js",
+  "k": "Avbokad"
+ },
+ {
+  "i": 20019,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du har frågat <b>{0}</b> om ni ska bli ihop – väntar på svar."
+ },
+ {
+  "i": 20020,
+  "f": "js/core/dejtapp.js",
+  "k": "Du och <b>{0}</b> har varit på dejt!"
+ },
+ {
+  "i": 20021,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Fråga om ni ska bli ihop"
+ },
+ {
+  "i": 20022,
+  "f": "js/core/dejtapp.js",
+  "k": "Du behöver en vän först! Träffar du någon i Pixelstaden: öppna 👥 Kompisar och tryck 💛 Bli vänner. Sedan kan du bjuda hen på dejt härifrån."
+ },
+ {
+  "i": 20023,
+  "f": "js/core/dejtapp.js",
+  "k": "💌 Inbjudningar"
+ },
+ {
+  "i": 20024,
+  "f": "js/core/dejtapp.js",
+  "k": "📅 Kommande dejter"
+ },
+ {
+  "i": 20025,
+  "f": "js/core/dejtapp.js",
+  "k": "Inga dejter inbokade. Tryck 💕 Bjud på dejt!"
+ },
+ {
+  "i": 20026,
+  "f": "js/core/dejtapp.js",
+  "k": "💞 Våra dejter"
+ },
+ {
+  "i": 20027,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Bjud på dejt"
+ },
+ {
+  "i": 20028,
+  "f": "js/core/dejtapp.js",
+  "k": "💒 Gifta oss"
+ },
+ {
+  "i": 20029,
+  "f": "js/core/dejtapp.js",
+  "k": "💔 Göra slut"
+ },
+ {
+  "i": 20030,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Dejter"
+ },
+ {
+  "i": 20031,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du har frågat {0} om ni ska bli ihop. Väntar på svar …"
+ },
+ {
+  "i": 20032,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Det kom inte iväg – prova igen när du har internet."
+ },
+ {
+  "i": 20033,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} måste ha dig som vän också – fråga hen igen i 👥 Kompisar."
+ },
+ {
+  "i": 20034,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du har skickat så många i dag – prova i morgon!"
+ },
+ {
+  "i": 20035,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Det gick inte just nu – prova igen om en stund."
+ },
+ {
+  "i": 20036,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ni ses {0} vid {1}! Du får en påminnelse innan."
+ },
+ {
+  "i": 20037,
+  "f": "js/core/dejtapp.js",
+  "k": "Avboka dejten?"
+ },
+ {
+  "i": 20038,
+  "f": "js/core/dejtapp.js",
+  "k": "Vill du avboka dejten med <b>{0}</b> {1}? Hen får veta det."
+ },
+ {
+  "i": 20039,
+  "f": "js/core/dejtapp.js",
+  "k": "Ja, avboka"
+ },
+ {
+  "i": 20040,
+  "f": "js/core/dejtapp.js",
+  "k": "Dejten med {0} är avbokad."
+ },
+ {
+  "i": 20041,
+  "f": "js/core/dejtapp.js",
+  "k": "💒 Bröllopen i Söderkyrkan kommer snart!"
+ },
+ {
+  "i": 20042,
+  "f": "js/core/dejtapp.js",
+  "k": "💔 Göra slut?"
+ },
+ {
+  "i": 20043,
+  "f": "js/core/dejtapp.js",
+  "k": "Vill du verkligen göra slut med <b>{0}</b>? Ni är kvar som vänner, men inte ihop längre. Hen får veta det."
+ },
+ {
+  "i": 20044,
+  "f": "js/core/dejtapp.js",
+  "k": "💔 Ja, gör slut"
+ },
+ {
+  "i": 20045,
+  "f": "js/core/dejtapp.js",
+  "k": "💔 Du och {0} är inte ihop längre."
+ },
+ {
+  "i": 20046,
+  "f": "js/core/dejtapp.js",
+  "k": "Nej, ångra"
+ },
+ {
+  "i": 20047,
+  "f": "js/core/dejtapp.js",
+  "k": "I dag"
+ },
+ {
+  "i": 20048,
+  "f": "js/core/dejtapp.js",
+  "k": "I morgon"
+ },
+ {
+  "i": 20049,
+  "f": "js/core/dejtapp.js",
+  "k": "I övermorgon"
+ },
+ {
+  "i": 20050,
+  "f": "js/core/dejtapp.js",
+  "k": "1. Vem vill du bjuda?"
+ },
+ {
+  "i": 20051,
+  "f": "js/core/dejtapp.js",
+  "k": "2. Var ska ni ses?"
+ },
+ {
+  "i": 20052,
+  "f": "js/core/dejtapp.js",
+  "k": "3. Vilken dag?"
+ },
+ {
+  "i": 20053,
+  "f": "js/core/dejtapp.js",
+  "k": "4. Vilken tid?"
+ },
+ {
+  "i": 20054,
+  "f": "js/core/dejtapp.js",
+  "k": "⏱️ Om 30 min"
+ },
+ {
+  "i": 20055,
+  "f": "js/core/dejtapp.js",
+  "k": "Den tiden har redan varit – välj en senare tid."
+ },
+ {
+  "i": 20056,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} med <b>{1}</b> {2}"
+ },
+ {
+  "i": 20057,
+  "f": "js/core/dejtapp.js",
+  "k": "Välj vän och ställe."
+ },
+ {
+  "i": 20058,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Skicka inbjudan"
+ },
+ {
+  "i": 20059,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du har redan sex dejter inbokade – vänta tills några har varit."
+ },
+ {
+  "i": 20060,
+  "f": "js/core/dejtapp.js",
+  "k": "💌 Inbjudan är skickad till {0}! Du får veta när hen svarar."
+ },
+ {
+  "i": 20061,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} vill gå på dejt med dig! Svara i 💕 Dejter i mobilen."
+ },
+ {
+  "i": 20062,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Dejt?"
+ },
+ {
+  "i": 20063,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} sa ja! Ni ses {1} vid {2}."
+ },
+ {
+  "i": 20064,
+  "f": "js/core/dejtapp.js",
+  "k": "{0} kan inte gå på dejten den gången."
+ },
+ {
+  "i": 20065,
+  "f": "js/core/dejtapp.js",
+  "k": "{0} har avbokat dejten {1}."
+ },
+ {
+  "i": 20066,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} vill bli ihop med dig!"
+ },
+ {
+  "i": 20067,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Bli ihop?"
+ },
+ {
+  "i": 20068,
+  "f": "js/core/dejtapp.js",
+  "k": "<b>{0}</b> frågar: vill du bli ihop med mig?"
+ },
+ {
+  "i": 20069,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ja!"
+ },
+ {
+  "i": 20070,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 {0} sa ja – ni är ihop nu!"
+ },
+ {
+  "i": 20071,
+  "f": "js/core/dejtapp.js",
+  "k": "{0} vill vara vänner just nu."
+ },
+ {
+  "i": 20072,
+  "f": "js/core/dejtapp.js",
+  "k": "💔 {0} har gjort slut."
+ },
+ {
+  "i": 20073,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Ni är ihop!"
+ },
+ {
+  "i": 20074,
+  "f": "js/core/dejtapp.js",
+  "k": "Du och <b>{0}</b> är ihop nu! Det syns vid era namn i hela Pixelstaden."
+ },
+ {
+  "i": 20075,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Härligt!"
+ },
+ {
+  "i": 20076,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du och {0} träffades på dejten vid {1}!"
+ },
+ {
+  "i": 20077,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Vill du bli ihop med {0}? Fråga i 💕 Dejter i mobilen."
+ },
+ {
+  "i": 20078,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Dags för dejt med {0} vid {1}!"
+ },
+ {
+  "i": 20079,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Om {0} minuter: dejt med {1} vid {2}!"
+ },
+ {
+  "i": 20080,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Dejt!"
+ },
+ {
+  "i": 20081,
+  "f": "js/core/dejtapp.js",
+  "k": "Gå till dörren – när ni båda står där räknas dejten."
+ },
+ {
+  "i": 20082,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Du är framme! Väntar på {0} …"
+ },
+ {
+  "i": 20083,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Grattis!"
+ },
+ {
+  "i": 20084,
+  "f": "js/core/dejtapp.js",
+  "k": "💕 Om 15 minuter: dejt med {0} vid {1}!"
+ },
+ {
+  "i": 20085,
+  "f": "js/core/mobilen.js",
+  "k": "Dejter"
+ },
+ {
+  "i": 20086,
+  "f": "js/core/relation.js",
+  "k": "Glasståndet i parken"
+ },
+ {
+  "i": 20087,
+  "f": "js/core/relation.js",
+  "k": "Bio Pixel"
+ },
+ {
+  "i": 20088,
+  "f": "js/core/relation.js",
+  "k": "Pizzeria Napoli"
+ },
+ {
+  "i": 20089,
+  "f": "js/core/relation.js",
+  "k": "Musikpaviljongen"
+ },
+ {
+  "i": 20090,
+  "f": "js/core/relation.js",
+  "k": "Neonklubben"
+ },
+ {
+  "i": 20091,
+  "f": "js/core/relation.js",
+  "k": "sedan i dag"
+ },
+ {
+  "i": 20092,
+  "f": "js/core/relation.js",
+  "k": "{0} veckor"
+ },
+ {
+  "i": 20093,
+  "f": "js/core/relation.js",
+  "k": "{0} månader"
+ },
+ {
+  "i": 20094,
+  "f": "js/core/relation.js",
+  "k": "1 år"
+ },
+ {
+  "i": 20095,
+  "f": "js/core/relation.js",
+  "k": "{0} år"
+ },
+ {
+  "i": 20096,
+  "f": "js/core/relation.js",
+  "k": "{0} och 1 månad"
+ },
+ {
+  "i": 20097,
+  "f": "js/core/relation.js",
+  "k": "{0} och {1} månader"
+ },
+ {
+  "i": 20098,
+  "f": "js/core/relation.js",
+  "k": "💕 En vecka sedan ni blev ihop, du och {0}!"
+ },
+ {
+  "i": 20099,
+  "f": "js/core/relation.js",
+  "k": "💍 {0} månader sedan bröllopet med {1}!"
+ },
+ {
+  "i": 20100,
+  "f": "js/core/relation.js",
+  "k": "💕 En månad tillsammans med {0}!"
+ },
+ {
+  "i": 20101,
+  "f": "js/core/relation.js",
+  "k": "💕 {0} månader tillsammans med {1}!"
+ },
+ {
+  "i": 20102,
+  "f": "js/core/relation.js",
+  "k": "💍 Ett år sedan ni gifte er, du och {0}! Grattis på bröllopsdagen!"
+ },
+ {
+  "i": 20103,
+  "f": "js/core/relation.js",
+  "k": "💍 {0} år sedan ni gifte er, du och {1}! Grattis på bröllopsdagen!"
+ },
+ {
+  "i": 20104,
+  "f": "js/core/relation.js",
+  "k": "💕 Ett år tillsammans med {0}! Grattis!"
+ },
+ {
+  "i": 20105,
+  "f": "js/core/relation.js",
+  "k": "💕 {0} år tillsammans med {1}! Grattis!"
+ },
+ {
+  "i": 20106,
+  "f": "js/core/relation.js",
+  "k": "💍 Gift med {0}"
+ },
+ {
+  "i": 20107,
+  "f": "js/core/relation.js",
+  "k": "💕 Ihop med {0}"
+ },
+ {
+  "i": 20108,
+  "f": "js/core/vannerapp.js",
+  "k": "Bjud på dejt"
+ },
+ {
+  "i": 20109,
+  "f": "js/core/vannerapp.js",
+  "k": "💍 Ni är gifta!"
+ },
+ {
+  "i": 20110,
+  "f": "js/main.js",
+  "k": "⛪ i Söderkyrkan"
+ },
+ {
+  "i": 20111,
+  "f": "js/net/brollop.js",
+  "k": "💒 Man gifter sig med den man är ihop med – bli ihop med någon först (💕 i mobilen)."
+ },
+ {
+  "i": 20112,
+  "f": "js/net/brollop.js",
+  "k": "💍 Du och {0} är redan gifta!"
+ },
+ {
+  "i": 20113,
+  "f": "js/net/brollop.js",
+  "k": "💒 Du är inte ute i världen just nu – prova igen om en liten stund."
+ },
+ {
+  "i": 20114,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} är inte inne just nu – ni måste spela samtidigt båda två för att gifta er."
+ },
+ {
+  "i": 20115,
+  "f": "js/net/brollop.js",
+  "k": "💒 Bröllopet är redan i gång!"
+ },
+ {
+  "i": 20116,
+  "f": "js/net/brollop.js",
+  "k": "💒 Du har redan frågat {0} – vänta på svaret."
+ },
+ {
+  "i": 20117,
+  "f": "js/net/brollop.js",
+  "k": "💒 Det gick inte att fråga just nu – prova igen om en liten stund."
+ },
+ {
+  "i": 20118,
+  "f": "js/net/brollop.js",
+  "k": "💒 Du har friat till {0}! Väntar på svaret …"
+ },
+ {
+  "i": 20119,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} svarade inte – prova igen när ni båda har tid."
+ },
+ {
+  "i": 20120,
+  "f": "js/net/brollop.js",
+  "k": "Din partner"
+ },
+ {
+  "i": 20121,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} ville gifta sig nu – men du var upptagen. Fråga hen när du är ledig!"
+ },
+ {
+  "i": 20122,
+  "f": "js/net/brollop.js",
+  "k": "💒 Ett frieri!"
+ },
+ {
+  "i": 20123,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} vill gifta sig med dig i Söderkyrkan nu – ja?"
+ },
+ {
+  "i": 20124,
+  "f": "js/net/brollop.js",
+  "k": "Ni går till kyrkan båda två, och alla som är inne just nu blir bjudna på bröllopet."
+ },
+ {
+  "i": 20125,
+  "f": "js/net/brollop.js",
+  "k": "💍 Ja!"
+ },
+ {
+  "i": 20126,
+  "f": "js/net/brollop.js",
+  "k": "💒 Ja! Nu bär det av till Söderkyrkan …"
+ },
+ {
+  "i": 20127,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} vill vänta lite med bröllopet. Fråga igen en annan gång!"
+ },
+ {
+  "i": 20128,
+  "f": "js/net/brollop.js",
+  "k": "💒 Bröllop!"
+ },
+ {
+  "i": 20129,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} och {1} gifter sig i Söderkyrkan! Vill du komma på bröllopet?"
+ },
+ {
+  "i": 20130,
+  "f": "js/net/brollop.js",
+  "k": "💒 Ja, jag kommer!"
+ },
+ {
+  "i": 20131,
+  "f": "js/net/brollop.js",
+  "k": "💒 Bröllopet är redan över – men brudparet blir säkert glada för ett grattis!"
+ },
+ {
+  "i": 20132,
+  "f": "js/net/brollop.js",
+  "k": "Bröllopet"
+ },
+ {
+  "i": 20133,
+  "f": "js/net/brollop.js",
+  "k": "💒 Bröllopet blev avbrutet – någon av er försvann ur världen. Prova igen när ni båda är inne!"
+ },
+ {
+  "i": 20134,
+  "f": "js/net/brollop.js",
+  "k": "💒 Bröllopet blev avbrutet – brudparet försöker säkert igen snart."
+ },
+ {
+  "i": 20135,
+  "f": "js/net/brollop.js",
+  "k": "💒 {0} och {1} gifter sig här just nu! Vill du sätta dig i bänkarna och vara med?"
+ },
+ {
+  "i": 20136,
+  "f": "js/net/brollop.js",
+  "k": "💒 Söderkyrkan"
+ },
+ {
+  "i": 20137,
+  "f": "js/net/brollop.js",
+  "k": "Prästen ler mot dig: \"Du och {0} är ju ihop – och {1} är inne just nu. Ska vi ordna ett bröllop?\""
+ },
+ {
+  "i": 20138,
+  "f": "js/net/brollop.js",
+  "k": "Alla som är inne just nu blir bjudna och får sitta i bänkarna."
+ },
+ {
+  "i": 20139,
+  "f": "js/net/brollop.js",
+  "k": "💒 Gifta er här"
+ },
+ {
+  "i": 20140,
+  "f": "js/scenes/kyrka.js",
+  "k": "Vad fint!"
+ },
+ {
+  "i": 20141,
+  "f": "js/scenes/kyrka.js",
+  "k": "Grattis!"
+ },
+ {
+  "i": 20142,
+  "f": "js/scenes/kyrka.js",
+  "k": "Åh …"
+ },
+ {
+  "i": 20143,
+  "f": "js/scenes/kyrka.js",
+  "k": "Så vackert!"
+ },
+ {
+  "i": 20144,
+  "f": "js/scenes/kyrka.js",
+  "k": "Hurra!"
+ },
+ {
+  "i": 20145,
+  "f": "js/scenes/kyrka.js",
+  "k": "Jag gråter!"
+ },
+ {
+  "i": 20146,
+  "f": "js/scenes/kyrka.js",
+  "k": "Bravo!"
+ },
+ {
+  "i": 20147,
+  "f": "js/scenes/kyrka.js",
+  "k": "Välkommen till Söderkyrkan. Här är det alltid tyst och svalt."
+ },
+ {
+  "i": 20148,
+  "f": "js/scenes/kyrka.js",
+  "k": "Vill två som är ihop gifta sig? Kom hit samtidigt, så ordnar jag vigseln – och hela staden blir bjuden."
+ },
+ {
+  "i": 20149,
+  "f": "js/scenes/kyrka.js",
+  "k": "Orgeln är från 1887. Tryck på den, så får du höra."
+ },
+ {
+  "i": 20150,
+  "f": "js/scenes/kyrka.js",
+  "k": "💍 Grattis, ni är gifta!"
+ },
+ {
+  "i": 20151,
+  "f": "js/scenes/kyrka.js",
+  "k": "💍 {0} och {1} är gifta! Grattis!"
+ },
+ {
+  "i": 20152,
+  "f": "js/scenes/kyrka.js",
+  "k": "Välkomna! Vi väntar en liten stund medan gästerna sätter sig."
+ },
+ {
+  "i": 20153,
+  "f": "js/scenes/kyrka.js",
+  "k": "Välkommen! Sätt dig, vi börjar strax."
+ },
+ {
+  "i": 20154,
+  "f": "js/scenes/kyrka.js",
+  "k": "Kom fram, {0} och {1}!"
+ },
+ {
+  "i": 20155,
+  "f": "js/scenes/kyrka.js",
+  "k": "Kära vänner! Vi är här i dag för att viga {0} och {1}."
+ },
+ {
+  "i": 20156,
+  "f": "js/scenes/kyrka.js",
+  "k": "{0}, lovar du att älska {1} i regn och i solsken, och att alltid dela med dig av sista glassen?"
+ },
+ {
+  "i": 20157,
+  "f": "js/scenes/kyrka.js",
+  "k": "{0}, lovar du att älska {1} i vått och torrt, och att aldrig somna osams?"
+ },
+ {
+  "i": 20158,
+  "f": "js/scenes/kyrka.js",
+  "k": "Då förklarar jag er nu för gifta!"
+ },
+ {
+  "i": 20159,
+  "f": "js/scenes/kyrka.js",
+  "k": "Du får nu kyssa {0}!"
+ },
+ {
+  "i": 20160,
+  "f": "js/scenes/kyrka.js",
+  "k": "PRÄSTEN"
+ },
+ {
+  "i": 20161,
+  "f": "js/scenes/kyrka.js",
+  "k": "När du och {0} är inne samtidigt kan jag viga er. Kom hit då!"
+ },
+ {
+  "i": 20162,
+  "f": "js/scenes/kyrka.js",
+  "k": "Vad roligt att se dig! Hälsa {0} så gott."
+ },
+ {
+  "i": 20163,
+  "f": "js/scenes/kyrka.js",
+  "k": "ORGELN"
+ },
+ {
+  "i": 20164,
+  "f": "js/scenes/kyrka.js",
+  "k": "🎹 Orgeln brusar genom kyrkan."
+ },
+ {
+  "i": 20165,
+  "f": "js/scenes/kyrka.js",
+  "k": "LJUSEN"
+ },
+ {
+  "i": 20166,
+  "f": "js/scenes/kyrka.js",
+  "k": "🕯️ Ljusen fladdrar stilla. Det är fridfullt här."
+ },
+ {
+  "i": 20167,
+  "f": "js/scenes/kyrka.js",
+  "k": "BÖRJA VIGSELN"
+ },
+ {
+  "i": 20168,
+  "f": "js/scenes/kyrka.js",
+  "k": "JA!"
+ },
+ {
+  "i": 20169,
+  "f": "js/scenes/kyrka.js",
+  "k": "SMACK!"
+ },
+ {
+  "i": 20170,
+  "f": "js/scenes/kyrka.js",
+  "k": "GÄSTERNA SAMLAS – VIGSELN BÖRJAR STRAX"
+ },
+ {
+  "i": 20171,
+  "f": "js/scenes/kyrka.js",
+  "k": "GÄSTERNA SAMLAS"
+ },
+ {
+  "i": 20172,
+  "f": "js/scenes/kyrka.js",
+  "k": "GÄSTERNA SAMLAS – SNART BÖRJAR DET"
+ },
+ {
+  "i": 20173,
+  "f": "js/scenes/kyrka.js",
+  "k": "GÅ FRAM TILL PRÄSTEN"
+ },
+ {
+  "i": 20174,
+  "f": "js/scenes/kyrka.js",
+  "k": "BRUDPARET KOMMER"
+ },
+ {
+  "i": 20175,
+  "f": "js/scenes/kyrka.js",
+  "k": "GRATTIS, NI ÄR GIFTA!"
+ },
+ {
+  "i": 20176,
+  "f": "js/scenes/kyrka.js",
+  "k": "⛪ Söderkyrkan – tyst och svalt. +{0} 😊"
+ }
+]
