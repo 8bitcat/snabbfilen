@@ -839,9 +839,13 @@ function paintClockFace(P) {
 }
 
 // Golvet: schackrutigt i rött och kräm (som serveringsjobbet) med en ljusramp – ljust mitt i
-// lokalen, under lamporna och där solen faller in, mörkare mot väggarna och hörnen – glansiga
-// blänk, nött där folk går (dörren, kön vid disken, gången) och platta markskuggor under allt som
-// står på golvet. Plattorna målas av js/scenes/burgar-golv.js (samma som i serveringsjobbet).
+// lokalen, under lamporna och där solen faller in, ett tonsteg mörkare mot väggarna och hörnen
+// (kräm förblir gräddvitt och rött förblir rött) – glansiga blänk, nött där folk går (dörren och
+// kön vid disken) och platta markskuggor under allt som står på golvet. Plattorna målas av
+// js/scenes/burgar-golv.js (samma som i serveringsjobbet).
+const FLOOR_SEED = 41, FLOOR_TW = 16, FLOOR_TH = 12;
+// där folk går: in genom dörren, kön och kassan vid disken och en bit av gången mellan båsen
+const FLOOR_SLIT = [[DOOR.x0 - 4, WALL_Y, DOOR.x1 + 20, 140], [CNT.x0 - 8, CNT.y, CNT.x1 + 8, ORDER_Y + 14], [208, ORDER_Y + 14, 262, 168]];
 function floorLight(night) {
   const sun = (x, y) => {
     if (night) return false;
@@ -850,20 +854,40 @@ function floorLight(night) {
     return WINS.some((w) => inPatch(w.x0, w.x1, WALL_Y + 2, 24)) || inPatch(DOOR.x0 + 4, DOOR.x1 - 4, WALL_Y + 1, 28);
   };
   return (x, y, mx, my) => {
-    const d = Math.hypot((mx - 330) / 360, (my - 170) / 110);
-    let L = d < 0.42 ? 4 : d < 0.64 ? 3 : d < 0.86 ? 2 : d < 1.02 ? 1 : 0;
+    // bara två steg: ljust mitt i lokalen (framför disken och ner mot kanten), ett steg mörkare runtom.
+    // Remsan närmast disken ligger på det mörkare steget så att lampskenet syns där.
+    let L = Math.hypot((mx - 330) / 360, (my - 178) / 80) < 0.6 ? 4 : 3;
     if (LAMPS.some((lx) => Math.hypot((x - lx - 2) / 22, (y - CNT.y - 9) / 7) < 1)) L++;   // lampskenet framför disken
     if (sun(x, y)) L++;
-    if (y < WALL_Y + 2) L -= 2; else if (y < WALL_Y + 5) L -= 1;                           // skugga under väggen
+    if (y < WALL_Y + 3) L -= 1;                                                             // skugga under väggen
     return L;
   };
 }
+// Hälften av glansstrecken tas bort igen (golvet blev plottrigt): på plattor som inte ska blänka
+// målas blänkets pixlar i plattans egen ton, hämtad från en orörd pixel bredvid i samma platta.
+function thinGloss(P, ljus) {
+  const ci = (v) => (v < 0 ? 0 : v > 4 ? 4 : v | 0);
+  const GL = [[4, 2], [3, 3], [2, 4], [5, 2], [6, 2], [4, 3]], REF = [[2, 2], [2, 3], [3, 2], [1, 3]];
+  for (let ty = 0; WALL_Y + ty * FLOOR_TH < H; ty++) for (let tx = 0; tx * FLOOR_TW < W; tx++) {
+    const ox = tx * FLOOR_TW, oy = WALL_Y + ty * FLOOR_TH, mx = ox + (FLOOR_TW >> 1), my = oy + (FLOOR_TH >> 1);
+    if (FLOOR_SLIT.some((r) => mx >= r[0] && mx < r[2] && my >= r[1] && my < r[3])) continue;
+    const h1 = hash(tx, ty, FLOOR_SEED);
+    if (h1 >= 0.62 || h1 < 0.26) continue;                      // ingen glans här, eller en som får vara kvar
+    if (hash(tx, ty, FLOOR_SEED + 7) > 0.95) continue;          // plattan har en repa som glansen täcker – låt den vara
+    for (const [lx, ly] of GL) {
+      const x = ox + lx, y = oy + ly;
+      if (y >= H) continue;
+      const L = ci(ljus(x, y, mx, my));
+      if (L < 2) continue;
+      const ref = REF.find(([rx, ry]) => ci(ljus(ox + rx, oy + ry, mx, my)) === L);
+      if (ref) P.px(x, y, P.get(ox + ref[0], oy + ref[1]));
+    }
+  }
+}
 function paintFloor(P, night) {
-  schackGolv(P, {
-    y0: WALL_Y, x1: W, y1: H, tw: 16, th: 12, seed: 41, ljus: floorLight(night),
-    // där folk går: in genom dörren, kön och kassan vid disken, gången mellan båsen och borden
-    slit: [[DOOR.x0 - 4, WALL_Y, DOOR.x1 + 20, 140], [CNT.x0 - 8, CNT.y, GLASSD.x1, ORDER_Y + 14], [208, WALL_Y, 262, H], [40, 120, 240, 136]],
-  });
+  const ljus = floorLight(night);
+  schackGolv(P, { y0: WALL_Y, x1: W, y1: H, tw: FLOOR_TW, th: FLOOR_TH, seed: FLOOR_SEED, ljus, slit: FLOOR_SLIT });
+  thinGloss(P, ljus);
   // markskuggorna: platta, i två toner, lite åt höger och nedåt (ljuset uppifrån vänster)
   for (const B of BOOTHS) {
     rektSkugga(P, B.x - 18, B.y - 8, B.x + 23, B.y + 2);                 // bakre bänken och bordsskivan
