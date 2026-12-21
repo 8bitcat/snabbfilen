@@ -4,7 +4,7 @@
 // valvet HUNDPARKEN över grinden, påsautomaten, hundfontänen, picknickkorgen, vattenhon och däcket i rastgården –
 // och fjärilar som fladdrar runt blommorna. Allt målas EN gång till små bilder (cachade), fjärilarna och
 // fontänens droppar ritas varje bildruta. Origo i varje bild = foten (x, y i världen).
-import { Pix, SMALL, text, textW, mix, mul, hash } from '../core/floor-pix.js';
+import { Pix, SMALL, text, textW, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { $t } from '../core/i18n.js';
 import { PENNOR, FARGER } from './hus.js';
 
@@ -21,12 +21,35 @@ function bild(key, w, h, ax, ay, fn) {
   const s = { img: P.flush(), ax, ay }; S.set(key, s); return s;
 }
 const put = (ctx, s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ax, Math.round(y) - s.ay);
-function kontur(P, dark = 0x1e1a24) {
+// konturen (2026-12-21): en mörkare ton av grannfärgen, aldrig svart – hård nedtill/höger, mjukare upptill/vänster (som Landet)
+const KONTUR = 0x2a1c1e;
+function kontur(P) {
   const { w, h, d } = P, A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 200, add = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3]) continue; if (A(x, y - 1) || A(x - 1, y) || A(x + 1, y) || A(x, y + 1)) add.push(x, y); }
-  for (let i = 0; i < add.length; i += 2) P.px(add[i] + P.ox, add[i + 1] + P.oy, dark);
+  const C = (x, y) => { const i = (y * w + x) * 4; return (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3]) continue;
+    const nb = A(x, y - 1) ? [x, y - 1, 1] : A(x - 1, y) ? [x - 1, y, 1] : A(x, y + 1) ? [x, y + 1, 0] : A(x + 1, y) ? [x + 1, y, 0] : null;
+    if (nb) add.push(x, y, C(nb[0], nb[1]), nb[2]);
+  }
+  for (let i = 0; i < add.length; i += 4) P.px(add[i] + P.ox, add[i + 1] + P.oy, mix(KONTUR, mul(add[i + 2], 0.45), add[i + 3] ? 0.3 : 0.5), add[i + 3] ? 1 : 0.6);
 }
-const skugga = (ctx, x, y, w) => { ctx.fillStyle = 'rgba(20,12,30,.24)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y) - 1, Math.round(w), 3); };
+// markskuggan: en platt, dithrad ellips under foten (cachad per bredd)
+const SKUGGOR = new Map();
+const skugga = (ctx, x, y, w) => {
+  const rx = Math.max(3, Math.round(w / 2)), ry = 2.2;
+  let s = SKUGGOR.get(rx);
+  if (!s) {
+    const P = new Pix(rx * 2 + 2, 6);
+    for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < rx * 2 + 2; xx++) {
+      const t = Math.hypot((xx + 0.5 - rx - 1) / rx, (yy + 0.5 - 3) / ry);
+      if (t >= 1) continue;
+      const q = Math.max(0, Math.min(3, Math.round((1 - t) * 3 + bayer(xx, yy) - 0.5))) / 3;
+      if (q > 0) P.px(xx, yy, 0x0a0c18, 0.3 * (0.4 + 0.6 * q));
+    }
+    s = P.flush(); SKUGGOR.set(rx, s);
+  }
+  ctx.drawImage(s, Math.round(x) - rx - 1 + 1, Math.round(y) - 3);   // en pixel åt höger: ljuset kommer uppifrån vänster
+};
 
 // ---------------------------------------------------------------- 🐕 hundkojan
 // plankor i husets färg, gavel med vindskivor, spåntak, rundbågig öppning, namnskylt och en matskål med ett ben
