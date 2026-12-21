@@ -28,13 +28,16 @@ import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { TAGBILAR, BIL_AVST, TAG_FART, RALS_W, RALS_H, ralsSnap, ralsNyckel, ralsBild, tagSig, byggBanor, banPos, banaFor, snapTillBana } from '../pets/petmode-tag.js';
 import { delaSynk, delaAndrad } from '../net/djurdela.js';
 
-const FH = 216, VAGG = 104, RW = PM.RUM_W, LADA_H = 40;
+const FH = 216, VAGG = 104, RW = PM.RUM_W, LADA_H = 40, HANDL_H = 26, KORT_NED = 50, TANKE_H = 13;
 const HANDL = [['mata', '🍖'], ['vattna', '💧'], ['godis', '🍪'], ['klappa', '✋'], ['gosa', '🥰'], ['krama', '🤗'], ['leka', '🎾'], ['natta', '🌙']];
 const T = () => ({
   drag: { busig: $t('Busig'), kelig: $t('Kelig'), matglad: $t('Matglad'), somnig: $t('Sömnig'), nyfiken: $t('Nyfiken'), blyg: $t('Blyg'), modig: $t('Modig'), envis: $t('Envis') },
   humor: { lycklig: $t('Lycklig'), glad: $t('Glad'), nojd: $t('Nöjd'), hungrig: $t('Hungrig'), torstig: $t('Törstig'), trott: $t('Trött'), uttrakad: $t('Uttråkad'), ensam: $t('Vill gosa'), ledsen: $t('Ledsen') },
   band: [$t('Nya bekanta'), $t('Bekanta'), $t('Kompisar'), $t('Bästisar'), $t('Själsfränder')],
   handl: { mata: $t('Mata'), vattna: $t('Ge vatten'), godis: $t('Ge godis'), klappa: $t('Klappa'), gosa: $t('Gosa'), krama: $t('Krama'), leka: $t('Leka'), natta: $t('Natta') },
+  // 🏷️ orden under skötselknapparna (apprapporten u6). Egna nycklar i gemener – pixeltypsnittet skriver dem i versaler –
+  // eftersom de ska vara korta (ett ord) och versalen KLAPPA redan betyder «klappa händerna» (matchdag.js).
+  etik: { mata: $t('mata'), vattna: $t('vatten'), godis: $t('godis'), klappa: $t('klappa'), gosa: $t('gosa'), krama: $t('krama'), leka: $t('leka'), natta: $t('natta') },
 });
 
 // ---------------------------------------------------------------- rummet (målas en gång)
@@ -91,8 +94,9 @@ export function makePetmode(A, opts = {}) {
   const vw = () => A.W || 384, vh = () => A.H || FH;
   const safe = () => A.view?.safe || { x0: 0, x1: vw(), y0: 0, y1: vh() };
   // 🔍 apprapporten 17 dec (Carls val 15 och 16): djuret var 25×10 punkter i ett tomt rum. Med 1–3 djur går kameran
-  // två gånger närmare (heltal – grafiken förstoras, ritas inte om) och följer det valda djuret, så att skålen, hjärtana
-  // och sömnen syns. Inreda-läget visar hela rummet som förut. Testrobotarna får det gamla läget utan ?petzoom.
+  // två – och sedan u6 tre – gånger närmare (heltal – grafiken förstoras, ritas inte om, se zoomFor) och följer det valda
+  // djuret, så att skålen, hjärtana och sömnen syns. Inreda-läget visar hela rummet som förut. Testrobotarna får det
+  // gamla läget utan ?petzoom.
   const ZOOM_OK = (() => { try { return !navigator.webdriver || new URLSearchParams(location.search).has('petzoom'); } catch { return true; } })();
   let Z = 1, camY = 0, folj = 0;
   const vwW = () => vw() / Z, vhW = () => vh() / Z;
@@ -461,8 +465,11 @@ export function makePetmode(A, opts = {}) {
     if (BES) { Y.affar = Y.inreda = Y.dela = null; Y.bes = { x: sf.x0 + 2, y: y + 18 }; }
     else { Y.streak = { x: sf.x1 - 44, y: y + 18, w: 22, h: 14 }; Y.besok = { x: sf.x1 - 44, y: y + 34, w: 22, h: 16 }; if (PM.julLage(pmNu())) Y.jul = { x: sf.x1 - 44, y: y + 52, w: 22, h: 16 }; }
     if (lage === 'skota') {
-      const bw = 21, x0 = Math.round((sf.x0 + sf.x1) / 2 - HANDL.length * bw / 2);
-      Y.handl = HANDL.map(([h, ikon], i) => ({ h, ikon, x: x0 + i * bw, y: yb - 20, w: bw - 1, h2: 18 })).map((q) => ({ ...q, h: q.h, r: { x: q.x, y: q.y, w: q.w, h: q.h2 } }));
+      // 🏷️ u6: ikon med ordet under – knappen är så bred som det längsta ordet på spelarens språk (minst 24, och alla
+      // åtta får plats i bredd), och 26 hög i stället för 18
+      const lw = Math.max(...HANDL.map(([h]) => textW(SMALL, TX.etik[h]))), ledigt = Math.floor((sf.x1 - sf.x0 - 4) / HANDL.length);
+      const bw = Math.max(Math.min(24, ledigt), Math.min(ledigt, lw + 6)), x0 = Math.round((sf.x0 + sf.x1) / 2 - HANDL.length * bw / 2);
+      Y.handl = HANDL.map(([h, ikon], i) => ({ h, ikon, etikett: TX.etik[h], r: { x: x0 + i * bw, y: yb - HANDL_H - 2, w: bw - 1, h: HANDL_H } }));
       if (valt()) Y.kort = { x: sf.x0 + 84, y, w: 124, h: 47 };   // (bredvid knapparna, så att dörren till affären syns)
       // djurväljaren till höger: ett litet ansikte per djur
       S.djur.forEach((p, i) => Y.djur.push({ id: p.id, r: { x: sf.x1 - 20, y: y + 19 + i * 15, w: 18, h: 14 } }));
@@ -652,7 +659,7 @@ export function makePetmode(A, opts = {}) {
       const nu = Date.now();
       for (const b of Y.handl) {
         const H = PM.HANDLINGAR[b.h], kvar = p ? Math.max(0, H.vila - (nu - (p.senast[b.h] || 0)) / 1000) : 0, onsk = p && H.onskan && PM.onskan(p) === H.onskan;
-        knapp(ctx, b.r, b.ikon, { px: 11, dim: kvar > 0 || !p });
+        knapp(ctx, b.r, b.ikon, { px: 11, dim: kvar > 0 || !p, etikett: b.etikett });
         if (onsk && !kvar) { ctx.fillStyle = Math.floor(t * 3) % 2 ? '#ffd23f' : '#ff9a3f'; ctx.fillRect(b.r.x, b.r.y - 2, b.r.w, 2); }
         if (kvar > 0) { rc(ctx, b.r.x, b.r.y + b.r.h - 2, Math.round(b.r.w * (1 - kvar / H.vila)), 2, '#7ee07e'); const s = String(Math.ceil(kvar)); ctxText(ctx, SMALL, s, b.r.x + b.r.w - textW(SMALL, s) - 1, b.r.y + 1, '#fffdf4'); }
       }
@@ -674,14 +681,30 @@ export function makePetmode(A, opts = {}) {
     }
   }
 
+  // 🔍 u6 (apprapporten 17 dec: «tre gånger närmare»): 3× när det valda djuret och tankebubblan ryms mellan kortet
+  // uppe och knapparna nere på den del av bilden som syns, och minst 120 punkter av rummet syns i bredd. Annars 2× som
+  // förut. Telefonen (812×375) visar bara rad 31–203 av 216, så där är 92 rader fria: djur upp till 17 punkter höga
+  // (katt, hund, hamster, kanin …) får 3×, de högre (capybara, minipanda, pingvin 18, papegoja 20, alpacka 24, miniren
+  // 25) och fiskarna i sina akvarier 2×, annars skulle huvudet hamna under kortet. Datorn har 136 fria rader: alla 3×.
+  const friYta = () => { const sf = safe(); return { y0: (sf.y0 || 0) + KORT_NED, y1: (sf.y1 || vh()) - HANDL_H - 4 }; };
+  function zoomFor(p) {
+    const f = friYta(), kar = p && arFisk(p) ? karAv(p.kar) : null;
+    const h = kar ? sakAv(kar.id).h : p ? petSize(p).h : 16;
+    for (const z of [3, 2]) if ((h + TANKE_H) * z <= f.y1 - f.y0 && vw() / z >= 120) return z;
+    return 2;
+  }
   function kamera(dt) {
-    const z = ZOOM_OK && lage === 'skota' && !dra && S.djur.length >= 1 && S.djur.length <= 3 ? 2 : 1;
-    const p = valt(), snap = z !== Z;
+    const p = valt();
+    const z = ZOOM_OK && lage === 'skota' && !dra && S.djur.length >= 1 && S.djur.length <= 3 ? zoomFor(p) : 1;
+    const snap = z !== Z;
     Z = z;
     if (folj > 0) folj -= dt;
     if (Z === 1) { camY = 0; cam = Math.max(0, Math.min(RW - vwW(), cam)); return; }
     const r = p ? R(p) : null, px = p ? p.x + (r?.ox || 0) : cam + vwW() / 2, py = p ? p.y - (r?.lyft || 0) : FH;
-    const tx = Math.max(0, Math.min(RW - vwW(), px - vwW() / 2)), ty = Math.max(0, Math.min(FH - vhW(), py - vhW() * 0.7));
+    // fötterna långt ner i den fria ytan, så att huvudet och tankebubblan går fria från kortet; kameran stannar vid
+    // rummets kanter räknat på det som syns (safe), inte på hela duken
+    const sf = safe(), f = friYta(), fot = f.y0 + (f.y1 - f.y0) * 0.85;
+    const tx = Math.max(0, Math.min(RW - vwW(), px - vwW() / 2)), ty = Math.max(-(sf.y0 || 0) / Z, Math.min(FH - (sf.y1 || vh()) / Z, py - fot / Z));
     const k = snap ? 1 : Math.min(1, dt * 4);
     if (folj <= 0) cam += (tx - cam) * k; else cam = Math.max(0, Math.min(RW - vwW(), cam));
     camY += (ty - camY) * k;
@@ -743,7 +766,7 @@ export function makePetmode(A, opts = {}) {
       store: () => S, lage: () => lage, byt, vald: () => vald, valj: (id) => { vald = id; }, gor,
       rt: (id) => { const r = rt.get(id); return r ? { ...r, spel: r.spel ? { ...r.spel } : null } : null; },
       stall: (id, x, y) => { PM.ge(S, id); const s = sakAv(id), pos = platsFor(s, x, y); return pos.fel ? null : PM.stall(S, id, pos.x, pos.y, pos.i || 0); },
-      zoom: () => ({ Z, cam, camY, vw: vw() }),
+      zoom: () => ({ Z, cam, camY, vw: vw(), fri: friYta() }),
       cam: (x) => { if (x != null) cam = Math.max(0, Math.min(RW - vwW(), x)); return cam; },
       lat: (id, akt, sakU) => { const p = S.djur.find((q) => q.id === id), r = R(p), it = S.rum.find((q) => q.u === sakU); nyttVal(p, r); if (it) { r.med = null; tillSak(p, r, it, { akt, sek: 30 }); p.x = r.tx; p.y = r.ty; } return { ...r }; },
       ytor, rent: (v) => { rent = !!v; }, tid: (v) => { if (v != null) t = v; return t; }, frys: (v) => { fryst = !!v; }, stilla: (id, dir) => { const r = R(S.djur.find((q) => q.id === id)); r.tx = null; r.hopp = 0; r.ox = 0; r.oy = 0; r.dir = dir; r.kvar = 9; }, jagTill: (x, y, dir) => { jag.x = x; jag.y = y; jag.tx = null; jag.gar = false; jag.dir = dir || 'down'; },
