@@ -26,19 +26,18 @@ const WHITE = 0xffffff;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rgba = (c, a) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${clamp(a, 0, 1).toFixed(3)})`;
 const rgb = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
-// kvantiserad toning (n steg + bayer-dither) – aldrig mjuka övergångar
-const q = (t, x, y, n = 4) => clamp(Math.round(clamp(t, 0, 1) * n + bayer(x, y) - 0.5), 0, n) / n;
+// kvantiserad toning: n platta steg med raka kanter – aldrig mjuka övergångar och aldrig
+// dither (x, y finns kvar i anropen men används inte)
+const q = (t, x, y, n = 4) => clamp(Math.round(clamp(t, 0, 1) * n), 0, n) / n;
 function area(P, x, y, w, h, fn) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = fn(x + i, y + j, i, j); if (c !== null && c !== undefined) P.px(x + i, y + j, c); }
 }
 function vgrad(P, x, y, w, h, c0, c1, n = 4) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P.px(x + i, y + j, mix(c0, c1, q(h > 1 ? j / (h - 1) : 0, x + i, y + j, n)));
 }
-// färg med lätt brus → levande ytor
-function jit(c, x, y, s = 0, amt = 0.08) {
-  const n = (hash(x, y, s) - 0.5) * amt + (bayer(x, y) - 0.5) * amt * 0.4;
-  return n >= 0 ? mix(c, WHITE, n) : mix(c, 0, -n);
-}
+// ytans grundton. Förr lades brus på varje pixel här – nu är ytorna platta och får sitt liv av
+// fogar, lister och rampen i ljuset (stadens stil: 3–5 toner, inget brus i stället för toner).
+function jit(c) { return c; }
 // värdebrus 0–1 (bilinjärt, mjukt) – moln i speglingarna, marmorådring
 function noise(x, y, s = 0) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
@@ -105,29 +104,55 @@ function ashlar(P, x, y, w, h, c, o = {}) {
         k = v > 0.66 ? mix(c, WHITE, 0.08) : v < 0.22 ? mul(c, 0.94) : c;
         if (ry === 0) k = mix(k, WHITE, deep ? 0.28 : 0.16);
         if (rx === 0) k = mix(k, WHITE, 0.07);
-        const n = hash(X, Y, seed + 9);
-        if (n > 0.95) k = mul(k, 0.9); else if (n < 0.03) k = mix(k, WHITE, 0.12);
       }
       P.px(X, Y, k);
     }
   }
 }
-// polerad granit: prickig sten med en blank diagonal glans
+// polerad granit: blanka hällar (fog var 16:e pixel, ljus överkant) med en diagonal glans i två
+// toner – och ett glest, ordnat korn (var fjärde pixel i var tredje rad) i stället för brus
 function granite(P, x, y, w, h, c, seed = 5, sheen = 0.14) {
-  area(P, x, y, w, h, (X, Y) => {
-    const n = hash(X, Y, seed);
-    let k = n > 0.9 ? mix(c, WHITE, 0.22) : n < 0.12 ? mul(c, 0.7) : n > 0.8 ? mix(c, 0xb8a898, 0.14) : c;
+  const lt = mix(c, WHITE, sheen * 1.4), mid = mix(c, WHITE, sheen * 0.7), dk = mul(c, 0.72), fl = mix(c, 0xb8a898, 0.16);
+  area(P, x, y, w, h, (X, Y, i, j) => {
+    if (((X - seed) % 16 + 16) % 16 === 15 && w > 8) return dk;                                             // fogen mellan hällarna
+    let k = j === 0 && h > 3 ? mid : c;
+    if (Y % 3 === 1 && ((X + (Y >> 1) * 3 + seed) & 3) === 0) k = fl;                  // kornet
     const d = ((X + Y) % 23 + 23) % 23;
-    if (d < 3) k = mix(k, WHITE, sheen * (d === 1 ? 1.4 : 0.8));
+    if (d === 1) k = lt; else if (d === 0 || d === 2) k = mid;                         // glansen
     return k;
   });
 }
-// grus/takpapp på platta tak
+// Platt tak i grus, sett snett uppifrån med ljuset uppe till vänster. Rampen (fyra toner):
+// takkantens slagskugga närmast kanten uppe/vänster → grundtonen → den solvarma ytan längre ut
+// (diagonalt band) – och ett ordnat stenmönster: en ljus sten med skugga under, var fjärde pixel
+// i var tredje rad, förskjutet rad för rad och glesat ut per ruta så att det inte blir rutnät.
 function roofFelt(P, x, y, w, h, c, seed = 11) {
-  area(P, x, y, w, h, (X, Y) => {
-    const n = hash(X, Y, seed);
-    return n > 0.9 ? mix(c, WHITE, 0.16) : n < 0.1 ? mul(c, 0.82) : jit(c, X, Y, seed + 1, 0.05);
-  });
+  const sh = mul(c, 0.8), lt = mix(c, WHITE, 0.1), hi = mix(c, WHITE, 0.26), lo = mul(c, 0.86);
+  const M = Math.max(1, 2 * w + h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let k = j < 2 || i < 1 ? sh : (2 * i + j) / M > 0.55 ? lt : c;
+    const row = Math.floor(j / 3), ry = j - row * 3, col = Math.floor((i + row * 2) / 4), rx = (i + row * 2) - col * 4;
+    if (j >= 2 && i >= 1 && hash(col, row, seed) > 0.42) {
+      if (ry === 1 && rx === 1) k = hi;                                                  // stenen
+      else if (ry === 2 && rx === 1) k = lo;                                             // dess skugga
+    }
+    P.px(x + i, y + j, k);
+  }
+}
+// Plåttak med falsar (dir 'v': stående falsar var `step`:e pixel) eller takpapp i våder (dir 'h':
+// överlappen var `step`:e rad). Falsens västra sida tar ljuset, den östra ligger i skugga; ytan
+// har en ramp i tre steg från takkantens skugga uppe till vänster ut mot den ljusa bortre delen.
+function roofSeams(P, x, y, w, h, c, o = {}) {
+  const step = o.step ?? 5, dir = o.dir ?? 'v';
+  const sh = mul(c, 0.8), lt = mix(c, WHITE, 0.08), hi = mix(c, WHITE, dir === 'h' ? 0.16 : 0.3), lo = mul(c, 0.72);
+  const M = Math.max(1, 2 * w + h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let k = j < 2 || i < 1 ? sh : (2 * i + j) / M > 0.5 ? lt : c;
+    const p = dir === 'v' ? i % step : j % step;
+    if (p === 0 && (dir === 'h' ? j >= 2 : i >= 1)) k = hi;
+    else if (p === 1 && (dir === 'h' ? j >= 2 : i >= 1)) k = lo;
+    P.px(x + i, y + j, k);
+  }
 }
 
 // ================= takdetaljer =================
@@ -197,33 +222,28 @@ function terrace(P, x, y, w, d, seed, o = {}) {
 }
 
 // ================= glasfasader =================
-// En skyline som speglas i de nedre våningarna (husen tvärs över gatan).
-const skylineAt = (X, seed) => { const blk = Math.floor((X + seed * 13) / 17); return 0.5 + hash(blk, 1, seed) * 0.34; };
-// Glasets färg på dagen: himmel upptill, motstående hus nedtill (med sina fönster), moln,
-// en bred solglans snett över fasaden och tunna snedstrimmor.
-function glassDay(X, Y, t, u, g, seed, o = {}) {
-  let c = mix(g[0], g[1], q(t * 0.85 + u * 0.42, X, Y, 4));
-  if (o.skyline !== false && t > skylineAt(X, seed)) {
-    c = mix(c, g[2], 0.66);
-    if ((X & 3) === 1 && (Y % 5) === 2 && hash(X >> 2, Y >> 2, seed + 7) > 0.45) c = mix(c, g[0], 0.35);   // fönstren i husen mitt emot
+// Glaset ritas med TRE toner i diagonala band: himlen (ljus) uppe till vänster, mellantonen och det
+// mörka nere till höger. (i, j) är pixeln i glasytan W × H. Bandens kanter lutar brant (2:1, en pixel
+// åt sidan per två rader) som solens snedstrimmor, och glansstrimmorna (en bred och en smal, i den
+// ljusa tonen) följer samma lutning. Inga övergångar, inget brus, inga moln.
+//   o: { a, b: bandgränserna (andel av diagonalen), glints: [andel, …] där strimmorna går, off: förskjutning }
+// Svarar med tonens nummer 0–2 – shadeK ger tonen ett steg mörkare (bjälklagens och profilernas skugga).
+function glassK(i, j, W, H, o = {}) {
+  const D = 2 * i + j, M = Math.max(1, 2 * W + H), s = D / M + (o.off ?? 0);
+  let k = s < (o.a ?? 0.34) ? 0 : s < (o.b ?? 0.68) ? 1 : 2;
+  const gw = clamp(Math.round(M * 0.028), 3, 10), th = Math.max(2, gw >> 1);          // strimmornas bredd följer glasets storlek
+  for (const f of o.glints ?? [0.5]) {
+    const dd = D - Math.round(f * M);
+    if (dd >= 0 && dd < gw) k = 0;                                                      // den breda strimman
+    else if (dd >= gw + th && dd < gw + 2 * th) k = Math.min(k, 1);                     // den smala
   }
-  const n = noise((X + seed * 31) / 15, Y / 6, 5 + seed);
-  if (n > 0.58 && t < 0.66) c = mix(c, WHITE, q((n - 0.58) * 2.4, X, Y, 3) * 0.6);
-  const band = ((X + Y * 2 + seed * 17) % 150 + 150) % 150;
-  if (band < 16) c = mix(c, WHITE, band < 2 || band > 13 ? 0.1 : 0.2);                               // solglansen
-  const d = ((X + Y * 2 + seed * 7) % 43 + 43) % 43;
-  if (d < 2) c = mix(c, WHITE, d === 1 ? 0.3 : 0.16);
-  else if (d === 4) c = mix(c, WHITE, 0.07);
-  if (u === 0) c = mix(c, WHITE, 0.1);
-  return c;
+  return k;
 }
-// Glaset på natten: släckta kontor, svag spegling av stadens ljus.
-function glassNight(X, Y, t, u, seed) {
-  let c = mix(0x222c46, 0x10162a, q(u * 0.6 + t * 0.4, X, Y, 3));
-  if (hash(X, Y, seed + 40) > 0.992 && t > 0.4) c = 0x8a6a3a;           // gatljusens reflexer
-  const d = ((X + Y * 2 + seed * 7) % 43 + 43) % 43;
-  if (d < 2) c = mix(c, 0x6a7aa0, 0.25);
-  return c;
+const shadeOf = (g, k) => (k < 2 ? g[k + 1] : mul(g[2], 0.82));
+// nattglaset: släckta kontor med samma diagonala band (stadens ljus speglas svagt uppe till vänster)
+const GLASS_N = [0x323e5e, 0x222c46, 0x141a2e];
+function glassAt(i, j, W, H, g, night, o = {}) {
+  return (night ? GLASS_N : g)[glassK(i, j, W, H, night ? { ...o, glints: o.glints ? o.glints.slice(0, 1) : [0.5] } : o)];
 }
 // persienner (neddragna till en viss höjd) bakom glaset
 function blindsAt(P, x, y, w, h, frac, night, tint) {
@@ -242,19 +262,17 @@ function curtainWall(K, x, y, w, h, o) {
   const P = K.P, night = K.night, seed = K.seed + (o.seed || 0);
   const fh = o.fh, cw = o.cw, sp = o.sp ?? 3, floors = Math.floor(h / fh), cols = Math.floor(w / cw);
   const mull = o.mull ?? 0x8a98a8, span = o.span ?? 0x4a5462, finC = o.finC ?? 0xd8e0e8;
+  const GW = cols * cw, GH = floors * fh, gp = night ? GLASS_N : o.g, gl = o.glints ?? [0.3, 0.62];
   for (let f = 0; f < floors; f++) {
     const fy = y + f * fh, gy = fy + sp, gh = fh - sp;
     for (let j = 0; j < sp; j++) P.hl(x, fy + j, cols * cw + 1, j === 0 ? mix(span, WHITE, 0.32) : j === sp - 1 ? mul(span, 0.62) : span);
     for (let k = 0; k < cols; k++) {
-      const cx = x + k * cw, gx = cx + 1, gw = cw - 1, pv = hash(k, f, seed + 5);
+      const cx = x + k * cw, gx = cx + 1, gw = cw - 1;
       for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-        const X = gx + i, Y = gy + j, t = (Y - y) / h, u = j / gh;
-        let c = night ? glassNight(X + K.box.x, Y, t, u, seed) : glassDay(X + K.box.x, Y, t, u, o.g, seed, o);
-        if (pv > 0.82) c = mix(c, WHITE, 0.07); else if (pv < 0.16) c = mul(c, 0.9);   // rutorna skiftar lite
-        c = mul(c, 1 - 0.1 * (X - x) / w);                              // ljuset från sydväst: östra delen mörkare
-        if (j === 0) c = mul(c, 0.78);                                  // bjälklagets skugga
-        if (i === 0) c = mul(c, 0.9);                                   // profilens skugga österut
-        P.px(X, Y, c);
+        const X = gx + i, Y = gy + j;
+        // banden går över hela fasaden – profilerna och bjälklagen skär igenom speglingen
+        const t = glassK(X - x, Y - y, GW, GH, { glints: night ? gl.slice(0, 1) : gl, off: o.off });
+        P.px(X, Y, j === 0 || i === 0 ? shadeOf(gp, t) : gp[t]);                     // bjälklagets och profilens skugga
       }
       const hv = hash(k, f, seed + 3), bl = hv < (o.blinds ?? 0.2);
       if (bl) blindsAt(P, gx, gy + 1, gw, gh - 1, 0.25 + hash(k, f, seed + 4) * 0.6, night, night ? 0x1a2238 : o.g[1]);
@@ -491,7 +509,7 @@ function snowPass(K) {
 }
 function snowRoof(K, x, y, w, h) {
   if (!K.snow) return;
-  area(K.P, x, y, w, h, (X, Y) => { const n = hash(X, Y, 83); return n > 0.93 ? 0xc8d4e4 : n > 0.3 ? 0xf2f6fc : 0xe2eaf4; });
+  area(K.P, x, y, w, h, (X, Y, i, j) => (j < 2 || i < 1 ? 0xd8e2ee : (2 * i + j) / (2 * w + h) > 0.55 ? 0xf8fafe : 0xeaf0f8));   // takkantens skugga → snön → solsidan
 }
 // Husets mått och ljuspunkter per (hus, natt, snö) – samma nycklar som scenens bildcache
 // (snö = snowCover > 0.5 som i city.js), så att tända fönster ritas ur rätt bild.
@@ -667,7 +685,7 @@ function paintKontor1(b, night, opts) {
   const cT = 16, cB = 32;
   for (let y = cT; y < cB; y++) for (let x = crownL; x < crownR; x++) {
     const i = x - crownL, j = y - cT;
-    let c = night ? mix(0x1c2438, 0x0e1424, j / 16) : glassDay(x + K.box.x, y, 0.08 + j / 60, j / 16, G, K.seed, { skyline: false });
+    let c = glassAt(i, j, crownR - crownL, cB - cT, G, night, { glints: [0.42] });
     // diagrid: stålfackverk i diagonaler över glaset (den ena diagonalen belyst, den andra i skugga)
     if ((((i + j) % 8) + 8) % 8 === 0) c = night ? 0x4a5468 : 0xeef2f6;
     else if ((((i - j) % 8) + 8) % 8 === 0) c = night ? 0x2a3040 : 0x8a949e;
@@ -694,8 +712,9 @@ function paintKontor1(b, night, opts) {
   // ---- tornet: hörnpelare + glasfasad med fenor ----
   const pier = (x, w, lit) => {
     area(P, x, wallTop, w, podTop - wallTop, (X, Y, i) => {
-      let c = jit(0xd4d8dc, X, Y, 21, 0.05);
+      let c = 0xd4d8dc;
       if ((Y - wallTop) % 12 === 11) c = mul(c, 0.84);
+      else if ((Y - wallTop) % 12 === 0) c = mix(c, WHITE, 0.3);                         // bjälklagets kant tar ljuset
       if (lit ? i === 0 : i === w - 1) c = lit ? mix(c, WHITE, 0.4) : mul(c, 0.66);
       else if (!lit && i === w - 2) c = mul(c, 0.82);
       return c;
@@ -752,9 +771,8 @@ function paintLobby(P, x, y, w, h, night, seed, o = {}) {
       if (((X - Y) % 11 + 11) % 11 === 0) c = mix(c, WHITE, 0.2);
       if (night) c = mix(c, 0xd8a860, 0.3);
     } else {
-      const n = noise(X / 7, Y / 3, seed);
-      c = mix(wall, mul(wall, 0.86), q(j / (h - 9), X, Y, 3) * 0.6);
-      if (n > 0.68) c = mul(c, 0.92);                                                   // marmorådring
+      c = j < 2 ? mul(wall, 0.84) : j < (h - 9) * 0.55 ? wall : mul(wall, 0.93);      // taklistens skugga, väggen, nedre delen
+      if (((X - seed) % 12 + 12) % 12 === 0) c = mul(wall, 0.86);                       // fogarna mellan marmorskivorna
     }
     P.px(X, Y, c);
   }
@@ -795,7 +813,7 @@ function paintKontor2(b, night, opts) {
   steps.forEach(([x0, x1, t, bt]) => {
     area(P, x0, t, x1 - x0, bt - t, (X, Y, i) => {
       const col = (X - x0) % 6;
-      let c = col < 3 ? jit(STONE, X, Y, 31, 0.05) : night ? 0x1a2236 : mix(0x6a8aa8, 0x2a3a58, (Y - t) / (bt - t));
+      let c = col < 3 ? STONE : glassAt(X - x0, Y - t, x1 - x0, bt - t, [0xa8c8e0, 0x6a8aa8, 0x3a4a68], night, { glints: [0.45] });
       if (col === 0) c = mix(c, WHITE, 0.2); if (col === 2) c = mul(c, 0.84);
       if (i === 0) c = mix(c, WHITE, 0.3); if (X === x1 - 1) c = mul(c, 0.68);
       return c;
@@ -819,15 +837,14 @@ function paintKontor2(b, night, opts) {
   K.glows.push([sx - 6, fy - 6, 13, 6, 0xffd070, 0.25]);
   // ---- stommen: kalkstenspelare, fönster, bronsbröstningar med sicksack ----
   const fh = 14, floors = 5, top = bodyTop, colW = 10;
-  area(P, L, top, b.w, floors * fh, (X, Y) => jit(STONE, X, Y, 33, 0.05));
+  area(P, L, top, b.w, floors * fh, (X, Y) => ((Y - top) % 7 === 6 ? mul(STONE, 0.9) : (Y - top) % 7 === 0 ? mix(STONE, WHITE, 0.12) : STONE));   // kalkstenens skift
   const cols = Math.floor((b.w - 4) / colW), ox = L + ((b.w - cols * colW) >> 1) + 3;
   for (let f = 0; f < floors; f++) for (let k = 0; k < cols; k++) {
     const x = ox + k * colW, y = top + f * fh + 2, w = 6, h = fh - 6;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const X = x + i, Y = y + j;
-      let c = night ? glassNight(X + K.box.x, Y, (Y - top) / 80, j / h, K.seed) : glassDay(X + K.box.x, Y, (Y - top) / 90, j / h, [0x9ac0dc, 0x4a6a8c, 0x2a3a50], K.seed);
-      if (i === 0 || j === 0) c = mul(c, 0.78);
-      P.px(X, Y, c);
+      const g2 = night ? GLASS_N : [0x9ac0dc, 0x4a6a8c, 0x2a3a50], t2 = glassK(i, j, w, h, { glints: [0.55] });
+      P.px(X, Y, i === 0 || j === 0 ? shadeOf(g2, t2) : g2[t2]);
     }
     P.vl(x + 3, y, h, 0x3a3020);
     const hv = hash(k, f, K.seed + 3);
@@ -1077,11 +1094,14 @@ function paintBank(b, night, opts) {
   const cx = (L + R) >> 1, dx0 = K.dx0, dx1 = K.dx1;
   const pL = 34, pR = R - 26, corn = 50, stylo = baseY - 6, doorTop = stylo - 34;
   // ---- kopparklätt tak (ärggrönt med falsar) ----
+  // rampen i tre platta steg nedåt (ljust vid nocken, mörkare mot takfoten) – ärgstrimmor rinner
+  // ner från var tredje fals, och falsarnas västra sida tar ljuset
+  const CU = [mix(COPPER, WHITE, 0.12), COPPER, mul(COPPER, 0.84)], STREAK = mix(COPPER, 0x9ae0c0, 0.35);
   for (let y = 30; y < corn - 6; y++) for (let x = L; x < R; x++) {
-    const n = noise(x / 9, y / 4, 13);
-    let c = mix(COPPER, 0x3a7a68, q((y - 30) / 16, x, y, 3) * 0.6);
-    if (n > 0.7) c = mix(c, 0x8a6a3a, 0.25);                                  // brunare fläckar
-    if ((x - L) % 5 === 0) c = mix(c, WHITE, 0.22); else if ((x - L) % 5 === 4) c = mul(c, 0.84);   // falsarna
+    const j = y - 30, H = corn - 36, p = (x - L) % 5, s5 = Math.floor((x - L) / 5);
+    let c = CU[j < H * 0.3 ? 0 : j < H * 0.7 ? 1 : 2];
+    if (p === 2 && s5 % 3 === 1 && j > 1 && j < 3 + (hash(s5, 1, 13) * (H - 4) | 0)) c = STREAK;   // ärgstrimman
+    if (p === 0) c = mix(c, WHITE, 0.22); else if (p === 4) c = mul(c, 0.8);          // falsarna
     if (y === 30) c = mix(COPPER, WHITE, 0.4);
     P.px(x, y, c);
   }
@@ -1091,7 +1111,7 @@ function paintBank(b, night, opts) {
     for (let y = -4; y <= 4; y++) for (let x = -5; x <= 5; x++) {
       const d = (x / 5.5) ** 2 + (y / 4.5) ** 2;
       if (d > 1) continue;
-      P.px(ox + x, 37 + y, d > 0.55 ? (x < 0 ? mix(STONE, WHITE, 0.2) : mul(STONE, 0.8)) : night ? 0x1c2438 : mix(0x9ac0dc, 0x3a5a7a, (y + 4) / 8));
+      P.px(ox + x, 37 + y, d > 0.55 ? (x < 0 ? mix(STONE, WHITE, 0.2) : mul(STONE, 0.8)) : glassAt(x + 5, y + 4, 11, 9, [0xb0d0e8, 0x6a8aaa, 0x3a5a7a], night, { glints: [0.5] }));
     }
     P.vl(ox, 34, 7, mul(STONE, 0.8)); P.hl(ox - 3, 37, 7, mul(STONE, 0.8));
     K.ledges.push([ox - 4, 32, 9, 1]);
@@ -1125,7 +1145,7 @@ function paintBank(b, night, opts) {
     const wy = corn + 20, wh = 24;
     for (let j = 0; j < wh; j++) for (let i = 0; i < 10; i++) {
       const X = wcx - 5 + i, Y = wy + j;
-      P.px(X, Y, night ? glassNight(X, Y, 0.5, j / wh, 7) : glassDay(X + K.box.x, Y, 0.3, j / wh, [0xb0d0e8, 0x5a7a9a, 0x3a4a60], 9, { skyline: false }));
+      P.px(X, Y, glassAt(i, j, 10, wh, [0xb0d0e8, 0x5a7a9a, 0x3a4a60], night, { glints: [0.36, 0.7] }));
     }
     P.box(wcx - 6, wy - 1, 12, wh + 2, mul(STONE, 0.6)); P.vl(wcx, wy, wh, 0xe8e0d0); P.hl(wcx - 5, wy + 8, 10, 0xe8e0d0);
     K.offices.push([wcx - 5, wy, 5, 8, 9000 + side, false], [wcx + 1, wy, 4, 8, 9000 + side, false], [wcx - 5, wy + 9, 5, wh - 9, 9002 + side, false], [wcx + 1, wy + 9, 4, wh - 9, 9002 + side, false]);
@@ -1146,7 +1166,7 @@ function paintBank(b, night, opts) {
         const dy = j - 7, dxx = i - 6.5;
         if (j < 7 && dxx * dxx + dy * dy > 49) continue;
         const X = ax + i, Y = gy + j;
-        P.px(X, Y, night ? mix(0x2a2c40, 0x141628, j / ah) : glassDay(X + K.box.x, Y, 0.35 + j / 90, j / ah, [0xa8c8e0, 0x4a6a88, 0x2a3a50], 3, { skyline: false }));
+        P.px(X, Y, glassAt(i, j, aw, ah, [0xa8c8e0, 0x4a6a88, 0x2a3a50], night, { glints: [0.4, 0.72] }));
       }
       for (let i = 1; i < aw; i += 3) for (let j = 2; j < ah; j++) { const dy = j - 7, dxx = i - 6.5; if (j >= 7 || dxx * dxx + dy * dy <= 49) P.px(ax + i, gy + j, 0x1a1a20); }
       for (let j = 10; j < ah; j += 8) P.hl(ax, gy + j, aw, 0x1a1a20);
@@ -1185,7 +1205,7 @@ function paintBank(b, night, opts) {
   for (let y = doorTop - 12; y < doorTop; y++) for (let x = dx0; x < dx1; x++) {
     const ang = Math.atan2(doorTop - y, x + 0.5 - fcx) / Math.PI * 9, ray = Math.abs(ang - Math.round(ang)) < 0.2;
     const inside = ((x + 0.5 - fcx) / 16) ** 2 + ((doorTop - y) / 12) ** 2 <= 1;
-    P.px(x, y, !inside ? mix(SHADE, STONE, 0.6) : ray ? BRONZE : night ? 0xffd890 : mix(0xb8d0e0, 0x5a7890, (y - doorTop + 12) / 12));
+    P.px(x, y, !inside ? mix(SHADE, STONE, 0.6) : ray ? BRONZE : night ? 0xffd890 : glassAt(x - dx0, y - doorTop + 12, dx1 - dx0, 12, [0xb8d0e0, 0x7a98b0, 0x5a7890], false, { glints: [] }));
   }
   P.hl(dx0, doorTop - 1, dx1 - dx0, BRONZE);
   if (night) K.glows.push([dx0 + 4, doorTop - 9, dx1 - dx0 - 8, 8, 0xffd080, 0.3]);
@@ -1460,7 +1480,7 @@ function paintElektronik(b, night, opts) {
   const GRAPH = 0x2e323a, ALU = 0xa8b0bc, CYAN = 0x40d8ff;
   const dx0 = K.dx0, dx1 = K.dx1, top = K.ftop;
   // ---- taket: parabolantenner, mobilmast, aggregat ----
-  roofFelt(P, L, 38, b.w, top - 38, 0x6a6c72, 21);
+  roofSeams(P, L, 38, b.w, top - 38, 0x6a6c72, { step: 6 });                          // plåttak med stående falsar
   P.hl(L, 38, b.w, 0x9a9ca2);
   snowRoof(K, L, 39, b.w, top - 42);
   hvac(P, L + 8, 44, 18, 5, 6, { fans: 3 });
@@ -1677,7 +1697,7 @@ function travertine(P, x, y, w, h, c = 0xe8e2d4, seed = 61) {
   area(P, x, y, w, h, (X, Y) => {
     let k = jit(c, X, Y, seed, 0.05);
     if (Y % 9 === 8) k = mul(c, 0.86); else if (Y % 9 === 0) k = mix(c, WHITE, 0.12);
-    if (hash(X >> 1, Y, seed + 1) > 0.93) k = mul(k, 0.9);                              // porer
+    if ((Y % 9 === 4 || Y % 9 === 6) && hash(X >> 2, Y, seed + 1) > 0.86) k = mul(k, 0.9);   // porerna i sina skikt
     return k;
   });
 }
@@ -1689,7 +1709,7 @@ function travertine(P, x, y, w, h, c = 0xe8e2d4, seed = 61) {
 // =====================================================================
 function paintKontor3(b, night, opts) {
   const K = begin(b, night, opts), P = K.P, { L, R, baseY } = K;
-  const G = [0xb8c0e0, 0x5a6490, 0x2a2e4c];
+  const G = [0xb8c4e4, 0x7882ac, 0x3a3f62];
   const cx = (L + R) >> 1, apex = 12, pyrBase = 52, bandB = 60, shaftB = 168;
   // ---- spiran ----
   for (let y = 0; y < apex + 2; y++) { P.px(cx, y, y % 4 === 0 ? 0xffffff : 0xc8ccd4); if (y > 5) P.px(cx + 1, y, 0x7a808a); if (y > 9) P.px(cx - 1, y, 0xe8ecf0); }
@@ -1700,9 +1720,11 @@ function paintKontor3(b, night, opts) {
     const hw = hwAt(y);
     for (let x = cx - hw; x < cx + hw; x++) {
       const i = x - cx, j = y - apex, edge = Math.min(x - (cx - hw), cx + hw - 1 - x);
-      let c = night ? mix(0x1a2036, 0x0c1020, j / 40) : glassDay(x + K.box.x, y, 0.05 + j / 120, j / 40, G, K.seed, { skyline: false });
-      if (i > 0) c = mul(c, 0.88);                                                     // östra halvan i skugga
-      if (((i + j * 2) % 12 + 12) % 12 === 0 || ((i - j * 2) % 12 + 12) % 12 === 0) c = night ? 0x3a4258 : mix(c, WHITE, 0.45);   // diamantgallret
+      // banden över pyramidens hela front; den östra halvan ligger ett steg mörkare i skugga
+      const gp = night ? GLASS_N : G, tk = glassK(x - L, j, b.w, pyrBase - apex, { glints: [0.4] });
+      let c = i > 0 ? shadeOf(gp, tk) : gp[tk];
+      // diamantgallret: hela linjer (två pixlar per rad i 2:1-lutningen), ljust på solsidan, en mellanton i skuggan
+      if (((i + j * 2) % 12 + 12) % 12 < 2 || ((i - j * 2) % 12 + 12) % 12 < 2) c = night ? 0x3a4258 : i > 0 ? G[1] : mix(G[0], WHITE, 0.35);
       if (edge < 1) c = night ? 0x5a6a88 : 0xf4f6f8; else if (edge < 2) c = night ? 0x2a3040 : 0x9aa2b0;
       P.px(x, y, c);
     }
@@ -1720,7 +1742,7 @@ function paintKontor3(b, night, opts) {
   const notch = (x, lit) => {
     area(P, x, bandB, 6, shaftB - bandB, (X, Y, i) => {
       const f = (Y - bandB) % 12;
-      let c = night ? 0x141828 : mix(G[2], G[1], (Y - bandB) / 200);
+      let c = night ? 0x141828 : lit ? G[1] : G[2];                                    // hörnet i skugga – en platt ton
       if (f === 0) c = 0xd8dce4; else if (f === 1) c = 0x8a909a;                        // bjälklagens kanter
       if (lit ? i === 0 : i === 5) c = lit ? 0xf0f2f6 : 0x3a3e48;
       return c;
@@ -1776,9 +1798,10 @@ function paintKontor4(b, night, opts) {
       let c;
       if (y >= firstF && fy < sp) c = fy === 0 ? 0xffffff : fy === sp - 1 ? 0x9aa4ac : 0xe8ecf0;          // bjälklaget
       else {
-        c = night ? glassNight(x + K.box.x, y, (y - 24) / 140, u, K.seed) : glassDay(x + K.box.x, y, (y - 24) / 150, u, G, K.seed);
+        const gp = night ? GLASS_N : G, tk = glassK(x - L, y - 24, b.w, shaftB - 24, { glints: [0.28, 0.58], a: 0.3, b: 0.64 });
+        c = y >= firstF && fy === sp ? shadeOf(gp, tk) : gp[tk];                                         // bjälklagets skugga
         if ((x - L) % 17 === 0) c = night ? 0x3a4050 : 0xb8c8cc;                                         // profil
-        if (y >= firstF && fy === sp) c = mul(c, 0.8);
+        else if ((x - L) % 17 === 1) c = shadeOf(gp, tk);                                                 // profilens skugga österut
       }
       if (x === L) c = mix(c, WHITE, 0.3); else if (x === R - 1) c = mul(c, 0.65);
       P.px(x, y, c);
@@ -1797,7 +1820,8 @@ function paintKontor4(b, night, opts) {
   const gy = firstF + 7 * fh, gh = fh * 2;
   for (let y = gy; y < gy + gh; y++) for (let x = L + 3; x < R - 3; x++) {
     const j = y - gy;
-    let c = night ? mix(0x3a2a20, 0x1a1418, j / gh) : mix(0x5a6a70, 0x2a3438, j / gh);
+    const st = j < gh * 0.4 ? 0 : j < gh * 0.75 ? 1 : 2;                                  // rummets djup i tre steg
+    let c = night ? [0x3a2a20, 0x2a2020, 0x1a1418][st] : [0x5a6a70, 0x44525a, 0x2a3438][st];
     if (j < 2) c = 0x1a1c20;
     P.px(x, y, c);
   }
@@ -1937,7 +1961,8 @@ const CURTAINS = [0xd8544a, 0xe8d8a8, 0x6a8ac8, 0xf0ece0, 0x8ac07a, 0xd89ac0, 0x
 const FLOWERS = [0xe83a4a, 0xf05a8a, 0xf8d040, 0xffffff, 0xb05ae0];
 // puts med lätt struktur
 function plaster(P, x, y, w, h, c, seed = 71) {
-  area(P, x, y, w, h, (X, Y) => { const n = hash(X >> 1, Y >> 1, seed); return jit(n > 0.93 ? mul(c, 0.95) : n < 0.05 ? mix(c, WHITE, 0.08) : c, X, Y, seed, 0.045); });
+  // platt puts med en gles struktur: en och annan 2×2-fläck i en mörkare ton (aldrig brus per pixel)
+  area(P, x, y, w, h, (X, Y) => (hash(X >> 1, Y >> 1, seed) > 0.965 ? mul(c, 0.95) : c));
 }
 // takfotslist med tandsnitt och skugga under
 function corniceBand(P, K, x, y, w, c) {
@@ -1954,7 +1979,7 @@ function upperWindow(K, x, y, w, h, o = {}) {
   P.rect(x - 1, y - 1, w + 2, h + 2, mul(fr, 0.45));
   for (let j = 0; j < h - 2; j++) for (let i = 0; i < w - 2; i++) {
     const X = x + 1 + i, Y = y + 1 + j;
-    P.px(X, Y, night ? mix(0x28324a, 0x141a2a, q(j / h, X, Y, 3)) : glassDay(X + K.box.x, Y + K.box.y, 0.25 + j / (h * 3), j / h, [0xb8d4ea, 0x5a7a9a, 0x3a4a60], 5 + seed, { skyline: false }));
+    P.px(X, Y, glassAt(i, j, w - 2, h - 2, [0xb8d4ea, 0x7a9aba, 0x4a5e7a], night, { glints: [0.5] }));
   }
   const cc = CURTAINS[(seed * 3 + 1) % CURTAINS.length];
   for (let j = 1; j < h - 1; j++) { P.px(x + 1, y + j, night ? mul(cc, 0.5) : cc); P.px(x + w - 2, y + j, night ? mul(cc, 0.4) : mul(cc, 0.85)); if (j < h * 0.5) { P.px(x + 2, y + j, night ? mul(cc, 0.45) : mul(cc, 0.9)); P.px(x + w - 3, y + j, night ? mul(cc, 0.4) : mul(cc, 0.8)); } }
@@ -2076,8 +2101,8 @@ function paintSkor(b, night, opts) {
   snowRoof(K, L + 1, 44, b.w - 2, top - 50);
   for (const sx of [L + 6, L + 20]) {                                                    // takfönster
     P.rect(sx - 1, 47, 10, 8, 0x4a4a50);
-    area(P, sx, 48, 8, 6, (X, Y, i, j) => (night ? 0x1c2438 : mix(0xc8e0f4, 0x5a7a9a, j / 6)));
-    P.line(sx, 53, sx + 7, 48, WHITE, 0.35); P.hl(sx, 48, 8, WHITE, 0.4);
+    area(P, sx, 48, 8, 6, (X, Y, i, j) => glassAt(i, j, 8, 6, [0xc8e0f4, 0x8aaccc, 0x5a7a9a], night, { glints: [0.45] }));
+    P.vl(sx + 7, 48, 6, 0x6a6a72); P.hl(sx - 1, 55, 10, 0x2a2a30, 0.5);                    // karmens skugga och slagskuggan
     K.ledges.push([sx - 1, 46, 10, 1]);
   }
   hvac(P, R - 22, 47, 14, 4, 5, { fans: 2 });
@@ -2153,7 +2178,7 @@ function paintFrisor(b, night, opts) {
   const K = begin(b, night, opts), P = K.P, { L, R, baseY } = K, top = K.ftop;
   const WALL = 0xd4eadc, NAVY = 0x1c2a4a, RED = 0xc9323a, BLUE = 0x2a5ab0, dx0 = K.dx0, dx1 = K.dx1;
   // ---- taket: takpapp, skorsten, takfönster, handdukar på tork ----
-  roofFelt(P, L, 42, b.w, top - 46, 0x55565c, 33);
+  roofSeams(P, L, 42, b.w, top - 46, 0x55565c, { dir: 'h', step: 6 });                    // takpapp i våder
   P.hl(L, 42, b.w, 0x8a8a90); P.hl(L, 43, b.w, 0x6a6a70);
   P.vl(L, 42, top - 44, 0x7a7a80);
   snowRoof(K, L + 1, 44, b.w - 2, top - 50);
@@ -2164,7 +2189,7 @@ function paintFrisor(b, night, opts) {
   P.rect(chx - 1, chT, 9, 2, 0xa8a8b0); P.hl(chx - 1, chT, 9, 0xd8d8e0); P.hl(chx - 1, chT + 1, 9, 0x6a6a72);
   K.ledges.push([chx - 1, chT - 1, 9, 1]);
   K.smoke = [K.wx(chx + 3), K.wy(chT - 1)];
-  P.rect(L + 5, 48, 9, 7, 0x3a3a40); area(P, L + 6, 49, 7, 5, (X, Y, i, j) => (night ? 0x1c2438 : mix(0xc8e0f4, 0x5a7a9a, j / 5))); P.hl(L + 6, 49, 7, WHITE, 0.4);
+  P.rect(L + 5, 48, 9, 7, 0x3a3a40); area(P, L + 6, 49, 7, 5, (X, Y, i, j) => glassAt(i, j, 7, 5, [0xc8e0f4, 0x8aaccc, 0x5a7a9a], night, { glints: [0.45] })); P.hl(L + 5, 55, 9, 0x1a1a20, 0.45);
   // torklinan med handdukar (vit, röd-randig, blå)
   const ly = top - 22;
   P.vl(L + 16, ly, 20, 0x6a6e76); P.vl(L + 44, ly, 20, 0x6a6e76);
@@ -2255,10 +2280,11 @@ function paintAccessoarer(b, night, opts) {
   const STONE = 0xece2cc, PLUM = 0x4a1e3e, GOLD = 0xd8b060, ZINC = 0x6a7888, dx0 = K.dx0, dx1 = K.dx1;
   // ---- mansardtaket ----
   const flatT = 44, brk = 54;
-  roofFelt(P, L + 2, flatT, b.w - 4, brk - flatT, 0x8a96a4, 35);
+  roofSeams(P, L + 2, flatT, b.w - 4, brk - flatT, 0x8a96a4, { step: 4 });               // zinkplåt med falsar
   P.hl(L + 2, flatT, b.w - 4, 0xb8c4d0);
   for (let y = brk; y < top - 4; y++) for (let x = L; x < R; x++) {
-    let c = mix(ZINC, 0x4a5868, q((y - brk) / (top - 4 - brk), x, y, 3) * 0.5);
+    const tz = (y - brk) / (top - 4 - brk);
+    let c = tz < 0.34 ? ZINC : tz < 0.7 ? mix(ZINC, 0x4a5868, 0.25) : mix(ZINC, 0x4a5868, 0.5);       // brantare nedåt = mörkare, tre steg
     if ((x - L) % 4 === 0) c = mix(c, WHITE, 0.25); else if ((x - L) % 4 === 3) c = mul(c, 0.85);     // falsarna
     P.px(x, y, c);
   }
