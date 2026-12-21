@@ -702,53 +702,281 @@ function paintShop(P) {
   P.rect(371, 57, 4, 2, 0xfbfaf6);
 }
 
-// ---------- golvet: epoxi med fogar, gånglinjer, burarnas platser, vågen ----------
+// ---------- golvet: gjuten betong i plattor med sågade fogar, målade linjer, pallar och paket ----------
+// Platta ytor med en ramp på 3–5 toner (ingen brusning): varje gjuten platta har sin egen ton,
+// fogarna är en mörk skåra med en ljus kant under/till höger (ljuset uppifrån vänster), och
+// detaljerna (sprickor, lagningar, oljefläckar, gamla bultfästen, brunnen, hjulspåren) är
+// utplacerade en och en. Allt målas EN gång i hallens cache.
+const CONC = [0x7c838a, 0x8f959c, 0x9da3a9, 0xa5abb1, 0xb2b7bc, 0xc4c8cc];   // betongens ramp, mörk → ljus
+const FLOOR_Y0 = 90;
+const JOINT_Y = [112, 137, 188];                       // tvärfogarna (bakifrån och fram: plattorna växer mot betraktaren)
+const JOINT_X0 = 32, JOINT_DX = 64;                    // längsfogarna: x = 32, 96, 160 …
+const WOOD = [0x5a3c22, 0x7a5630, 0x9a7040, 0xb88c56, 0xd4ac72];               // pallvirke
+const CARD = [0x7a5a32, 0x9a7444, 0xb88e58, 0xcca46c, 0xe0bc84];                // wellpapp
+const SACK = [0x4a5058, 0x6a7078, 0x8a9098, 0xa8aeb4, 0xc4c8cc];                // postsäckens väv
+const YEL = [0x8a6a10, 0xc8981c, 0xe8b828, PY, 0xffe98a];                      // postbackarnas gula plast
+
+// platt skugga på golvet: två steg (kärna + kant), lite åt höger/ner (ljuset uppifrån vänster)
+function floorShadow(P, cx, cy, rx, ry) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (t < 1) P.darken(x, y, 1, 1, t < 0.62 ? 0.72 : 0.84);
+  }
+}
+// samma skugga i en genomskinlig sprite (två platta alfasteg)
+function spriteShadow(P, cx, cy, rx, ry) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (t < 1) P.px(x, y, 0x1a1418, t < 0.62 ? 0.34 : 0.2);
+  }
+}
+// en färdig liten Pix (med sel-out-kontur) läggs in i en större Pix
+function blit(P, S, x, y) {
+  const { w, h, d } = S;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = (j * w + i) * 4;
+    if (d[k + 3]) P.px(x + i, y + j, (d[k] << 16) | (d[k + 1] << 8) | d[k + 2], d[k + 3] / 255);
+  }
+}
+// kartong i 3/4-vy med platta toner: ovansida (d rader) + framsida (h rader), tejp och adresslapp
+function cardBox(P, x, y, w, d, h, tone = 0, lappen = true) {
+  const R = tone ? CARD.map((c) => mix(c, 0x8a7a5a, 0.22)) : CARD;
+  P.rect(x, y, w, d, R[3]); P.hl(x, y, w, R[4]); P.vl(x + w - 1, y, d, R[2]);
+  P.rect(x, y + d, w, h, R[2]); P.vl(x, y + d, h, R[3]); P.vl(x + w - 1, y + d, h, R[1]); P.hl(x, y + d + h - 1, w, R[1]);
+  P.hl(x + 1, y + d, w - 2, mix(R[2], R[3], 0.5));                         // kanten där ovansidan viker ner
+  const tx = x + (w >> 1);
+  P.vl(tx, y, d + 2, 0xe8d4a0); P.vl(tx, y + d, 1, 0xd0b880);              // tejpen över locket och en bit ner
+  if (lappen && w >= 9 && h >= 5) {                                        // adresslapp
+    const lx = x + w - 6, ly = y + d + 2;
+    P.rect(lx, ly, 4, 3, 0xf6f2e8); P.hl(lx, ly, 4, 0xfbfaf6); P.hl(lx + 1, ly + 1, 2, 0x6a6660);
+  }
+}
+// gul postback (plast) i 3/4-vy: kant, framsida med handtagshål
+function postCrate(P, x, y, w, h, brev = false) {
+  P.hl(x, y, w, YEL[4]); P.rect(x, y + 1, w, h - 1, YEL[3]);
+  P.vl(x, y + 1, h - 1, mix(YEL[3], YEL[4], 0.5)); P.vl(x + w - 1, y + 1, h - 1, YEL[2]); P.hl(x, y + h - 1, w, YEL[2]);
+  const hx = x + (w >> 1) - 2;
+  P.rect(hx, y + 2, 4, 1, YEL[0]); P.hl(hx, y + 3, 4, YEL[4]);              // handtagshålet
+  if (brev) for (let i = 2; i < w - 2; i += 2) {                            // brev som står på högkant
+    const pc = [0xf6f4ee, 0xe4eef8, 0xf2ead8][(i >> 1) % 3], top = y - 2 + ((i >> 1) % 2);
+    P.vl(x + i, top, y - top, pc); P.px(x + i, top, WHITE);
+  }
+}
+// postsäck: grå väv, knuten hals, gul rand och adresskort
+function postSack(P, x, y, w, h) {
+  for (let j = 0; j < h; j++) {
+    const half = j < 3 ? 1 + j * 0.6 : j < 6 ? 2 + (j - 3) * ((w / 2 - 2) / 3) : w / 2 - (j > h - 3 ? j - (h - 3) : 0) * 0.8;
+    const cx = x + w / 2;
+    for (let i = Math.round(cx - half); i < Math.round(cx + half); i++) {
+      const u = (i - (cx - half)) / (2 * half);
+      let c = u < 0.25 ? SACK[3] : u < 0.7 ? SACK[2] : SACK[1];
+      if (j === h - 1) c = SACK[1];
+      if (j < 3 && (i & 1)) c = mul(c, 0.86);                               // veck i halsen
+      P.px(i, y + j, c);
+    }
+  }
+  P.hl(x + (w >> 1) - 2, y + 3, 4, 0xc8981c);                                // snöret
+  const by = y + Math.round(h * 0.58);
+  P.hl(x + 1, by, w - 2, PY); P.hl(x + 1, by + 1, w - 2, YEL[2]);
+  P.rect(x + 2, by - 4, 3, 3, 0xf6f2e8); P.px(x + 3, by - 3, 0x6a6660);      // adresskortet
+}
+
+// en liten sak som står på golvet (mellan burarna): egen Pix med kontur, skugga under
+function floorProp(P, cx, base, w, h, paint) {
+  const S = new Pix(w + 2, h + 2);
+  paint(S, 1, 1);
+  outline(S);
+  floorShadow(P, cx + 2, base, (w >> 1) + 3, 2.2);
+  blit(P, S, cx - (w >> 1) - 1, base - h - 1);
+}
+
 function paintFloor(P) {
-  const Y0 = 90;
+  const Y0 = FLOOR_Y0;
+  // ---- plattorna: en ton per platta (bakre raden lite mörkare, de främre ljusare) ----
+  const rowOf = (Y) => (Y < JOINT_Y[0] ? 0 : Y < JOINT_Y[1] ? 1 : Y < JOINT_Y[2] ? 2 : 3);
+  const colOf = (X) => Math.floor((X - JOINT_X0 + JOINT_DX) / JOINT_DX);
+  // gjutningens fläckar: mjukt värdebrus som trappas till tre platta nivåer (hårda kanter, inget brus)
+  const vn = (x, y, gx, gy, s) => {
+    const fx = x / gx, fy = y / gy, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+  };
   area(P, 0, Y0, FW, FH - Y0, (X, Y) => {
-    let c = qmix(0x9ea4aa, 0xb0b6bc, (Y - Y0) / 126, X, Y, 3);
-    c = mix(c, hash(X >> 3, Y >> 2, 75) > 0.5 ? 0xaab0b6 : 0x989ea4, 0.28);
-    if (X % 96 === 48 || Y === 162) c = mul(c, 0.84);
-    else if (X % 96 === 49 || Y === 163) c = mix(c, WHITE, 0.1);
-    const h = hash(X, Y, 76);
-    if (h > 0.975) c = mix(c, WHITE, 0.3); else if (h < 0.025) c = mul(c, 0.86);
-    return jit(c, X, Y, 77, 0.03);
+    const r = rowOf(Y), c = colOf(X), h = hash(c, r, 75);
+    let base = r === 0 ? CONC[2] : CONC[3];
+    if (h > 0.66) base = mix(base, CONC[4], 0.35); else if (h < 0.28) base = mix(base, CONC[2], 0.5);
+    const v = vn(X, Y, 14, 9, 104 + c) * 0.65 + vn(X, Y, 6, 4, 105) * 0.35;
+    if (v > 0.66) base = mix(base, CONC[5], 0.14); else if (v < 0.3) base = mix(base, CONC[1], 0.2);
+    // sågade fogar: mörk skåra, ljus kant under/till höger
+    const jx = (X - JOINT_X0) % JOINT_DX === 0, jx1 = (X - JOINT_X0) % JOINT_DX === 1;
+    if (JOINT_Y.includes(Y) || jx) return mul(base, 0.8);
+    if (JOINT_Y.includes(Y - 1) || jx1) return mix(base, CONC[5], 0.45);
+    return base;
   });
-  // blanka speglingar av lysrören
-  for (const lx of [40, 132, 214]) for (let y = 104; y < 150; y++) {
-    const tt = (y - 104) / 46;
-    for (let x = lx - 14; x < lx + 14; x++) if (bayer(x, y) < (1 - tt) * 0.5) P.px(x, y, 0xf4faff, 0.12);
+  // fogarna har nötts upp här och var (små hack i kanten)
+  for (const jy of JOINT_Y) for (let x = 2; x < FW - 2; x += 5) if (hash(x, jy, 91) > 0.78) { P.px(x, jy - 1, mul(P.get(x, jy - 1), 0.86)); P.px(x + 1, jy - 1, mul(P.get(x + 1, jy - 1), 0.92)); }
+  for (let jx = JOINT_X0; jx < FW; jx += JOINT_DX) for (let y = Y0 + 2; y < FH - 2; y += 4) if (hash(jx, y, 92) > 0.8) P.px(jx - 1, y, mul(P.get(jx - 1, y), 0.88));
+  // ballast i ytan: små porer (mörk prick, ljus kant snett under) – glest, en per ruta högst
+  for (let gy = Y0 + 4; gy < FH - 3; gy += 3) for (let gx = 1; gx < FW - 2; gx += 3) {
+    const h = hash(gx, gy, 93);
+    if (h < 0.93) continue;
+    const x = gx + ((h * 37) | 0) % 3, y = gy + ((h * 91) | 0) % 3, c = P.get(x, y);
+    if (h > 0.975) P.px(x, y, mix(c, CONC[5], 0.55));                         // ljust stenkorn
+    else { P.px(x, y, mul(c, 0.84)); P.px(x + 1, y + 1, mix(P.get(x + 1, y + 1), CONC[5], 0.35)); }
   }
-  // skugga under bandet/väggen
-  [0.55, 0.68, 0.8, 0.9].forEach((f, i) => P.darken(0, Y0 + i, 289, 1, f));
-  // lastzon: gul/svart snedrandning framför porten
-  area(P, 2, 96, 50, 6, (X, Y) => ((((X - Y) >> 2) & 1) ? mix(0xe8c030, P.get(X, Y), 0.25) : mix(0x2a2a2e, P.get(X, Y), 0.35)));
-  // hjulspår (mörka streck) och slitage mot burarna
-  for (const cg of CAGES) for (const ox of [4, CAGE.w - 5]) for (let y = 150; y < 166; y++) {
+  // ---- detaljer per platta: spricka, lagning, oljefläck eller gamla bultfästen ----
+  const avoid = (x0, y0, x1, y1) => (x1 > SCALE.x0 - 10 && x0 < SCALE.colX + 14 && y1 > SCALE.y0 - 8 && y0 < SCALE.y0 + 18) || (x0 < 56 && y0 < 106);
+  const rowsY = [Y0 + 6, ...JOINT_Y, FH - 1];
+  // två omgångar (olika frön): högst två detaljer per platta, i var sin halva
+  for (let pass = 0; pass < 2; pass++) for (let r = 0; r < 4; r++) for (let c = 0; c <= colOf(FW - 1); c++) {
+    let px0 = Math.max(2, JOINT_X0 + (c - 1) * JOINT_DX + 3), px1 = Math.min(FW - 3, JOINT_X0 + c * JOINT_DX - 2);
+    const mid = (px0 + px1) >> 1;
+    if (pass === 0) px1 = mid; else px0 = mid;
+    const py0 = rowsY[r] + 3, py1 = rowsY[r + 1] - 3;
+    if (px1 - px0 < 16 || py1 - py0 < 8) continue;
+    const s = pass * 17, h = hash(c, r, 94 + s), fx = px0 + 1 + Math.floor(hash(c, r, 95 + s) * Math.max(1, px1 - px0 - 16)), fy = py0 + 1 + Math.floor(hash(c, r, 96 + s) * Math.max(1, py1 - py0 - 9));
+    if (r === 3 && h < 0.5) continue;                                         // burarnas rad: mest ren
+    if (h > 0.8) {
+      if (avoid(fx, fy, fx + 8, fy + 4)) continue;
+      // skoskrapor: korta mörka bågar
+      for (let k = 0; k < 3; k++) {
+        const ax = fx + k * 3 + ((hash(c, r + k, 102 + s) * 3) | 0), ay = fy + ((hash(c + k, r, 103 + s) * 4) | 0);
+        P.px(ax, ay, mul(P.get(ax, ay), 0.84)); P.px(ax + 1, ay + 1, mul(P.get(ax + 1, ay + 1), 0.84)); P.px(ax + 2, ay + 1, mul(P.get(ax + 2, ay + 1), 0.9));
+      }
+      continue;
+    }
+    if (h < 0.3) {
+      if (avoid(fx, fy, fx + 14, fy + 6)) continue;
+      // hårfin spricka: mörk linje som slingrar sig, ljus kant under
+      let x = fx, y = fy;
+      for (let k = 0; k < 14; k++) {
+        P.px(x, y, mul(P.get(x, y), 0.74)); P.px(x, y + 1, mix(P.get(x, y + 1), CONC[5], 0.3));
+        x++; const q = hash(c * 31 + k, r, 97 + s);
+        if (q > 0.7) y++; else if (q < 0.22) y--;
+        if (k === 7 && hash(c, r, 98 + s) > 0.5) { P.px(x, y + 1, mul(P.get(x, y + 1), 0.8)); P.px(x, y + 2, mul(P.get(x, y + 2), 0.86)); }
+      }
+    } else if (h < 0.5) {
+      if (avoid(fx, fy, fx + 12, fy + 6)) continue;
+      // lagning: en rektangel nyare (ljusare, varmare) betong med skarp kant
+      const lw = 9 + ((h * 40) | 0) % 5, lh = 5;
+      area(P, fx, fy, lw, lh, (X, Y, i, j) => (i === 0 || j === 0 ? mul(P.get(X, Y), 0.84) : i === lw - 1 || j === lh - 1 ? mix(P.get(X, Y), CONC[5], 0.4) : 0xb4b6b4));
+    } else if (h < 0.68) {
+      if (avoid(fx, fy, fx + 10, fy + 6)) continue;
+      // oljefläck: två platta toner med ojämn kant
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) {
+        const t = Math.hypot((i - 4) / 4.6, (j - 2) / 2.5) + (hash(fx + i, fy + j, 99) - 0.5) * 0.35;
+        if (t < 1) P.px(fx + i, fy + j, mul(P.get(fx + i, fy + j), t < 0.55 ? 0.8 : 0.9));
+      }
+    } else if (h < 0.8) {
+      if (avoid(fx, fy, fx + 14, fy + 8)) continue;
+      // fyra bultfästen där en maskin stått (bulthuvud: ljus uppe till vänster, mörk nere till höger)
+      for (const [bx, by] of [[0, 0], [11, 0], [0, 6], [11, 6]]) {
+        P.px(fx + bx, fy + by, 0xc8ccd0); P.px(fx + bx + 1, fy + by, 0x9aa0a6); P.px(fx + bx, fy + by + 1, 0x8a9096); P.px(fx + bx + 1, fy + by + 1, 0x5a6068);
+      }
+      for (let i = 2; i < 11; i++) { P.px(fx + i, fy, mix(P.get(fx + i, fy), CONC[5], 0.25)); P.px(fx + i, fy + 7, mix(P.get(fx + i, fy + 7), CONC[5], 0.25)); }
+    }
+  }
+  // ---- blanka speglingar av lysrören: platta, avtrappade ljusa tungor ----
+  for (const lx of [40, 132, 214]) for (let y = 98; y < 152; y++) {
+    const s = (y - 98) >> 3, hw = 13 - s * 2;
+    if (hw <= 0) continue;
+    for (let x = lx - hw; x < lx + hw; x++) P.px(x, y, 0xf4faff, 0.06);
+    const cw = 4 - s;
+    if (cw > 0) for (let x = lx - cw; x < lx + cw; x++) P.px(x, y, 0xf4faff, 0.08);
+  }
+  // ---- skugga under bandet, hyllan och disken: tre platta steg ----
+  [[0, 2, 0.64], [2, 2, 0.76], [4, 2, 0.88]].forEach(([dy, n, f]) => P.darken(0, Y0 + dy, 289, n, f));
+  [[5, 2, 0.74], [7, 2, 0.88]].forEach(([dy, n, f]) => P.darken(289, Y0 + dy, FW - 289, n, f));
+  // ett brev och ett gummiband som ramlat ner under bandet
+  P.rect(117, 92, 8, 4, 0xe8e4da); P.hl(117, 92, 8, 0xf6f4ee); P.vl(124, 93, 3, 0xbcb8ae); P.px(120, 93, 0xcfcac0); P.px(121, 94, 0xcfcac0); P.px(122, 93, 0xcfcac0);
+  P.hl(118, 96, 8, 0x5a6068, 0.5); P.px(119, 94, 0xd8303a);
+  P.px(176, 94, 0xd8403a); P.px(177, 93, 0xd8403a); P.px(178, 93, 0xd8403a); P.px(179, 94, 0xa82a28);
+  // småskräp som hör till stället: en tejpbit, ett frimärke och en avriven adresslapp
+  P.hl(86, 128, 5, 0xe8d4a0); P.px(90, 127, 0xe8d4a0); P.hl(87, 129, 5, mul(P.get(87, 129), 0.82));
+  P.rect(238, 118, 3, 3, 0xd8303a); P.px(238, 118, 0xffffff); P.px(240, 120, 0xffffff); P.px(239, 119, 0xffe27a); P.hl(239, 121, 3, mul(P.get(239, 121), 0.82));
+  P.rect(330, 139, 5, 3, 0xf6f2e8); P.hl(330, 139, 5, 0xfbfaf6); P.hl(331, 140, 3, 0x8a8680); P.px(334, 141, 0xd8d2c4); P.hl(331, 142, 5, mul(P.get(331, 142), 0.82));
+  // ---- lastzonen framför porten: gul/svart snedrandning, platt målad med nött kant ----
+  area(P, 2, 96, 50, 6, (X, Y, i, j) => {
+    const yel = (((X - Y) >> 2) & 1) === 1;
+    if (hash(X >> 1, Y >> 1, 100) > 0.9) return null;                        // färgen har slitits bort
+    if (j === 5) return yel ? YEL[2] : 0x1e1e22;
+    return yel ? (j === 0 ? 0xf2d050 : 0xe2b82a) : 0x2c2c30;
+  });
+  // ---- gul linje längs bandet (håll fritt under bandet) och den gula gånglinjen framför burarna ----
+  const paintLine = (x0, x1, y) => {
+    for (let x = x0; x < x1; x++) {
+      const wear = hash(x >> 1, y, 79);
+      if (wear > 0.93) { P.px(x, y, mix(P.get(x, y), 0xe8c030, 0.5)); P.px(x, y + 1, 0xd8b028); continue; }   // nött bit (övre kanten)
+      if (wear < 0.04) { P.px(x, y, 0xf0cc3a); P.px(x, y + 1, mix(P.get(x, y + 1), 0xd8b028, 0.5)); continue; }
+      P.px(x, y, 0xf0cc3a); P.px(x, y + 1, 0xd8b028);
+    }
+  };
+  paintLine(56, 246, 99);
+  paintLine(4, FW - 4, 162);
+  // ---- hjulspår: pallyftaren från porten och burarnas hjul ----
+  for (let k = 0; k <= 120; k++) {
+    const t = k / 120, s = t * t * (3 - 2 * t), x = 50 + 84 * t, y = 103 + 52 * s;
+    if (((k >> 2) % 4) === 3) continue;                                        // spåret bryts
+    for (const ox of [0, 6]) P.px(Math.round(x + ox), Math.round(y), 0x4a5058, 0.24);
+  }
+  for (const cg of CAGES) for (const ox of [4, CAGE.w - 5]) for (let y = 148; y < 166; y++) {
+    if (((y >> 1) % 3) === 2) continue;
     const x = cg.x0 + ox + Math.round(Math.sin((y + cg.x0) * 0.2) * 1.5);
-    if (hash(x, y, 78) > 0.35) P.px(x, y, 0x5a6068, 0.35);
+    P.px(x, y, 0x4a5058, 0.3);
   }
-  // gul gånglinje framför burarna
-  for (let x = 4; x < FW - 4; x++) for (const y of [162, 163]) {
-    const worn = hash(x >> 1, y, 79) > 0.88;
-    P.px(x, y, worn ? mix(0xe8c030, P.get(x, y), 0.6) : y === 162 ? 0xf0cc3a : 0xd8b028);
-  }
-  // burarnas parkeringsrutor i regionens färg
+  // ---- burarnas parkeringsrutor i regionens färg (streckade, platt målade) och nött golv innanför ----
   for (const cg of CAGES) {
     const col = REG[cg.reg].ci, x0 = cg.x0 - 5, x1 = cg.x1 + 4, y0 = 166, y1 = 211;
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if ((x >> 2) % 2 === 0) P.px(x, y, col, 0.85);
-    for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if ((y >> 2) % 2 === 0) P.px(x, y, col, 0.85);
+    for (let y = y0 + 2; y < y1 - 1; y++) for (let x = x0 + 2; x < x1 - 1; x++) if (((x + y * 3) % 11) === 0 && hash(x, y, 101) > 0.5) P.px(x, y, mul(P.get(x, y), 0.94));
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if ((x >> 2) % 2 === 0) { P.px(x, y, col); P.px(x, y + 1, mul(col, 0.78)); }
+    for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if ((y >> 2) % 2 === 0) { P.px(x, y, col); P.px(x + 1, y, mul(col, 0.78)); }
   }
-  // plattformsvågen: rutig stålplatta i golvet
+  // ---- golvbrunnen: stålram med galler ----
+  const dx0 = 258, dy0 = 145;
+  area(P, dx0, dy0, 11, 7, (X, Y, i, j) => {
+    if (i === 0 || j === 0) return 0x5a6068;                                  // skuggan i kanten (infälld)
+    if (i === 10 || j === 6) return 0xd0d6dc;
+    if (i === 1 || j === 1 || i === 9 || j === 5) return 0xa8b0b8;
+    return (i & 1) ? 0x2a2e34 : (j === 2 ? 0x9aa2aa : 0x7a828a);
+  });
+  // ---- plattformsvågen: rutig stålplatta i golvet med gul/svart tejp i hörnen ----
   const { x0: sx, y0: sy, w: sw, h: sh } = SCALE;
   area(P, sx - 1, sy - 1, sw + 2, sh + 2, (X, Y, i, j) => (i === 0 || j === 0 ? 0x4a5058 : i === sw + 1 || j === sh + 1 ? 0xd8dce2 : null));
   area(P, sx, sy, sw, sh, (X, Y, i, j) => {
-    let c = qmix(0xb8c0c8, 0x9aa2aa, j / sh, X, Y, 2);
-    if ((i + j * 2) % 4 === 0) c = mix(c, WHITE, 0.3);
-    else if ((i + j * 2) % 4 === 2) c = mul(c, 0.85);
+    let c = j < 2 ? 0xb8c0c8 : j < 4 ? 0xaab2ba : 0x9aa2aa;                   // tre platta toner bakifrån och fram
+    const d = (i + j * 2) % 4;
+    if (d === 0) c = mix(c, WHITE, 0.32); else if (d === 1) c = mul(c, 0.84);   // räfflorna (ljus topp, mörk skugga)
     return c;
   });
+  for (const [cx, cy, ddx, ddy] of [[sx - 4, sy - 4, 1, 1], [sx + sw + 3, sy - 4, -1, 1], [sx - 4, sy + sh + 3, 1, -1], [sx + sw + 3, sy + sh + 3, -1, -1]]) {
+    for (let k = 0; k < 4; k++) { P.px(cx + k * ddx, cy, k & 2 ? 0x2c2c30 : 0xe2b82a); P.px(cx, cy + k * ddy, k & 2 ? 0x2c2c30 : 0xe2b82a); }
+  }
   text(P, SMALL, $t('VÅG'), sx + 1, sy + sh + 3, 0x6a7078, 0.8);
+  // ---- ståmatta framför utlämningsdisken: svart gummi med räfflor och gul kant ----
+  const mx0 = 296, mx1 = 380, my0 = 99, my1 = 108;
+  P.darken(mx0 + 1, my1 + 1, mx1 - mx0, 1, 0.8); P.darken(mx1 + 1, my0 + 1, 1, my1 - my0 + 1, 0.86);
+  area(P, mx0, my0, mx1 - mx0 + 1, my1 - my0 + 1, (X, Y, i, j) => {
+    const W = mx1 - mx0, H = my1 - my0;
+    if ((i === 0 || i === W) && (j === 0 || j === H)) return null;
+    if (j === 0) return 0xf2d050;
+    if (j === H) return YEL[1];
+    if (i === 0) return 0xe2b82a;
+    if (i === W) return YEL[1];
+    if (j === 1) return 0x5a6068;
+    return (i % 3 === 1) ? 0x484c54 : j === H - 1 ? 0x22262a : 0x33373d;   // räfflorna
+  });
+  // ---- pallar och paket som väntar mellan burarna (ingen går där – de ligger i hallens bild) ----
+  const gapX = (g) => CAGES[g].x1 + ((CAGES[g + 1].x0 - CAGES[g].x1) >> 1);
+  floorProp(P, gapX(0), 208, 12, 17, (S, x, y) => { cardBox(S, x, y + 8, 12, 2, 7); cardBox(S, x + 2, y + 2, 8, 2, 4, 1, false); });
+  floorProp(P, gapX(1), 208, 12, 17, (S, x, y) => postSack(S, x, y, 12, 17));
+  floorProp(P, gapX(2), 208, 12, 20, (S, x, y) => { postCrate(S, x, y + 14, 12, 6); postCrate(S, x, y + 9, 12, 6); postCrate(S, x, y + 4, 12, 6, true); });
+  floorProp(P, gapX(3), 208, 12, 18, (S, x, y) => {
+    cardBox(S, x, y + 8, 12, 3, 7, 1);
+    // en bunt brev med gummiband ovanpå
+    S.rect(x + 2, y + 4, 8, 4, 0xf2efe6); S.hl(x + 2, y + 4, 8, WHITE); S.hl(x + 2, y + 6, 8, 0xdcd8ce); S.vl(x + 9, y + 5, 3, 0xc8c4ba);
+    S.vl(x + 6, y + 4, 4, 0xd8403a);
+  });
 }
 
 // ---------- rullbandet ----------
@@ -867,35 +1095,44 @@ function scalePost() {
   SCALE_POST = P.flush();
   return SCALE_POST;
 }
-// backar och en postsäck i hörnet nere till höger
+// en EU-pall i hörnet nere till höger: postbackar med brev och inplastade kartonger
 let CORNER = null;
 function cornerArt() {
   if (CORNER) return CORNER;
   const P = new Pix(44, 52);          // (0,0) = (340, 160)
-  P.ell(22, 47, 20, 3, 0x1a1418, 0.45, 3);
-  for (let k = 0; k < 4; k++) {
-    const y = 38 - k * 8, x = 3 + (k === 3 ? 1 : 0);
-    area(P, x, y, 22, 8, (X, Y, i, j) => {
-      let c = j === 0 ? 0xffe98a : qmix(PY, 0xd6a41e, j / 8, X, Y, 2);
-      if (i === 0) c = mix(c, WHITE, 0.12);
-      if (i === 21) c = mul(c, 0.72);
-      if (j === 7) c = mul(c, 0.7);
-      if (j >= 2 && j <= 3 && i >= 8 && i <= 13) c = 0x5a4410;
-      return c;
-    });
+  // ---- lasten (ritas först, pallen läggs under) ----
+  // tre gula postbackar staplade till vänster, den översta full med brev
+  postCrate(P, 4, 31, 18, 8); postCrate(P, 4, 23, 18, 8); postCrate(P, 5, 15, 17, 8, true);
+  // kartonger till höger: en stor, en mindre ovanpå och ett rör på tvären
+  cardBox(P, 22, 25, 18, 3, 11);
+  cardBox(P, 24, 15, 13, 3, 7, 1);
+  // sträckfilmen över kartongerna: platta ljusa diagonaler och en blank kant
+  for (let y = 15; y < 39; y++) for (let x = 22; x < 40; x++) if (P.d[(y * 44 + x) * 4 + 3] && ((x + y) % 9) === 0) P.px(x, y, 0xf4faff, 0.4);
+  P.vl(22, 26, 12, 0xf4faff, 0.35);
+  // ---- pallen: däck med brädor (ovanifrån), framkant med klossar ----
+  const px0 = 2, px1 = 41, top = 39;
+  for (let x = px0; x <= px1; x++) {
+    const gap = (x - px0) % 8 === 7;
+    P.px(x, top, gap ? WOOD[1] : WOOD[4]);
+    P.px(x, top + 1, gap ? WOOD[0] : WOOD[3]);
   }
-  // postsäcken
-  area(P, 26, 22, 16, 25, (X, Y, i, j) => {
-    const r = j < 5 ? Math.abs(i - 7.5) > 2 + j : Math.abs(i - 7.5) > 7.5 - (j > 21 ? j - 21 : 0);
-    if (r) return null;
-    let c = qmix(0xa8aeb4, 0x6a7078, i / 16 + j / 60, X, Y, 3);
-    if (j >= 12 && j <= 14) c = j === 13 ? PY : 0xd6a41e;
-    if (j < 5 && i % 2) c = mul(c, 0.85);
-    return c;
-  });
-  P.rect(33, 29, 5, 6, 0xfbfaf6); P.px(35, 28, 0x5a626c); P.hl(34, 31, 3, 0x6a6660);
+  P.hl(px0, top + 2, px1 - px0 + 1, WOOD[2]);                                 // framkantens bräda
+  P.hl(px0, top + 3, px1 - px0 + 1, WOOD[1]);
+  P.rect(px0, top + 4, px1 - px0 + 1, 3, 0x3a2e24);                          // mörkt under däcket (gaffelhålen)
+  P.hl(px0, top + 4, px1 - px0 + 1, 0x2a2018);
+  for (const bx of [px0, ((px0 + px1) >> 1) - 2, px1 - 4]) {                 // klossarna
+    P.rect(bx, top + 4, 5, 3, WOOD[2]); P.vl(bx, top + 4, 3, WOOD[3]); P.vl(bx + 4, top + 4, 3, WOOD[1]);
+    P.px(bx + 2, top + 5, 0x3a2a1a);                                          // spiken/märket
+  }
+  P.hl(px0, top + 7, px1 - px0 + 1, WOOD[1]);                                 // bottenbrädan
   outline(P);
-  CORNER = P.flush();
+  // skuggan på golvet (under pallen och snett åt höger)
+  const S = new Pix(44, 52);
+  spriteShadow(S, 23, 47.5, 21, 3);
+  const c = S.canvas.getContext('2d');
+  S.flush();
+  c.drawImage(P.flush(), 0, 0);
+  CORNER = S.canvas;
   return CORNER;
 }
 
