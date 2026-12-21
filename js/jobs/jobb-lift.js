@@ -7,7 +7,8 @@
 import { drawPerson, makeLook } from '../core/people.js';
 import { Pix, SMALL, BIG, ctxText, textW, text, hash, mix, mul } from '../core/floor-pix.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
-import { ritaStol, ritaSkidor } from '../skidbacken/deko.js';
+import { ritaStol, ritaSkidor, ritaGran, ritaLiftstolpe, PENSLAR } from '../skidbacken/deko.js';
+import { SNO, malaFjall, blit, vn } from '../skidbacken/snokit.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 
@@ -86,35 +87,86 @@ export function makeJobbLift(A, { onDone } = {}) {
 
   // ---------- bilden ----------
   let BG = null;
+  // Omritad 2026-12-21 (Carl: «gör om allting så det blir fint»): himmel i band, fjäll i en ramp, blåvit snö med
+  // drivor och skuggor, backen som stiger mot toppen med granar och små åkare, kuren i liggtimmer med snötak och
+  // istappar, liftstolpen med skugga och några som väntar vid liften. Ritas en gång (cachad).
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // vinterhimmel, fjäll, backen med granar, dalstationens hus med luckan, snön med spår, vändkorset
-    for (let y = 0; y < 60; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x9ac0e8, 0xe0ecf8, y / 60));
-    for (let x = 0; x < FW; x++) { const h = 30 + Math.round(Math.sin(x / 60) * 10 + Math.sin(x / 23 + 1) * 4); for (let y = 60 - h; y < 70; y++) Pz.px(x, y, mix(0xf4f8fc, 0xb8c8dc, (y - (60 - h)) / h)); }
-    for (let y = 60; y < FH; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0xe4eef8, 0xf8fbff, hash(x >> 2, y >> 2, 3) * 0.6 + ((y % 9) === 8 ? -0.2 : 0)));
-    for (const [gx, gy, s] of [[20, 80, 0.7], [60, 70, 0.6], [340, 90, 0.8], [372, 110, 0.9]]) { Pz.rect(gx - 1, gy - 4, 3, 6, 0x5a3a20); for (let j = 0; j < 20 * s; j++) { const w = Math.round((j / (20 * s)) * 9 * s); Pz.hl(gx - w, gy - 24 * s + j, w * 2 + 1, j % 4 === 3 ? 0xf4f8fc : 0x2e6a3a); } }
-    // stationshuset (vänster), luckan där man står, vändkorset
-    for (let y = 70; y < 160; y++) for (let x = 0; x < 150; x++) Pz.px(x, y, ((y % 6) === 5) ? 0x5a3a1e : mix(0x9a6a36, 0xb88448, hash(x >> 3, y >> 3, 4) * 0.4));
-    for (let j = 0; j < 12; j++) Pz.hl(-4 + j, 58 + j, 160 - j * 2, j % 3 === 2 ? 0x4a3020 : 0x6e4a28); for (let x = -4; x < 156; x++) { for (let k = 0; k < 4; k++) Pz.px(x, 58 - k, 0xf4f8fc); }
-    Pz.rect(96, 92, 44, 36, 0x2a2a30); Pz.rect(98, 94, 40, 24, 0xa8d0f0); Pz.rect(96, 118, 44, 4, 0xd0a060);   // luckan med glas och disk
-    const s = $t('LIFTKORT'); Pz.rect(118 - (textW(SMALL, s) >> 1) - 4, 78, textW(SMALL, s) + 8, 10, 0xd8343c); text(Pz, SMALL, s, 118 - (textW(SMALL, s) >> 1), 80, 0xf4f1ea);
-    Pz.rect(150, 120, 4, 40, 0x3a3a42); Pz.rect(150, 118, 30, 3, 0x3a3a42); Pz.rect(176, 120, 4, 40, 0x3a3a42); for (let k = 0; k < 3; k++) Pz.rect(154 + k * 8, 134, 6, 2, 0xd8343c);   // vändkorset
-    for (let x = 180; x < 300; x += 4) { Pz.px(x, 150, 0xc0d0e4); Pz.px(x + 1, 154, 0xc0d0e4); }   // spåren mot stolen
-    // linan och stolparna (stolarna ritas levande)
+    const Pz = new Pix(FW, FH), { stockvagg, knutar, snotak, TIMMER, VIT, STAL, ROD, LJUS } = PENSLAR;
+    // himlen i fyra band med dithrad övergång, två moln
+    const HIM = [0x84b4e2, 0x9cc4ea, 0xb6d4f0, 0xcee2f6];
+    for (let y = 0; y < 70; y++) for (let x = 0; x < FW; x++) { const f = y / 15, i = Math.floor(f), r = f - i; Pz.px(x, y, HIM[Math.min(3, i + (r > 0.75 && ((x + y) & 1) ? 1 : 0))]); }
+    for (const [mx, my, mw] of [[60, 24, 34], [250, 14, 26]]) for (let j = -3; j <= 3; j++) for (let i = -mw; i <= mw; i++) { const d = (i / mw) ** 2 + (j / 3.4) ** 2 - Math.sin(i / 4) * 0.12; if (d < 1) Pz.px(mx + i, my + j, j > 1 ? 0xdce8f4 : 0xffffff); }
+    // fjällen
+    const F = new Pix(FW, 50); malaFjall(F, FW, 50, (c) => c, 0.55); blit(Pz, F, 0, 22);
+    // snön: blåvit ramp med drivor (präglat brus), ljus uppe till vänster och blå skugga nere till höger
+    const backe = (x) => (x < 200 ? 68 : Math.round(68 - (x - 200) * 0.36 - Math.sin(x / 19) * 1.5));   // backen stiger mot toppen till höger
+    for (let x = 0; x < FW; x++) for (let y = backe(x); y < 176; y++) {
+      const emb = vn((x + 2) / 12, (y + 2) / 6, 3) - vn((x - 2) / 12, (y - 2) / 6, 3);
+      let v = 0.64 + (vn(x / 40, y / 14, 4) - 0.5) * 0.3 + emb * 1.4 + (hash(x, y, 5) - 0.5) * 0.05 - (y > 120 ? 0.04 : 0);
+      if (y < 74) v += 0.08;
+      let i = v < 0.36 ? 1 : v < 0.5 ? 2 : v < 0.66 ? 3 : v < 0.84 ? 4 : 5;
+      if (y === backe(x)) i = 5; else if (y === backe(x) + 1) i = 4;
+      Pz.px(x, y, i >= 4 && hash(x, y, 6) > 0.993 ? 0xffffff : SNO[i]);
+    }
+    // backen: pistad nedfart med räfflor och plogkant, skidspår och små åkare långt borta
+    for (let x = 300; x < FW; x++) { const top = backe(x); for (let y = top + 3; y < top + 40 && y < 150; y++) { const k = x - 300 - (y - top) * 0.6; if (k < 0) continue; Pz.px(x, y, k < 2 ? SNO[5] : k < 3 ? SNO[2] : (Math.round(k) % 3 === 0 ? SNO[3] : SNO[4])); } }
+    for (const [sx, sy, c] of [[336, 48, 0xd8343c], [356, 38, 0x2a5aa8], [318, 66, 0xf0c030]]) {
+      for (let k = 1; k < 14; k++) { const tx = sx - Math.round(Math.sin(k / 2) * 2) - k, ty = sy - k; if (ty > backe(tx) + 1) { Pz.px(tx, ty, SNO[2]); Pz.px(tx + 1, ty, SNO[5]); } }
+      Pz.px(sx, sy - 4, 0xe0a97f); Pz.rect(sx - 1, sy - 3, 3, 3, c); Pz.px(sx - 1, sy, 0x2d3a5c); Pz.px(sx + 1, sy, 0x2d3a5c); Pz.hl(sx - 2, sy + 1, 5, 0x3a3e4c);
+    }
+    // skidspåren från vändkorset till stolen och lastplatsens blå linje
+    for (let x = 182; x < 296; x++) for (const yy of [150, 154]) { const y = yy + Math.round(Math.sin(x / 23) * 1); Pz.px(x, y, SNO[2]); Pz.px(x, y + 1, SNO[5]); }
+    for (let x = 270; x < 306; x++) Pz.px(x, 160, (x >> 1) & 1 ? 0x3a64b8 : 0x5a84d0);
+    for (let x = 268; x < 308; x++) Pz.px(x, 161, SNO[2]);
+    // kuren (vänster): liggtimmer, snötak med istappar, luckan med disk, skylten
+    stockvagg(Pz, 0, 72, 149, 159, 7); knutar(Pz, 150, 72, 159);
+    snotak(Pz, -8, 158, 57, 14, 7);
+    for (let y = 90; y <= 129; y++) for (let x = 94; x <= 141; x++) Pz.px(x, y, x < 96 || x > 139 || y < 92 ? (x < 96 || y < 92 ? TIMMER[4] : TIMMER[1]) : TIMMER[2]);   // karmen
+    for (let y = 94; y < 118; y++) for (let x = 98; x < 138; x++) Pz.px(x, y, y < 99 ? LJUS[1] : (x === 112 && y > 101 && y < 110) ? TIMMER[1] : y === 101 ? TIMMER[2] : LJUS[2]);   // värmen därinne (en hylla)
+    Pz.rect(96, 118, 44, 4, TIMMER[4]); Pz.hl(96, 118, 44, TIMMER[5]); Pz.hl(96, 121, 44, TIMMER[1]); Pz.hl(94, 122, 48, TIMMER[0]);   // disken
+    for (let x = 96; x < 140; x++) Pz.px(x, 117, SNO[5]);
+    const s = $t('LIFTKORT'), sw = textW(SMALL, s) + 8, sx0 = 118 - (textW(SMALL, s) >> 1) - 4;
+    Pz.rect(sx0, 78, sw, 10, ROD[2]); Pz.hl(sx0, 78, sw, ROD[3]); Pz.hl(sx0, 87, sw, ROD[0]); Pz.vl(sx0 + sw - 1, 78, 10, ROD[1]); Pz.hl(sx0 - 1, 77, sw + 2, SNO[5]); text(Pz, SMALL, s, 118 - (textW(SMALL, s) >> 1), 80, 0xf4f1ea);
+    // anslagstavlan med liftkartan, lyktan och ett par skidor mot väggen
+    Pz.rect(30, 92, 40, 28, TIMMER[1]); Pz.rect(32, 94, 36, 24, VIT[3]); Pz.hl(32, 94, 36, VIT[4]);
+    for (let x = 0; x < 36; x++) { const t = 22 - Math.round(Math.abs(x - 20) * 0.9 + Math.sin(x / 3) * 1.5); for (let y = Math.max(2, t); y < 22; y++) Pz.px(32 + x, 94 + y, y < t + 2 ? 0xffffff : x < 20 ? 0xc4d4ea : 0xa8bcdc); }
+    Pz.line(42, 114, 58, 100, ROD[2]); Pz.line(56, 116, 64, 104, 0x2a5aa8); for (let x = 30; x < 70; x++) Pz.px(x, 91, SNO[5]);
+    Pz.rect(80, 96, 5, 1, 0x2c303c); Pz.rect(80, 97, 5, 6, 0x2c303c); Pz.rect(81, 98, 3, 4, LJUS[2]); Pz.px(81, 98, 0xffffff);
+    for (const [sx, c] of [[10, ROD], [14, [0x1c3a7a, 0x2a5aa8, 0x4a7ad0, 0x80a8ec]]]) for (let i = 0; i < 34; i++) { const x = sx + Math.round(i / 12); Pz.px(x, 158 - i, i > 31 ? c[3] : c[2]); Pz.px(x + 1, 158 - i, c[1]); }
+    for (let x = 0; x < 156; x++) { Pz.px(x, 159, SNO[x < 70 ? 4 : 3]); if (hash(x >> 1, 1, 9) > 0.4) Pz.px(x, 158, SNO[5]); }
+    for (let y = 160; y < 166; y++) for (let x = 0; x < 156 + (y - 160) * 2; x++) if (x > 140 + (y - 160) || (y - 160) < 3) Pz.px(x, y, (x + y) % 2 ? mix(Pz.get(x, y), 0x26386e, 0.28) : Pz.get(x, y));   // husets skugga
+    // vändkorset i stål med röda armar
+    for (const px of [150, 176]) for (let y = 120; y < 160; y++) { Pz.px(px, y, STAL[4]); Pz.px(px + 1, y, STAL[3]); Pz.px(px + 2, y, STAL[2]); Pz.px(px + 3, y, STAL[0]); }
+    Pz.rect(150, 118, 30, 3, STAL[2]); Pz.hl(150, 118, 30, STAL[4]); Pz.hl(150, 120, 30, STAL[0]); Pz.hl(150, 117, 30, SNO[5]);
+    for (let k = 0; k < 3; k++) { Pz.rect(154 + k * 8, 134, 6, 2, ROD[2]); Pz.hl(154 + k * 8, 134, 6, ROD[3]); }
+    for (let x = 178; x < 188; x++) for (let y = 159; y < 162; y++) if ((x + y) % 2) Pz.px(x, y, mix(Pz.get(x, y), 0x26386e, 0.3));
+    // linan
     for (const d of [-4, 4]) { for (let i = 0; i <= 100; i++) { const u = i / 100; Pz.px(Math.round(LINA.x0 + (LINA.x1 - LINA.x0) * u) + d, Math.round(LINA.y0 + (LINA.y1 - LINA.y0) * u) - 50, 0x2a2a32); } }
-    Pz.rect(LINA.x0 - 2, LINA.y0 - 50, 5, 60, 0x3a3a42); Pz.rect(LINA.x0 - 12, LINA.y0 - 52, 25, 3, 0x3a3a42); Pz.hl(LINA.x0 - 12, LINA.y0 - 53, 25, 0xf4f8fc);
     for (let y = 176; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
-    BG = Pz.flush(); return BG;
+    BG = Pz.flush();
+    // granarna, liftstolpen och några som väntar vid liften (ritade i den cachade bilden)
+    const c = BG.getContext('2d');
+    for (const [gx, gy, sk] of [[206, 76, 0.4], [226, 74, 0.45], [262, 66, 0.5], [326, 56, 0.55], [372, 46, 0.5], [344, 92, 0.75], [376, 112, 0.95]]) ritaGran(c, gx, gy, sk);
+    ritaLiftstolpe(c, LINA.x0, LINA.y0 + 13);
+    const L1 = makeLook(), L2 = { ...makeLook(), kid: true };
+    ritaSkidor(c, 316, 118, 0, true); drawPerson(c, 316, 118, { ...L1, hat: 'beanie' }, 'right', 0);
+    ritaSkidor(c, 334, 114, 0, true); drawPerson(c, 334, 114, { ...L2, hat: 'beanie' }, 'left', 0);
+    return BG;
   }
   function drawKort(ctx) {
     if (!gast || gast.st !== 'vantar') return;
     const G = gast, K = KORT;
-    ctx.fillStyle = '#f4f1ea'; ctx.fillRect(K.x, K.y, K.w, K.h); ctx.fillStyle = G.sort.id === 'sasong' ? '#f0c030' : G.sort.id === 'vecka' ? '#3a7bd5' : '#46a35a'; ctx.fillRect(K.x, K.y, K.w, 12);
-    ctx.fillStyle = '#1c1a20'; ctx.fillRect(K.x - 1, K.y - 1, K.w + 2, 1); ctx.fillRect(K.x - 1, K.y + K.h, K.w + 2, 1); ctx.fillRect(K.x - 1, K.y, 1, K.h); ctx.fillRect(K.x + K.w, K.y, 1, K.h);
+    // kortet: plast med skugga, en glansig överkant, sortens färg i ett band och en kant i en mörk ton (inte svart)
+    const band = G.sort.id === 'sasong' ? ['#f0c030', '#f8e080', '#c89420'] : G.sort.id === 'vecka' ? ['#3a7bd5', '#7aa8ec', '#2a5aa8'] : ['#46a35a', '#8ad89a', '#2e7a3e'];
+    ctx.fillStyle = 'rgba(38,56,110,.3)'; ctx.fillRect(K.x + 3, K.y + 3, K.w, K.h); ctx.fillRect(K.x + K.w + 1, K.y + 6, 2, K.h - 3);
+    ctx.fillStyle = '#f6f3ec'; ctx.fillRect(K.x, K.y, K.w, K.h); ctx.fillStyle = '#e4e0d6'; ctx.fillRect(K.x, K.y + K.h - 3, K.w, 3);
+    ctx.fillStyle = band[0]; ctx.fillRect(K.x, K.y, K.w, 12); ctx.fillStyle = band[1]; ctx.fillRect(K.x, K.y, K.w, 1); ctx.fillStyle = band[2]; ctx.fillRect(K.x, K.y + 11, K.w, 1);
+    ctx.fillStyle = '#4a4458'; ctx.fillRect(K.x - 1, K.y - 1, K.w + 2, 1); ctx.fillRect(K.x - 1, K.y + K.h, K.w + 2, 1); ctx.fillRect(K.x - 1, K.y, 1, K.h); ctx.fillRect(K.x + K.w, K.y, 1, K.h);
+    ctx.fillStyle = '#c8c2b4'; ctx.fillRect(K.x + K.w - 16, K.y + 18, 10, 8); ctx.fillStyle = '#e8dca0'; ctx.fillRect(K.x + K.w - 15, K.y + 19, 8, 6); ctx.fillStyle = '#b89a40'; ctx.fillRect(K.x + K.w - 15, K.y + 21, 8, 1); ctx.fillRect(K.x + K.w - 12, K.y + 19, 1, 6);   // chipet
     ctxText(ctx, SMALL, $t('SKIDBACKEN') + ' · ' + G.sort.namn, K.x + 4, K.y + 3, '#f4f1ea');
     // fotot: huvudet ur kortets look, i en ruta
-    ctx.fillStyle = '#d8e4f0'; ctx.fillRect(K.x + 6, K.y + 18, 30, 40);
+    ctx.fillStyle = '#c4d4ea'; ctx.fillRect(K.x + 5, K.y + 17, 32, 42); ctx.fillStyle = '#dce6f3'; ctx.fillRect(K.x + 6, K.y + 18, 30, 40); ctx.fillStyle = '#eef3fa'; ctx.fillRect(K.x + 6, K.y + 18, 30, 8);
     ctx.save(); ctx.beginPath(); ctx.rect(K.x + 6, K.y + 18, 30, 40); ctx.clip(); drawPerson(ctx, K.x + 21, K.y + 70, G.foto, 'down', 0); ctx.restore();
     ctxText(ctx, SMALL, G.namn.toUpperCase(), K.x + 42, K.y + 20, '#1c1a20');
     ctxText(ctx, SMALL, G.sort.dagar === 1 ? $t`GÄLLER DAG ${G.start}` : $t`GÄLLER DAG ${G.start}–${G.slut}`, K.x + 42, K.y + 32, '#1c1a20');
