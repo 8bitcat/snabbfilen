@@ -89,7 +89,7 @@ import { SPECIES, drawPet, drawPetIcon, petBox, ICON_W, ICON_H } from '../pets/s
 import { PET_ITEMS, drawPetItem, drawItemIcon } from '../pets/items.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { play, toner } from '../core/sound.js';
-import { mix, css, Pix, ctxText, textW, SMALL } from '../core/floor-pix.js';
+import { mix, mul, css, Pix, ctxText, textW, SMALL } from '../core/floor-pix.js';
 import { $t, $n, LANG } from '../core/i18n.js';
 import { onDock, dockSend, dockMyId, dockBjudIn, dockKandidater, dockSenasteInbjudan, dockVantarPa } from '../net/dockdela.js';
 import { ensureWorld } from '../net/world.js';
@@ -100,6 +100,7 @@ import { TRADGARD_RUM, ARSTIDER, tradgardBg, UTE, TRADGARD_SEED, uteBild } from 
 import { SLOTT_RUM, slottBg, SLOTT, SLOTT_SEED, slottBild } from './dockskap-slott.js';
 import { RYMD_RUM, rymdBg, RYMD, RYMD_SEED, rymdBild } from './dockskap-rymd.js';   // 🚀 (v0.181)
 import { PRISER, KBK, kbkBild, kbkKontext, tvattaSp } from './dockskap-kbk.js';
+import { dockRumBg } from './dockskap-rum.js';   // väggar och golv i de fem vanliga rummen (omritningen 2026-12-21)
 import { kbkNr, spelare } from '../net/kbk.js';
 import { KUNGS_PLAYERS } from '../data/kbk.js';
 import { butikFinns, openButik, agerDock } from '../core/kop.js';
@@ -182,6 +183,41 @@ function diskoBild(fas) {
 }
 let DISKO = null;
 const diskoBilder = () => DISKO || (DISKO = [0, 1, 2].map(diskoBild));
+// markskuggorna (omritningen 2026-12-21): en platt ellips i tre steg under allt som står på golvet, som på Landet
+// (js/landet/deko.js markskugga) – cachad per storlek. Husets egna saker som redan har en skugga i bilden får ingen till.
+const SKUGGOR = new Map();
+function skuggBild(rx, ry) {
+  const key = rx + 'x' + ry;
+  let c = SKUGGOR.get(key);
+  if (c) return c;
+  const P = new Pix(rx * 2 + 2, ry * 2 + 2), cx = rx + 1, cy = ry + 1;
+  for (let y = 0; y < ry * 2 + 2; y++) for (let x = 0; x < rx * 2 + 2; x++) {
+    const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (t >= 1) continue;
+    const q = t < 0.45 ? 1 : t < 0.78 ? 0.7 : 0.42;
+    P.px(x, y, 0x1a0e18, 0.36 * q);
+  }
+  c = { img: P.flush(), cx, cy };
+  SKUGGOR.set(key, c);
+  return c;
+}
+const EGEN_SKUGGA = new Map();
+function harEgenSkugga(k, img) {
+  if (EGEN_SKUGGA.has(k)) return EGEN_SKUGGA.get(k);
+  let ja = false;
+  try {   // halvgenomskinliga pixlar i de tre nedersta raderna = en skugga i bilden
+    const h = img.height, w = img.width, px = img.getContext('2d').getImageData(0, Math.max(0, h - 3), w, Math.min(3, h)).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 10 && px[i] < 200) { ja = true; break; }
+  } catch { ja = false; }
+  EGEN_SKUGGA.set(k, ja);
+  return ja;
+}
+function ritaMarkskugga(ctx, p) {
+  if (!p.solid || p.k === 'vaxt' || (p.egenBild && harEgenSkugga(p.k, p.egenBild()))) return;
+  const w = p.solid[2] - p.solid[0] - 2, rx = Math.max(4, Math.round(w / 2) + 1), ry = Math.max(3, Math.min(5, Math.round(w * 0.12) + 1));
+  const s = skuggBild(rx, ry);
+  ctx.drawImage(s.img, Math.round((p.solid[0] + p.solid[2]) / 2) + 1 - s.cx, Math.round(p.sort) - s.cy);
+}
 // 👫 nätmeddelandena går till den scen som är inne just nu (A.go skapar en ny scen varje gång – en lyssnare räcker)
 let aktivNat = null;
 onDock((m, from) => { if (aktivNat) aktivNat(m, from); });
@@ -446,7 +482,9 @@ export function makeDockskap(A) {
   // 🌳🏰 de köpbara rummen har egna bakgrunder (per årstid där det finns) – cachade per (rum, tema, natt)
   const uteBgs = new Map();
   const uteBg = (i) => (night) => { const e = EXTRA_RUM(i), a = e.tema === 'arstid' ? H.rooms[i].tema?.arstid || 'sommar' : '', key = e.rum.id + ':' + a + (night ? ':n' : ':d'); let c = uteBgs.get(key); if (!c) { c = e.bg(a, night); uteBgs.set(key, c); } return c; };
-  const byggBg = (i) => (RUM[i].ute ? uteBg(i) : buildBg(defs[i], FW, [], i === 0, defs[i].lyx ? { ...PLAN, lyx: true } : PLAN, false));
+  // de fem vanliga rummen: bostädernas bakgrund (fönster, dörr, kakel) med väggen och golvet omritade (dockskap-rum.js)
+  const byggBg = (i) => (RUM[i].ute ? uteBg(i) : dockRumBg(defs[i], buildBg(defs[i], FW, [], i === 0, defs[i].lyx ? { ...PLAN, lyx: true } : PLAN, false),
+    { tapet: H.rooms[i].tema?.tapet, golv: H.rooms[i].tema?.golv, dorr: i === 0 }));
   const bgs = defs.map((_, i) => byggBg(i));
   // 🔒 ett köpbart rum som inte är köpt (gästen ser värdens lås via H.dock)
   const last = (i) => !!RUM[i]?.kop && !(H.dock || []).includes(RUM[i].kop);
@@ -560,7 +598,7 @@ export function makeDockskap(A) {
             draw: (ctx) => { ctx.fillStyle = 'rgba(20,12,28,0.22)'; ctx.fillRect(d.x + 1, foot - 1, w - 2, 1); ctx.drawImage(bild(), d.x, top2); } });
           return;
         }
-        b.props.push({ k: d.k, idx, egen: true, sort: d.y, top, solid: [d.x - 1, d.y - sh, d.x + w + 1, d.y + 1], rect: [d.x, top, d.x + w, d.y + 1], seatUp: u.seat?.up || 0,
+        b.props.push({ k: d.k, idx, egen: true, egenBild: () => bildAv(d.k, 0, d), sort: d.y, top, solid: [d.x - 1, d.y - sh, d.x + w + 1, d.y + 1], rect: [d.x, top, d.x + w, d.y + 1], seatUp: u.seat?.up || 0,
           draw: (ctx) => { ctx.fillStyle = 'rgba(20,12,28,0.22)'; ctx.fillRect(d.x + 1, d.y - 1, w - 2, 2); ctx.drawImage(bild(), d.x, top); },
           light: u.glow || u.re?.toggle ? sken : null });
         return;
@@ -1798,11 +1836,16 @@ export function makeDockskap(A) {
   function drawWall(ctx, L, R, rx) {
     const x0 = Math.round(rx - WALLW - camX), w = WALLW;
     if (x0 > (A.W || FW) || x0 + w < 0) return;
-    const face = mix(L.wallDk, R.wallDk, 0.5), cap = mix(mix(L.wall, R.wall, 0.5), 0xf4f0e6, 0.45), edge = 0x1c1a20;
+    const face = mix(L.wallDk, R.wallDk, 0.5), cap = mix(mix(L.wall, R.wall, 0.5), 0xf4f0e6, 0.45), edge = mul(face, 0.42);   // (kanten i väggens mörka ton, inte svart)
     const f = (c, a, b, cw, ch) => { ctx.fillStyle = css(c); ctx.fillRect(a, b, cw, ch); };
     f(face, x0, 0, w, WALL_Y);
-    f(mix(face, 0xffffff, 0.18), x0 + 1, 0, 1, WALL_Y);
-    f(mix(face, 0x000000, 0.25), x0 + w - 2, 0, 1, WALL_Y);
+    f(mix(face, 0xfff8ec, 0.18), x0 + 1, 0, 1, WALL_Y);
+    f(mul(face, 0.75), x0 + w - 2, 0, 1, WALL_Y);
+    f(mul(face, 0.6), x0, 0, 1, WALL_Y); f(mul(face, 0.6), x0 + w - 1, 0, 1, WALL_Y);
+    // taklisten och golvlisten fortsätter runt gaveln
+    f(mix(face, 0xfff8ec, 0.45), x0, 6, w, 1); f(mul(face, 0.8), x0, 8, w, 1);
+    const sk = mix(0xf2ead8, face, 0.2);
+    f(sk, x0, WALL_Y - 5, w, 3); f(mix(sk, 0xfff8ec, 0.5), x0, WALL_Y - 5, w, 1); f(mul(face, 0.55), x0, WALL_Y - 2, w, 2);
     const seg = (a, b) => { f(cap, x0, a, w, b - a); f(edge, x0, a, 1, b - a); f(edge, x0 + w - 1, a, 1, b - a); f(mix(cap, 0x000000, 0.12), x0 + 1, b - 2, w - 2, 2); };
     seg(WALL_Y, APT.DY0);
     seg(APT.DY1, FH);
@@ -1870,6 +1913,7 @@ export function makeDockskap(A) {
       ctx.drawImage(bgs[i](night), 0, 0);
       const b = built[i];
       for (const r of b.rugs) r.draw(ctx);
+      for (const p of b.props) ritaMarkskugga(ctx, p);   // markskuggorna under möblerna, ovanpå golv och mattor
       for (const w of b.walls) medAnim(ctx, `deco:${i}:${w.idx}`, w.x + w.w / 2, w.top, () => w.draw(ctx));
       const items = b.props.map((p) => ({ fy: p.sort, draw: () => medAnim(ctx, `deco:${i}:${p.idx}`, p.solid ? (p.solid[0] + p.solid[2]) / 2 : (p.hit[0] + p.hit[2]) / 2, p.sort, () => p.draw(ctx)) }));
       const disco = diskoIgang(i);

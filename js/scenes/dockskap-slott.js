@@ -11,7 +11,7 @@ const tone = (pal, v, x, y) => { const t = Math.max(0, Math.min(0.999, v)) * (pa
 
 export const SLOTT_RUM = { id: 'slott', ik: '🏰', name: $n('SLOTTSVÅNINGEN'), ute: true, kop: 'slott', wall: 0xb8b0a0, wallDk: 0x8a8278, floorA: 0xf0ece4, floorB: 0x3a3438, windows: [], view: 'sky' };
 
-// ---------- bakgrunden: stenvalv, bågfönster, guldlist, marmorgolv med röd matta ----------
+// ---------- bakgrunden: stenvalv, bågfönster, guldlist, marmorgolv (ådror och glans) med röd matta (bård och lugg) ----------
 function bagfonster(P, x, y, w, h, night) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const dx = (i - w / 2 + 0.5) / (w / 2), top = j < w / 2 ? Math.sqrt(1 - dx * dx) * (w / 2) : w / 2;
@@ -36,20 +36,48 @@ export function slottBg(_tema, night) {
   // guldlisten och sockeln
   P.rect(0, WALL_Y - 6, FW, 3, night ? 0x8a6a20 : 0xd8a830); P.hl(0, WALL_Y - 6, FW, night ? 0xb08a30 : 0xf4d060);
   P.rect(0, WALL_Y - 3, FW, 3, night ? 0x4a4640 : 0x6a665e);
-  // marmorgolvet i schack, rutor om 16 px i perspektivband
+  // marmorgolvet i schack, rutor om 16 px i perspektivband (omritat 2026-12-21): varje platta har en ramp i fyra toner
+  // med ljus kant uppe till vänster, mörk nere till höger, en åder tvärs över och en glansstrimma
+  const VIT = [0xc8c0b4, 0xdcd6ca, 0xece6dc, 0xfaf6ee], MORK = [0x2e282e, 0x3e363e, 0x4e464e, 0x6a6068];
   for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
-    const band = (Math.floor((x + (FH - y) * 0.4) / 16) + Math.floor((y - WALL_Y) / 16)) & 1;
-    let c = band ? 0x3a3438 : 0xf0ece4;
-    if (hash(x, y, 9) > 0.97) c = mix(c, band ? 0x6a6470 : 0xc8c4bc, 0.6);
+    const u = x + (FH - y) * 0.4, tu = Math.floor(u / 16), tv = Math.floor((y - WALL_Y) / 16);
+    const lu = Math.floor(u - tu * 16), lv = y - WALL_Y - tv * 16, svart = (tu + tv) & 1, T = svart ? MORK : VIT;
+    let c = T[2];
+    if (lv === 0 || lu === 0) c = svart ? T[0] : VIT[0];                                        // fogen
+    else if (lv === 1 || lu === 1) c = T[3];
+    else if (lv === 15 || lu === 15) c = T[1];
+    else if (lu - lv >= 2 && lu - lv <= 3 && lv >= 3 && lv <= 8) c = svart ? T[3] : 0xfffcf4;   // glansen
+    else {
+      const a = 3 + hash(tu, tv, 9) * 10, b = 3 + hash(tu, tv, 10) * 10;
+      const vy = Math.round(a + (b - a) * lu / 16 + Math.sin(lu * 0.5 + tu) * 1.4);
+      if (lv === vy) c = svart ? 0x7a7078 : 0xb8b0a4;                                           // ådern
+      else if (lv === vy + 1 && (lu & 3) === 1) c = T[1];
+    }
     P.px(x, y, night ? mul(c, 0.5) : c);
   }
-  // den röda mattan mitt i rummet, med guldkant
-  const mx0 = 132, mx1 = 252;
+  // den röda mattan mitt i rummet: guldkant, en mörkröd bård med guldrutor och luggen i tre toner med medaljonger
+  const mx0 = 132, mx1 = 252, RL = [0x8e1420, 0xb81e2a, 0xd23a46], R0 = 0x6a0e18;
   for (let y = WALL_Y; y < FH; y++) for (let x = mx0; x < mx1; x++) {
-    const kant = x < mx0 + 3 || x >= mx1 - 3;
-    const c = kant ? 0xd8a830 : mix(0xb81e2a, 0x8e1420, hash(x >> 2, y >> 2, 11) * 0.5);
+    const i = Math.min(x - mx0, mx1 - 1 - x), yy = y - WALL_Y;
+    let c;
+    if (i === 0) c = 0x8a6a20;
+    else if (i <= 2) c = i === 1 && x < mx0 + 3 ? 0xf4d060 : 0xd8a830;
+    else if (i <= 10) {   // bården
+      const dx = Math.abs(i - 6.5), dy = Math.abs((yy % 10) - 5), d = dx + dy;
+      c = d <= 0.5 ? 0xf4d060 : d <= 2.5 ? 0xd8a830 : i === 3 ? 0x4a0a12 : R0;
+    } else if (i === 11) c = 0xd8a830;
+    else if (i === 12) c = R0;
+    else {                // luggen: mittentonen med ett jämnt mönster av mörka och ljusa tågor, och en medaljong var 40:e rad
+      const cx = Math.floor((mx0 + mx1) / 2), md = Math.abs(x - cx) + Math.abs((yy % 40) - 22);
+      c = RL[1];
+      if ((x * 3 + y * 5) % 7 === 0) c = RL[0]; else if ((x * 5 + y * 2) % 9 === 0) c = RL[2];
+      if (md === 12 || md === 13) c = R0; else if (md === 11) c = RL[2]; else if (md <= 4) c = md <= 1 ? 0xf4d060 : 0xd8a830; else if (md === 7) c = RL[0];
+    }
     P.px(x, y, night ? mul(c, 0.55) : c);
   }
+  // mattans tjocklek: skugga på marmorn till höger (ljuset kommer från vänster) och skuggan där golvet möter väggen
+  for (let y = WALL_Y; y < FH; y++) { P.darken(mx1, y, 1, 1, 0.68); P.darken(mx1 + 1, y, 1, 1, 0.86); }
+  [0.7, 0.84].forEach((f, j) => P.darken(0, WALL_Y + j, FW, 1, f));
   if (night) { for (const wx of [110, 274]) P.ell(wx, WALL_Y + 20, 44, 16, 0xc8d8ff, 0.08, 4); }
   return P.flush();
 }
