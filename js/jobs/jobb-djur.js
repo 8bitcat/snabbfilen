@@ -5,7 +5,8 @@
 // hungrigt (missad). Åtta rätt i rad = MATRUNDA UTAN MISS (bonus). Takten följer vanan (planOf → P.pace).
 // Lejonet vill ha KÖTT, elefanten HÖ, giraffen LÖV, apan BANANER, pingvinen FISK och björnen BLÅBÄR.
 import { drawPerson } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix, mul } from '../core/floor-pix.js';
+import { Pix, SMALL, BIG, ctxText, textW, hash, mix, mul, bayer } from '../core/floor-pix.js';
+import { use, put, get, shade, tone, vnoise, ellipse, grassPx, tuft, markSkugga, kontur, brada, stolpe, plank, P_TRA, P_STAL, P_FALU, P_JARN, GRADDE } from '../djurparken/pixkit.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { ritaDjur } from '../djurparken/djur.js';
 import { play } from '../core/sound.js';
@@ -24,7 +25,7 @@ const MAT = [
 const LUCKA = (i) => ({ x: 14 + i * 74, y: 34, w: 60, h: 50 });
 const LADA = (i) => ({ x: 6 + i * 63, y: 174, w: 58, h: 24 });
 // var djuret står i luckan (fötternas y relativt luckans nederkant) så att huvudet syns i fönstret
-const FOT = { lejon: -3, elefant: 10, giraff: 32, apa: -3, pingvin: -3, bjorn: 2 };
+const FOT = { lejon: -3, elefant: 10, giraff: 22, apa: -3, pingvin: -3, bjorn: 2 };
 const MAT_AV = Object.fromEntries(MAT.map((m) => [m.djur, m.id]));
 
 export function makeJobbDjur(A, { onDone } = {}) {
@@ -91,38 +92,137 @@ export function makeJobbDjur(A, { onDone } = {}) {
   const css = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
   const ikon = (ctx, m, x, y, s = 1) => { m.ikon.forEach((r, j) => { for (let i = 0; i < 7; i++) { const c = m.pal[r[i]]; if (c != null) { ctx.fillStyle = css(c); ctx.fillRect(x + i * s, y + j * s, s, s); } } }); };
   let BG = null;
+  // färgerna i köket: stadens platta ramper, ljuset uppifrån vänster
+  const SKY = [0x7cbce6, 0x94caee, 0xaed8f2, 0xc8e6f6];
+  const HILL = [0x4a7466, 0x5a8674, 0x6e9a84, 0x86ae96];
+  const BETONG = [0x5a5852, 0x6c6a64, 0x7e7c74, 0x908e86, 0xa4a29a];
+  const SACK = [0x5a4428, 0x7a5e38, 0x9a7c4e, 0xb89a68, 0xd2b682];
+  const BLA = [0x1a3466, 0x24508e, 0x3a7bd5, 0x6c9ee4];
+  const GUL = [0x7a5a14, 0xa8801c, 0xd8aa2c, 0xf0cc58];
+  const ROD = [0x6e1d16, 0x92281e, 0xc23a2e, 0xe06a58];
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // väggen: liggande plank, en hylla med hinkar och säckar, skylten FODERKÖKET, en lampa
-    for (let y = 0; y < 150; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x8a6236, 0x6e4a28, ((y / 9) | 0) % 2 ? 0.25 : 0) + 0 && mix(y % 9 === 8 ? 0x4a3020 : 0x8a6236, 0x6e4a28, (hash(x >> 3, y >> 3, 3)) * 0.35));
-    for (let y = 0; y < 150; y += 9) Pz.hl(0, y, FW, 0x4a3020, 0.6);
-    Pz.rect(0, 148, FW, 4, 0x5a3a20); Pz.hl(0, 148, FW, 0xa87848);
-    // luckorna: öppning ut mot hagen (himmel, gräs, staket), karm och uppslagna luckor
+    const Pz = new Pix(FW, FH), F = new Pix(FW, FH);   // F = sakerna framför väggen (hinkar, säckar, konsoler) – får kontur
+    use(Pz);
+    // väggen: liggande plank (8 rader + fog), skarvar och spikar, mörkare upp mot taket
+    for (let r = 0; r * 9 < 148; r++) {
+      const y0 = r * 9, h = Math.min(8, 148 - y0);
+      for (let j = 0; j < h; j++) for (let x = 0; x < FW; x++) {
+        const v = (j === 0 ? 0.66 : j === h - 1 ? 0.36 : 0.5) + (hash(x >> 4, r, 7) - 0.5) * 0.1 + (hash(x, y0 + j, 8) > 0.96 ? -0.12 : 0);
+        put(x, y0 + j, tone(P_TRA, v, x, y0 + j));
+      }
+      if (y0 + 8 < 148) Pz.hl(0, y0 + 8, FW, P_TRA[0]);
+      for (let k = 0; k < 3; k++) {
+        const x = (hash(r, k, 41) * (FW - 4)) | 0;
+        for (let j = 0; j < h; j++) { put(x, y0 + j, P_TRA[0]); put(x + 1, y0 + j, P_TRA[3]); }
+        put(x - 3, y0 + 2, P_TRA[0]); put(x + 4, y0 + 2, P_TRA[0]); put(x - 3, y0 + 5, P_TRA[0]); put(x + 4, y0 + 5, P_TRA[0]);
+      }
+    }
+    for (let y = 0; y < 14; y++) for (let x = 0; x < FW; x++) if (bayer(x, y) < ((14 - y) / 14) * 0.8) shade(x, y, 0.8);
+    // luckorna: utsikten (himmel i band, moln, åsar, granar, staket, betesgräs), karm, fönsterbräda och uppslagna luckor
     for (let i = 0; i < 5; i++) {
-      const L = LUCKA(i);
-      for (let y = L.y; y < L.y + L.h; y++) for (let x = L.x; x < L.x + L.w; x++) { const u = (y - L.y) / L.h; Pz.px(x, y, u < 0.55 ? mix(0x8ad0f8, 0xb8e4fc, u / 0.55) : u < 0.62 ? 0x4a8a3a : mix(0x58a842, 0x3e8a32, (u - 0.62) / 0.38 + (hash(x >> 1, y >> 1, 4) - 0.5) * 0.3)); }
-      for (let x = L.x + 4; x < L.x + L.w - 4; x += 8) Pz.rect(x, L.y + 22, 2, 8, 0x6e4a28); Pz.hl(L.x, L.y + 24, L.w, 0x8a6236); Pz.hl(L.x, L.y + 28, L.w, 0x8a6236);
-      for (let k = 0; k < 3; k++) { const cx = L.x + 10 + k * 20, cy = L.y + 8 + (k % 2) * 4; Pz.rect(cx, cy, 8, 3, 0xffffff, 0.8); Pz.rect(cx + 2, cy - 1, 4, 1, 0xffffff, 0.8); }   // moln
-      Pz.box(L.x - 2, L.y - 2, L.w + 4, L.h + 4, 0x4a3020); Pz.box(L.x - 1, L.y - 1, L.w + 2, L.h + 2, 0xa87848);
-      for (const [sx, s] of [[L.x - 9, 1], [L.x + L.w + 2, -1]]) { for (let y = L.y - 1; y < L.y + L.h + 1; y++) for (let k = 0; k < 7; k++) Pz.px(sx + k, y, (y - L.y) % 10 === 9 ? 0x4a3020 : k === (s > 0 ? 0 : 6) ? 0x5a3a20 : 0x7a5a32); }   // luckorna uppslagna
-      Pz.rect(L.x + L.w / 2 - 4, L.y + L.h + 3, 8, 2, 0x4a3020);   // kroken
+      const L = LUCKA(i), x1 = L.x + L.w - 1, y1 = L.y + L.h - 1;
+      for (let y = L.y; y <= y1; y++) for (let x = L.x; x <= x1; x++) {
+        const v = y - L.y, ridge = L.y + 17 - Math.round(vnoise(x, i * 40, 11, 50) * 5);
+        put(x, y, v >= 25 ? grassPx(x, y, 0.03, 2) : y >= ridge ? tone(HILL, 0.85 - (y - ridge) * 0.12, x, y) : tone(SKY, v / 20, x, y));
+      }
+      for (let k = 0; k < 2; k++) {   // moln: gräddvit ovansida, blågrå undersida
+        const cx = L.x + 10 + hash(i, k, 43) * 36 + k * 6, cy = L.y + 5 + k * 5;
+        const moln = (x, y) => { if (x < L.x || x > x1 || y >= L.y + 14) return; put(x, y, y > cy + 0.5 ? 0xd6e4ee : GRADDE); };
+        ellipse(cx, cy, 6.5, 2.4, moln); ellipse(cx + 2.5, cy - 1.6, 3.6, 2.2, moln); ellipse(cx - 3, cy - 0.6, 2.6, 1.8, moln);
+      }
+      for (let k = 0; k < 6; k++) {   // granar i skogsbrynet
+        const tx = L.x + 3 + ((hash(i, k, 44) * (L.w - 6)) | 0), th = 4 + ((hash(i, k, 45) * 4) | 0), ty = L.y + 25;
+        for (let j = 0; j < th; j++) { const hw = Math.floor((j * 2) / th * 1.6); for (let d = -hw; d <= hw; d++) put(tx + d, ty - th + j, d < 0 ? 0x4a7656 : d > 0 ? 0x2e543e : 0x3c6448); }
+      }
+      for (let x = L.x; x <= x1; x++) put(x, L.y + 25, mix(get(x, L.y + 25), 0x2e543e, 0.4));
+      // staketet ute vid hagen
+      brada(Pz, L.x, L.y + 22, L.w, 2, P_TRA, i, 0.2); brada(Pz, L.x, L.y + 27, L.w, 2, P_TRA, i + 3, 0.2);
+      for (let x = L.x; x <= x1; x++) if (bayer(x, 0) < 0.6) shade(x, L.y + 29, 0.78);
+      for (let px = L.x + 3 + (i * 5) % 11; px < x1; px += 11) { stolpe(Pz, px, L.y + 20, L.y + 31, 2, P_TRA, px); shade(px + 2, L.y + 31, 0.7); shade(px + 2, L.y + 30, 0.8); }
+      for (let k = 0; k < 9; k++) tuft(L.x + 2 + ((hash(i, k, 46) * (L.w - 4)) | 0), L.y + 34 + ((hash(i, k, 47) * 14) | 0), k);
+      for (let x = L.x; x <= x1; x++) { shade(x, L.y, 0.72); if (bayer(x, 1) < 0.5) shade(x, L.y + 1, 0.82); }   // smygen skuggar överkant och vänsterkant
+      for (let y = L.y; y <= y1; y++) shade(L.x, y, 0.78);
+      // karmen: mörk innerkant, ljus överkant/vänsterkant, skuggad underkant/högerkant, kontur ytterst
+      for (let d = 1; d <= 3; d++) {
+        const a = L.x - d, b = x1 + d, c0 = L.y - d, c1 = y1 + d;
+        const lj = d === 3 ? P_TRA[0] : d === 1 ? P_TRA[1] : P_TRA[4], sk = d === 3 ? P_TRA[0] : d === 1 ? P_TRA[1] : P_TRA[2];
+        for (let x = a; x <= b; x++) { put(x, c0, lj); put(x, c1, sk); }
+        for (let y = c0 + 1; y < c1; y++) { put(a, y, lj); put(b, y, sk); }
+      }
+      brada(Pz, L.x - 5, L.y + L.h + 2, L.w + 10, 3, P_TRA, i + 11, 0.3);   // fönsterbrädan
+      Pz.hl(L.x - 5, L.y + L.h + 5, L.w + 10, P_TRA[0]);
+      for (let x = L.x - 4; x <= x1 + 6; x++) { shade(x, L.y + L.h + 6, 0.72); if (bayer(x, 0) < 0.5) shade(x, L.y + L.h + 7, 0.84); }
+      for (const sx of [L.x - 9, x1 + 5]) {   // luckorna uppslagna mot väggen: falurött med ljusa kanter och gångjärn
+        plank(Pz, sx, L.y - 2, sx + 3, y1 + 1, P_FALU, 2, sx, 0.1);
+        for (const yy of [L.y + 4, y1 - 5]) { Pz.hl(sx, yy, 4, P_FALU[1]); Pz.hl(sx, yy + 1, 4, P_FALU[0]); }
+        Pz.hl(sx, L.y - 2, 4, P_FALU[4]);
+        for (let y = L.y - 2; y <= y1 + 1; y++) shade(sx + 4, y, 0.7);
+      }
     }
-    // hyllan med hinkar, fodersäckarna i hörnen (skylten FODERKÖKET sitter på diskens framkant)
-    Pz.rect(0, 104, FW, 3, 0xa87848); Pz.hl(0, 104, FW, 0xd29a5c);
-    for (let k = 0; k < 9; k++) { const bx = 20 + k * 42, c = [0x6a727c, 0xd8343c, 0x3a7bd5, 0x6a727c, 0xf0c030][k % 5]; Pz.rect(bx, 94, 10, 10, c); Pz.hl(bx, 94, 10, mix(c, 0xffffff, 0.3)); Pz.hl(bx - 1, 93, 12, 0x3a3a42); for (let j = 0; j < 4; j++) Pz.px(bx + 2 + j, 90 + (j === 0 || j === 3 ? 1 : 0), 0x3a3a42); }
-    for (const [sx, c, lbl] of [[2, 0xd8c8a0, 0x8a6236], [358, 0xc8a870, 0x3a7bd5]]) {
-      for (let j = 0; j < 28; j++) { const w = j < 5 ? 10 + j * 2 : j > 24 ? 20 - (j - 24) : 20; Pz.hl(sx + 12 - (w >> 1), 150 - j, w, mix(c, mul(c, 0.78), hash(sx, j, 5) * 0.4 + (j < 5 ? 0.3 : 0))); }
-      Pz.rect(sx + 9, 120, 6, 3, 0x6a4a2a); Pz.rect(sx + 5, 132, 14, 8, lbl); Pz.hl(sx + 7, 135, 10, 0xf4f1ea, 0.7); Pz.hl(sx + 7, 137, 7, 0xf4f1ea, 0.7);   // snöret och etiketten
+    // hyllan med konsoler, hinkar i stål och färg
+    brada(Pz, 0, 104, FW, 3, P_TRA, 21, 0.28);
+    for (let x = 0; x < FW; x++) { shade(x, 107, 0.66); if (bayer(x, 0) < 0.5) shade(x, 108, 0.82); }
+    for (const bx of [8, 84, 158, 232, 306, 374]) for (let j = 0; j < 7; j++) for (let k = 0; k < 6 - Math.ceil(j * 0.8); k++) { F.px(bx + k, 107 + j, tone(P_TRA, 0.7 - k * 0.08 - j * 0.03, bx + k, 107 + j)); }
+    const HINK = [P_STAL, ROD, BLA, P_STAL, GUL];
+    for (let k = 0; k < 9; k++) {
+      const bx = 20 + k * 42, pal = HINK[k % 5];
+      for (let y = 94; y <= 103; y++) {
+        const t = (y - 94) / 9, x0 = bx + Math.round(t), xe = bx + 9 - Math.round(t);
+        for (let x = x0; x <= xe; x++) { let v = 0.9 - ((x - x0) / (xe - x0)) * 0.62; if (y === 94) v += 0.15; if (y === 98) v -= 0.15; F.px(x, y, tone(pal, v, x, y)); }
+        shade(xe + 1, y, 0.76); shade(xe + 2, y, 0.86);
+      }
+      for (let x = bx + 1; x <= bx + 12; x++) shade(x, 104, 0.8);
     }
-    // golvet: betong med en brunn, disken i trä med lådorna
-    for (let y = 152; y < FH; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x8a8a84, 0x76766e, hash(x >> 2, y >> 2, 6) * 0.5));
-    for (let a = 0; a < 24; a++) { const an = a / 24 * Math.PI * 2; Pz.px(Math.round(320 + Math.cos(an) * 8), Math.round(162 + Math.sin(an) * 3), 0x4a4a44); } for (let x = 314; x < 327; x += 3) Pz.vl(x, 161, 2, 0x5a5a54);
-    Pz.rect(0, 170, FW, 3, 0xd29a5c); Pz.rect(0, 173, FW, 30, 0x8a6236); for (let x = 0; x < FW; x += 14) Pz.vl(x, 173, 30, 0x6e4a28);
-    Pz.rect(0, 203, FW, 2, 0x4a3020);
-    { const s = $t('FODERKÖKET'), tw = textW(SMALL, s); Pz.rect(FW / 2 - tw / 2 - 5, 205, tw + 10, 9, 0x2e5a2a); Pz.box(FW / 2 - tw / 2 - 5, 205, tw + 10, 9, 0xe6be4c); }
-    MAT.forEach((m, i) => { const B = LADA(i); Pz.rect(B.x, B.y, B.w, B.h, 0xa87848); Pz.box(B.x, B.y, B.w, B.h, 0x5a3a20); Pz.hl(B.x + 1, B.y + 1, B.w - 2, 0xd29a5c); Pz.rect(B.x + 3, B.y + 3, B.w - 6, B.h - 6, m.farg); for (let k = 0; k < 10; k++) Pz.px(B.x + 4 + ((hash(k, i, 7) * (B.w - 8)) | 0), B.y + 4 + ((hash(k, i + 9, 7) * (B.h - 8)) | 0), mix(m.farg, 0xffffff, 0.35)); });
+    // fodersäckarna i hörnen: säckväv, snöre och etikett, markskugga på golvet
+    for (const [sx, lbl] of [[2, 0x8a6236], [358, 0x3a7bd5]]) {
+      const cx = sx + 12;
+      for (let y = 116; y <= 151; y++) {
+        const u = (y - 124) / 27;
+        const half = y < 118 ? 4 + (y - 116) : y < 121 ? 6 : y < 124 ? 4.5 : u < 0.1 ? 7 + (u / 0.1) * 3.5 : 10.5 + Math.sin(((u - 0.1) / 0.9) * Math.PI) * 1.4 - (y > 149 ? (y - 149) * 1.5 : 0);
+        for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+          let v = 0.82 - ((x - cx) / half) * 0.34 - Math.max(0, u) * 0.16 + (vnoise(x, y, 4, 77 + sx) - 0.5) * 0.22;
+          if (y >= 121 && y <= 123) { F.px(x, y, tone([0x6a4a24, 0x8a6a3a, 0xc8a870, 0xe0c890], v, x, y)); continue; }   // snöret
+          F.px(x, y, tone(SACK, v, x, y));
+        }
+      }
+      F.rect(sx + 6, 132, 12, 8, lbl); F.hl(sx + 6, 132, 12, mix(lbl, 0xffffff, 0.3)); F.hl(sx + 8, 135, 8, GRADDE, 0.75); F.hl(sx + 8, 137, 5, GRADDE, 0.75);
+      for (let y = 124; y <= 150; y++) { shade(cx + 12, y, 0.78); shade(cx + 13, y, 0.88); }
+    }
+    // golvet: betong i plattor med fogar, skuggan under sockeln, en brunn
+    for (let y = 152; y < FH; y++) for (let x = 0; x < FW; x++) {
+      let v = 0.58 + (vnoise(x, y, 16, 61) - 0.5) * 0.24 + (hash(x, y, 62) - 0.5) * 0.06;
+      if (x % 48 === 0) v -= 0.3; else if (x % 48 === 1) v += 0.12;
+      put(x, y, tone(BETONG, v, x, y));
+    }
+    brada(Pz, 0, 148, FW, 4, P_TRA, 31, -0.2); Pz.hl(0, 148, FW, P_TRA[4]);   // sockeln
+    for (let x = 0; x < FW; x++) { shade(x, 152, 0.7); if (bayer(x, 0) < 0.5) shade(x, 153, 0.84); }
+    for (const [sx] of [[2], [358]]) markSkugga(sx + 15, 152, 14, 2.6, 0.7);
+    ellipse(320, 163, 15, 5, (x, y, tt) => { if (tt < 0.7 || bayer(x, y) < (1 - tt) / 0.3) shade(x, y, 0.88); });   // fuktfläcken kring brunnen
+    ellipse(320, 162.5, 8.5, 3.2, (x, y, tt) => put(x, y, tt > 0.78 ? (y < 162 ? BETONG[0] : BETONG[4]) : x % 3 === 0 ? P_JARN[0] : y < 162 ? P_JARN[2] : P_JARN[3]));
+    // disken: ljus skiva, plank i fronten, mörk sockel
+    brada(Pz, 0, 170, FW, 3, P_TRA, 3, 0.3);
+    plank(Pz, 0, 173, FW - 1, 202, P_TRA, 14, 9, -0.14);
+    for (let x = 0; x < FW; x++) shade(x, 173, 0.66);
+    Pz.hl(0, 203, FW, P_TRA[1]); Pz.hl(0, 204, FW, P_TRA[0]);
+    { const s = $t('FODERKÖKET'), tw = textW(SMALL, s), x0 = Math.round(FW / 2 - tw / 2 - 5); Pz.rect(x0, 205, tw + 10, 9, 0x2e5a2a); Pz.hl(x0 + 1, 206, tw + 8, 0x3e7036); Pz.box(x0, 205, tw + 10, 9, 0xe6be4c); Pz.hl(x0 + 1, 205, tw + 8, 0xf6dc84); Pz.hl(x0 + 1, 213, tw + 8, 0xb08a2a); }
+    // lådorna: trälåda med ljus vänster-/överkant och maten i tre toner (skuggad under kanten)
+    MAT.forEach((m, i) => {
+      const B = LADA(i), bx1 = B.x + B.w - 1, by1 = B.y + B.h - 1;
+      const pal = [mul(m.farg, 0.62), mul(m.farg, 0.82), m.farg, mix(m.farg, 0xffffff, 0.22)];
+      for (let x = B.x - 1; x <= bx1 + 1; x++) shade(x + 2, by1 + 2, 0.7);
+      for (let y = B.y; y <= by1; y++) for (let x = B.x; x <= bx1; x++) {
+        const e = Math.min(x - B.x, bx1 - x, y - B.y, by1 - y);
+        if (e === 0) { put(x, y, P_TRA[0]); continue; }
+        if (e < 3) { put(x, y, x - B.x < 3 || y - B.y < 3 ? tone(P_TRA, 0.78 + (hash(x >> 2, y, 8) - 0.5) * 0.1, x, y) : P_TRA[2]); continue; }
+        let v = 0.5 + (vnoise(x, y, 3, 70 + i) - 0.5) * 0.7 - (y - B.y < 5 ? 0.35 : 0) - (x - B.x < 4 ? 0.2 : 0);
+        put(x, y, tone(pal, v * 0.92, x, y));
+      }
+    });
+    kontur(F, 0.42, 0.5);
+    for (let k = 0; k < 9; k++) { const bx = 20 + k * 42; F.px(bx + 1, 93, P_JARN[3]); F.px(bx + 2, 92, P_JARN[3]); F.hl(bx + 3, 91, 4, P_JARN[4]); F.px(bx + 7, 92, P_JARN[3]); F.px(bx + 8, 93, P_JARN[3]); }   // hinkarnas handtag
     BG = Pz.flush();
+    BG.getContext('2d').drawImage(F.flush(), 0, 0);
     return BG;
   }
   function drawLuckor(ctx) {
