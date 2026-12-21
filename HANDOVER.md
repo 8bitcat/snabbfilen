@@ -1,3 +1,12 @@
+# Tillägg 2026-12-21 – Dejter, ihop och bröllop (v0.197.0)
+
+- Spec och protokoll: `docs/RELATIONER.md`. Data: `js/core/relation.js` (g.relation, g.dejter).
+- Appen 💕 Dejter: `js/core/dejtapp.js`. Meddelanden: `js/net/relnat.js` (k:'rel' i jobbkanalen, annars pushservern `/van/rel`, `/van/rel/hamta`, `/van/rel/kvittera`).
+- Bröllopet: `js/net/brollop.js` (k:'bro') + scenen `js/scenes/kyrka.js` med grafiken i `js/kyrka/kyrka-art.js`.
+- Tester: `tools/dejt-test.mjs`, `tools/brollop-test.mjs` (SHOTS=<mapp> sparar bilder). Översättningar: paket 138.
+- Fälla: `tools/i18n-in.mjs` skriver om ALLA gamla `ut`-filer från `svar` – återställ dem med git och behåll bara det nya paketet.
+- Pushservern (`server/kbk-push`) måste vara driftsatt med `/van/rel`, annars når dejtinbjudningar bara vänner som är inne.
+
 # Tillägg 2026-12-21 – Landet i ny grafik (v0.196.0)
 
 - Hela landet är omritat i stadens kvalitet: marken i `js/landet/karta.js`, husen i `js/landet/hus.js` (nytt, med `husNatt` för fönstrens sken),
