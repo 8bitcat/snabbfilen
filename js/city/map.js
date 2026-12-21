@@ -223,7 +223,7 @@ export const BUILDINGS_S = [
   S('djuraffar', 432, 180, 116, { x0: 508, x1: 536, type: 'swing' }, { sign: $t('DJURAFFÄREN'), icon: '🐾', enter: 'djur', open: [9, 19] }),
   S('bio', 640, 176, 120, { x0: 710, x1: 746, type: 'slide' }, { sign: $t('BIO PIXEL'), icon: '🎬', open: [12, 24], enter: 'bio', soon: $t('Kvällens film börjar 19:00 – biljettluckan öppnar snart!') }), // foajén och salongen (js/scenes/shop-bio.js)
   S('kyrka', 868, 132, 104, { x0: 922, x1: 946, type: 'swing' }, {
-    sign: $t('SÖDERKYRKAN'), icon: '⛪', tower: { x0: 914, x1: 954, h: 212 },
+    sign: $t('SÖDERKYRKAN'), icon: '⛪', enter: 'kyrka', tower: { x0: 914, x1: 954, h: 212 },
     soon: $t('Kyrkan är tyst och sval. Gudstjänst på söndag klockan 11.'),
   }),
   S('leksaker', 1100, 112, 116, { x0: 1180, x1: 1204, type: 'swing' }, { sign: $t('LEKSAKSLÅDAN'), icon: '🧸', enter: 'leksaker', open: [9, 19] }), // leksaksaffären (js/city/buildings-leksaker.js + js/scenes/shop-leksaker.js)
@@ -838,7 +838,7 @@ export const isNightHour = (h) => h >= 19.5 || h < 6.5;
 // Alla enter-värden som scenen (city.js enter()) känner. Scennamnen i andra raden leder in i en egen
 // scen (city.js SCENE_DOORS → main.js): butikerna i downtown, Pixelhögskolan, bion, kebaben, pantbanken och garaget.
 export const ENTER_RE = new RegExp('^(hem|bostad|mat|klader|mobler|kafe|djur|burgare|frukt|flyg|glass|narbutik|leksaker'
-  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb'
+  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb|kyrka'
   + '|jobb:[a-z]+|bostad:[a-z]+)$');
 
 // Kontroll av kontraktet: returnerar en lista med problem (tom = allt stämmer).

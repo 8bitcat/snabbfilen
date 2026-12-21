@@ -4,6 +4,7 @@ import { loadAvatar, openAvatarPicker, avatarPortrait, setAvatarWardrobe, setAva
 import { openModal, closeModal, toast, modalOpen, esc } from './core/ui.js';
 import { delaPixelcity } from './core/flerspel.js';   // 📨 tipsa en kompis: Pixelcitys App Store-länk (flerspel8.dela)
 import { onInvite } from './net/coop.js';
+import { brollopInit } from './net/brollop.js';   // 💒 bröllopet i Söderkyrkan
 import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
 import { dockDelaInit } from './net/dockdela.js';   // 👫 leka ihop i Dockskåpet: inbjudan kommer hit även när scenen inte är laddad
@@ -86,6 +87,7 @@ import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot } from './c
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
 import { guideTick, startGuide, resumeGuide, offerGuide, guideOn } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
 import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
+import { relationText } from './core/relation.js'; // 💕 ihop / 💍 gift syns i 👥 Kompisar (Carl 2026-12-21)
 import { vanFraga, vanAppInit, openSpelarkort, openNaraLista } from './core/vannerapp.js'; // 💛 vänner: förfrågan, appen i mobilen, spelarkortet (Carl 2026-10-12/14)
 import { selfPos } from './scenes/walkable.js';   // 👥 var den egna figuren står – kompisknappen vid emote-raden
 import { ikonURL } from './core/pixikon.js';
@@ -233,6 +235,7 @@ const DOOR_SCENES = [
   ['maskerad', './scenes/shop-maskerad.js', 'makeShopMaskerad'],
   ['disco', './scenes/disco.js', 'makeDisco'],
   ['klubb', './scenes/klubb.js', 'makeKlubb'],   // 🪩 NEONKLUBBEN på Kajgatan (Carl 2026-12-19)
+  ['kyrka', './scenes/kyrka.js', 'makeKyrka'],   // ⛪ SÖDERKYRKAN och bröllopet (Carl 2026-12-21)
   ['sjoboden', './scenes/shop-sjoboden.js', 'makeShopSjoboden'],
   ['bling', './scenes/shop-bling.js', 'makeShopBling'],   // 💎 BLING BLING (Carl 2026-10-11, från Pixelskolan)
   ['jobbdatorbygge', './jobs/jobb-datorbygge.js', 'makeJobbDatorbygge'],
@@ -715,6 +718,7 @@ const PLACE_AWAY = {
 for (const [k, v] of Object.entries({ bank: $t('🏦 på banken'), elektronik: $t('📱 i elektronikbutiken'), frisor: $t('💈 hos frisören'), skor: $t('👟 i skobutiken'),
   accessoarer: $t('👜 i accessoarbutiken'), bio: $t('🎬 på bion'), kebab: $t('🥙 på kebaben'), pantbank: $t('💍 på pantbanken'), universitet: $t('🎓 på Pixelhögskolan'),
   jobbdatorbygge: $t('🖥️ bygger datorer på Pixel Data'), jobbfinans: $t('📈 handlar aktier på Finanshuset'), jobbteater: $t('🎭 står på scenen på Teatern'), bibliotek: $t('📚 på Biblioteket'), djurparken: $t('🦁 i Djurparken'), jobbdjur: $t('🦁 matar djuren i Djurparken'), hamnen: $t('⚓ i Fiskehamnen'), stuga: $t('🏡 i Röda stugan på Solön'), arenan: $t('🏟️ på Arenan'), skidbacken: $t('⛷️ i Skidbacken'), tomtelandet: $t('🎅 i Tomtelandet'), jobbtomte: $t('🎁 slår in klappar i Tomtens verkstad'), vattenlandet: $t('🌊 i Vattenlandet'), matchdag: $t('⚽ på läktaren på Pixel Arena'), jobbgras: $t('🌿 klipper gräs i Villaområdet'), jobbfisk: $t('🐟 säljer fisk på Fiskmarknaden'), museum: $t('🏛️ på Museet'), simhall: $t('🏊 i Simhallen'), jobblemonad: $t('🍋 säljer lemonad i Villaområdet'), jobbloppis: $t('🧸 säljer på garageloppisen i Villaområdet'), jobblift: $t('🚡 jobbar i liften i Skidbacken'), jobbbadvakt: $t('🛟 sitter i badvaktstornet i Vattenlandet'), dockskap: $t('🧸 leker i Dockskåpet'), petmode: $t('🐾 hemma hos sina djur'), petaffar: $t('🏬 i djuraffären'), koket: $t('🍳 lagar mat hemma'), tradgard: $t('🌱 i trädgården'), fordon: $t('🔧 i garaget'), maskerad: $t('🎃 i maskeradbutiken'), disco: $t('🪩 på discot'), klubb: $t('🪩 på Neonklubben'), jobbpolis: $t('👮 jobbar på Polisen'), sjoboden: $t('🐟 på Sjöboden'), bling: $t('💎 på BLING BLING'), jobbtruck: $t('🚚 står i sin foodtruck'), landet: $t('🌾 ute på landet'), hopp: $t('🏇 hoppar på hinderbanan'), tassbacken: $t('🐾 i Tassbacken'), solon: $t('⛴️ på Solön'), pixelberg: $t('🎡 på tivolit på Pixelberg'), gamlastan: $t('🏛️ i Gamla stan'), trimmaren: $t('✂️ i djurtrimmaren'), utstallning: $t('🏆 på utställningen i Tassbacken'), kaninhopp: $t('🐇 tävlar i kaninhoppning'), kattcafe: $t('☕ fikar på kattcaféet'), djurhem: $t('🏡 på djurhemmet'), djurklinik: $t('🩺 hos veterinären'), agility: $t('🐕 springer agility') })) PLACE_AWAY[k] ??= v;
+PLACE_AWAY.kyrka ??= $t('⛪ i Söderkyrkan');
 function placeOf(p, info) {
   const s = String(p.scene || 'away');
   if (s === 'city') return $t('🏙️ i staden');
@@ -762,13 +766,14 @@ function leaveBlocked() {
 }
 function openWorldDialog() {
   const info = worldInfo();
-  const list = playersList();
+  const R = A.game?.relation;
+  const list = playersList().sort((a, b) => (!!R && b.vi === R.vid) - (!!R && a.vi === R.vid));   // 💕 partnern överst
   const inJob = A.sceneName.startsWith('jobb');
   const coopJob = inJob && COOP_JOBS.has(A.shiftJob) ? A.shiftJob : null; // passet man kan bjuda in till
   const verTag = (v) => (v === info.version ? '' : ` <span class="old">${v ? 'v' + esc(v) : $t('gammal version')}</span>`);
   const rows = list.map((p, i) => `<div class="prow">
       <span data-face="${i}"></span>
-      <span class="nm">${arVan(A.avatar, p) ? '💛 ' : ''}${esc(p.av.name || '?')}${verTag(p.ver)}<br><small class="sp">${placeOf(p, info)}</small></span>
+      <span class="nm">${R && p.vi === R.vid ? (R.status === 'gift' ? '💍 ' : '💕 ') : arVan(A.avatar, p) ? '💛 ' : ''}${esc(p.av.name || '?')}${verTag(p.ver)}<br><small class="sp">${placeOf(p, info)}${p.rl && !(R && p.vi === R.vid) ? ` · ${esc(relationText({ namn: p.rl.n, status: p.rl.s }))}` : ''}</small></span>
       <span class="pbtns">${coopJob ? `<button class="btn btn-small btn-gold" data-jobba="${esc(p.id)}">${$t('💼 Jobba ihop')}</button>` : ''}
       ${p.scene === 'city' && !inJob ? `<button class="btn btn-small" data-goto="${esc(p.id)}">${$t('🚶 Gå dit')}</button>` : ''}
       ${coopJob ? '' : `<button class="btn btn-small btn-go" data-visit="${esc(p.id)}">${$t('🚗 Åk hem till')}</button>`}
@@ -1051,6 +1056,7 @@ function boot() {
   // och tillbaka dit man kom ifrån – menyn, eller rummet/staden man stod i
   A.openDockskap = () => { A.dockBack = { attract: !!A.attract, scene: A.sceneName }; A.attract = false; fit(); A.go('dockskap'); };
   dockDelaInit(A);
+  brollopInit(A);   // 💒 bröllopet i Söderkyrkan: frieriet, inbjudan till alla, faserna (js/net/brollop.js)
   djuplankInit(A);
   A.leaveDockskap = () => {
     const b = A.dockBack || { attract: true }; A.dockBack = null;
