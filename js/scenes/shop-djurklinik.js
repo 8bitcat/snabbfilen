@@ -10,7 +10,7 @@
 //
 // _debug-API för tools/djurklinik-test.mjs.
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, text, mix, mul, hash, bayer } from '../core/floor-pix.js';
+import { Pix, SMALL, ctxText, textW, hash } from '../core/floor-pix.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { play } from '../core/sound.js';
 import { fmt } from '../game.js';
@@ -18,7 +18,8 @@ import { createWalker, selfDrawable, folkDrawables, createSpeech } from './walka
 import { drawPet, petBox } from '../pets/sprites.js';
 import { petStore } from '../pets/sim.js';
 import { $t } from '../core/i18n.js';
-import { tavla, affisch, anslagstavla, vaggklocka, eluttag, brandslackare, dorrmatta, matta, lysror, ritaKrukvaxt, ritaPapperskorg, ritaVattenautomat, ritaLampsken } from '../tassbacken/inne-kit.js';   // 🧰 inredningen (v0.134)
+import { ritaKrukvaxt, ritaPapperskorg } from '../tassbacken/inne-kit.js';   // 🧰 inredningen (v0.134)
+import { paintRoom, ritaBrits, ritaLampa, ritaLjuskagla, ritaStolar, ritaKattburBak, ritaKattburFram, ritaVag, ritaBur, ritaVattenautomat } from './djurklinik-art.js';   // 🎨 omritningen 2026-12-21
 
 const W = 480, H = 216, WALL_Y = 72;
 const DOOR = { x0: 14, x1: 46 };
@@ -47,50 +48,12 @@ const VERA_SAY = [
 const KAKAN = [$t('HEJ HEJ!'), $t('KAKAN VILL HA KAKA!'), $t('VOFF! … nej, MJAU!'), $t('DOKTORN KOMMER!')];
 
 // ================= bakgrunden =================
+// Rummet målas en gång (djurklinik-art.js, omritat 2026-12-21 i samma nivå som nya Landet).
 let BG = null;
 function paintBg() {
   const P = new Pix(W, H);
-  for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < W; x++) P.px(x, y, mix(0xe8f4f8, 0xd8ecf2, ((x >> 4) & 1) * 0.3 + (bayer(x, y) - 0.5) * 0.1));
-  for (let x = 0; x < W; x++) for (let y = WALL_Y - 14; y < WALL_Y; y++) P.px(x, y, y === WALL_Y - 14 ? 0x2a9a5a : y >= WALL_Y - 2 ? 0x8a929c : mix(0xc8e0d8, 0xb8d4cc, hash(x >> 2, y, 3) * 0.4));
-  P.rect(0, 0, W, 3, 0x8a929c); P.hl(0, 3, W, 0xffffff);
-  // dörren UT (glas)
-  P.rect(DOOR.x0 - 3, 18, DOOR.x1 - DOOR.x0 + 6, WALL_Y - 18, 0x8a929c);
-  for (let y = 20; y < WALL_Y; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) P.px(x, y, mix(0xb8e0f0, 0x8ab8d8, (y - 20) / 52));
-  P.vl(DOOR.x0 + 16, 20, WALL_Y - 20, 0x8a929c); P.rect(DOOR.x0 + 6, 44, 20, 9, 0x1d2b1f); text(P, SMALL, $t('UT'), DOOR.x0 + 12, 46, 0x6fe08a);
-  // skyltarna och korset
-  const kx = 250, ky = 8; P.rect(kx + 5, ky, 6, 16, 0x2a9a5a); P.rect(kx, ky + 5, 16, 6, 0x2a9a5a);
-  for (const [dx, dy] of [[0, 1], [1, 1], [0, 2], [1, 2], [-1, 0], [2, 0], [-1, -2], [2, -2]]) P.px(kx + 7 + dx, ky + 7 + dy, 0xffffff);
-  sign(P, $t('DJURKLINIKEN'), 196, 8, 0x2a9a5a, 0xffffff, true);
-  sign(P, $t('VÄNTRUM'), 96, 24, 0x2a6a8a, 0xffffff);
-  // ljusskåpet med röntgenbilden av en hund (ben i vitt mot blått)
-  P.rect(LJUS.x - 2, LJUS.y - 2, 48, 34, 0x8a929c); P.rect(LJUS.x, LJUS.y, 44, 30, 0x2a4a7a);
-  const BEN = ['............', '..#.....##..', '.###...####.', '#############', '.###########.', '..#..#..#..#.', '..#..#..#..#.', '.##.##.##.##.'];
-  BEN.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') { P.px(LJUS.x + 8 + i * 2, LJUS.y + 6 + j * 2, 0xe8f0ff); P.px(LJUS.x + 9 + i * 2, LJUS.y + 6 + j * 2, 0xc8d8f8); } });
-  // medicinskåpet: vitt med glasdörrar och flaskor
-  P.rect(SKAP.x0, 10, SKAP.x1 - SKAP.x0, 50, 0xf4f6f8); P.box(SKAP.x0, 10, SKAP.x1 - SKAP.x0, 50, 0xa8b0bc);
-  for (const sy of [24, 40]) P.hl(SKAP.x0 + 2, sy, SKAP.x1 - SKAP.x0 - 4, 0xa8b0bc);
-  for (let i = 0; i < 9; i++) { const c = [0xd8343c, 0x3a7bd5, 0xf0b429, 0x46a35a, 0xa87ae8][i % 5], x = SKAP.x0 + 5 + (i % 5) * 12, y = i < 5 ? 15 : 31; P.rect(x, y, 5, 9, c); P.rect(x + 1, y - 2, 3, 2, 0xf4f1ea); }
-  P.vl((SKAP.x0 + SKAP.x1) >> 1, 10, 50, 0xa8b0bc);
-  // 🧰 mer på väggen (v0.134): lysrören, affischerna, väggklockan, bentavlan, anslagstavlan, brandsläckaren, eluttagen
-  for (const lx of [80, 236, 400]) lysror(P, lx - 20, 4, 40);
-  affisch(P, 54, 8, 18, 26, 'vaccin'); affisch(P, 116, 8, 18, 26, 'mat');
-  vaggklocka(P, 196, 34, 6); tavla(P, 274, 12, 18, 14, 'ben', 0xd8ecf8, [0x8a929c, 0xa8b0bc, 0xc8ccd4, 0xe0e4ec, 0xf4f6f8]);
-  anslagstavla(P, 298, 8, 44, 32, 3);
-  brandslackare(P, 238, 56); eluttag(P, 130, 62); eluttag(P, 462, 62);
-  // sidobordet med tidningar bredvid stolarna
-  P.rect(126, 100, 16, 3, 0xc8ccd4); P.hl(126, 100, 16, 0xf4f6f8); P.vl(127, 103, 5, 0x8a929c); P.vl(140, 103, 5, 0x8a929c);
-  P.rect(128, 97, 7, 3, 0xd8343c); P.rect(133, 96, 7, 3, 0x3a7bd5); P.hl(129, 98, 4, 0xffffff);
-  // golvet: ljusa kakelplattor
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) { let c = (((x / 16) | 0) + (((y - WALL_Y) / 12) | 0)) % 2 ? 0xe8eef0 : 0xf4f8f8; if (x % 16 === 15 || (y - WALL_Y) % 12 === 11) c = mul(c, 0.9); P.px(x, y, c); }
-  for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.8 + i * 0.04);
-  dorrmatta(P, DOOR.x0 - 4, 76, DOOR.x1 - DOOR.x0 + 8, 10, 0x6a8a9a, 0x4a6a7a);
-  matta(P, 56, 116, 76, 30, 0xb8d4e8, 0xd8ecf8, 0x2a6a8a);
-  for (let y = 120; y < 150; y++) for (let x = 426; x < 460; x++) P.px(x, y, x === 426 || x === 459 || y === 120 || y === 149 ? 0x8a929c : mix(0xf4c8d0, 0xe8b8c0, hash(x >> 1, y >> 1, 9) * 0.4));   // filten i hörnet
+  paintRoom(P, { W, H, WALL_Y, DOOR, LJUS, SKAP, lampor: [80, 236, 400], ord: { ut: $t('UT'), klinik: $t('DJURKLINIKEN'), vantrum: $t('VÄNTRUM') } });
   return P.flush();
-}
-function sign(P, lbl, cx, y, bg, fg, big = false) {
-  const F = big ? BIG : SMALL, tw = textW(F, lbl), w = tw + 10, x0 = Math.round(cx - w / 2), h = F.h + 5;
-  P.rect(x0, y, w, h, bg); P.box(x0, y, w, h, mix(bg, 0xffffff, 0.3)); text(P, F, lbl, x0 + 5, y + 3, fg);
 }
 
 // ================= scenen =================
@@ -188,9 +151,7 @@ export function makeShopDjurklinik(A) {
 
   function drawBord(ctx) {
     const { x, y } = BORD;
-    ctx.fillStyle = 'rgba(20,12,30,.25)'; ctx.fillRect(x - 20, y - 1, 40, 3);
-    ctx.fillStyle = '#8a929c'; ctx.fillRect(x - 2, y - 16, 4, 16); ctx.fillRect(x - 10, y - 2, 20, 2);
-    ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x - 20, y - 20, 40, 4); ctx.fillStyle = '#f4f6f8'; ctx.fillRect(x - 20, y - 20, 40, 1);
+    ritaLampa(ctx, x + 28, y); ritaBrits(ctx, x, y); ritaLjuskagla(ctx, x + 8, y - 48, y - 20, 9, 34);   // 🎨 britsen med lampan
     if (beh) {
       const f = beh.t;
       drawPet(ctx, x - 2, y - 20, beh.pet, beh.klar ? 'happy' : f < 1 ? 'idle' : 'sit', t, 'right');
@@ -200,19 +161,17 @@ export function makeShopDjurklinik(A) {
     drawPerson(ctx, x - 30, y + 2, VERA, 'right', beh && !beh.klar ? 9 : Math.sin(t * 1.7) > 0.93 ? 4 : 0);
   }
   function drawVantrum(ctx) {
-    for (let i = 0; i < STOLAR.n; i++) { const x = STOLAR.x0 + i * 22; ctx.fillStyle = '#2a6a8a'; ctx.fillRect(x + 2, STOLAR.y - 18, 16, 8); ctx.fillRect(x + 2, STOLAR.y - 10, 16, 3); ctx.fillStyle = '#5a5e66'; ctx.fillRect(x + 3, STOLAR.y - 7, 2, 7); ctx.fillRect(x + 15, STOLAR.y - 7, 2, 7); }
+    ritaStolar(ctx, STOLAR.x0, STOLAR.y);
     drawPerson(ctx, STOLAR.x0 + 32, STOLAR.y - 2, kund.look, 'down', 5);
     // kattburen bredvid kunden, katten tittar ut
     const bx = STOLAR.x0 + 50, by = STOLAR.y + 6;
-    ctx.fillStyle = '#d8d4c8'; ctx.fillRect(bx, by - 12, 18, 12); ctx.fillStyle = '#8a867c'; ctx.fillRect(bx, by - 13, 18, 2);
+    ritaKattburBak(ctx, bx, by);
     drawPet(ctx, bx + 9, by - 1, kund.katt, 'sit', t, 'down');
-    ctx.fillStyle = '#8a867c'; for (let k = bx + 2; k < bx + 18; k += 3) ctx.fillRect(k, by - 11, 1, 10);
+    ritaKattburFram(ctx, bx, by);
   }
   function drawBur(ctx) {
     const { x, y } = BUR;
-    ctx.fillStyle = '#c8a040'; ctx.fillRect(x, y - 34, 1, 8);
-    ctx.fillStyle = '#c8a040'; for (let i = -8; i <= 8; i += 3) ctx.fillRect(x + i, y - 24 + Math.abs(i) / 3, 1, 24 - Math.abs(i) / 3);
-    ctx.fillRect(x - 9, y, 19, 2);
+    ritaBur(ctx, x, y);
     // Kakan: grön papegoja med röd panna och gul näbb, gungar lite
     const s = Math.round(Math.sin(t * 2) * 1);
     ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 5, y - 8, 10, 1);
@@ -221,8 +180,7 @@ export function makeShopDjurklinik(A) {
   }
   function drawVag(ctx) {
     const { x, y } = VAG;
-    ctx.fillStyle = '#8a929c'; ctx.fillRect(x - 12, y - 4, 24, 4); ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x - 12, y - 4, 24, 1);
-    ctx.fillStyle = '#2a3a3a'; ctx.fillRect(x - 6, y - 2, 12, 2);
+    ritaVag(ctx, x, y);
     if (vag && vag.t < 4) { const w = textW(SMALL, vag.txt) + 8; ctx.fillStyle = 'rgba(20,30,30,.92)'; ctx.fillRect(x - w / 2, y - 22, w, 11); ctxText(ctx, SMALL, vag.txt, x - w / 2 + 4, y - 19, '#7ee07e'); }
   }
   function label(ctx, s, cx) {
@@ -251,7 +209,6 @@ export function makeShopDjurklinik(A) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(BG, cx, 0, VW, H, cx, 0, VW, H);
       const focus = focusSpot();
-      ritaLampsken(ctx, [80, 236, 400], 8, '235,248,255');
       drawBur(ctx);
       const list = [...folkDrawables(A, t), selfDrawable(A, walker, t)];
       list.push({ fy: 126, draw: () => ritaVattenautomat(ctx, 148, 126) }, { fy: 128, draw: () => ritaKrukvaxt(ctx, 466, 128, 'ficus') }, { fy: 118, draw: () => ritaPapperskorg(ctx, 360, 118, 0x8a929c) });
