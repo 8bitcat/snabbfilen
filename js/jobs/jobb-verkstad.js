@@ -56,6 +56,7 @@
 import { drawPerson, makeLook } from '../core/people.js';
 import { Pix, SMALL, BIG, ctxText, textW, text, mix, mul, css, hex, hash, bayer } from '../core/floor-pix.js';
 import { createWalker, selfDrawable, folkDrawables, WALK_SEQ } from '../scenes/walkable.js';
+import { slabs, oilStain, crack, eachEll, shadowEll, shadowBox, lightEll } from './golv-kit.js';
 import { planOf, drawShiftHud, drawTimeUp, abortShift } from './shift.js';
 import { makeShiftCoop } from '../net/coop.js';
 import { play, audioContext, isMuted } from '../core/sound.js';
@@ -3928,7 +3929,7 @@ function cartImg(kind) {
   const y0 = TOP + 4, dh = Math.floor((BOT - y0) / drawers);
   for (let y = y0; y <= BOT; y++) for (let x = X0; x <= X1; x++) {
     const r = (y - y0) % dh, n = (y - y0) / dh | 0;
-    let c = mix(body, dk, (x - X0) / (X1 - X0) * 0.35 + (bayer(x, y) - 0.5) * 0.1);
+    let c = x > X1 - 6 ? mix(body, dk, 0.25) : body;                                  // skuggsidan till höger
     if (x === X0 || x === X1) c = 0x17151a;
     else if (x === X0 + 1) c = lt; else if (x === X1 - 1) c = dk;
     else if (r === 0) c = mix(body, 0xffffff, 0.18);
@@ -4226,7 +4227,9 @@ function drum(P, x, bottom, w, h, col) {
   const top = bottom - h + 1;
   for (let y = top; y <= bottom; y++) for (let i = 0; i < w; i++) {
     const u = i / (w - 1);
-    let c = mul(col, 0.6 + 0.55 * Math.sin(Math.PI * (u * 0.9 + 0.05)) - (u > 0.7 ? (u - 0.7) * 0.8 : 0));
+    // rundningen i fyra platta toner (ljus till vänster, skugga till höger)
+    const lv = 0.6 + 0.55 * Math.sin(Math.PI * (u * 0.9 + 0.05)) - (u > 0.7 ? (u - 0.7) * 0.8 : 0);
+    let c = mul(col, lv > 1.05 ? 1.12 : lv > 0.9 ? 0.98 : lv > 0.72 ? 0.8 : 0.62);
     if (i === Math.round(w * 0.28)) c = mix(c, 0xffffff, 0.32);
     const ry = y - top, r1 = Math.round(h * 0.34), r2 = Math.round(h * 0.67);
     if (ry === r1 || ry === r2) c = mix(c, 0xffffff, 0.22);
@@ -4256,9 +4259,9 @@ function paintShop() {
   // ---------- tak med stålbalk ----------
   for (let y = 0; y < 26; y++) for (let x = 0; x < FW; x++) {
     let c;
-    if (y < 19) c = mix(0x1a1920, 0x26252d, y / 19);
+    if (y < 19) c = y < 10 ? 0x1a1920 : 0x22212a;
     else if (y === 19) c = 0x7a7e88;
-    else if (y < 24) c = mix(0x555964, 0x3a3d46, (y - 20) / 4 + (bayer(x, y) - 0.5) * 0.18);
+    else if (y < 24) c = y < 22 ? 0x555964 : 0x464a54;
     else if (y === 24) c = 0x26272e;
     else c = 0x17161c;
     if (y >= 20 && y <= 23 && x % 32 === 16) c = y === 20 ? 0x9a9ea8 : 0x2e3038;
@@ -4267,39 +4270,44 @@ function paintShop() {
   }
   // ---------- blocksten, tvåfärgad ----------
   for (let y = 26; y < 88; y++) for (let x = 0; x < FW; x++) {
+    // blocken i tre platta toner som växlar (period 48, så att sidbanden fortsätter muren), fog, ljus överkant
     const upper = y < 62, row = (y - 26) >> 3, my = (y - 26) % 8 === 7, mx = (x + (row & 1) * 8) % 16 === 15;
-    const base = upper ? 0xd6d1c3 : 0x5b7084;
-    let c = mix(base, mul(base, 0.9), hash(x >> 4, row, 3) * 0.6 + (bayer(x, y) - 0.5) * 0.25);
-    if (my || mx) c = mul(base, upper ? 0.83 : 0.76);
+    const base = upper ? 0xd6d1c3 : 0x5b7084, bi = Math.floor((x + (row & 1) * 8) / 16);
+    let c = [base, mul(base, 0.95), mix(base, 0xfff8ec, 0.05)][((bi + row * 2) % 3 + 3) % 3];
+    if (my) c = mul(base, upper ? 0.83 : 0.76);
+    else if (mx) c = mul(base, upper ? 0.9 : 0.86);                                       // stötfogarna ljusare än liggfogarna
     else if ((y - 26) % 8 === 0) c = mix(c, 0xffffff, 0.08);
     if (y === 62) c = 0xf2c230; else if (y === 63) c = 0xc8961a;
-    if (y > 74) c = mix(c, 0x26282c, (y - 74) / 14 * 0.4 * (0.5 + hash(x >> 2, 1, 5) * 0.9));
+    if (y > 79) c = mul(c, 0.88);                                                          // smutsrand nertill (stänk från golvet)
+    if (y > 75 && y <= 79 && [5, 6, 22, 37].includes(((x % 48) + 48) % 48)) c = mul(c, 0.88);   // rinnspår ner mot randen
     if (y === 26) c = mul(c, 0.7);
     P.px(x, y, c);
   }
   // sockel
   for (let x = 0; x < FW; x++) { P.px(x, 88, 0x8a8c92); P.px(x, 89, 0x5a5c62); P.px(x, 90, 0x44464c); P.px(x, 91, 0x2a2b30); }
   // ---------- betonggolv ----------
-  for (let y = FLOOR_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
-    let c = mix(0xaaa7a0, 0x8f8c86, hash(x >> 1, y >> 1, 11) * 0.55 + (bayer(x, y) - 0.5) * 0.22);
-    c = mix(c, 0x7a7872, ((y - FLOOR_Y) / (FH - FLOOR_Y)) * 0.18);
-    if (hash(x, y, 21) > 0.985) c = mul(c, 0.8); else if (hash(x, y, 22) > 0.99) c = mix(c, 0xffffff, 0.2);
-    if (x % 96 === 47 || y === 167) c = mul(c, 0.8);
-    if (x % 96 === 48 || y === 168) c = mix(c, 0xffffff, 0.08);
-    if (y < FLOOR_Y + 5) c = mul(c, 0.72 + (y - FLOOR_Y) * 0.056);
-    P.px(x, y, c);
-  }
-  // lysrörens sken på golvet
-  for (const tx of TUBES.slice(0, 3)) P.ell(tx, 104, 34, 10, 0xfff8e0, 0.1);
+  // plattor 48 × 38 i fyra toner (fog, platta, ljus kant uppe till vänster, ballast i två toner)
+  slabs(P, 0, FLOOR_Y, FW, FH, { w: 48, h: 38, ox: 0, oy: FLOOR_Y, base: 0xa6a39c, lit: 0xb6b3ac, seam: 0x84817b, agg: [0x95928b, 0xbab7b0], n: 0.03, seed: 11 });
+  // väggens fot kastar en skugga i två steg på golvet
+  P.darken(0, FLOOR_Y, FW, 2, 0.74); P.darken(0, FLOOR_Y + 2, FW, 2, 0.87);
+  // lysrörens sken på golvet (platta pölar i två steg)
+  for (const tx of TUBES.slice(0, 3)) lightEll(P, tx, 104, 32, 9, 0xfff8e0, 0.1);
   // arbetslampans ljuspöl
-  P.ell(LAMP.x - 16, LAMP.y + 4, 30, 9, 0xfff0c0, 0.28);
+  lightEll(P, LAMP.x - 16, LAMP.y + 4, 28, 8, 0xfff0c0, 0.22);
   // gula linjer runt lyftplatserna + gummimattor vid fronten
   for (const b of BAYS) {
     const xa = b.face ? b.lx - 8 : 0, xb = b.face ? FW - 1 : b.lx + RUN + 7, xv = b.face ? b.lx - 8 : b.lx + RUN + 7;
     for (let x = xa; x <= xb; x++) { P.px(x, b.base + 5, 0xe8b830); P.px(x, b.base + 6, 0xa8801c, 0.6); P.px(x, b.base - 13, 0xe8b830, 0.85); }
     for (let y = b.base - 13; y <= b.base + 5; y++) P.px(xv, y, 0xe8b830);
-    // däckspår in mot lyften
-    for (let x = xa; x <= xb; x++) if (hash(x, b.base, 31) > 0.35) { P.px(x, b.base - 2, 0x3a3834, 0.18); P.px(x, b.base - 9, 0x3a3834, 0.14); }
+    // däckspår in mot lyften (gummi i två stråk, nött mot porten)
+    for (let x = xa; x <= xb; x++) if (hash(x >> 2, b.base, 31) > 0.3) { P.darken(x, b.base - 2, 1, 1, 0.86); P.darken(x, b.base - 9, 1, 1, 0.9); }
+    // under lyften: oljigt, mörkare golv där det droppar (syns när bilen är uppe), med fläckar
+    const ux0 = b.lx + 4, ux1 = b.lx + RUN - 5;
+    for (let y = b.base - 12; y < b.base; y++) for (let x = ux0; x <= ux1; x++) if (!(y === b.base - 12 && (x === ux0 || x === ux1))) P.darken(x, y, 1, 1, y === b.base - 12 ? 0.94 : 0.9);
+    oilStain(P, b.lx + (b.face ? 20 : RUN - 20), b.base - 6, 6, 2, 70 + b.i); oilStain(P, b.lx + RUN / 2, b.base - 3, 3, 1.2, 80 + b.i, false);
+    // markskuggor: banan (en rad under, snett åt höger) och pelarnas fötter
+    P.darken(b.lx + 1, b.base, RUN + 1, 1, 0.74); P.darken(b.lx + 3, b.base + 1, RUN - 3, 1, 0.86);
+    for (const px of [b.lx - 5, b.lx + RUN]) { P.darken(px + 5, b.base - 3, 2, 3, 0.76); P.darken(px, b.base, 7, 1, 0.74); P.darken(px + 1, b.base + 1, 6, 1, 0.86); }
     const mx = b.spotX - 8;
     for (let y = b.base - 2; y <= b.base + 3; y++) for (let x = mx; x <= mx + 16; x++) {
       const edge = y === b.base - 2 || y === b.base + 3 || x === mx || x === mx + 16;
@@ -4307,15 +4315,31 @@ function paintShop() {
     }
   }
   // oljefläckar
-  for (const [ox, oy, rx, ry] of [[62, 114, 7, 2], [52, 196, 9, 2.5], [330, 114, 6, 2], [318, 197, 8, 2], [176, 112, 4, 1.5], [214, 138, 5, 1.5], [128, 150, 3, 1], [252, 176, 6, 1.8], [96, 158, 3, 1], [294, 150, 4, 1.2]]) {
-    P.ell(ox, oy, rx, ry, 0x1c1a16, 0.55, 4);
-    P.ell(ox + rx * 0.3, oy - ry * 0.2, rx * 0.5, ry * 0.5, 0x100e0a, 0.4, 3);
-    P.px(ox - 1, oy - 1, 0x7a6a9a, 0.5); P.px(ox + 1, oy, 0xb89a4a, 0.4);
-  }
-  // golvbrunn
-  P.rect(186, 184, 13, 6, 0x2a2b30); P.box(186, 184, 13, 6, 0x6a6c72);
+  [[62, 136, 7, 2], [52, 186, 6, 2], [330, 140, 6, 2], [318, 187, 7, 2], [176, 112, 4, 1.5], [214, 138, 5, 1.5], [128, 158, 3, 1], [252, 176, 6, 1.8], [96, 162, 3, 1], [294, 156, 4, 1.2], [160, 198, 5, 1.6]]
+    .forEach(([ox, oy, rx, ry], i) => oilStain(P, ox, oy, rx, ry, 90 + i, rx >= 4));
+  // sprickor i golvet
+  crack(P, 150, 120, 12, 1); crack(P, 228, 101, 9, 2, true); crack(P, 112, 180, 10, 3); crack(P, 268, 196, 8, 4, true);
+  // småsaker på golvet: en hopvikt kartong att ligga på, en trasa, några skruvar och absorbent strött på en fläck
+  { const x0 = 206, y0 = 116, w = 17, h = 8;
+    shadowBox(P, x0 + 1, y0 + 1, w + 1, h + 1, 0.8);
+    P.rect(x0, y0, w, h, 0xc8a06a); P.hl(x0, y0, w, 0xdcb880); P.vl(x0, y0 + 1, h - 1, 0xdcb880);
+    P.hl(x0 + 1, y0 + h - 1, w - 1, 0x9a7646); P.vl(x0 + w - 1, y0 + 1, h - 2, 0x9a7646);
+    P.vl(x0 + 8, y0 + 1, h - 2, 0xae8656); oilStain(P, x0 + 12, y0 + 4, 2, 1, 120, false); }
+  P.rect(300, 160, 4, 2, 0xc8342a); P.px(300, 160, 0xe8604a); P.px(304, 161, 0x8a1a14); P.darken(301, 162, 4, 1, 0.82);
+  for (const [bx, by] of [[140, 176], [243, 128], [246, 130], [118, 140]]) { P.px(bx, by, 0xd8dce4); P.px(bx + 1, by, 0x8a8e96); P.darken(bx + 1, by + 1, 1, 1, 0.78); }
+  eachEll(252, 176, 8, 2.6, (x, y) => { const q = hash(x, y, 125); if (q > 0.55) P.px(x, y, q > 0.8 ? 0xe0d4b0 : 0xc8b890); });
+  // golvbrunn: ram med ljus överkant, galler, slagskugga
+  P.rect(186, 184, 13, 6, 0x2a2b30); P.box(186, 184, 13, 6, 0x6a6c72); P.hl(186, 184, 13, 0x8e9096); P.vl(186, 185, 5, 0x7c7e84);
   for (let x = 188; x < 197; x += 2) P.vl(x, 185, 4, 0x121214);
-  P.hl(186, 190, 13, 0x5a5854, 0.5);
+  P.darken(187, 190, 13, 1, 0.82);
+  // golvet sluttar svagt mot brunnen: ett fall i fogen och en fuktig rand runt
+  eachEll(192.5, 187, 13, 5, (x, y, t) => { if (t > 0.72 && !(x >= 186 && x < 199 && y >= 184 && y < 191)) P.darken(x, y, 1, 1, 0.93); });
+  // markskuggor under det som står på golvet (sakerna ritas ovanpå varje bildruta)
+  for (const k of CARTS) shadowBox(P, k.x - 10, k.y - 1, 26, 4, 0.74);
+  shadowBox(P, JACK.x - 6, JACK.y - 1, 26, 3, 0.76);
+  shadowEll(P, LAMP.x + 2, LAMP.y + 1, 9, 2, 0.78);
+  shadowBox(P, COMP.x - 15, COMP.y - 1, 38, 4, 0.74);
+  for (const px of PILE_XS) shadowBox(P, px - 9, PROP_FOOT - 1, 22, 4, 0.74);
   // kabeln från arbetslampan till vägguttaget
   const cab = [[LAMP.x + 2, LAMP.y], [LAMP.x + 10, LAMP.y - 6], [LAMP.x + 6, LAMP.y - 20], [LAMP.x + 16, LAMP.y - 34], [LAMP.x + 12, 96], [LAMP.x + 12, 84]];
   for (let i = 0; i < cab.length - 1; i++) P.line(cab[i][0], cab[i][1], cab[i + 1][0], cab[i + 1][1], 0x1c1d22);
@@ -4333,7 +4357,7 @@ function paintShop() {
   // ---------- verktygstavlan (vänster) ----------
   const TB = { x0: 8, x1: 100, y0: 32, y1: 60 };
   for (let y = TB.y0; y <= TB.y1; y++) for (let x = TB.x0; x <= TB.x1; x++) {
-    let c = mix(0xc49a66, 0xb08655, hash(x >> 3, y >> 3, 4) * 0.5 + (bayer(x, y) - 0.5) * 0.2);
+    let c = y > TB.y1 - 6 ? 0xb48a58 : 0xc49a66;                                         // masonit: ett steg mörkare nertill
     if ((x - TB.x0) % 4 === 2 && (y - TB.y0) % 4 === 2) c = 0x6a4a2c;
     if (x === TB.x0 || x === TB.x1 || y === TB.y0 || y === TB.y1) c = 0x4a3018;
     else if (x === TB.x0 + 1 || y === TB.y0 + 1) c = 0xdcb880;
@@ -4380,9 +4404,12 @@ function paintShop() {
   text(P, SMALL, $t('VERKTYG'), 24, 54, 0x4a3018);
 
   // ---------- vänstra hörnet: oljefat med tratt ----------
-  drum(P, 2, 91, 14, 21, 0xc8322a);
-  for (let x = 4; x < 14; x++) P.px(x, 77, x % 2 ? 0x2a2b30 : 0xf4f1ea);
-  P.hl(6, 66, 7, 0x2a2b30); P.hl(7, 67, 5, 0xd8342a); P.hl(8, 68, 3, 0xa82820); P.vl(9, 69, 2, 0x2a2b30);
+  // (en bit in från hörnet: porten ritas ytterst, och telefonens sidband fortsätter muren rent från kanten)
+  { const dx = 24;
+    shadowBox(P, dx + 2, 90, 16, 4, 0.72);
+    drum(P, dx, 91, 14, 21, 0xc8322a);
+    for (let x = dx + 2; x < dx + 12; x++) P.px(x, 77, x % 2 ? 0x2a2b30 : 0xf4f1ea);
+    P.hl(dx + 4, 66, 7, 0x2a2b30); P.hl(dx + 5, 67, 5, 0xd8342a); P.hl(dx + 6, 68, 3, 0xa82820); P.vl(dx + 7, 69, 2, 0x2a2b30); }
   // en kvast lutad mot väggen (mellan verktygstavlan och däckstället)
   P.line(94, 62, 90, 86, 0xb07a40); P.line(95, 62, 91, 86, 0x8a5a2c);
   for (let i = 0; i < 7; i++) P.line(87 + i, 91, 89 + i * 0.5, 86, i % 2 ? 0xd8b060 : 0xb8903c);
@@ -4413,7 +4440,7 @@ function paintShop() {
     const rx0 = RACK.x0 - 7, rx1 = RACK.x1 + 7, top = RACK.y0 - 3;
     // ställets rygg: perforerad plåt som gör däcken tydliga mot väggen
     for (let y = top + 1; y <= RACK.y1; y++) for (let x = rx0 + 2; x <= rx1 - 2; x++) {
-      let c = mix(0xb4b8be, 0x9aa0a8, (y - top) / (RACK.y1 - top) * 0.7 + (bayer(x, y) - 0.5) * 0.12);
+      let c = y < RACK.mid ? 0xb0b4ba : 0xa0a6ae;                                    // plåten: ett steg mörkare i nedre planet
       if ((x - rx0) % 4 === 1 && (y - top) % 4 === 2) c = 0x6a6e76;                  // hålen
       else if ((x - rx0) % 4 === 1 && (y - top) % 4 === 3) c = mix(c, 0xffffff, 0.25);
       if (x === rx0 + 2) c = mul(c, 0.8);
@@ -4532,7 +4559,7 @@ function paintShop() {
   }
   // rökförbud
   {
-    const x = 368, y = 36;
+    const x = 310, y = 54;   // (under klockan, inte vid kanten: telefonens sidband fortsätter muren rent)
     for (let yy = y - 5; yy <= y + 5; yy++) for (let xx = x - 5; xx <= x + 5; xx++) {
       const d = Math.hypot(xx - x, yy - y);
       if (d > 5.3) continue;
@@ -4544,7 +4571,7 @@ function paintShop() {
   }
   // brandsläckare
   {
-    const x = 362, y = 50;
+    const x = 300, y = 64;   // (bredvid tryckluftsvindan på den nedre väggen)
     P.rect(x - 1, y + 3, 9, 2, 0x3a3c44);
     for (let yy = y + 4; yy <= y + 20; yy++) for (let xx = x; xx <= x + 5; xx++) P.px(xx, yy, xx === x ? 0xff6a5a : xx === x + 1 ? 0xe8342a : xx === x + 5 ? 0x8a1a14 : 0xc8322a);
     P.rect(x + 1, y + 1, 4, 3, 0x2a2b31); P.rect(x + 2, y, 3, 1, 0x8a8e96);
@@ -4565,8 +4592,10 @@ function paintShop() {
     for (let i = 0; i < hose.length - 1; i++) P.line(hose[i][0], hose[i][1], hose[i + 1][0], hose[i + 1][1], 0xd8342a);
     P.rect(x - 2, y + 20, 2, 3, 0x8a8e96);
   }
-  // högra hörnet: däckstapel
-  { const cx = 372; for (let k = 0; k < 3; k++) tireSide(P, cx, 95 - k * 5, 20); tireTop(P, cx, 79, 20); }
+  // däckstapel vid högra väggen (en bit in från hörnet)
+  { const cx = 332; shadowBox(P, cx - 7, 94, 20, 3, 0.72); for (let k = 0; k < 3; k++) tireSide(P, cx, 95 - k * 5, 20); tireTop(P, cx, 79, 20); }
+  // väggens saker står på golvet: kontaktskugga snett ner åt höger (däckstället, oljefatet, hyllorna, avgasrören, kvasten)
+  for (const [x, w, y] of [[STATIONS[1] - 12, 30, 97], [STATIONS[2] - 10, 25, 96], [STATIONS[4] - 11, 27, 96], [89, 8, 92], [RACK.x0 - 4, RACK.x1 - RACK.x0 + 13, 99]]) P.darken(x, y, w, 1, 0.84);
   P.box(0, 0, FW, FH, 0x0e0d12);
 
   // ---------- ikoner och texter (efter pixelmålningen) ----------
