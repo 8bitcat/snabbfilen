@@ -40,6 +40,7 @@
 // varje bildruta.
 import { Pix, SMALL, BIG, text, textW, eachTextPixel, ctxText, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { drawPerson, makeLook } from '../core/people.js';
+import { schackGolv, skugga, rektSkugga } from './burgar-golv.js';
 import { openModal, closeModal } from '../core/ui.js';
 import { fmt, JOBS } from '../game.js';
 import { play } from '../core/sound.js';
@@ -837,44 +838,54 @@ function paintClockFace(P) {
   for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; P.px(Math.round(cx + Math.sin(a) * 5.6), Math.round(cy - Math.cos(a) * 5.6), k % 3 ? 0x8a8898 : GUL); }
 }
 
-// Golvet: schackrutigt i rött och kräm (som serveringsjobbet), skuggor under
-// allt som står på det, solfläckar från fönstren om dagen.
-function paintFloor(P, night) {
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
-    const cx2 = ((x / 16) | 0) + (((y - WALL_Y) / 12) | 0);
-    let c = cx2 % 2 ? 0xd8d2c6 : 0xb8302e;
-    c = mul(c, 0.95 + hash(x, y, 4) * 0.08);
-    if ((x % 16 === 0 || (y - WALL_Y) % 12 === 0)) c = mul(c, 0.88);         // fogen
-    if (y < WALL_Y + 4) c = mul(c, 0.78 + (y - WALL_Y) * 0.055);             // skugga under väggen
-    if (hash(x, y, 81) > 0.985) c = mix(c, WHITE, 0.3);                      // glasyrens blänk
-    P.px(x, y, jit(c, x, y, 82, 0.04));
-  }
-  if (!night) {
+// Golvet: schackrutigt i rött och kräm (som serveringsjobbet) med en ljusramp – ljust mitt i
+// lokalen, under lamporna och där solen faller in, mörkare mot väggarna och hörnen – glansiga
+// blänk, nött där folk går (dörren, kön vid disken, gången) och platta markskuggor under allt som
+// står på golvet. Plattorna målas av js/scenes/burgar-golv.js (samma som i serveringsjobbet).
+function floorLight(night) {
+  const sun = (x, y) => {
+    if (night) return false;
     // solen faller in genom fönstren och dörren, snett åt höger
-    const patch = (x0, x1, y0, len) => {
-      for (let j = 0; j < len; j++) {
-        const y = y0 + j, sh = j * 0.55, a = 0.24 * (1 - j / len) + 0.06;
-        for (let x = Math.round(x0 + sh); x < Math.round(x1 + sh); x++) if (bayer(x, y) < 0.8) P.px(x, y, 0xfff4d8, a);
-      }
-    };
-    for (const w of WINS) patch(w.x0, w.x1, WALL_Y + 2, 24);
-    patch(DOOR.x0 + 4, DOOR.x1 - 4, WALL_Y + 1, 28);
+    const inPatch = (x0, x1, y0, len) => { const j = y - y0; if (j < 0 || j >= len) return false; const sh = j * 0.55; return x >= x0 + sh && x < x1 + sh; };
+    return WINS.some((w) => inPatch(w.x0, w.x1, WALL_Y + 2, 24)) || inPatch(DOOR.x0 + 4, DOOR.x1 - 4, WALL_Y + 1, 28);
+  };
+  return (x, y, mx, my) => {
+    const d = Math.hypot((mx - 330) / 360, (my - 170) / 110);
+    let L = d < 0.42 ? 4 : d < 0.64 ? 3 : d < 0.86 ? 2 : d < 1.02 ? 1 : 0;
+    if (LAMPS.some((lx) => Math.hypot((x - lx - 2) / 22, (y - CNT.y - 9) / 7) < 1)) L++;   // lampskenet framför disken
+    if (sun(x, y)) L++;
+    if (y < WALL_Y + 2) L -= 2; else if (y < WALL_Y + 5) L -= 1;                           // skugga under väggen
+    return L;
+  };
+}
+function paintFloor(P, night) {
+  schackGolv(P, {
+    y0: WALL_Y, x1: W, y1: H, tw: 16, th: 12, seed: 41, ljus: floorLight(night),
+    // där folk går: in genom dörren, kön och kassan vid disken, gången mellan båsen och borden
+    slit: [[DOOR.x0 - 4, WALL_Y, DOOR.x1 + 20, 140], [CNT.x0 - 8, CNT.y, GLASSD.x1, ORDER_Y + 14], [208, WALL_Y, 262, H], [40, 120, 240, 136]],
+  });
+  // markskuggorna: platta, i två toner, lite åt höger och nedåt (ljuset uppifrån vänster)
+  for (const B of BOOTHS) {
+    rektSkugga(P, B.x - 18, B.y - 8, B.x + 23, B.y + 2);                 // bakre bänken och bordsskivan
+    skugga(P, B.x + 2, B.y + 1, 9, 2.2);                                 // bordets fot
+    if (!B.solo) rektSkugga(P, B.x - 18, B.y + 16, B.x + 22, B.y + 22);  // främre bänken
   }
-  // varma ljuspölar under lamporna
-  for (const lx of LAMPS) P.ell(lx + 2, CNT.y + 8, 18, 5, 0xffd890, night ? 0.22 : 0.1, 3);
-  // skuggorna
-  for (const B of BOOTHS) { P.ell(B.x, B.y + 1, 20, 3, 0x1a1014, 0.35, 3); P.ell(B.x, B.y + 15, 20, 2.5, 0x1a1014, 0.3, 2); }
-  for (const T of TABLES) { P.ell(T.x, T.y, 15, 3, 0x1a1014, 0.35, 3); P.ell(T.x - 6, T.y - 5, 7, 2, 0x1a1014, 0.3, 2); P.ell(T.x + 8, T.y + 10, 7, 2, 0x1a1014, 0.3, 2); }
-  for (const sx of STOOLS) P.ell(sx, STOOL_Y, 5, 1.6, 0x1a1014, 0.35, 2);
-  P.ell(JUKE.x, JUKE.y, 15, 2.6, 0x1a1014, 0.4, 2);
-  P.ell(GUM.x, GUM.y, 6, 1.8, 0x1a1014, 0.4, 2);
-  P.ell(BIN.x, BIN.y, 8, 2, 0x1a1014, 0.4, 2);
-  P.darken(CNT.x0, CNT.y, CNT.x1 - CNT.x0, 2, 0.62); P.darken(CNT.x0, CNT.y + 2, CNT.x1 - CNT.x0, 1, 0.8);
-  P.darken(GLASSD.x0, GLASSD.y, GLASSD.x1 - GLASSD.x0, 2, 0.62);
-  // det blanka golvet speglar diskens röda front
-  for (let j = 1; j < 8; j++) for (let x = CNT.x0; x < GLASSD.x1; x++) {
+  for (const T of TABLES) {
+    skugga(P, T.x + 2, T.y - 1, 15, 4);                                  // bordsskivan
+    skugga(P, T.x - 6, T.y - 5, 7, 2.2);                                 // stolen bakom
+    skugga(P, T.x + 9, T.y + 11, 7, 2.2);                                // stolen framför
+  }
+  for (const sx of STOOLS) skugga(P, sx + 1, STOOL_Y + 1, 6, 1.8);
+  skugga(P, JUKE.x + 2, JUKE.y, 17, 3);
+  skugga(P, GUM.x + 1, GUM.y + 1, 7, 2);
+  skugga(P, BIN.x + 1, BIN.y + 1, 9, 2.2);
+  rektSkugga(P, CNT.x0, CNT.y, CNT.x1 + 3, CNT.y + 4);
+  rektSkugga(P, GLASSD.x0, GLASSD.y, GLASSD.x1 + 3, GLASSD.y + 4);
+  // det blanka golvet speglar diskens röda front (två platta band)
+  for (let j = 4; j < 9; j++) for (let x = CNT.x0; x < GLASSD.x1; x++) {
     if (x >= CNT.x1 && x < GLASSD.x0) continue;
-    if (bayer(x, CNT.y + j) < 0.7) P.px(x, CNT.y + j, x >= GLASSD.x0 ? 0xd8779c : RED.base, 0.2 * (1 - j / 8));
+    if (((x - 0) % 16) === 0) continue;                                  // fogarna speglar inte
+    P.px(x, CNT.y + j, x >= GLASSD.x0 ? 0xd8779c : RED.base, j < 6 ? 0.2 : 0.1);
   }
 }
 function paintSides(P) {

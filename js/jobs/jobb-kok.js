@@ -16,6 +16,7 @@
 // maskinerna och brickan – se "jobba tillsammans" nedan.
 import { drawPerson, makeLook } from '../core/people.js';
 import { Pix, SMALL, ctxText, textW, text, mix, mul, css, hash, bayer } from '../core/floor-pix.js';
+import { skugga, rektSkugga } from '../scenes/burgar-golv.js';
 import { createWalker, selfDrawable, folkDrawables, WALK_SEQ, createSpeech } from '../scenes/walkable.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
@@ -243,62 +244,125 @@ function drawTicket(ctx, o, x, blink, mark = null) {
 }
 
 // ---------- rummet: kakelvägg, fläkt, grill, fritös, maskiner, lucka, golv ----------
+// Omritat 2026-12-21: platta ytor med en ramp på 3–5 toner i stället för brus. Kaklet är ljusast
+// upptill och mörknar ner mot bänkarna, golvklinkern är ljusast mitt i köket där kocken jobbar och
+// mörkare mot väggarna och hörnen. Fläckar, spill och skurvatten är platta fält i en ton, och allt
+// som står på golvet har en platt markskugga (js/scenes/burgar-golv.js), lite åt höger och nedåt.
+const KAKEL = [0xd2d8d0, 0xe0e4de, 0xecefe9, 0xf6f8f4];   // vitt kakel, mörk → ljus
+const KFOG = [0xaeb4ae, 0xbac0ba, 0xc4cac4, 0xccd2cc];
 function kakel(x, y) {
   if (y < 22) return 0x2a2430;                               // mörk rand under HUD:en
   if (y === 22) return 0xe8eef2;                             // kromlist
   if (y === 23) return 0x8e98a4;
   if (y >= 84) return y === 84 ? 0x6a747e : 0x2a2d33;        // sockel
   if (y >= 38 && y < 42) {                                   // rödvit schackbård (Burgarbarens färger)
-    return (((x >> 2) + ((y - 38) >> 1)) & 1) ? 0xf4f1ea : 0xb8323a;
+    const sv = (((x >> 2) + ((y - 38) >> 1)) & 1);
+    return sv ? (y === 38 || y === 40 ? 0xfffaf0 : 0xe8e3d6) : (y === 39 || y === 41 ? 0x962630 : 0xb8323a);
   }
   const ly = (y - 24) % 4, lx = x % 6, tx = (x / 6) | 0, ty = ((y - 24) / 4) | 0;   // vitt kakel
-  if (lx === 5 || ly === 3) return 0xc8cec8;
-  let c = mix(0xf6f8f4, 0xe4e8e2, hash(tx, ty, 9) * 0.8);
-  if (lx === 0 && ly === 0) c = 0xffffff;
-  else if (ly === 2) c = mul(c, 0.97);
-  return c;
+  let L = y < 30 ? 3 : y < 38 ? 2 : y < 48 ? 2 : 1;           // ljusast upptill
+  if (y >= 42 && y < 48 && hash(tx, ty, 9) < 0.5) L = 1;
+  if (lx === 5 || ly === 3) return KFOG[L];
+  if (hash(tx, ty, 9) > 0.8) L = Math.max(0, L - 1);          // en och annan gulnad platta
+  if (lx === 0 && ly === 0) return 0xffffff;
+  if (ly === 0) return KAKEL[Math.min(3, L + 1)];
+  return KAKEL[L];
+}
+// golvklinkern, grågrön: mörk → ljus (nivå 0–4) och fogen
+const KLINK = [0x4e5752, 0x616a64, 0x747d77, 0x89928c, 0x9ca59d];
+const KLFOG = [0x323834, 0x3c423e, 0x464c48, 0x525854, 0x5e6460];
+// platt fläck med lite ojämn kant (en ton, ingen utjämning)
+function flack(P, cx, cy, rx, ry, c, a, seed = 1) {
+  for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+    const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry) + (hash(x, y, seed) - 0.5) * 0.35;
+    if (d < 1) P.px(x, y, c, a);
+  }
 }
 function paintKok() {
   const P = new Pix(FW, FH);
   for (let y = 18; y < WALL_B; y++) for (let x = 0; x < FW; x++) P.px(x, y, kakel(x, y));
-  // ---------- golvet: grågröna klinker med brunn ----------
+  // fettstänk och ångfläckar på kaklet över grillen och fritösen
+  for (let i = 0; i < 26; i++) {
+    const fx = GRILL.x0 + 4 + ((hash(i, 1, 77) * (FRIT.x1 - GRILL.x0 - 8)) | 0), fy = 35 + ((hash(i, 2, 77) * 9) | 0);
+    if (fy >= 38 && fy < 42) continue;
+    P.px(fx, fy, hash(i, 3, 77) < 0.5 ? 0xd4c49c : 0xc8b484);
+    if (hash(i, 4, 77) < 0.4) P.px(fx + 1, fy, 0xe0d4b4);
+  }
+  // ---------- golvet: grågröna klinker med ramp, slitage och brunn ----------
+  const TW = 14, TH = 9;
   for (let y = WALL_B; y < FH; y++) for (let x = 0; x < FW; x++) {
-    const TW = 14, TH = 9, ty = ((y - WALL_B) / TH) | 0, lyy = (y - WALL_B) % TH, lx = x % TW, tx = (x / TW) | 0;
+    const ty = ((y - WALL_B) / TH) | 0, lyy = (y - WALL_B) % TH, lx = x % TW, tx = (x / TW) | 0;
+    const mx = tx * TW + (TW >> 1), my = WALL_B + ty * TH + (TH >> 1);
+    const d = Math.hypot((mx - 186) / 240, (my - 150) / 92);
+    let L = d < 0.4 ? 4 : d < 0.64 ? 3 : d < 0.88 ? 2 : d < 1.04 ? 1 : 0;
+    if (y < WALL_B + 3) L -= 2; else if (y < WALL_B + 6) L -= 1;   // skugga under bänkarna längs väggen
+    L = Math.max(0, Math.min(4, L));
     let c;
-    if (lx === 0 || lyy === 0) c = 0x59605c;
+    if (lx === 0 || lyy === 0) c = KLFOG[L];
     else {
       const v = hash(tx, ty, 5);
-      c = v < 0.3 ? 0x8b948e : v < 0.65 ? 0x848d87 : v < 0.92 ? 0x909a92 : 0x7a837d;
-      c = mul(c, 0.96 + hash(x, y, 6) * 0.07);
-      if (lyy === 1 || lx === 1) c = mix(c, 0xdce4de, 0.1);
-      if (lyy === TH - 1 || lx === TW - 1) c = mul(c, 0.92);
+      let t = v > 0.86 ? L - 1 : L;                              // äldre, mattare plattor här och där
+      if (lyy === 1) t++;                                        // ljus överkant
+      else if (lyy === TH - 1 || lx === TW - 1) t--;             // mörkare mot fogen
+      c = KLINK[Math.max(0, Math.min(4, t))];
+      if (v < 0.05 && lx <= 2 && lyy <= 2 && lx + lyy <= 3) c = KLFOG[L];   // kantstött hörn
     }
-    if (y < WALL_B + 4) c = mul(c, 0.7 + (y - WALL_B) * 0.07);
     P.px(x, y, c);
   }
-  // golvbrunnen
-  for (let dy = -3; dy <= 3; dy++) for (let dx = -5; dx <= 5; dx++) {
-    const d = Math.hypot(dx / 5.2, dy / 3.4);
+  // fläckar, spill och spår (platta – kocken går över dem)
+  flack(P, 46, 150, 8, 3, 0x2a2014, 0.22, 3);                   // fettfläckar nedanför grillen
+  flack(P, 58, 154, 4, 2, 0x2a2014, 0.18, 4);
+  flack(P, 118, 149, 6, 2.4, 0x3a2a14, 0.16, 5);                // ...och vid fritösen
+  flack(P, 236, 186, 6, 2.4, 0x2a2014, 0.12, 6);
+  flack(P, 330, 150, 7, 2.6, 0x7a1a14, 0.14, 7);                // ketchupspill vid luckan
+  for (const [fx, fy] of [[115, 145], [121, 149], [126, 144]]) { P.px(fx, fy, 0xf0b83a); P.px(fx + 1, fy, 0xd89a28); P.px(fx + 1, fy + 1, 0x8a6a2a); }   // tappade pommes
+  P.px(206, 148, 0x6a9a2c); P.px(207, 148, 0x9ac84a); P.px(207, 149, 0x3a5a1c);   // en picklesskiva som trillat
+  for (const [sx, sy, sw] of [[70, 159, 9], [180, 158, 8], [206, 166, 7], [252, 151, 10], [296, 161, 6]]) P.darken(sx, sy, sw, 1, 0.86);   // hjulspår efter vagnen
+  flack(P, 148, 180, 18, 6, 0x9cbcb0, 0.16, 8);                 // nyskurat och vått kring brunnen
+  flack(P, 128, 171, 9, 3.5, 0x9cbcb0, 0.12, 9);
+  P.hl(138, 175, 6, 0xc8dcd4, 0.5); P.hl(150, 183, 4, 0xc8dcd4, 0.5);   // blänk i vattnet
+  // golvbrunnen: ring i stål, gallret i två toner, fallet mot brunnen lite mörkare
+  flack(P, 140, 177, 9, 5, 0x24302a, 0.14, 10);
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -6; dx <= 6; dx++) {
+    const d = Math.hypot(dx / 6.2, dy / 4.2);
     if (d > 1) continue;
-    P.px(140 + dx, 176 + dy, d > 0.8 ? 0x4a504c : ((dx + dy) & 1) ? 0x383e3a : 0x2a302c);
+    let c;
+    if (d > 0.78) c = dx + dy < 0 ? 0x9aa4a0 : 0x4a524e;        // ringen: ljus uppe till vänster
+    else c = (dx & 1) ? 0x1e2420 : (dy < 0 ? 0x5a625e : 0x464e4a);   // gallrets spjälor
+    P.px(140 + dx, 177 + dy, c);
   }
-  P.darken(ISL.x0 + 2, ISL.base, ISL.x1 - ISL.x0 - 2, 1, 0.62);
-  P.darken(ISL.x0 + 4, ISL.base + 1, ISL.x1 - ISL.x0 - 6, 1, 0.8);
+  // markskuggor: bänkön och allt som står på golvet
+  rektSkugga(P, ISL.x0 + 2, ISL.base, ISL.x1 + 4, ISL.base + 5);
+  rektSkugga(P, 9, 199, 60, 205);                               // lastpallen
+  rektSkugga(P, 87, 199, 118, 204);                             // läskbackarna
+  skugga(P, 169, 190, 11, 2.4);                                 // halt-skylten
+  skugga(P, 318, 199, 10, 2.4);                                 // hinken
+  skugga(P, TRASH.x + 2, TRASH.y + 1, 12, 2.6);                 // soptunnan
   // gummimattan där kocken står och jobbar bakom ön
   for (let y = 94; y < 106; y++) for (let x = 36; x < 232; x++) {
     const edge = y === 94 || y === 105 || x === 36 || x === 231;
     let c = edge ? 0x2e3236 : ((x + y) & 3) === 0 && (y & 1) ? 0x33383c : 0x3c4146;
     if (y === 95 && !edge) c = 0x4a5056;
+    if (y === 105 && !edge) c = 0x24282c;
     P.px(x, y, c);
   }
+  rektSkugga(P, 37, 106, 235, 108, 0.7);                        // mattans kant
+  // en kortare halkmatta framför luckan, där brickorna ställs fram (gul varningskant)
+  for (let y = 92; y < 101; y++) for (let x = 270; x < 362; x++) {
+    const edge = y === 92 || y === 100 || x === 270 || x === 361;
+    let c = edge ? 0x2e3236 : ((x + y) & 3) === 0 && (y & 1) ? 0x33383c : 0x3c4146;
+    if ((y === 93 || y === 99) && !edge) c = ((x >> 2) & 1) ? 0xe0b030 : 0x2a2d30;
+    P.px(x, y, c);
+  }
+  rektSkugga(P, 271, 101, 365, 103, 0.7);
   // ---------- bänkskivan längs väggen (under all utrustning) ----------
   for (let y = 54; y < 84; y++) for (let x = 2; x < LUCK.x0 - 2; x++) {
     let c;
     if (y === 54) c = 0xeef3f6;
     else if (y === 55) c = 0x98a2ae;
-    else if (y < 66) c = mix(0xb8c0c8, 0x98a2aa, (y - 56) / 10 + (bayer(x, y) - 0.5) * 0.14);
-    else c = mix(0x8e98a2, 0x717b85, (y - 66) / 18 + (bayer(x, y) - 0.5) * 0.12);   // skåpfront
-    if (x % 50 === 2 && y > 66) c = 0x5a646e;
+    else if (y < 66) c = y < 59 ? 0xc4ccd4 : y < 63 ? 0xb2bac2 : 0xa0aab2;          // stålskivan i tre band
+    else c = y === 66 ? 0x5e6872 : y < 72 ? 0x98a2ac : y < 78 ? 0x8a949e : 0x7a848e;   // skåpfront
+    if (x % 50 === 2 && y > 66) c = 0x5a646e; else if (x % 50 === 3 && y > 66) c = 0xaab4be;
     P.px(x, y, c);
   }
   for (const hx of [28, 78, 128, 176, 226]) { P.rect(hx, 72, 6, 2, 0x4a545e); P.hl(hx, 72, 6, 0xeef3f6); }  // handtag
@@ -395,8 +459,8 @@ function paintKok() {
     let c;
     if (y === 62) c = 0xeef3f6;
     else if (y === 63) c = 0x98a2ae;
-    else if (y < 70) c = mix(0xc4ccd4, 0xa8b2ba, (y - 64) / 6);
-    else c = mix(0x8e98a2, 0x6e7882, (y - 70) / 14 + (bayer(x, y) - 0.5) * 0.12);
+    else if (y < 70) c = y < 66 ? 0xc4ccd4 : 0xb0bac2;
+    else c = y === 70 ? 0x5e6872 : y < 76 ? 0x8e98a2 : 0x7e8892;
     P.px(x, y, c);
   }
   P.rect(300, 74, 6, 2, 0x4a545e); P.hl(300, 74, 6, 0xeef3f6);
@@ -416,22 +480,12 @@ function paintKok() {
   P.vl(TRASH.x + 6, TRASH.y - 21, 20, 0x7a848e);
   P.rect(TRASH.x - 10, TRASH.y - 24, 20, 3, 0x6a747e); P.hl(TRASH.x - 10, TRASH.y - 24, 20, 0xa8b2bc);
   P.rect(TRASH.x - 2, TRASH.y - 26, 4, 2, 0x4a545e);
-  P.darken(TRASH.x - 8, TRASH.y, 17, 1, 0.7);
-  // ---------- golvdekaler: fläckar, spill och spår (platta – kocken går över dem) ----------
-  P.ell(44, 149, 7, 3, 0x241c12, 0.2);                       // fettfläckar nedanför grillen
-  P.ell(56, 153, 4, 2, 0x241c12, 0.15);
-  P.ell(118, 148, 5, 2, 0x241c12, 0.13);                     // ...och vid fritösen
-  for (const [fx, fy] of [[115, 145], [121, 149], [126, 144]]) { P.px(fx, fy, 0xf0b83a); P.px(fx + 1, fy, 0xd89a28); }   // tappade pommes
-  P.px(206, 148, 0x6a9a2c); P.px(207, 148, 0x9ac84a);        // en picklesskiva som trillat
-  for (const [sx, sy, sw] of [[70, 159, 9], [180, 158, 8], [206, 166, 7], [252, 151, 10], [296, 161, 6]]) P.darken(sx, sy, sw, 1, 0.88);   // hjulspår efter vagnen
-  P.ell(150, 182, 14, 5, 0xaec6ba, 0.1);                     // nyskurat och vått kring brunnen
-  P.ell(129, 171, 9, 4, 0xaec6ba, 0.08);
   // moppen ligger på golvet bredvid hinken
   P.line(306, 187, 284, 196, 0x9a6a3a); P.line(306, 188, 284, 197, 0x6a4424);
   P.px(303, 187, 0xc08a54);
   P.rect(281, 193, 4, 4, 0x6a747e); P.hl(281, 193, 4, 0xa8b2bc);   // kragen som håller garnet
   for (let i = 0; i < 7; i++) { const gx = 269 + i * 2, gy = 194 + (i % 3), gh = 4 + (i % 2); P.vl(gx, gy, gh, i & 1 ? 0xd8d2c0 : 0xb0aa9c); P.px(gx, gy + gh, 0x8a8478); }
-  P.ell(276, 200, 9, 2, 0xaec6ba, 0.12);
+  flack(P, 276, 200, 9, 2.2, 0x9cbcb0, 0.14, 11);              // droppar från moppen
   P.box(0, 0, FW, FH, 0x0e0d12);
   return P.flush();
 }
@@ -517,9 +571,9 @@ function paintIsland() {
   for (let y = ISL.top; y < ISL.base; y++) for (let x = ISL.x0; x < ISL.x1; x++) {
     let c;
     if (y === ISL.top) c = 0xeef3f6;
-    else if (y < ISL.front) c = mix(0xc8d0d6, 0xa8b2ba, (y - ISL.top) / 15 + (bayer(x, y) - 0.5) * 0.1);   // borstad skiva
+    else if (y < ISL.front) c = y < ISL.top + 5 ? 0xd0d8de : y < ISL.top + 11 ? 0xbcc4cc : 0xaab4bc;     // borstad skiva
     else if (y === ISL.front) c = 0x717b85;
-    else c = mix(0x8e98a2, 0x646e78, (y - ISL.front) / 15 + (bayer(x, y) - 0.5) * 0.12);                    // fronten
+    else c = y === ISL.front + 1 ? 0xa4aeb8 : y < ISL.front + 8 ? 0x8e98a2 : y < ISL.base - 2 ? 0x7e8892 : 0x646e78;   // fronten
     if (y < ISL.front && y > ISL.top && ((x + y) % 7 === 0)) c = mul(c, 0.96);                              // borstningen
     if (x === ISL.x0 || x === ISL.x1 - 1) c = mul(c, 0.7);
     if (y >= ISL.front + 1 && (x - ISL.x0) % 45 === 22) c = 0x5a646e;
