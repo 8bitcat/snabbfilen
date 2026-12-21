@@ -5,9 +5,10 @@
 // mellanslag). Rätt recept = kunden strålar och lönen tickar; fel = "Blä!" (avdrag); för länge = kunden går till
 // grannens stånd (missad). Fem rätt i rad på en solig dag = SOMMARENS LEMONAD (bonus). Takten följer vanan.
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix, mul } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
+import { paintLemonadBg, glasBild, sockerbit, isbit } from './lemonad-art.js';
 import { $t } from '../core/i18n.js';
 
 const FW = 384, FH = 216;
@@ -73,36 +74,12 @@ export function makeJobbLemonad(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
-  const css = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
+  // bakgrunden (huset, trädgården, trottoaren och ståndet) och glaset målas i lemonad-art.js
   let BG = null;
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // himlen, villan bakom med äppelträd, spjälstaketet och grinden, gräsmattan, trottoaren
-    for (let y = 0; y < 60; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x7ab8e8, 0xd0e8f8, y / 60));
-    for (const [cx, cy] of [[60, 14], [250, 20], [340, 10]]) { Pz.rect(cx, cy, 20, 5, 0xffffff); Pz.rect(cx + 4, cy - 2, 12, 2, 0xffffff); }
-    for (let y = 28; y < 70; y++) for (let x = 120; x < 270; x++) Pz.px(x, y, mix(0xd8343c, 0xb82a30, ((y % 6) === 5 ? 0.8 : 0) + (hash(x >> 3, y >> 3, 3) - 0.5) * 0.1));   // röda huset
-    for (let j = 0; j < 12; j++) Pz.hl(114 + j, 16 + j, 162 - j * 2, j % 3 === 2 ? 0x3a3a42 : 0x5a5a66);
-    for (const wx of [136, 220]) { Pz.rect(wx - 1, 38, 22, 18, 0xf4f1ea); Pz.rect(wx, 39, 20, 16, 0x8ab4d8); Pz.vl(wx + 10, 39, 16, 0xf4f1ea); Pz.hl(wx, 47, 20, 0xf4f1ea); }
-    Pz.rect(186, 44, 16, 26, 0x5a3a20); Pz.px(199, 58, 0xf0c030);
-    for (const tx of [40, 320]) { Pz.rect(tx - 2, 40, 5, 30, 0x6a4a28); for (let y = 0; y < 26; y++) { const w = Math.round(16 * Math.sqrt(Math.max(0, 1 - ((y - 12) / 13) ** 2))); for (let x = tx - w; x <= tx + w; x++) Pz.px(x, 20 + y, mix(0x2e7a2e, 0x58b050, hash(x, y, 4) * 0.8)); } for (let k = 0; k < 6; k++) Pz.rect(tx - 10 + ((hash(k, 1, 5) * 20) | 0), 24 + ((hash(k, 2, 5) * 16) | 0), 2, 2, 0xd8343c); }   // äppelträden
-    for (let y = 60; y < 100; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(0x4a8a3a, 0x6aa848, hash(x >> 1, y >> 1, 6) * 0.6));   // gräsmattan
-    for (let x = 0; x < FW; x += 8) { Pz.rect(x, 74, 4, 22, 0xf4f1ea); Pz.px(x + 1, 73, 0xffffff); Pz.rect(x, 96, 4, 2, 0xd8d4cc); }   // spjälstaketet
-    Pz.hl(0, 80, FW, 0xe8e4dc); Pz.hl(0, 90, FW, 0xe8e4dc);
-    Pz.rect(176, 72, 32, 26, 0x4a8a3a); for (let x = 178; x < 208; x += 6) Pz.rect(x, 74, 3, 22, 0xd8d4cc); Pz.hl(176, 84, 32, 0xd8d4cc);   // grinden (öppen)
-    for (let y = 100; y < FH; y++) for (let x = 0; x < FW; x++) { const fog = (x % 24 === 23) || ((y - 100) % 24 === 23); Pz.px(x, y, fog ? 0xa8a49c : mix(0xc8c4bc, 0xb8b4ac, hash(x >> 2, y >> 2, 7) * 0.6)); }   // trottoaren
-    // bordet med duk, kannan, glasstapel, citroner, skylt
-    Pz.rect(BORD.x, BORD.y, BORD.w, BORD.h, 0xf4f1ea); for (let y = BORD.y; y < BORD.y + BORD.h; y += 6) for (let x = BORD.x; x < BORD.x + BORD.w; x += 6) if (((x / 6 + y / 6) | 0) & 1) Pz.rect(x, y, 6, 6, 0xf0c030);
-    Pz.rect(BORD.x - 2, BORD.y - 3, BORD.w + 4, 4, 0xa87848); Pz.rect(BORD.x + 4, BORD.y + BORD.h, 4, 14, 0x8a6236); Pz.rect(BORD.x + BORD.w - 8, BORD.y + BORD.h, 4, 14, 0x8a6236);
-    Pz.rect(60, BORD.y - 24, 20, 24, 0xf8f0a0, 0.9); Pz.rect(60, BORD.y - 24, 20, 4, 0xf4f1ea); Pz.rect(80, BORD.y - 18, 4, 12, 0xf4f1ea); for (let k = 0; k < 4; k++) Pz.rect(63 + (k % 2) * 8, BORD.y - 20 + (k >> 1) * 8, 4, 4, 0xf0c030);   // kannan med citronskivor
-    for (let k = 0; k < 4; k++) { Pz.rect(100 + k * 9, BORD.y - 14, 7, 14, 0xe8f4fc); Pz.hl(100 + k * 9, BORD.y - 14, 7, 0xffffff); }   // glasen
-    for (let k = 0; k < 5; k++) { Pz.rect(240 + k * 12, BORD.y - 8, 8, 6, 0xf0c030); Pz.px(243 + k * 12, BORD.y - 9, 0x46a35a); }   // citronerna
-    Pz.rect(286, BORD.y - 20, 22, 18, 0xf4f1ea); Pz.rect(288, BORD.y - 18, 18, 14, 0xe0f0f8); for (let k = 0; k < 6; k++) Pz.rect(289 + (k % 3) * 6, BORD.y - 16 + (k / 3 | 0) * 6, 4, 4, 0xc8e8f8);   // isbitarna
-    Pz.rect(306, BORD.y - 22, 30, 20, 0xd8c8a0); Pz.rect(308, BORD.y - 20, 26, 16, 0xf4f1ea); Pz.rect(312, BORD.y - 10, 18, 6, 0xf4f1ea);   // sockerpåsen
-    const s = $t('LEMONAD 5 KR'); Pz.rect(BORD.x + 100, 100, textW(SMALL, s) + 10, 12, 0xf4f1ea); Pz.box(BORD.x + 100, 100, textW(SMALL, s) + 10, 12, 0xd8343c);
-    // HUD-remsan med knapparna nederst
-    for (let y = 176; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
-    BG = Pz.flush(); return BG;
+    BG = paintLemonadBg({ FW, FH, BORD, skylt: $t('LEMONAD 5 KR') });
+    return BG;
   }
   function drawKund(ctx, i) {
     const K = kunder[i]; if (!K) return;
@@ -113,21 +90,17 @@ export function makeJobbLemonad(A, { onDone } = {}) {
     const w = 14 + K.socker * 7 + 10 + K.is * 7 + 10, x = Pp.x - (w >> 1), y = Pp.y - 62;
     ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x, y, w, 16); ctx.fillStyle = '#1c1a20'; ctx.fillRect(x - 1, y + 1, 1, 14); ctx.fillRect(x + w, y + 1, 1, 14); ctx.fillRect(x + 1, y - 1, w - 2, 1); ctx.fillRect(x + 1, y + 16, w - 2, 1);
     ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x + (w >> 1) - 2, y + 16, 4, 2); ctx.fillRect(x + (w >> 1) - 1, y + 18, 2, 2);
-    for (let k = 0; k < K.socker; k++) { ctx.fillStyle = '#d8c8a0'; ctx.fillRect(x + 4 + k * 7, y + 5, 6, 6); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 4 + k * 7, y + 5, 5, 5); ctx.fillStyle = '#f0e8d0'; ctx.fillRect(x + 6 + k * 7, y + 7, 2, 2); }   // sockerbitar
+    for (let k = 0; k < K.socker; k++) sockerbit(ctx, x + 4 + k * 7, y + 5);   // sockerbitar
     const ix = x + 6 + K.socker * 7 + 8;
     ctxText(ctx, SMALL, '+', ix - 8, y + 5, '#1c1a20');
     if (K.is === 0) ctxText(ctx, SMALL, $t('0 IS'), ix, y + 5, '#1c1a20');
-    for (let k = 0; k < K.is; k++) { ctx.fillStyle = '#c8e8f8'; ctx.fillRect(ix + k * 7, y + 5, 5, 5); ctx.fillStyle = '#ffffff'; ctx.fillRect(ix + k * 7, y + 5, 2, 2); }
+    for (let k = 0; k < K.is; k++) isbit(ctx, ix + k * 7, y + 5);
     const k = Math.max(0, K.t / K.dur);
     ctx.fillStyle = '#2a2430'; ctx.fillRect(x, y + 20, w, 3); ctx.fillStyle = k > 0.5 ? '#46a35a' : k > 0.25 ? '#f0c030' : '#e04848'; ctx.fillRect(x, y + 20, Math.round(w * k), 3);
   }
   function drawGlas(ctx) {
     const { x, y } = GLAS, sk = skak > 0 ? Math.round(Math.sin(t * 40) * 1) : 0;
-    ctx.fillStyle = '#e8f4fc'; ctx.fillRect(x - 9 + sk, y - 26, 18, 26); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 9 + sk, y - 26, 18, 2);
-    ctx.fillStyle = '#f8f0a0'; ctx.fillRect(x - 8 + sk, y - 18, 16, 17);
-    for (let k = 0; k < glas.socker; k++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 6 + k * 5 + sk, y - 4 - k, 3, 2); }
-    for (let k = 0; k < glas.is; k++) { ctx.fillStyle = '#c8e8f8'; ctx.fillRect(x - 5 + k * 7 + sk, y - 16 + (k % 2) * 3, 5, 5); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 5 + k * 7 + sk, y - 16 + (k % 2) * 3, 2, 2); }
-    ctx.fillStyle = '#d8343c'; ctx.fillRect(x + 6 + sk, y - 30, 2, 14);   // sugröret
+    const G = glasBild(glas.socker, glas.is); ctx.drawImage(G.img, x - G.ax + sk, y - G.ay);
     const s = $t`SOCKER ${glas.socker} · IS ${glas.is}`; ctx.fillStyle = 'rgba(20,18,26,.8)'; ctx.fillRect(x - (textW(SMALL, s) >> 1) - 4, y + 2, textW(SMALL, s) + 8, 11); ctxText(ctx, SMALL, s, x - (textW(SMALL, s) >> 1), y + 5, '#ffd23f');
   }
   function drawKnappar(ctx) {
