@@ -5,7 +5,8 @@
 // Var fjärdedel av mattan ger lön, hela mattan KLIPPT ger nästa trädgård (nya hinder, nytt hus), tre trädgårdar utan
 // en skråma = TRÄDGÅRDSMÄSTARE (bonus). Vivi står på verandan och hejar. Passets längd från planOf (shift.js).
 import { drawPerson } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix, mul } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
+import { malaTradgard, makeKlippLager, grasSprites } from './gras-art.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
@@ -107,62 +108,32 @@ export function makeJobbGras(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
+  // bilden målas en gång per trädgård (gras-art.js): villan, rabatterna, staketen, gången och det oklippta gräset
   function paintBg() {
     if (BG) return BG;
-    const T = TRADGARDAR[lawnNr % TRADGARDAR.length], Pz = new Pix(FW, FH);
-    // huset överst: panel, fönster, dörr, verandan med räcke
-    for (let y = 0; y < 40; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, mix(T.hus, mul(T.hus, 0.85), ((y % 6) === 5 ? 1 : 0) * 0.5 + (hash(x >> 3, y >> 3, 3) - 0.5) * 0.08));
-    for (let x = 0; x < FW; x++) for (let j = 0; j < 8; j++) Pz.px(x, j, mix(T.tak, mul(T.tak, 0.7), (j % 3 === 2) ? 0.8 : 0));
-    for (const wx of [110, 200, 290]) { Pz.rect(wx - 1, 13, 22, 18, 0xf4f1ea); Pz.rect(wx, 14, 20, 16, 0x8ab4d8); Pz.vl(wx + 10, 14, 16, 0xf4f1ea); Pz.hl(wx, 22, 20, 0xf4f1ea); Pz.px(wx + 1, 15, 0xc8e4f8); Pz.rect(wx - 2, 31, 24, 3, 0xd8343c); for (let k = 0; k < 4; k++) Pz.px(wx + 1 + k * 6, 30, [0xf0c030, 0xffffff, 0xe060a0, 0xf0c030][k]); }   // fönster med blomlåda
-    Pz.rect(20, 10, 56, 30, mul(T.hus, 0.8)); Pz.rect(40, 16, 14, 24, 0x5a3a20); Pz.px(51, 29, 0xf0c030);   // verandan + dörren
-    for (let x = 18; x < 78; x += 4) Pz.rect(x, 34, 2, 6, 0xf4f1ea); Pz.hl(18, 33, 60, 0xf4f1ea);
-    Pz.rect(0, 40, FW, 8, 0x8a8a80); Pz.hl(0, 40, FW, 0xa8a8a0); Pz.hl(0, 47, FW, 0x6a6a62);   // sockeln/trappsteget
-    // runt gräsmattan: rabatter med blommor till vänster och höger, grusgången nederst, spjälstaketet
-    for (let y = 48; y < FH; y++) for (let x = 0; x < FW; x++) { if (x >= LAWN.x0 && x < LAWN.x1 && y < LAWN.y1) continue; Pz.px(x, y, y >= LAWN.y1 ? mix(0xc8b890, 0xb8a880, hash(x, y, 4) * 0.6) : mix(0x4a3a2a, 0x5a4a34, hash(x >> 1, y >> 1, 5) * 0.6)); }
-    for (let k = 0; k < 60; k++) { const sx = hash(k, 1, 6) < 0.5 ? 6 + hash(k, 2, 6) * 60 : LAWN.x1 + 14 + hash(k, 2, 6) * 60, sy = 54 + hash(k, 3, 6) * 100; Pz.rect(sx | 0, sy | 0, 2, 2, [0xd8343c, 0xf0c030, 0xe060a0, 0xffffff, 0x3a7bd5][k % 5]); Pz.px(sx | 0, (sy | 0) + 2, 0x3e8a3a); }
-    for (const fx of [LAWN.x0 - 8, LAWN.x1 + 6]) for (let y = 50; y < LAWN.y1; y += 7) { Pz.rect(fx, y, 3, 6, 0xf4f1ea); Pz.px(fx + 1, y - 1, 0xffffff); }
-    for (const fx of [LAWN.x0 - 8, LAWN.x1 + 6]) { Pz.vl(fx + 1, 50, LAWN.y1 - 50, 0xe8e4dc); }
-    // gräsmattan: oklippt – mörkare, tuvor och små blommor
-    for (let y = LAWN.y0; y < LAWN.y1; y++) for (let x = LAWN.x0; x < LAWN.x1; x++) { const h = hash(x, y, 7); Pz.px(x, y, mix(0x2e7a2e, 0x3e9a3a, hash(x >> 1, y >> 1, 8) * 0.7 + (h - 0.5) * 0.2)); if (h > 0.96) Pz.px(x, y, 0x58b050); if (h < 0.006) Pz.px(x, y, [0xffffff, 0xf0c030][(x + y) & 1]); }
-    // hindren som ligger i marken (rabatt och spridarens cirkel), träd/tomtar/stenar ritas levande
-    for (const h of hinder) {
-      if (h.t === 'rabatt') { for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) Pz.px(x, y, mix(0x4a3020, 0x5a3a28, hash(x, y, 9) * 0.5)); Pz.box(h.x - 1, h.y - 1, h.w + 2, h.h + 2, 0xa8a090); for (let k = 0; k < h.w * h.h / 24; k++) { const fx = h.x + 2 + ((hash(k, 1, 10) * (h.w - 4)) | 0), fy = h.y + 2 + ((hash(k, 2, 10) * (h.h - 4)) | 0); Pz.rect(fx, fy, 2, 2, [0xd8343c, 0xf0c030, 0xe060a0, 0xffffff][k % 4]); Pz.px(fx, fy + 2, 0x3e8a3a); } }
-    }
-    // HUD-remsan nederst
-    for (let y = 176; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
-    BG = Pz.flush(); return BG;
+    BG = malaTradgard(TRADGARDAR[lawnNr % TRADGARDAR.length], lawnNr, hinder, LAWN, FW, FH);
+    return BG;
   }
-  let SPR = null;
-  function sprites() {
-    if (SPR) return SPR;
-    const mk = (w, h, fn) => { const Pz = new Pix(w, h); fn(Pz); return Pz.flush(); };
-    SPR = {
-      sida: mk(18, 12, (Pz) => { Pz.rect(2, 3, 13, 6, 0xd8343c); Pz.hl(2, 3, 13, 0xf07a7a); Pz.rect(10, 1, 6, 3, 0x3a3a42); Pz.rect(1, 8, 4, 4, 0x1a1414); Pz.rect(12, 8, 4, 4, 0x1a1414); Pz.px(2, 9, 0x6a6a72); Pz.px(13, 9, 0x6a6a72); Pz.rect(0, 5, 2, 2, 0x8a8a94); }),
-      fram: mk(14, 12, (Pz) => { Pz.rect(1, 2, 12, 7, 0xd8343c); Pz.hl(1, 2, 12, 0xf07a7a); Pz.rect(4, 0, 6, 2, 0x3a3a42); Pz.rect(0, 8, 3, 4, 0x1a1414); Pz.rect(11, 8, 3, 4, 0x1a1414); Pz.rect(5, 9, 4, 2, 0x1a1414); }),
-      tomte: mk(10, 13, (Pz) => { Pz.rect(3, 0, 4, 5, 0xd8343c); Pz.px(4, 0, 0xf07a7a); Pz.rect(2, 5, 6, 3, 0xf1c7a3); Pz.rect(2, 8, 6, 4, 0x3a7bd5); Pz.rect(1, 7, 8, 2, 0xf4f1ea); Pz.rect(3, 12, 4, 1, 0x1a1414); }),
-      tomteValt: mk(14, 8, (Pz) => { Pz.rect(0, 2, 5, 4, 0xd8343c); Pz.rect(5, 1, 3, 6, 0xf1c7a3); Pz.rect(8, 2, 4, 6, 0x3a7bd5); Pz.rect(7, 1, 2, 7, 0xf4f1ea); Pz.rect(12, 3, 1, 4, 0x1a1414); }),
-      sten: mk(16, 9, (Pz) => { for (let y = 0; y < 9; y++) { const w = Math.round(8 * Math.sqrt(1 - ((y - 5) / 6) ** 2)); Pz.hl(8 - w, y, w * 2, y < 3 ? 0xa8a8b0 : y < 6 ? 0x8a8a94 : 0x5a5a66); } }),
-      trad: mk(30, 34, (Pz) => { Pz.rect(13, 22, 4, 10, 0x5a3a20); Pz.vl(13, 22, 10, 0x8a6a40); for (let y = 0; y < 24; y++) { const w = Math.round(14 * Math.sqrt(1 - ((y - 11) / 12) ** 2)); for (let x = 15 - w; x < 15 + w; x++) Pz.px(x, y, mix(0x2a6e2e, 0x58b050, hash(x, y, 11) * 0.8 + (x < 12 ? 0.15 : 0))); } for (let k = 0; k < 6; k++) Pz.rect(6 + ((hash(k, 1, 12) * 18) | 0), 4 + ((hash(k, 2, 12) * 14) | 0), 2, 2, 0xd8343c); }),
-      spridare: mk(8, 7, (Pz) => { Pz.rect(3, 2, 2, 4, 0x3a3a42); Pz.rect(1, 0, 6, 3, 0x8a8a94); Pz.px(3, 0, 0xc8c8d0); Pz.rect(0, 6, 8, 1, 0x2a6e2e); }),
-    };
-    return SPR;
-  }
+  const sprites = grasSprites;
+  const KLIPPT = makeKlippLager(LAWN);
   function drawLawn(ctx) {
-    // klippta rutor: ljusare med ränder efter radens riktning
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      if (cells[r * COLS + c] !== 1) continue;
-      ctx.fillStyle = (r & 1) ? '#5cb858' : '#52ac4e'; ctx.fillRect(LAWN.x0 + c * 8, LAWN.y0 + r * 8, 8, 8);
-      ctx.fillStyle = (r & 1) ? '#66c460' : '#4aa046'; ctx.fillRect(LAWN.x0 + c * 8, LAWN.y0 + r * 8 + ((c + r) & 1) * 4, 8, 1);
-    }
-    for (const k of klipp) { ctx.fillStyle = k.t < 0.4 ? '#8ae08a' : '#58b050'; ctx.fillRect(Math.round(k.x), Math.round(k.y), 1, 1); }
+    // klippta rutor: ljusa och mörka ränder, kortklippt; det höga gräset skuggar kanten (cachat lager, bara nya rutor ritas)
+    KLIPPT.draw(ctx, cells, lawnNr);
+    for (const k of klipp) { ctx.fillStyle = k.t < 0.4 ? '#a8d070' : '#6daf4b'; ctx.fillRect(Math.round(k.x), Math.round(k.y), 1, 1); }
+  }
+  // markskugga: en platt oval i två steg (ljuset uppifrån vänster lägger den lite åt höger)
+  function skugga(ctx, x, y, rx) {
+    x = Math.round(x); y = Math.round(y);
+    ctx.fillStyle = 'rgba(10,12,24,.22)'; ctx.fillRect(x - rx, y - 1, rx * 2 + 1, 3); ctx.fillRect(x - rx + 2, y - 2, rx * 2 - 3, 5);
+    ctx.fillStyle = 'rgba(10,12,24,.12)'; ctx.fillRect(x - rx + 2, y - 1, rx * 2 - 3, 3);
   }
   function drawHinder(ctx) {
     const S = sprites();
     const items = hinder.filter((h) => h.t !== 'rabatt').map((h) => ({ fy: h.y, draw: () => {
-      if (h.t === 'tomte') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(h.x - 4, h.y, 9, 2); if (h.valt) ctx.drawImage(S.tomteValt, h.x - 6, h.y - 6); else ctx.drawImage(S.tomte, h.x - 5, h.y - 12); }
-      else if (h.t === 'sten') ctx.drawImage(S.sten, h.x - 8, h.y - 6);
-      else if (h.t === 'trad') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(h.x - 8, h.y + 1, 17, 2); ctx.drawImage(S.trad, h.x - 15, h.y - 31); }
-      else if (h.t === 'spridare') { ctx.drawImage(S.spridare, h.x - 4, h.y - 5); const a = t * 2.4; for (let k = 0; k < 8; k++) { const u = (k / 8 + t * 0.5) % 1, r = 6 + u * 18; ctx.fillStyle = `rgba(200,230,255,${(0.9 - u * 0.8).toFixed(2)})`; ctx.fillRect(Math.round(h.x + Math.cos(a) * r), Math.round(h.y - 3 + Math.sin(a) * r * 0.5 - Math.sin(u * Math.PI) * 6), 1, 1); } }
+      if (h.t === 'tomte') { skugga(ctx, h.x + 1, h.y + 1, 5); if (h.valt) ctx.drawImage(S.tomteValt, h.x - 8, h.y - 7); else ctx.drawImage(S.tomte, h.x - 7, h.y - 14); }
+      else if (h.t === 'sten') ctx.drawImage(S.sten, h.x - 9, h.y - 8);
+      else if (h.t === 'trad') ctx.drawImage(S.trad, h.x - 16, h.y - 34);
+      else if (h.t === 'spridare') { skugga(ctx, h.x + 1, h.y + 2, 4); ctx.drawImage(S.spridare, h.x - 6, h.y - 7); const a = t * 2.4; for (let k = 0; k < 8; k++) { const u = (k / 8 + t * 0.5) % 1, r = 6 + u * 18; ctx.fillStyle = `rgba(200,230,255,${(0.9 - u * 0.8).toFixed(2)})`; ctx.fillRect(Math.round(h.x + Math.cos(a) * r), Math.round(h.y - 3 + Math.sin(a) * r * 0.5 - Math.sin(u * Math.PI) * 6), 1, 1); } }
     } }));
     return items;
   }
@@ -171,8 +142,8 @@ export function makeJobbGras(A, { onDone } = {}) {
     const px = mower.dir === 'left' ? mower.x + 10 : mower.dir === 'right' ? mower.x - 10 : mower.x, py = mower.dir === 'up' ? mower.y + 12 : mower.dir === 'down' ? mower.y - 10 : mower.y + 3;
     const rorlig = (mower.mal || mower.kor) && hitT <= 0 && bytT <= 0, frame = rorlig ? [1, 3, 2, 3][Math.floor(t * 7) % 4] : 0;
     const look = A.avatar?.look || VIVI.look;
-    if (mower.dir === 'up') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(mower.x - 6, mower.y + 1, 13, 2); ctx.drawImage(S.fram, mower.x - 7, mower.y - 8); drawPerson(ctx, px, py, look, 'up', frame); }
-    else { drawPerson(ctx, px, py, look, mower.dir, frame); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(mower.x - 7, mower.y + 1, 15, 2); if (sida) { ctx.save(); if (mower.dir === 'left') { ctx.translate(mower.x + 9, 0); ctx.scale(-1, 1); ctx.drawImage(S.sida, 0, mower.y - 8); } else ctx.drawImage(S.sida, mower.x - 9, mower.y - 8); ctx.restore(); } else ctx.drawImage(S.fram, mower.x - 7, mower.y - 8); }
+    if (mower.dir === 'up') { skugga(ctx, mower.x + 1, mower.y + 2, 8); ctx.drawImage(S.fram, mower.x - 8, mower.y - 9); drawPerson(ctx, px, py, look, 'up', frame); }
+    else { drawPerson(ctx, px, py, look, mower.dir, frame); skugga(ctx, mower.x + 1, mower.y + 2, 9); if (sida) { ctx.save(); if (mower.dir === 'left') { ctx.translate(Math.round(mower.x) + 10, 0); ctx.scale(-1, 1); ctx.drawImage(S.sida, 0, Math.round(mower.y) - 9); } else ctx.drawImage(S.sida, Math.round(mower.x) - 10, Math.round(mower.y) - 9); ctx.restore(); } else ctx.drawImage(S.fram, mower.x - 8, mower.y - 9); }
     if (hitT > 0 && (Math.floor(t * 10) & 1)) { ctxText(ctx, SMALL, '!', mower.x + 10, mower.y - 22, '#ff6a6a'); }
   }
   function drawVivi(ctx) {
