@@ -6,6 +6,15 @@
 - Tester: `tools/dejt-test.mjs`, `tools/brollop-test.mjs` (SHOTS=<mapp> sparar bilder). Översättningar: paket 138.
 - Fälla: `tools/i18n-in.mjs` skriver om ALLA gamla `ut`-filer från `svar` – återställ dem med git och behåll bara det nya paketet.
 - Pushservern (`server/kbk-push`) måste vara driftsatt med `/van/rel`, annars når dejtinbjudningar bara vänner som är inne.
+  **Driftsatt 21 dec ~16:05** (version 60fbce3a, `node test.mjs` allt grönt). `/` och `/onskemal/lista` svarar som förut.
+- **Tacket:** önskan kom från **Nani** (oid mxu9ubxe442t). Pixelposten nr 4 (`js/core/tidning.js` `karleksSidan`) tackar henne,
+  och hennes berättelse ligger i `js/data/onskemal.js` (id `nani`, bilderna `assets/onskemal/dejt|brollop|konfetti.jpg`).
+  Önskemålet delades: mxu9ubxe442t = relationer, bröllop och dejtställen (sätts `klart --ver 0.197.0` när släppet är ute),
+  mxxflzje5xdh = resten (strand, hotell, köpcentrum, läkare/lärare), i kön under Nani. Översättningar: paket 139.
+- **Hjärtköpen** (onske.guld/onske.silver) står WAITING_FOR_REVIEW hos Apple sedan 19 dec. Tills de är godkända visar knappen
+  «kommer snart» (onskemal.js `priserSvar`, provet 6b i `tools/onskemal-test.mjs`). Inget att göra i koden när Apple godkänt.
+- **Fälla:** släppcommiten bdf9f5b var taggad v0.197.0 men inte pushad. `release.mjs` gjorde då 0.198.0. Den ångrades, och
+  ändringarna lades i 83baba3 med taggen v0.197.0 flyttad dit. Kolla `git tag -l` och Pages-versionen innan `release.mjs`.
 
 # Tillägg 2026-12-21 – Landet i ny grafik (v0.196.0)
 
