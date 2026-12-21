@@ -45,6 +45,7 @@ import { SPECIES, drawPet, drawPetIcon, petBox, breedOf, ICON_W, ICON_H } from '
 import { PET_ITEMS, drawPetItem, drawItemIcon } from '../pets/items.js';
 import { petStore, MAX_PETS, TOYS_FOR } from '../pets/sim.js';
 import { $t, $n } from '../core/i18n.js';
+import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
 
 let VW = 384;                          // skärmens bredd i spelpixlar – följer skärmen (mobilfyllning, viewMax)
 const W = 768, H = 216, WALL_Y = 70;   // butikens storlek, väggens underkant
@@ -1683,6 +1684,7 @@ function openPetDialog(A, basePet, { onBuy } = {}) {
     const inv0 = { ...store.inventory };
     const p = store.adopt(sp, breed, sex, (name || '').trim(), g.home, { day: g.day });
     if (!p) { toast(store.lastError || $t('Det gick inte att köpa djuret.'), 'bad'); play('fel'); return; }
+    djurAdopterat(sp, 'djuraffar');
     const gifts = ['matskal', 'koppel'].filter((k) => (store.inventory[k] | 0) > (inv0[k] | 0));
     const extras = [...checked];
     for (const k of extras) store.buyItem(k);

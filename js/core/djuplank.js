@@ -14,7 +14,7 @@ const RUMMEN = { rymd: 'rymd', jul: 'vardagsrum' };
 export function djuplankOppna(A, url) {
   const m = /^(?:pixelcity:\/\/|\/?)([a-z]+)(?:\/([a-z]+))?/i.exec(String(url || '').trim());
   if (m && m[1].toLowerCase() === 'petmode' && A?.openPetmode) {   // 🐾 pixelcity://petmode – App Store-händelsen "Pet mode"
-    if (!['petmode', 'petaffar'].includes(A.sceneName)) import('./menu.js').then((x) => { x.close?.(); A.openPetmode(); }).catch(() => A.openPetmode());
+    if (!['petmode', 'petaffar'].includes(A.sceneName)) import('./menu.js').then((x) => { x.close?.(); A.openPetmode('lank'); }).catch(() => A.openPetmode('lank'));
     return true;
   }
   if (m && m[1].toLowerCase() === 'julkalender' && A) {

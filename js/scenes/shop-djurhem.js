@@ -20,6 +20,7 @@ import { petStore, MAX_PETS } from '../pets/sim.js';
 import { $t } from '../core/i18n.js';
 import { tavla, affisch, anslagstavla, vaggklocka, hyllplan, burkrad, eluttag, brandslackare, dorrmatta, leksaker, ritaKrukvaxt, ritaPapperskorg, ritaVattenautomat, lysror, ritaLampsken } from '../tassbacken/inne-kit.js';   // 🧰 inredningen (v0.134)
 import { propKit } from '../city/props.js';
+import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
 
 const W = 560, H = 216, WALL_Y = 72;
 const DOOR = { x0: 14, x1: 46 };
@@ -190,6 +191,7 @@ export function makeShopDjurhem(A) {
     if (!p) { toast(S.lastError || $t('Det gick inte att adoptera.'), 'bad'); return; }
     g.money -= ADOPTION;
     g.djurhem.adopterade.push(d.id + ':' + vecka());
+    djurAdopterat(d.species, 'djurhem');
     lage.delete(d.id);
     const h = g.glad?.(12, $t('Du adopterade ett djur'), 'adoption', 12) || 0;
     g.save();

@@ -19,6 +19,7 @@ import { pmStore, pmSpara, pmAdoptera, prisFor, emo, hjarta, knapp, traff } from
 import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { pmKopIn } from '../pets/petmode-lager.js';
 import { gavoText } from '../pets/petmode-extra.js';
+import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
 
 const FH = 216, GOLV = 126, GANG = 186;          // väggens nederkant, och raden figuren går på
 const HYLLOR = [46, 74, 102];                    // hyllplanens y (sakernas fot)
@@ -334,6 +335,7 @@ export function makePetaffar(A, opts = {}) {
         const n = (dlg.querySelector('[data-namn]')?.value || '').trim().slice(0, 12) || namn;
         const r = pmAdoptera({ species: sp, breed: ras.id, sex, namn: n }); if (!r) return;
         djurStartAdopterad(sp);   // 📊 start_forsta_djur: sekunder från valet i första rutan
+        djurAdopterat(sp, 'petaffar');
         play('fanfare'); hej = 0;
         const fick = r.fick.map((id) => sakAv(id)?.namn).filter(Boolean);
         openModal($t`🎉 ${esc(r.p.namn)} följer med dig hem!`, `<p>${$t`${esc(r.p.namn)} är en liten unge än och behöver mat, vatten, lek, sömn och massor av gos.`}</p>${fick.length ? `<p>${$t('Du får med dig:')} <b>${esc(fick.join(', '))}</b></p>` : ''}`, [

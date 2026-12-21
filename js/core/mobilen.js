@@ -66,7 +66,7 @@ const APPAR = [
   { id: 'vecka', src: 'hud-week', ik: 'vecka', namn: $t('Veckan') },
   { id: 'dagbok', src: 'hud-diary', ik: 'dagbok', namn: $t('Dagboken') },
   { id: 'nyheter', src: 'hud-version', ik: 'nyheter', namn: $t('Nyheter') },
-  { id: 'petmode', fn: (A) => A.openPetmode?.(), ik: 'petmode', namn: $t('Pet mode') },   // 🐾 djuren – tillbaka hit när man lämnar
+  { id: 'petmode', fn: (A) => A.openPetmode?.('mobil'), ik: 'petmode', namn: $t('Pet mode') },   // 🐾 djuren – tillbaka hit när man lämnar
   { id: 'dockskap', fn: (A) => A.openDockskap?.(), ik: 'dockskap', namn: $t('Dockskåp') },   // 🧸 lekläget
   { id: 'butik', fn: (A) => openButik(A), ik: 'butik', namn: $t('Butik'), syns: () => butikFinns() },   // bara i appen
   { id: 'installningar', ik: 'kugge', namn: $t('Inställningar') },
