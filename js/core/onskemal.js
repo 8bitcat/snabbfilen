@@ -33,7 +33,7 @@ export function onskeVem() {
 }
 const sparad = () => { try { return JSON.parse(localStorage.getItem(K_LISTA) || 'null'); } catch { return null; } };
 
-let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '', oppnaGuld = '', kopUpptagen = false;
+let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '', oppnaGuld = '', kopUpptagen = false, priserSvar = false;
 
 const STATUS = () => ({
   granskas: { ikon: '⏳', text: $t('Granskas') },
@@ -74,7 +74,8 @@ function guldDel(o) {
   if (!butikFinns() || !['granskas', 'ko', 'byggs'].includes(o.status)) return '';
   const knapp = `<button class="btn btn-small ow-guldknapp" data-guld="${esc(o.oid)}" aria-expanded="${oppnaGuld === o.oid}">🥇 ${$t('Flytta fram')}</button>`;
   if (oppnaGuld !== o.oid) return knapp;
-  const val = (id, ikon, namn) => { const pris = onskePris(id); return `<button class="btn btn-small ow-guldkop ${pris && !kopUpptagen ? 'btn-go' : ''}" data-kopa="${id}" data-oid="${esc(o.oid)}" ${pris && !kopUpptagen ? '' : 'disabled'}>${ikon} ${namn} · <span class="ow-pris">${pris || '…'}</span></button>`; };
+  // Apple har svarat men saknar priset = köpet är inte godkänt än (granskas hos Apple): säg det i stället för «…»
+  const val = (id, ikon, namn) => { const pris = onskePris(id); return `<button class="btn btn-small ow-guldkop ${pris && !kopUpptagen ? 'btn-go' : ''}" data-kopa="${id}" data-oid="${esc(o.oid)}" ${pris && !kopUpptagen ? '' : 'disabled'}>${ikon} ${namn} · <span class="ow-pris">${pris || (priserSvar ? $t('kommer snart') : '…')}</span></button>`; };
   return `${knapp}<div class="ow-guld">
       <p>${$t('🥇 Guldhjärta: önskemålet hamnar först i kön och arbetet med det börjar direkt.')}</p>
       <p>${$t('🥈 Silverhjärta: önskemålet flyttas fram före dem med vanliga hjärtan.')}</p>
@@ -136,7 +137,7 @@ function rita() {
     play('click'); oppnaGuld = oppnaGuld === b.dataset.guld ? '' : b.dataset.guld;
     const fram = () => document.querySelector('#modal .ow-guld')?.scrollIntoView({ block: 'nearest' });
     rita(); fram();
-    if (oppnaGuld) onskePriser().then(() => { if (oppen()) { rita(); fram(); } });
+    if (oppnaGuld) onskePriser().then((ok) => { priserSvar = priserSvar || ok; if (oppen()) { rita(); fram(); } });
   }));
   dlg.querySelectorAll('[data-kopa]').forEach((b) => (b.onclick = () => kopHjarta(b.dataset.kopa, b.dataset.oid)));
   const ta = dlg.querySelector('#ow-text');

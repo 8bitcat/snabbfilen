@@ -15,6 +15,10 @@
 //     ladugården och gårdsbutiken för båda), sedan djurNET-katterna som går att sälja eller ta bort igen och Nanis
 //     önskemål med knappen 💌 Önskemål. Djurkontrollen och knappen står kvar för den som har djur kvar att hämta.
 //     Inga hjärtan nämns (de ligger hos Apple för granskning).
+//   • Nr 4 (Carl 2026-12-21: «läsa vem som önskade det och ge credits i tidningen och i önskelistan»): förstasidan tackar
+//     Nani, som önskade dejter, att bli ihop och bröllop, med bilder från dejten och bröllopet i Söderkyrkan. Hennes
+//     artikel från Nr 3 är borta (önskan är uppfylld). Resten av hennes önskan (strand, hotell, köpcentrum, fler jobb)
+//     står på önskelistan, med knappen 💌 Skriv ett önskemål.
 import { $t } from './i18n.js';
 import { openModal, modalOpen, esc } from './ui.js';
 import { ikonURL } from './pixikon.js';
@@ -27,7 +31,7 @@ import { drawPerson, makeLook } from './people.js';
 import { openOnskemal } from './onskemal.js';   // 💌 knappen i önskemålsartikeln (Nr 3)
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-20-3', nr: 3, datum: new Date(2026, 11, 20) };
+export const NUMMER = { id: '2026-12-21-4', nr: 4, datum: new Date(2026, 11, 21) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -39,16 +43,6 @@ export const tidningOlast = () => ls.get(LAST_KEY) !== NUMMER.id;
 // { rubrik, ingress, text: [stycken], bilder: [[src, bildtext]], stor }
 function artiklar() {
   return [
-    {
-      id: 'onskan', rubrik: $t`${'Nani'} önskar bröllop, bio och fler jobb`,
-      ingress: $t`Önskemålen fortsätter att komma in. Det senaste är från ${'Nani'}, som vill kunna bli kär och gifta sig i Pixelcity.`,
-      text: [
-        $t`${'Nani'} önskar också fler ställen att gå på dejt – bio, restaurang och park – och fler platser att besöka, som en strand, ett hotell och ett köpcentrum. Dessutom fler jobb, som läkare och lärare.`,
-        $t('En del finns redan: Neonklubben för den som vill dansa, polisjobbet med tjuvjakt och de nya kläderna, frisyrerna och dräkterna. Resten står på önskelistan.'),
-      ],
-      bilder: [],
-      knapp: { text: $t('Vad önskar du dig? Skriv till Pixelcity – alla önskemål blir lästa.'), html: `<button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button>` },
-    },
     {
       id: 'djurnet', rubrik: $t('Katterna på djurNET är fria igen'),
       ingress: $t('Annonser som hade gått ut fastnade, och djuren gick varken att sälja eller ta tillbaka. Nu är felet lagat.'),
@@ -166,6 +160,23 @@ function djurkontrollen() {
     </article>`;
 }
 
+// 💕 Nr 4: Nanis önskan om dejter och bröllop är uppfylld
+function karleksSidan() {
+  const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'nani')?.namn || 'Nani');
+  return `<article class="tn-forsta" data-art="karlek">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL UPPFYLLT')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade kärlek – nu kan man gifta sig i Pixelcity`}</h3>
+      <p class="tn-ingress">${$t`Tack, ${namn}! Du önskade att man skulle kunna gå på dejt, bli ihop och gifta sig. Nu finns allt det i staden.`}</p>
+      ${bild(['assets/onskemal/dejt.jpg', $t('Första dejten vid Kaféet. Hjärtan i luften när båda är på plats.')])}
+      <p>${$t('Öppna 💕 Dejter i mobilen och bjud en vän på dejt. Välj ställe och tid: Kaféet, Glasståndet i parken, Bio Pixel, Pizzeria Napoli, Musikpaviljongen eller Neonklubben. Telefonen påminner er en kvart innan.')}</p>
+      <p>${$t('Möts ni vid dörren blir ni gladare, och efter en dejt kan ni bli ihop. Den som vill kan sedan fria.')}</p>
+      ${bild(['assets/onskemal/brollop.jpg', $t('Vigseln i Söderkyrkan: prästen, löftena och kyssen inför hela staden.')])}
+      <p>${$t('Bröllopet hålls i Söderkyrkan. Alla som är inne i världen blir bjudna, sitter i bänkarna och jublar. Efter kyssen går brudparet ut i ett regn av konfetti.')}</p>
+      ${bild(['assets/onskemal/konfetti.jpg', $t('Konfetti utanför Söderkyrkan när brudparet kommer ut.')])}
+      <div class="tn-ruta"><b>${$t`${namn} önskade också en strand, ett hotell, ett köpcentrum och jobb som läkare och lärare. De står kvar på önskelistan. Vad önskar du dig?`}</b><button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button></div>
+    </article>`;
+}
+
 // 🚜 Nr 3: Gården blir gemensam för den som bor ihop
 function gardSidan() {
   const o = inbyggdaUppfyllda().find((x) => x.id === 'cheyenne');
@@ -207,6 +218,7 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
+    ${karleksSidan()}
     ${gardSidan()}
     ${djurkontrollen()}
     ${forstaSidan()}
@@ -224,7 +236,7 @@ export function openTidning() {
   const dlg = openModal('📰 ' + $t('Pixelposten'), html());
   const dh = dlg?.querySelector?.('[data-djurhem]');   // 🐾 Djurkontrollen: djuren hem
   if (dh) dh.onclick = () => { play('click'); if (borttappade().length) openBorttappade(A, { namn: A?.avatar?.name || '', klar: () => openTidning() }); };
-  const ok = dlg?.querySelector?.('[data-onskemal]');   // 💌 Nanis artikel: skriv ett eget önskemål
+  const ok = dlg?.querySelector?.('[data-onskemal]');   // 💌 Nanis förstasida: skriv ett eget önskemål
   if (ok) ok.onclick = () => { play('click'); openOnskemal(); };
   uppdatera();
 }

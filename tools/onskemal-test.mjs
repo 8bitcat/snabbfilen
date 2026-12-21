@@ -126,6 +126,34 @@ const eng = await yta();
 ok(!/önskade|Det här fick/.test(eng) && /4EHIS/.test(eng), `engelska: berättelsen är översatt («${eng.split('\n').find((r) => /4EHIS/.test(r)) || ''}», knappen «${engKnapp}»)`);
 await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
 
+// ---------- 6b. hjärtköpen ligger hos Apple för granskning: Apple svarar utan dem → «kommer snart», inte «…» (Carl 21 dec) ----------
+{
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const q = await ctx3.newPage();
+  q.on('pageerror', (e) => errs.push('app (granskas): ' + e.message));
+  await q.addInitScript(() => {
+    window.Capacitor = { isNativePlatform: () => true, Plugins: { NativePurchases: {
+      getProducts: async ({ productIdentifiers }) => ({ products: productIdentifiers.filter((id) => !/onske/.test(id)).map((id) => ({ identifier: id, title: id, priceString: '10,00 kr' })) }),
+      purchaseProduct: async () => { throw new Error('ska inte anropas'); },
+      restorePurchases: async () => {}, getPurchases: async () => ({ purchases: [] }), addListener: async () => ({ remove() {} }),
+    } } };
+  });
+  await q.route('https://ow.test/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, ko: S.ko, mina: [], uppfyllda: [] }) }));
+  const qu = async (fn, ms = 12000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await q.evaluate(fn).catch(() => false)) return true; await q.waitForTimeout(100); } return false; };
+  await q.goto(URL0 + '&app=1');
+  await q.evaluate(() => { localStorage.setItem('snabbfilen_lang', 'sv'); localStorage.setItem('snabbfilen_tips_hus', '1'); });
+  await q.reload();
+  await qu(() => !!document.querySelector('[data-onskemal]'), 20000);
+  await q.evaluate(() => document.querySelector('[data-onskemal]').click());
+  await qu(() => !!document.querySelector('#modal [data-flik="ko"]'));
+  await q.evaluate(() => document.querySelector('#modal [data-flik="ko"]').click());
+  await qu(() => !!document.querySelector('#modal [data-guld="a1"]'));
+  await q.evaluate(() => document.querySelector('#modal [data-guld="a1"]').click());
+  ok(await qu(() => [...document.querySelectorAll('#modal .ow-pris')].length === 2 && [...document.querySelectorAll('#modal .ow-pris')].every((s) => s.textContent === 'kommer snart')), 'appen, köpen granskas hos Apple: «kommer snart» i stället för «…»');
+  ok(await q.evaluate(() => [...document.querySelectorAll('#modal [data-kopa]')].every((b) => b.disabled)), 'appen, köpen granskas: knapparna går inte att trycka på');
+  await ctx3.close();
+}
+
 // ---------- 7. 🥇🥈 guld- och silverhjärtan i appen (låtsad StoreKit) ----------
 {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });

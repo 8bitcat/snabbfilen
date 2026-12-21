@@ -62,13 +62,15 @@ ok(!/guldhjärta|silverhjärta|App Store/i.test(t?.text || ''), 'tidningen sälj
 if (SHOT) await p.screenshot({ path: `${SHOT}/tidning-2-oppen.png` });
 if (SHOT) { await p.evaluate(() => { const b = document.querySelector('#modal .dlg-body'); b.scrollTop = 900; }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-3-artiklar.png` }); }
 
-// 2a. Nr 3 (Carl 20 dec: «Skriv i tidningen igen..»): Gården som sambor delar överst, djurNET-katterna och Nanis önskemål
-const n3 = await p.evaluate(() => { const arts = [...document.querySelectorAll('#modal .tidning article')]; const g = arts[0]; return { forst: g?.dataset.art, gardBild: !!g?.querySelector('img[src$="gard.jpg"]')?.naturalWidth, gardText: g?.textContent || '', ordning: arts.slice(0, 3).map((a) => a.dataset.art).join(','), djurnet: /Katterna på djurNET/.test(document.querySelector('#modal [data-art="djurnet"]')?.textContent || ''), nani: /Nani/.test(document.querySelector('#modal [data-art="onskan"]')?.textContent || ''), knapp: !!document.querySelector('#modal [data-art="onskan"] [data-onskemal]') }; });
-ok(n3.forst === 'gard' && n3.gardBild && /Gården blir gemensam/.test(n3.gardText) && /4EHIS/.test(n3.gardText), 'Nr 3: förstasidan är «Gården blir gemensam» med bild, och 4EHIS står med');
-ok(n3.ordning === 'gard,djurkontrollen,forsta', `Djurkontrollen står kvar efter Gården (${n3.ordning})`);
+// 2a. Nr 4 (Carl 21 dec: «ge credits i tidningen»): Nanis dejter och bröllop överst, sedan Gården (Nr 3) och Djurkontrollen
+const n3 = await p.evaluate(() => { const arts = [...document.querySelectorAll('#modal .tidning article')]; const k = arts[0], g = document.querySelector('#modal [data-art="gard"]'); return { forst: k?.dataset.art, karlekText: k?.textContent || '', karlekBilder: [...(k?.querySelectorAll('img') || [])].filter((i) => i.naturalWidth).length, gardBild: !!g?.querySelector('img[src$="gard.jpg"]')?.naturalWidth, gardText: g?.textContent || '', ordning: arts.slice(0, 4).map((a) => a.dataset.art).join(','), djurnet: /Katterna på djurNET/.test(document.querySelector('#modal [data-art="djurnet"]')?.textContent || ''), knapp: !!k?.querySelector('[data-onskemal]'), gammal: !!document.querySelector('#modal [data-art="onskan"]') }; });
+ok(n3.forst === 'karlek' && /Tack, Nani/.test(n3.karlekText) && /Söderkyrkan/.test(n3.karlekText) && /Dejter/.test(n3.karlekText), 'Nr 4: förstasidan tackar Nani för dejterna och bröllopet');
+ok(n3.karlekBilder === 3, `dejten, vigseln och konfettin syns (${n3.karlekBilder} bilder)`);
+ok(n3.knapp && !n3.gammal, 'knappen 💌 Skriv ett önskemål sitter på förstasidan, Nanis gamla önskeartikel är borta');
+ok(n3.gardBild && /Gården blir gemensam/.test(n3.gardText) && /4EHIS/.test(n3.gardText), 'Gården (Nr 3) står kvar med bild, och 4EHIS står med');
+ok(n3.ordning === 'karlek,gard,djurkontrollen,forsta', `ordningen ${n3.ordning}`);
 ok(n3.djurnet, 'artikeln «Katterna på djurNET är fria igen»');
-ok(n3.nani && n3.knapp, 'Nanis önskemål med knappen 💌 Skriv ett önskemål');
-if (SHOT) { await p.evaluate(() => { document.querySelector('#modal [data-art="onskan"]').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-nr3-onskan.png` }); }
+if (SHOT) { await p.evaluate(() => { document.querySelector('#modal [data-art="karlek"]').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}/tidning-nr4-karlek.png` }); }
 await p.click('#modal [data-onskemal]'); await p.waitForTimeout(800);
 ok(/Önskemål/.test(await p.evaluate(() => document.querySelector('#modal .dlg-head')?.textContent || '')), 'knappen öppnar 💌 Önskemål');
 await p.evaluate(async () => (await import('/js/core/tidning.js')).openTidning()); await p.waitForTimeout(800);

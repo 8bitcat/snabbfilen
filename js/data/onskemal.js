@@ -28,5 +28,21 @@ export function inbyggdaUppfyllda() {
       ],
       ver: '0.194.0',
     },
+    {
+      id: 'nani',
+      namn: 'Nani',   // smeknamnet i önskemålet 19 dec (kön på servern, oid mxu9ubxe442t)
+      datum: '2026-12-21',
+      t: Date.UTC(2026, 11, 21),
+      // hennes egna ord ur önskemålet, oöversatta
+      citat: 'The ability to have relationships and get married. More places for dates, like cinemas, restaurants and parks.',
+      onskan: [$t('Att kunna bli ihop och gifta sig'), $t('Fler ställen att gå på dejt, som bio, restaurang och park')],
+      fick: [
+        { text: $t('💕 Dejter i mobilen: bjud en vän på dejt på kafé, glasstånd i parken, bio, pizzeria, paviljong eller klubb'), bild: 'assets/onskemal/dejt.jpg' },
+        { text: $t('Efter en dejt kan ni bli ihop, och den som vill kan fria'), bild: 'assets/onskemal/dejt.jpg' },
+        { text: $t('Bröllop i Söderkyrkan med präst, löften, kyss och hela staden i bänkarna'), bild: 'assets/onskemal/brollop.jpg' },
+        { text: $t('Konfetti när brudparet går ut ur kyrkan'), bild: 'assets/onskemal/konfetti.jpg' },
+      ],
+      ver: '0.197.0',
+    },
   ];
 }
