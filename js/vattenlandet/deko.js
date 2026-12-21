@@ -3,7 +3,7 @@
 // tre plattformar, flagga) och KANORNA (tjocka färgade rör på stolpar med ljusrand), staketet och vändkorset, svampfontänen,
 // badvaktstornet, solstolar och parasoller, duschen, palmer, badringar, plasket, vågorna över vågpoolen (per bildruta),
 // skyltar och hållplatsen. Cachade bilder (origo = foten), ett pixelkorn, ljuset från vänster.
-import { Pix, SMALL, text, textW, mix, mul, hash } from '../core/floor-pix.js';
+import { Pix, SMALL, text, textW, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { PENNOR, FARGER } from '../tassbacken/hus.js';
 import { KASSA, OMKLADNING, KIOSK, TORN, STAKET, VANDKORS, SVAMP, BADVAKT, DUSCH, SKYLT, HALLPLATS, VAGPOOL, KANOR, GLASS_PRIS, POMMES_PRIS, MELON_PRIS, OPPETTEXT } from './karta.js';
 import { $t } from '../core/i18n.js';
@@ -14,9 +14,30 @@ const BLA = [0x1e4a90, 0x2a6ab8, 0x3a8ad8, 0x6ab0e8, 0x9ad0f4];
 const GUL = [0x9a6c0c, 0xd8a020, 0xf0c030, 0xffe070, 0xfff0a0];
 const ROSA = [0x8a2058, 0xc04080, 0xe060a0, 0xf090c0, 0xffc0e0];
 const S = new Map();
-function bild(key, w, h, ax, ay, fn) { if (S.has(key)) return S.get(key); const P = new Pix(w, h, -ax, -ay); fn(P); const s = { img: P.flush(), ax, ay }; S.set(key, s); return s; }
+// kontur: en pixel runt bilden i en mörk ton av grannfärgen (aldrig svart); halvgenomskinliga skuggor räknas inte
+function kontur(P) {
+  const W = P.w, H = P.h, d = P.d, ny = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (d[i + 3]) continue;
+    for (const [ax, ay] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const xx = x + ax, yy = y + ay;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const j = (yy * W + xx) * 4;
+      if (d[j + 3] < 255) continue;
+      ny.push(i, mix(mul((d[j] << 16) | (d[j + 1] << 8) | d[j + 2], 0.34), 0x2a1c1e, 0.5)); break;
+    }
+  }
+  for (let k = 0; k < ny.length; k += 2) { const i = ny[k], c = ny[k + 1]; d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; d[i + 3] = 255; }
+}
+// fn ritar bilden, efter (frivillig) ritar det som inte ska ha kontur (markskuggor)
+function bild(key, w, h, ax, ay, fn, efter) { if (S.has(key)) return S.get(key); const P = new Pix(w, h, -ax, -ay); fn(P); kontur(P); efter?.(P); const s = { img: P.flush(), ax, ay }; S.set(key, s); return s; }
 const put = (ctx, s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ax, Math.round(y) - s.ay);
-const skugga = (ctx, x, y, w, a = 0.2) => { ctx.fillStyle = `rgba(40,30,60,${a})`; ctx.fillRect(Math.round(x - w / 2), Math.round(y) - 1, Math.round(w), 3); };
+// markskugga: en platt ellips i hela pixlar (varm, mörk ton), lite åt höger eftersom ljuset kommer uppifrån vänster
+const ellSkugga = (ctx, cx, cy, rx, ry, a) => { ctx.fillStyle = `rgba(42,28,34,${a})`; for (let j = -ry; j <= ry; j++) { const half = Math.round(rx * Math.sqrt(1 - (j / (ry + 0.5)) ** 2)); if (half > 0) ctx.fillRect(Math.round(cx) - half, Math.round(cy) + j, half * 2, 1); } };
+const skugga = (ctx, x, y, w, a = 0.2) => ellSkugga(ctx, x + 2, y, Math.round(w / 2) + 1, 2, a);
+// husets slagskugga: ett band under foten som smalnar av åt höger
+const husSkugga = (P, w) => { for (let y = 1; y <= 3; y++) for (let x = 1 - y; x < w + 6 - y * 2; x++) if (y < 3 || bayer(x, y) < 0.5) P.px(x, y, 0x2a1c22, 0.3); };
 const R = (ctx, c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 function fonster(P, x, y, w, h, natt) { P.rect(x - 1, y - 1, w + 2, h + 2, VIT[3]); P.rect(x, y, w, h, natt ? 0xffe8a0 : 0x8ab4d8); if (!natt) P.px(x, y, 0xc8e4f8); P.vl(x + (w >> 1), y, h, VIT[3]); }
@@ -27,7 +48,8 @@ function husBild(H, typ, natt) {
   return bild(`hus|${typ}|${natt}`, H.w + 24, H.h + 70, 12, H.h + 66, (P) => {
     const w = H.w, h = H.h, cx = w >> 1;
     if (typ === 'kassa') {
-      fyll(P, 0, -h, w - 1, 0, (X, Y) => tone(VIT, 0.78 - (X / w) * 0.06 + (hash(X >> 3, Y >> 3, 3) - 0.5) * 0.05, X, Y));
+      fyll(P, 0, -h, w - 1, 0, (X, Y) => Y > -7 ? (Y === -6 ? BLA[3] : (X + ((Y >> 1) & 1) * 3) % 6 === 0 || Y === 0 ? BLA[0] : BLA[1])   // kaklad sockel
+        : X < 2 ? VIT[4] : X > w - 3 ? VIT[1] : Y + h < 3 ? VIT[2] : VIT[3]);                                          // putsen, ljus vänsterhörn
       for (let x = 0; x < w; x += 1) P.px(x, -h + 10 + ((x >> 3) & 1 ? 0 : 1), BLA[2]);                            // en blå rand
       P.rect(-4, -h - 8, w + 8, 10, BLA[1]); P.hl(-4, -h - 8, w + 8, BLA[3]); for (let x = -4; x < w + 4; x += 6) P.rect(x, -h + 2, 4, 3, BLA[1]);   // platt tak med list och tandad kant
       const s = $t('VATTENLANDET'), tw = textW(SMALL, s); P.rect(cx - (tw >> 1) - 8, -h - 26, tw + 16, 16, BLA[0]); P.box(cx - (tw >> 1) - 8, -h - 26, tw + 16, 16, GUL[2]); text(P, SMALL, s, cx - (tw >> 1), -h - 22, GUL[3]);
@@ -40,8 +62,16 @@ function husBild(H, typ, natt) {
       fonster(P, 14, -h + 20, 18, 16, natt); fonster(P, w - 32, -h + 20, 18, 16, natt);
       const o = OPPETTEXT(), ow = textW(SMALL, o); P.rect(8, -h + 42, ow + 6, 9, 0xf4f1ea); text(P, SMALL, o, 11, -h + 44, BLA[0]);     // öppettiderna
     } else if (typ === 'omkladning') {
-      fyll(P, 0, -h, w - 1, 0, (X, Y) => tone(GUL, 0.62 - (X / w) * 0.05 + ((Y + h) % 14 === 0 ? -0.1 : 0) + (hash(X >> 3, Y >> 3, 4) - 0.5) * 0.05, X, Y));
-      for (let j = 0; j < 10; j++) P.hl(-6 + j, -h - 10 + j, w + 12 - j * 2, j % 2 ? 0x8a6a40 : 0xa88450);                        // lågt sadeltak
+      fyll(P, 0, -h, w - 1, 0, (X, Y) => {                                                                                // liggande panel
+        if (Y > -5) return Y === -4 ? STEN[3] : Y === 0 ? STEN[0] : STEN[2];                                              // gjuten sockel
+        const r = (Y + h) % 4;
+        return X < 2 ? GUL[4] : X > w - 3 ? GUL[1] : Y + h < 3 ? GUL[1] : r === 3 ? GUL[1] : r === 0 ? GUL[3] : GUL[2];
+      });
+      for (let j = 0; j < 10; j++) for (let x = -6 + j; x < w + 6 - j; x++) {                                             // lågt sadeltak med pannrader
+        const kx = x - (-6 + j), kw = w + 12 - j * 2;
+        P.px(x, -h - 10 + j, j === 0 ? TRA[4] : kx === 0 ? TRA[3] : kx === kw - 1 ? TRA[0] : j % 3 === 2 ? TRA[1] : x < (w >> 1) ? TRA[3] : TRA[2]);
+      }
+      P.hl(-6, -h, w + 12, TRA[0]);
       const dw = H.door.x1 - H.door.x0, dx = H.door.x0 - H.x;
       P.rect(dx - 1, -34, dw + 2, 34, BLA[0]); P.rect(dx + 1, -32, dw - 4, 30, BLA[2]); P.px(dx + dw - 5, -17, MASS[3]);
       spr(P, dx + 2, -28, ['.w.w.', 'wwwww', '.www.', '.w.w.', '.w.w.'], { w: 0xffffff }); spr(P, dx + dw - 10, -28, ['.w.w.', 'wwwww', '.www.', '.w.w.', '..w..'], { w: 0xffffff });   // figurerna på dörren
@@ -50,7 +80,8 @@ function husBild(H, typ, natt) {
       P.rect(w - 30, -h + 24, 3, 14, JARN[2]); P.rect(w - 27, -h + 24, 12, 10, BLA[3]); P.rect(w - 27, -h + 26, 12, 2, BLA[1]);
       fonster(P, 36, -h + 22, 12, 8, natt); fonster(P, w - 48, -h + 22, 12, 8, natt);
     } else {
-      fyll(P, 0, -h, w - 1, 0, (X, Y) => tone(VIT, 0.72 + (hash(X >> 3, Y >> 3, 5) - 0.5) * 0.06, X, Y));
+      fyll(P, 0, -h, w - 1, 0, (X, Y) => Y > -11 ? ((((X >> 2) + (Y >> 2)) & 1) ? BLA[2] : VIT[4])                   // kaklad nederdel
+        : X < 2 ? VIT[4] : X > w - 3 ? VIT[1] : Y + h < 4 ? VIT[1] : VIT[3]);
       for (let x = -6; x < w + 6; x++) for (let j = 0; j < 12; j++) if (j < 9 || ((x + 3) % 6) < 3) P.px(x, -h - 2 + j, ((x + j) % 12) < 6 ? 0xd8343c : 0xf4f1ea);   // randig markis med tandad kant
       P.hl(-6, -h - 3, w + 12, 0x8a1820);
       const lx0 = H.lucka.x0 - H.x, lw = H.lucka.x1 - H.lucka.x0;
@@ -62,8 +93,7 @@ function husBild(H, typ, natt) {
       const rows = [`${$t('GLASS')} ${GLASS_PRIS}`, `${$t('POMMES')} ${POMMES_PRIS}`, `${$t('MELON')} ${MELON_PRIS}`];
       P.rect(4, -h + 24, 58, 32, 0x2a2a30); P.box(4, -h + 24, 58, 32, TRA[3]); rows.forEach((r, i) => text(P, SMALL, r, 8, -h + 27 + i * 9, i === 0 ? ROSA[4] : 0xf4f1ea));   // menytavlan
     }
-    for (let x = 0; x < w; x++) P.px(x, 1, 0x3a3a60, 0.25);
-  });
+  }, (P) => husSkugga(P, H.w));
 }
 export function ritaHus(ctx, H, typ, natt) { put(ctx, husBild(H, typ, natt), H.x + 12, H.y + 4); }
 
@@ -81,8 +111,7 @@ export function ritaTorn(ctx, natt) {
     P.vl(w >> 1, -h - 30, 30, JARN[2]); P.rect((w >> 1) + 1, -h - 30, 14, 9, BLA[2]); P.rect((w >> 1) + 1, -h - 27, 14, 3, 0xffffff); P.rect((w >> 1) + 1, -h - 24, 14, 3, 0xd8343c);
     const s = $t('RUTSCHTORNET'), tw = textW(SMALL, s); P.rect((w >> 1) - (tw >> 1) - 5, -h - 14, tw + 10, 10, BLA[0]); text(P, SMALL, s, (w >> 1) - (tw >> 1), -h - 12, GUL[3]);
     if (natt) for (const K of KANOR) P.rect(22, -K.hojd - 10, 3, 3, 0xffe080);
-    for (let x = 0; x < w; x++) P.px(x, 1, 0x3a3a60, 0.25);
-  }), T.x + 20, T.y + 4);
+  }, (P) => husSkugga(P, T.w)), T.x + 20, T.y + 4);
 }
 // kanan: ett tjockt rör längs banan (punkterna i världen), ljus rand ovanpå, mörk kant under, stolpar ner till marken
 export function ritaKana(ctx, K, natt) {
@@ -140,10 +169,12 @@ export function ritaSvamp(ctx, t) {
 }
 export function ritaBadvaktstorn(ctx, natt) {
   const { x, y } = BADVAKT;
+  ellSkugga(ctx, x + 3, y + 1, 18, 3, 0.2);
   put(ctx, bild(`torn-bv|${natt}`, 50, 86, 25, 82, (P) => {
     for (const px of [-10, 8]) { P.rect(px, -56, 3, 56, VIT[3]); P.vl(px + 2, -56, 56, VIT[1]); }
     for (let i = 0; i < 18; i++) { P.px(-10 + i, -50 + Math.round(i / 18 * 20), VIT[2]); P.px(-10 + i, -30 - Math.round(i / 18 * 20), VIT[2]); }
     P.rect(-14, -62, 29, 6, VIT[3]); P.hl(-14, -62, 29, 0xffffff); P.rect(-14, -72, 29, 2, VIT[3]); for (let x = -14; x < 15; x += 7) P.vl(x, -72, 10, VIT[2]);
+    P.line(12, 1, 26, -56, VIT[1]); P.line(18, 1, 32, -56, VIT[1]);                                                                      // stegens vangstycken
     for (let s = 0; s < 8; s++) P.rect(12 + s * 2, -s * 7, 6, 2, VIT[2]);                                                                   // stegen
     P.rect(-2, -58, 2, 8, 0xd8343c); P.rect(0, -58, 2, 8, 0xf4f1ea); P.rect(-10, -74, 21, 3, 0xd8343c); P.hl(-10, -74, 21, 0xf07a7a);       // skylt + rand
     P.rect(-4, -98, 2, 26, JARN[2]); for (let j = 0; j < 10; j++) { const w = 18 - j * 1.6; P.hl(Math.round(-3 - w), -98 + j, Math.round(w * 2), ((j >> 1) & 1) ? 0xd8343c : 0xf4f1ea); }   // parasollet
@@ -175,11 +206,11 @@ export function ritaSolstol(ctx, x, y, i) {
 }
 export function ritaParasoll(ctx, x, y, i, t) {
   const [a, b] = STOLFARG[(i + 1) % STOLFARG.length];
-  skugga(ctx, x + 4, y + 12, 36, 0.12);
+  ellSkugga(ctx, x + 8, y + 4, 21, 6, 0.22);   // kapellets skugga på däcket
   put(ctx, bild(`parasoll|${(i + 1) % 4}`, 48, 70, 24, 66, (P) => {
     P.rect(-1, -46, 3, 46, JARN[2]); P.vl(-1, -46, 46, JARN[3]);
     for (let j = 0; j < 14; j++) { const w = 22 - j * 1.5; for (let x = Math.round(-w); x <= Math.round(w); x++) P.px(x, -60 + j, ((Math.floor((x + 22) / 7) + 0) & 1) ? a : b); }
-    for (let x = -22; x <= 22; x += 7) P.px(x, -46, mul(a, 0.6)); P.px(0, -62, GUL[2]); P.px(0, -61, GUL[2]);
+    P.px(0, -62, GUL[3]); P.px(0, -61, GUL[2]);
   }), x, y - Math.round(Math.sin(t * 0.8 + x) * 0.5));
 }
 export function ritaPalm(ctx, x, y, s, t) {
@@ -201,15 +232,34 @@ export function ritaPalm(ctx, x, y, s, t) {
     P.rect(tx - 3, ty - 1, 3, 3, 0x6a4a20); P.rect(tx + 1, ty, 3, 3, 0x8a5a28); P.rect(tx - 1, ty + 2, 3, 3, 0x5a3a18);   // kokosnötter
   }), x + sv, y);
 }
-export function ritaBank(ctx, x, y) { put(ctx, bild('bank', 36, 20, 18, 16, (P) => { P.rect(-16, -10, 32, 3, 0xc8a060); P.rect(-16, -6, 32, 3, 0xc8a060); P.rect(-16, -16, 32, 3, 0xb08850); P.rect(-14, -3, 2, 3, JARN[1]); P.rect(12, -3, 2, 3, JARN[1]); P.rect(-14, -16, 2, 13, JARN[1]); P.rect(12, -16, 2, 13, JARN[1]); }), x, y); }
+export function ritaBank(ctx, x, y) {
+  skugga(ctx, x + 2, y, 34, 0.2);
+  put(ctx, bild('bank', 40, 22, 20, 18, (P) => {
+    for (const [y0, j] of [[-16, 0], [-10, 1], [-6, 2]]) { P.hl(-16, y0, 32, TRA[4]); P.hl(-16, y0 + 1, 32, j ? TRA[3] : TRA[2]); P.hl(-16, y0 + 2, 32, TRA[1]); P.px(-16, y0 + 1, TRA[4]); P.px(15, y0 + 1, TRA[1]); }   // ribborna
+    for (const lx of [-14, 12]) { P.rect(lx, -16, 2, 16, JARN[2]); P.vl(lx, -16, 16, JARN[4]); P.hl(lx - 1, -1, 4, JARN[1]); }
+  }), x, y);
+}
 export function ritaPapperskorg(ctx, x, y) { put(ctx, bild('korg', 12, 16, 6, 14, (P) => { P.rect(-4, -12, 9, 12, BLA[1]); P.rect(-4, -12, 9, 2, BLA[0]); for (let j = -10; j < -1; j += 3) P.hl(-3, j, 7, BLA[2]); P.rect(-5, -14, 11, 2, JARN[2]); }), x, y); }
 export function ritaBlommor(ctx, x, y) { put(ctx, bild('urna', 24, 22, 12, 18, (P) => { P.rect(-7, -8, 14, 8, 0xb86a48); P.hl(-8, -9, 16, 0xd08860); for (let k = 0; k < 7; k++) { const px = -8 + k * 2.5, py = -12 - (k % 3) * 2; P.rect(Math.round(px), py, 2, 2, [0xd8343c, 0xf0c030, 0xf090c0, 0xffffff][k % 4]); P.px(Math.round(px), py + 2, 0x46a35a); } }), x, y); }
 
 // ---------- i vattnet ----------
-export function ritaBadring(ctx, x, y, c) { ctx.strokeStyle = hex(c); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) - 6, 9, 4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) - 7, 9, 4, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+// badringen i hela pixlar: ljus överkant uppe till vänster, mörk underkant, fyra vita fält
+export function ritaBadring(ctx, x, y, c) {
+  put(ctx, bild(`ring|${c}`, 26, 14, 13, 12, (P) => {
+    for (let yy = -12; yy <= 0; yy++) for (let xx = -12; xx <= 12; xx++) {
+      const dx = xx + 0.5, dy = yy + 0.5 + 6, e = (dx / 10.5) ** 2 + (dy / 5.2) ** 2, n = (dx / 7) ** 2 + (dy / 2.4) ** 2;
+      if (e > 1 || n <= 1) continue;
+      const an = Math.atan2(dy * 2, dx), l = -dy / 5.2 - dx / 30, falt = (((an + Math.PI) / (Math.PI / 4)) | 0) % 2 === 1;
+      const bas = falt ? 0xf4f1ea : c;
+      P.px(xx, yy, l > 0.45 ? mix(bas, 0xffffff, 0.45) : l > -0.35 ? bas : mul(bas, 0.7));
+    }
+  }), x, y);
+}
 export function ritaPlask(ctx, x, y, u) {   // u 0..1
   for (let k = 0; k < 10; k++) { const an = -Math.PI * (0.15 + k / 10 * 0.7), r = u * 22, px = x + Math.cos(an) * r, py = y + Math.sin(an) * r * 0.8 + u * u * 24; ctx.fillStyle = `rgba(230,245,255,${(1 - u).toFixed(2)})`; ctx.fillRect(Math.round(px), Math.round(py), 2, 2); }
-  ctx.strokeStyle = `rgba(255,255,255,${(0.7 * (1 - u)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), 6 + u * 16, 2 + u * 5, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = `rgba(255,255,255,${(0.7 * (1 - u)).toFixed(2)})`;   // ringen på vattnet, punkt för punkt
+  const rx = 6 + u * 16, ry = 2 + u * 5, n = Math.round(rx * 2.2);
+  for (let k = 0; k < n; k++) { const an = k / n * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(an) * rx), Math.round(y + Math.sin(an) * ry), 1, 1); }
 }
 // vågorna över vågpoolen varje bildruta: krusningar som rullar söderut, vid "vågor" breda skumkammar
 export function ritaVagor(ctx, t, styrka) {
@@ -219,8 +269,9 @@ export function ritaVagor(ctx, t, styrka) {
   for (let k = 0; k < n; k++) {
     const u = ((t * (0.08 + styrka * 0.12) + k / n) % 1), y = y0 + 8 + u * (y1 - y0 - 16);
     const a = (0.12 + styrka * 0.45) * (1 - Math.abs(u - 0.5) * 0.6);
-    ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.lineWidth = 1 + styrka * 2;
-    ctx.beginPath(); for (let x = x0; x <= x1; x += 4) ctx.lineTo(x, y + Math.sin(x / 18 + t * 2 + k) * (1.5 + styrka * 3)); ctx.stroke();
+    const lw = 1 + Math.round(styrka * 2);                                    // krusningen i hela pixlar
+    ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+    for (let x = x0 + 4; x < x1 - 4; x += 2) { if (hash(x >> 3, k, 5) > 0.82) continue; ctx.fillRect(x, Math.round(y + Math.sin(x / 18 + t * 2 + k) * (1.5 + styrka * 3)), 2, lw); }
     if (styrka > 0.3) { ctx.fillStyle = `rgba(255,255,255,${(styrka * 0.5).toFixed(2)})`; for (let x = x0 + 6; x < x1; x += 7) if (hash(x >> 2, k, 3) > 0.5) ctx.fillRect(x, Math.round(y + Math.sin(x / 18 + t * 2 + k) * 3) - 2, 3, 2); }
   }
   ctx.restore();
