@@ -5,7 +5,8 @@
 // fel = avdrag, för långsamt = släden går utan klappen (missad). Ibland ska ROSETTEN knytas: tryck när visaren är i det
 // gröna fältet. Åtta rätt i rad = GULDKLOCKAN (bonus). Takten följer vanan.
 import { drawPerson, makeLook } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, hash, mix } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
+import { ritaVerkstad, blinka, snofall } from './tomte-verkstad.js';
 import { planOf, drawShiftHud, drawTimeUp, makePops, abortShift } from './shift.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
@@ -51,7 +52,7 @@ export function makeJobbTomte(A, { onDone } = {}) {
   let seed = ((g?.day || 1) * 6151 + 2412) % 233280;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const wage = 12;
-  let lapp = null, streak = 0, nextT = 1.4, auto = true, rosett = null, bandU = 0, ivag = [];
+  let lapp = null, streak = 0, nextT = 1.4, auto = true, rosett = null, bandU = 0, ivag = [], anim = 0;
   const nils = { ...makeLook(), kid: true, hat: 'santa', cap: '#2f9e5a', shirt: '#2f9e5a', pants: '#3a3a42', glasses: 'round', bag: null };
   const patience = () => Math.max(4.5, 8.5 / (P.pace || 1));
   const gap = () => (0.9 + rnd() * 0.9) / (P.pace || 1);
@@ -90,7 +91,7 @@ export function makeJobbTomte(A, { onDone } = {}) {
     stats.fel++; streak = 0; pops.add(PLATS[i].x, 96, u < 0.38 ? $t('FÖR LÖST – ROSETTEN GICK UPP!') : $t('FÖR HÅRT – SNÖRET GICK AV!'), '#ff6a6a'); play('miss'); lapp.st = 'ut'; lapp.k = 0.7; return 'fel';
   }
   function update(dt) {
-    pops.update(dt); bandU = (bandU + dt * 0.8) % 1;
+    pops.update(dt); bandU = (bandU + dt * 0.8) % 1; anim += dt;
     for (const p of ivag) p.k += dt; ivag = ivag.filter((p) => p.k < 1.4);
     if (rosett) { rosett.u += rosett.dir * rosett.fart * dt; if (rosett.u >= 1) { rosett.u = 1; rosett.dir = -1; } if (rosett.u <= 0) { rosett.u = 0; rosett.dir = 1; } rosett.t += dt; if (rosett.t > 6 && !done) { rosett = null; stats.miss++; streak = 0; if (lapp) { lapp.st = 'ut'; lapp.k = 0.7; } pops.add(FW / 2, 96, $t('SLÄDEN GICK UTAN KLAPPEN …'), '#ff6a6a'); play('miss'); } }
     if (lapp) {
@@ -106,23 +107,15 @@ export function makeJobbTomte(A, { onDone } = {}) {
   }
 
   // ---------- bilden ----------
-  let BG = null;
+  // verkstaden (väggen, verktygen, hyllorna med leksaker, fönstret, slingorna, bänken) ritas en gång i js/jobs/tomte-verkstad.js
+  let BG = null, ART = null;
   function paintBg() {
     if (BG) return BG;
-    const Pz = new Pix(FW, FH);
-    // timmerväggen, golvet, fönstret med snö utanför, hyllor med leksaker, girlangen, bänken och bandet till säcken
-    for (let y = 0; y < 150; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, (y % 12) === 11 ? 0x5a3a1e : mix(0x9a6a36, 0xb88448, hash(x >> 4, (y / 12) | 0, 3) * 0.5));
-    for (let y = 150; y < 176; y++) for (let x = 0; x < FW; x++) Pz.px(x, y, (x + ((y / 8) | 0) * 13) % 40 === 0 ? 0x4a3020 : mix(0x7a5028, 0x8a5c30, hash(x >> 3, y >> 3, 4)));
-    Pz.rect(286, 22, 70, 50, 0xf4f1ea); Pz.rect(289, 25, 64, 44, 0x24365c); for (let k = 0; k < 26; k++) Pz.px(290 + ((k * 37) % 62), 26 + ((k * 23) % 42), 0xffffff); Pz.vl(320, 25, 44, 0xf4f1ea); Pz.hl(289, 46, 64, 0xf4f1ea); Pz.rect(284, 70, 74, 4, 0xf4f8fc);
-    for (let x = 289; x < 353; x++) { const h = 6 + Math.round(Math.sin(x / 9) * 3); for (let j = 0; j < h; j++) Pz.px(x, 68 - j, 0xe4eef8); }
-    for (const sy of [58, 92]) { Pz.rect(156, sy, 118, 3, 0x5a3a1e); Pz.hl(156, sy, 118, 0x8a6236); }
-    for (let x = 0; x < FW; x += 6) { const y = 10 + Math.round(Math.sin(x / 22) * 4); Pz.px(x, y, 0x2f9e5a); Pz.px(x + 1, y, 0x2f9e5a); Pz.px(x + 3, y + 1, [0xff5a5a, 0xffd23f, 0x6ab0ff][(x / 6 | 0) % 3]); }
-    Pz.rect(150, 150, 234, 4, 0xd0a060); Pz.rect(150, 154, 234, 14, 0x7a5028); Pz.hl(150, 150, 234, 0xe8c080);          // bänken
-    Pz.rect(360, 120, 24, 32, 0x7a5028); Pz.rect(360, 118, 24, 3, 0x9a6a36);                                              // tomtens säck till höger
-    for (let y = 176; y < FH; y++) Pz.hl(0, y, FW, 0x17151a);
-    BG = Pz.flush(); return BG;
+    ART = ritaVerkstad(FW, FH, ritaLeksak);
+    BG = ART.canvas; return BG;
   }
-  function drawHyllor(ctx) { ['nalle', 'bil', 'docka', 'boll', 'tag', 'robot'].forEach((id, k) => ritaLeksak(ctx, id, 170 + (k % 3) * 44 + (k > 2 ? 8 : 0), k > 2 ? 92 : 58)); }
+  // det som rör sig på väggen: ljusslingorna blinkar och snön faller utanför fönstret (leksakerna står i bakgrunden)
+  function drawHyllor(ctx) { if (!ART) return; blinka(ctx, ART, anim); snofall(ctx, ART, anim); }
   function drawLapp(ctx) {
     if (!lapp || lapp.st === 'ut') return;
     const L = lapp, K = LAPP, dy = L.st === 'in' ? Math.round((1 - L.k) * -20) : 0;
@@ -170,7 +163,11 @@ export function makeJobbTomte(A, { onDone } = {}) {
     drawPerson(ctx, 372, 160, nils, 'left', Math.sin(t * 2) > 0.7 ? 10 : 0);
     ctx.restore();
   }
-  function drawBand(ctx) { for (let k = 0; k < 12; k++) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(152 + Math.round(((k + bandU) % 12) * 19), 151, 2, 2); } }
+  // transportbandet: listerna på bandet glider mot säcken och valsen snurrar
+  function drawBand(ctx) {
+    for (let k = 0; k < 12; k++) { const x = 152 + Math.round(((k + bandU) % 12) * 19); ctx.fillStyle = '#7a7280'; ctx.fillRect(x, 150, 2, 1); ctx.fillStyle = '#524a56'; ctx.fillRect(x, 151, 2, 2); }
+    const a = bandU * Math.PI * 12; ctx.fillStyle = '#4a4e58'; ctx.fillRect(150 + Math.round(Math.cos(a) * 2), 152 + Math.round(Math.sin(a) * 2), 1, 1);
+  }
 
   return {
     get worldX() { return 190; }, get worldY() { return 130; },
