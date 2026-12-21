@@ -139,7 +139,7 @@ const runda = (n) => Math.round(n / 10) * 10;
 const harDjur = () => { try { return petStore().pets.length > 0; } catch { return false; } };
 const djurArter = () => { try { return [...new Set(petStore().pets.map((p) => p.species))]; } catch { return []; } };
 function plagg(G, max, min = 0) {
-  const ok = WARDROBE.filter((it) => !it.free && !it.butik && !it.group && it.price <= max && it.price >= min && !G.ownsWardrobe(it.id));
+  const ok = WARDROBE.filter((it) => !it.free && !it.butik && !it.gava && !it.group && it.price <= max && it.price >= min && !G.ownsWardrobe(it.id));
   return ok.length ? { slag: 'plagg', id: rnd(ok).id } : null;
 }
 function mobel(max, min = 0) {

@@ -47,7 +47,7 @@ import { fmt } from '../game.js';
 import { play } from '../core/sound.js';
 import { saveAvatar } from '../core/avatar.js';
 import { createWalker, selfDrawable, folkDrawables, createSpeech, WALK_SEQ } from './walkable.js';
-import { itemsForSlot, itemById, lookForItem, lookWithoutSlot, isWorn, groupOf } from '../data/wardrobe.js';
+import { itemsForSlot, itemById, lookForItem, lookWithoutSlot, isWorn, groupOf, iButik } from '../data/wardrobe.js';
 import { $t } from '../core/i18n.js';
 
 // ======================= mått (världskoordinater) =======================
@@ -442,7 +442,7 @@ function buildDisplays() {
 
   // ---- hattväggen: tre rader, bredden efter hatten ----
   // (mössorna med butik: 'bling' står på BLING BLINGs mössvägg – här finns de bakom hattstången, väggens tre rader är fulla)
-  const hats = itemsForSlot('hat').filter((it) => it.butik !== 'bling').map((it, i) => {
+  const hats = itemsForSlot('hat').filter((it) => it.butik !== 'bling' && iButik(it)).map((it, i) => {
     const img = bustImg(bustLook(it, i)), s = spanOf(img);
     return { it, img, sw: s.x1 - s.x0 + 1, cx: (s.x0 + s.x1 + 1) / 2, need: Math.max(s.x1 - s.x0 + 3, tagW(String(it.price)) + 1, 14) };
   });
@@ -484,7 +484,8 @@ function buildDisplays() {
   });
 
   // ---- väskväggen: tre rader krokar, höga saker i nedersta raden ----
-  const bags = itemsForSlot('bag').map((it) => { const img = bagImg(it); return { it, img, need: Math.max(img.width + 5, tagW(String(it.price)) + 2), tall: img.height > 17 }; });
+  // (🎆 tomteblosset från nyårsbordet säljs inte – iButik)
+  const bags = itemsForSlot('bag').filter(iButik).map((it) => { const img = bagImg(it); return { it, img, need: Math.max(img.width + 5, tagW(String(it.price)) + 2), tall: img.height > 17 }; });
   const bagRows = [[], [], []];
   const short = bags.filter((b) => !b.tall), tall = bags.filter((b) => b.tall);
   const per = Math.ceil(bags.length / 3);
@@ -1381,7 +1382,7 @@ export function makeShopAccessoarer(A, opts = {}) {
         return { x: x - cam.x, y: y + ty };
       },
       items: () => displays.map((d) => ({ id: d.it.id, slot: d.it.slot, sec: d.sec, kind: d.kind, x: d.x, y: d.y, r: d.r.map(Math.round) })),
-      sections: () => SECTIONS.map((s) => ({ ...s, n: itemsForSlot(s.slot).length, shown: displays.filter((d) => d.it.slot === s.slot).length })),
+      sections: () => SECTIONS.map((s) => ({ ...s, n: itemsForSlot(s.slot).filter(iButik).length, shown: displays.filter((d) => d.it.slot === s.slot).length })),
       open: (id) => { const it = itemById(id); if (it) openBuy(A, it, { onBought }); return !!it; },
       openKat: (sec) => openKat(A, { sec, onBought }),
       buy: (id) => { const it = itemById(id); if (!it) return { ok: false, msg: 'okänt id' }; const r = buyIt(g, it); if (r.ok) onBought(it); return r; },
@@ -1687,7 +1688,7 @@ function katCropOf(it) {
 }
 function openKat(A, { sec, ids, title, onBought } = {}) {
   const g = A.game, S = sec ? SECTIONS.find((s) => s.id === sec) : null;
-  const list = ids ? ids.map(itemById).filter(Boolean) : S ? itemsForSlot(S.slot) : [];
+  const list = ids ? ids.map(itemById).filter(Boolean) : S ? itemsForSlot(S.slot).filter(iButik) : [];
   if (!list.length) return null;
   const me = A.avatar.look;
   const groups = new Map();

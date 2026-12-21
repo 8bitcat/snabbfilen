@@ -104,6 +104,28 @@ export const EVENTS = {
       vi: ['Lịch Mùa Vọng', '24 ô cửa quà tặng – mỗi ngày một ô mới', 'Mỗi ngày mở một ô cửa đến đêm Giáng sinh: đồ trang trí, trang phục Giáng sinh, tiền và gói thẻ. Ngày 24 có quà lớn.'],
     },
   },
+  // 🎆 nyårsfesten i staden (js/city/nyarsfest.js + js/core/nyar.js, 28 dec–2 jan) – länken går till torget i stadsparken
+  nyar: {
+    ref: 'Nyårsfesten i Pixelstaden 2026', lank: 'pixelcity://nyar', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-23T08:00:00Z', start: '2026-12-28T05:00:00Z', slut: '2027-01-02T22:00:00Z',
+    text: {
+      sv: ['Nyårsfest i Pixelstaden', 'Fyrverkeri, partyhattar och nedräkning', 'Fyrverkeri över torget varje kväll. Hämta en gratis partyhatt och ett tomtebloss och räkna ner till tolvslaget!'],
+      en: ['New Year in Pixel City', 'Fireworks, party hats and a countdown', 'Fireworks over the square every evening. Grab a free party hat and a sparkler, then count down to midnight!'],
+      es: ['Nochevieja en Ciudad Píxel', 'Fuegos artificiales, gorros y cuenta atrás', 'Fuegos artificiales en la plaza cada noche. ¡Coge un gorro de fiesta y una bengala gratis y cuenta hasta medianoche!'],
+      de: ['Silvester in Pixelstadt', 'Feuerwerk, Partyhüte und Countdown', 'Jeden Abend Feuerwerk über dem Platz. Hol dir gratis einen Partyhut und eine Wunderkerze und zähl bis Mitternacht!'],
+      fr: ['Nouvel An à Pixelville', "Feux d'artifice, chapeaux et compte à rebours", "Feux d'artifice sur la place chaque soir. Prends un chapeau et un cierge magique gratuits et compte jusqu'à minuit !"],
+      pl: ['Sylwester w Pikselowie', 'Fajerwerki, czapeczki i odliczanie', 'Co wieczór fajerwerki nad rynkiem. Odbierz darmową czapeczkę i zimne ognie i odliczaj do północy!'],
+      it: ['Capodanno a Pixelopoli', "Fuochi d'artificio, cappellini e countdown", "Fuochi d'artificio sulla piazza ogni sera. Prendi gratis un cappellino e una stellina e conta fino a mezzanotte!"],
+      pt: ['Ano Novo em Pixelópolis', 'Fogo de artifício, chapéus e contagem', 'Fogo de artifício na praça todas as noites. Leva um chapéu e um fogo de bengala grátis e conta até à meia-noite!'],
+      br: ['Ano-Novo em Pixelópolis', 'Fogos, chapéus de festa e contagem regressiva', 'Fogos sobre a praça toda noite. Pegue um chapéu de festa e uma estrelinha grátis e faça a contagem até a meia-noite!'],
+      nl: ['Oud en nieuw in Pixelstad', 'Vuurwerk, feesthoedjes en aftellen', 'Elke avond vuurwerk boven het plein. Haal gratis een feesthoedje en een sterretje en tel af naar middernacht!'],
+      nb: ['Nyttårsfest i Pixelbyen', 'Fyrverkeri, partyhatter og nedtelling', 'Fyrverkeri over torget hver kveld. Hent en gratis partyhatt og et stjerneskudd og tell ned til midnatt!'],
+      da: ['Nytårsfest i Pixelkøbing', 'Fyrværkeri, festhatte og nedtælling', 'Fyrværkeri over torvet hver aften. Hent en gratis festhat og et stjernekaster og tæl ned til midnat!'],
+      id: ['Tahun Baru di Kota Pixel', 'Kembang api, topi pesta, dan hitung mundur', 'Kembang api di atas alun-alun tiap malam. Ambil topi pesta dan kembang api tangan gratis, lalu hitung mundur!'],
+      tr: ["Pixelkent'te yılbaşı partisi", 'Havai fişek, parti şapkası ve geri sayım', 'Her akşam meydanda havai fişek. Ücretsiz parti şapkanı ve maytabını al, gece yarısına geri say!'],
+      vi: ['Năm mới ở Thành phố Pixel', 'Pháo hoa, mũ tiệc và đếm ngược', 'Pháo hoa trên quảng trường mỗi tối. Nhận mũ tiệc và que pháo bông miễn phí rồi cùng đếm ngược đến nửa đêm!'],
+    },
+  },
 };
 // Carl 2026-12-03: "uppdatera bilden så det är mer julpynt" – en publicerad händelse får inte nya bilder (409), så julen
 // läggs upp en gång till med de nya bilderna (event-snap-jul.mjs). Den gamla tas bort när den nya är godkänd.

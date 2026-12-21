@@ -7,6 +7,7 @@ import { onInvite } from './net/coop.js';
 import { brollopInit } from './net/brollop.js';   // 💒 bröllopet i Söderkyrkan
 import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
+import './core/nyar.js';   // 🎆 nyårsfesten: ?datum=2026-12-31 (testläget) sätts innan något läser datumet
 import { dockDelaInit } from './net/dockdela.js';   // 👫 leka ihop i Dockskåpet: inbjudan kommer hit även när scenen inte är laddad
 import { VERSION } from './version.js';   // (📊 statistiken i boot)
 import { Game, SAVE_KEY, WIN_MONEY, JOBS, JOB_TITLES, levelOf, fmt, clock, REALTIME_RATE, setPetCounter, homeOf, rollOf } from './game.js';
@@ -677,8 +678,14 @@ function setBar(sel, v) {
 function checkCollapse() {
   const g = A.game;
   if (!g.collapsed) return;
+  const nyar = g.collapsed === 'nyar'; // 🎆 efter tolvslaget på nyårsafton (js/city/nyarsfest.js): ingen utmattning
   g.collapsed = false;
   A.go('room');
+  if (nyar) {
+    openModal($t('🎆 Gott nytt år!'), `<p style="font-size:var(--f2)">${$t('Efter fyrverkeriet på torget gick du hem och somnade gott. Välkommen till ett nytt år i Pixelstaden!')}</p>`,
+      [{ label: $t('God morgon!'), cls: 'btn-go', onClick: () => { closeModal(); openWeek(A, { morning: true }); } }]);
+    return;
+  }
   openModal($t('😵 Utmattad!'), `<p style="font-size:var(--f2)">${$t('Du somnade där du stod och vaknar hemma – stel, hungrig och inte alls utvilad. Gå och lägg dig i tid nästa gång!')}</p>`,
     [{ label: $t('Aj då'), cls: 'btn-go', onClick: () => { closeModal(); openWeek(A, { morning: true }); } }]);
 }

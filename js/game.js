@@ -871,7 +871,7 @@ export class Game {
   save() {
     try {
       if (this.sambo) this.samboTouch();   // bor ihop: ändrades det delade hemmet? → ny version att synka
-      const { _saveIn, collapsed, ...data } = this;
+      const { _saveIn, collapsed, _nyarNatt, ...data } = this;
       const k = this._keep;
       const out = { ...(k?.top || {}), v: 1, ...data };
       if (k) {
@@ -1098,8 +1098,10 @@ export class Game {
     }
     if (this.min >= DAY) { // förbi midnatt: du somnar där du står
       this.min = DAY - 1;
-      this.sleep(0.55);
-      this.collapsed = true;
+      // 🎆 nyårsnatten (js/city/nyarsfest.js sätter _nyarNatt efter tolvslagets fyrverkeri): man går hem och somnar gott
+      const nyar = !!this._nyarNatt; this._nyarNatt = false;
+      this.sleep(nyar ? 1 : 0.55);
+      this.collapsed = nyar ? 'nyar' : true;
     }
   }
 
@@ -1768,7 +1770,7 @@ export class Game {
   }
   // Dagboken: köpta plagg av alla som säljs (basplaggen räknas inte)
   wardrobeCount() {
-    const sold = WARDROBE.filter((it) => !it.free);
+    const sold = WARDROBE.filter((it) => !it.free && !it.gava);   // (🎆 nyårsbordets gåvor säljs inte)
     return { owned: sold.filter((it) => this.ownsWardrobe(it.id)).length, of: sold.length };
   }
   // REA-dagar ger 25 % rabatt på alla kläder, skor och accessoarer.
@@ -1776,7 +1778,7 @@ export class Game {
   // Köp ett plagg ur katalogen: { ok, msg?, item?, price? }
   buyWardrobe(id) {
     const it = itemById(wardrobeIdOf(id));
-    if (!it || it.free) return { ok: false, msg: $t('Det plagget säljs inte här.') };
+    if (!it || it.free || it.gava) return { ok: false, msg: $t('Det plagget säljs inte här.') };
     if (this.ownsWardrobe(it.id)) return { ok: false, msg: $t('Den har du redan!') };
     const price = this.clothesPrice(it);
     if (this.money < price) return { ok: false, msg: $t('Du har inte råd – dags att jobba ett pass!') };

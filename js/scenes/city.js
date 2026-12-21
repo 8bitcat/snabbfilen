@@ -25,13 +25,14 @@ import { openTruck, truckOppen, truckNamn } from '../core/foretag.js';
 import { makeLookRich } from '../core/people.js';
 import { $t, money } from '../core/i18n.js';
 import { tomtelandetOppet } from '../tomtelandet/karta.js'; // 🎅 tomtebussen går bara under jultiden
+import { openNyarsbordet } from '../core/nyar.js';          // 🎆 nyårsbordet på torget (js/city/nyarsfest.js)
 
 // Stadsmodulerna. buildings-* ger BUILDING_ART, ground/props/traffic/life livet,
 // weather vädret, walk gångmotorn och fallback-v2 platshållare för allt som
 // modulerna inte täcker ännu (marken/skjulen/staketen i v2-områdena).
 // v3: buildings-downtown (finanskvarterets hus) och bridge (floden, Stora bron, Järnbron).
 const MODS = {};
-await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
+await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'nyarsfest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
   import(`../city/${n}.js`).then((m) => { MODS[n] = m; }).catch((e) => console.error(`stadsmodulen ${n} kunde inte laddas:`, e))));
 
 let VW = CITY.VIEW_W, VH = CITY.VIEW_H; // mobilfyllning: vyn följer skärmen, klampad till världen
@@ -80,7 +81,7 @@ export const env = {
 
 // ---------- simuleringen lever kvar mellan besöken i staden ----------
 let SIM = null;
-const ODL = { game: null, me: null }; // 🌱 odlingen läser spelet och figuren i den stad som visas just nu
+const ODL = { game: null, me: null, attract: null, bloss: null }; // 🌱 odlingen (och 🎆 nyårsfesten) läser spelet och figuren i den stad som visas just nu
 const NONE = { items: () => [], obstacles: [], update() {}, glow() {}, positions: () => [], pedGreen: () => true };
 const NO_WEATHER = { update() {}, drawBack() {}, drawFront() {}, glow() {} };
 function sim() {
@@ -99,12 +100,14 @@ function sim() {
   const odling = safe('odling', () => MODS.odling?.createOdling?.(env, { game: () => ODL.game?.(), me: () => ODL.me?.() }), null);
   // 🎉 lördagsfesten och 🗽 statyn i stadsparken (samma spel/figur-koppling som odlingen)
   const fest = safe('fest', () => MODS.fest?.createFest?.(env, { game: () => ODL.game?.(), me: () => ODL.me?.() }), null);
+  // 🎆 nyårsfesten på torget 28 dec–2 jan (pyntet, nyårsbordet, fyrverkeriet, partyhattarna, tolvslaget)
+  const nyar = safe('nyarsfest', () => MODS.nyarsfest?.createNyar?.(env, { game: () => ODL.game?.(), me: () => ODL.me?.(), attract: () => ODL.attract?.(), bloss: () => ODL.bloss?.() }), null);
   const allSeats = props.seats?.();                                                  // bryggans stolar och bänkar: samma lista som parkbänkarna
   if (Array.isArray(allSeats) && pier.seats?.length) allSeats.push(...pier.seats);
-  env.obstacles = [...MAP_OBSTACLES, ...artObstacles(), ...(props.obstacles || []), ...(traffic.obstacles || []), ...(fallback.obstacles || []), ...(bridge.obstacles || []), ...(market.obstacles || []), ...(pier.obstacles || []), ...(odling?.obstacles || []), ...(fest?.obstacles || [])];
+  env.obstacles = [...MAP_OBSTACLES, ...artObstacles(), ...(props.obstacles || []), ...(traffic.obstacles || []), ...(fallback.obstacles || []), ...(bridge.obstacles || []), ...(market.obstacles || []), ...(pier.obstacles || []), ...(odling?.obstacles || []), ...(fest?.obstacles || []), ...(nyar?.obstacles || [])];
   const life = safe('life', () => MODS.life?.createLife(env, traffic, props), NONE); // props ger livet riktiga sittplatser (props.seats())
   const weather = safe('weather', () => MODS.weather?.createWeather(env), NO_WEATHER);
-  SIM = { props, traffic, life, fallback, weather, bridge, market, pier, odling, fest };
+  SIM = { props, traffic, life, fallback, weather, bridge, market, pier, odling, fest, nyar };
   return SIM;
 }
 
@@ -124,6 +127,7 @@ const ART = () => ({
 });
 // (v4) världen börjar i X0 (Linnéstaden väster om centrum): markduken är W − X0 bred, duk-x = världs-x − X0
 const WX0 = CITY.X0 || 0;
+const DOLJ = new Set();   // sorter (kind) som inte ritas – _debug.dolj(['gatuskylt', …]) för bilderna utan text
 function groundImg(night) {
   const k = 'ground:' + night;
   if (!CACHE[k]) {
@@ -539,6 +543,10 @@ export function makeCity(A) {
   let riding = false;   // spelaren sitter i bussen (traffic.ride() ≠ null)
   const steg = { x: 0, y: 0 }, fjarrSteg = new Map();   // ❄️ fotspår i snön: var spelaren (och kompisarna) satte senaste spåret
   let sitting = null;
+  // 🎆 nyårsfesten (js/city/nyarsfest.js): menyns bakgrundsstad, och var tomteblosset i handen är (inte i bussen eller på cykeln)
+  ODL.attract = () => !!A.attract;
+  ODL.bloss = () => (A.attract || riding || fordon() || A.avatar?.look?.bag !== 'tomtebloss' ? null
+    : sitting ? { x: sitting.seat.x, y: sitting.seat.y, dir: sitting.seat.dir || 'down' } : { x: walker.px, y: walker.py, dir: walker.dir });
   // en annan spelare sitter redan på platsen (world.js si) – sätt dig inte i knät på hen
   const remoteSat = (s) => worldFolksHere(A).some((f) => f.sit && !f.walking && Math.abs(f.x - s.x) < 4 && Math.abs(f.y - s.y) < 4);   // spelaren sitter på en bänk: { seat } från props.seats()
   function boardNow(from, toId) {
@@ -618,9 +626,11 @@ export function makeCity(A) {
       if (a?.front && b.frontY !== undefined) items.push({ y: b.frontY, draw: () => guard(`${b.kind}.front`, () => a.front(ctx, b, stOf(b))) });
     }
     const add = (name, list) => {
+      if (DOLJ.size && DOLJ.has('mod:' + name)) return;   // (bilderna: en hel modul kan döljas, t.ex. 'mod:traffic')
       let arr = [];
       guard(name + '.items', () => { arr = list() || []; });
       for (const it of arr) {
+        if (DOLJ.size && DOLJ.has(it.kind)) continue;   // (bilderna till App Store-händelserna: skyltar med text döljs)
         if (it.x !== undefined && (it.x < cx - 140 || it.x > cx + vw + 140)) continue;
         if (it.y < 1e5 && (it.y < cy - 6 || it.y > cy + vh + 130)) continue; // fotlinjen långt utanför bild (y ≥ 1e5 = "alltid överst")
         items.push(it);
@@ -635,6 +645,7 @@ export function makeCity(A) {
     add('pir', () => S.pier.items());
     add('odling', () => S.odling?.items() || []);
     add('fest', () => S.fest?.items() || []);
+    add('nyar', () => S.nyar?.items() || []);
     add('tjuvjakt', () => tjuv?.items() || []);
     for (const d of folkDrawables(A, t)) items.push({ y: d.fy, draw: () => d.draw(ctx) });
     // 🌾 vägskylten LANDET → vid stadsgränsen (södra trottoaren längst österut)
@@ -678,7 +689,7 @@ export function makeCity(A) {
         if (Math.max(base, b.frontY ?? base) + 4 < cy || artBox(b).y > cy + vh) continue;
         guard(`${b.kind}.glow`, () => { ctx.save(); art[b.kind]?.glow?.(ctx, b, stOf(b)); ctx.restore(); });
       }
-      for (const [name, m] of [['fallback', S.fallback], ['bridge', S.bridge], ['props', S.props], ['traffic', S.traffic], ['life', S.life], ['marknad', S.market], ['pir', S.pier], ['fest', S.fest]]) guard(name + '.glow', () => { ctx.save(); m.glow?.(ctx, view); ctx.restore(); });
+      for (const [name, m] of [['fallback', S.fallback], ['bridge', S.bridge], ['props', S.props], ['traffic', S.traffic], ['life', S.life], ['marknad', S.market], ['pir', S.pier], ['fest', S.fest], ['nyar', S.nyar]]) guard(name + '.glow', () => { if (DOLJ.size && (DOLJ.has('mod:' + name) || DOLJ.has(name + '.glow'))) return; ctx.save(); m.glow?.(ctx, view); ctx.restore(); });
       guard('weather.glow', () => { ctx.save(); S.weather.glow?.(ctx, view); ctx.restore(); });
       // vägskyltarna vid stadsgränserna en gång till ovanpå ljuset, i nattens ton (skyltINatten)
       if (cx < WX0 + 120) skyltINatten(ctx, (c) => drawTassSkylt(c, WX0 + 14, CITY.SIDEWALK_S[1] - 4), WX0 - 2, CITY.SIDEWALK_S[1] - 62, textW(BIG, $t('TASSBACKEN')) + 48, 62, env.dark);
@@ -993,6 +1004,15 @@ export function makeCity(A) {
       odling: () => S.odling?._debug || null, // 🌱 husvagnens krukor (tools/odling-test.mjs)
       tjuv: () => tjuv?._debug || null,   // 🚨 tjuvjakten (tools/tjuvjakt-test.mjs)
       lordag: () => S.fest?._debug || null, // 🎉 lördagsfesten och 🗽 statyn (tools/lordag-test.mjs)
+      nyar: () => S.nyar?._debug || null,   // 🎆 nyårsfesten (tools/nyar-test.mjs)
+      dolj: (kinds) => { DOLJ.clear(); for (const k of kinds || []) DOLJ.add(k); return [...DOLJ]; },
+      // bara världen (utan skyltar, väderbricka och HUD) i en ruta – bilderna till App Store-händelserna (app/tools/event-snap-nyar.mjs)
+      bild: (x, y, w, h) => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const k = c.getContext('2d'); k.imageSmoothingEnabled = false; k.translate(-x, -y);
+        drawWorld(k, x, y, w, h);
+        return c.toDataURL('image/png');
+      },
       pets: () => (pets ? pets._debug.followers() : []), // husdjuren på promenad (tools/pets-walk-test.mjs)
       koppel: () => pets?._debug?.koppel?.() || null,   // 🦮 Pet mode-djuret i koppel (tools/koppel-test.mjs)
       // 🧭/🚕 (tools/karta-taxi-test.mjs)
@@ -1059,7 +1079,7 @@ export function makeCity(A) {
       updateEnv(dt);
       if (banner) banner.t += dt;
       if (fade.phase === 0) checkDistrict(false);
-      for (const [name, m] of [['fallback', S.fallback], ['bridge', S.bridge], ['props', S.props], ['traffic', S.traffic], ['life', S.life], ['marknad', S.market], ['pir', S.pier], ['odling', S.odling], ['fest', S.fest]]) guard(name + '.update', () => m?.update?.(dt));
+      for (const [name, m] of [['fallback', S.fallback], ['bridge', S.bridge], ['props', S.props], ['traffic', S.traffic], ['life', S.life], ['marknad', S.market], ['pir', S.pier], ['odling', S.odling], ['fest', S.fest], ['nyar', S.nyar]]) guard(name + '.update', () => m?.update?.(dt));
       if (tjuv && !riding) guard('tjuvjakt.update', () => tjuv.update(dt));
       // 🎉 festpresenten (js/city/fest.js): fanfar och besked när man varit en stund på festen
       if (env.festPresent && !A.attract) { const fp = env.festPresent; env.festPresent = null; play('fanfare'); toast($t('🎉 Lördagsfest! Du fick en festpresent – öppna den i 🎁 Presenter i mobilen!') + (fp.glad ? ` +${fp.glad} 😊` : ''), 'good'); }
@@ -1120,6 +1140,10 @@ export function makeCity(A) {
       // 🌱 husvagnens odling: en kruka (så, vattna, skörda) eller vattenkannan (vattna allt)
       const op = S.odling?.potAt?.(x, y);
       if (op) { if (sitting) standUp(); walker.walkTo(op.walk.x, op.walk.y, () => { walker.dir = 'up'; MODS.odling?.openPot?.(A, S.odling, op.i); }); return; }
+      // 🎆 nyårsbordet: gå fram och hämta hatten och tomteblosset; nyårsporten: när fyrverkeriet är
+      const nb = S.nyar?.bordAt?.(x, y);
+      if (nb) { if (sitting) standUp(); walker.walkTo(nb.walk.x, nb.walk.y, () => { walker.dir = 'up'; openNyarsbordet(A); }); return; }
+      if (S.nyar?.portAt?.(x, y)) { toast(S.nyar.portText(), 'wrap'); return; }
       // 🗽 statyn i parken: gå fram och läs skylten
       if (S.fest?.statyAt?.(x, y)) { if (sitting) standUp(); walker.walkTo(MODS.fest.STATY.x + 4, MODS.fest.STATY.y + 10, () => { walker.dir = 'up'; toast(S.fest.statyText(), 'wrap'); }); return; }
       const oc = S.odling?.canAt?.(x, y);
@@ -1184,6 +1208,8 @@ export function makeCity(A) {
       walker.walkTo(x, y);
     },
 
+    // 🔗 djuplänken pixelcity://nyar (js/core/nyar.js): ställ figuren på en plats i staden
+    stallTill(x, y) { if (sitting) standUp(); walker.px = x; walker.py = y; walker.stop(); walker.snapFree(); Object.assign(cam, camTarget()); checkDistrict(false); A.cityPos = [walker.px, walker.py]; },
     // stadsdelen där figuren står ('parken', 'linne' … – js/city/map.js DISTRICTS; 🕵️ mysteriet)
     distrikt: () => districtAt(walker.px, walker.py).id,
     draw(ctx) {
@@ -1203,6 +1229,7 @@ export function makeCity(A) {
         guard('tjuvjakt.hud', () => tjuv?.hud(ctx, cx, cy, VW, VH));
         guard('husnamnen', () => drawSignChips(ctx, cx, cy));
         guard('vägvisarlappen', () => drawGuideHud(ctx, cx, cy));
+        guard('nyar.hud', () => S.nyar?.hud?.(ctx, VW, VH, safeBox()));   // 🎆 nedräkningen och "Gott nytt år!"
       }
       drawOverlay(ctx);
     },

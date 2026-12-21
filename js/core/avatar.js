@@ -732,7 +732,7 @@ export function openAvatarEditor({ onDone, onCancel, fresh = false, salon = null
       if (SLOT_CAN_BE_EMPTY[slot]) out.push({ group: '', on: empty, html: tile({ look: { ...lookWithoutSlot(slot, L), ...(patch ? patch() : {}) }, view, label: entryOf(main, SLOT_FIELDS[slot][main])?.label || $t('Ingen'), on: empty, attrs: `data-empty="${slot}"` }) });
       if (!worn && !empty) out.push({ group: '', on: true, html: tile({ look: { ...L, ...(patch ? patch() : {}) }, view, label: $t('Nuvarande'), on: true, attrs: 'data-keep="1"' }) });
       for (const it of list) out.push({ group: groupOf(it), on: worn === it, html: tile({ look: { ...lookForItem(it, L), ...(patch ? patch() : {}) }, view: viewFor(view, it.tile, entryOf(main, it.look[main])?.tile), label: it.name, on: worn === it, attrs: `data-item="${esc(it.id)}"`, notOwned: wornLocked && it === worn }) });
-      const locked = all.filter((it) => !list.includes(it)).length;
+      const locked = all.filter((it) => !list.includes(it) && !it.gava).length;   // (🎆 nyårsbordets gåvor köps inte – de räknas inte här)
       return grouped(out, view, 'slot:' + slot)
         + (wornLocked ? `<p class="av-more">${$t`🔒 ${esc(clean(worn.name))} har du på dig men äger inte – byter du bort den finns den i klädaffären.`}</p>` : '')
         + (locked ? `<p class="av-more">${$t`🔒 ${locked} fler – köps i klädaffären och i stans nya butiker`}</p>` : '');

@@ -3469,9 +3469,10 @@ export function createLife(env, traffic, props) {
   const onCall = (p, frame) => p.call > 0 && !p.sit && !p.look.kid && frame <= 2 && !p.carry && !(p.photo > 0);
   // kroppen: vanliga figuren – eller, i telefon, samma figur med armen uppe och mobilen vid örat
   function drawBody(ctx, p, X, Y, dir, frame) {
-    if (!onCall(p, frame)) { drawPerson(ctx, X, Y, p.look, dir, frame); return; }
-    const img = callSprite(p.look, dir, frame, p.suit);
-    if (!img) { drawPerson(ctx, X, Y, p.look, dir, frame); return; }
+    const L = env.nyarLook ? env.nyarLook(p.look) : p.look;   // 🎆 nyårsfesten (js/city/nyarsfest.js): partyhatt på alla
+    if (!onCall(p, frame)) { drawPerson(ctx, X, Y, L, dir, frame); return; }
+    const img = callSprite(L, dir, frame, p.suit);
+    if (!img) { drawPerson(ctx, X, Y, L, dir, frame); return; }
     ctx.fillStyle = 'rgba(20,12,30,.28)';                 // skuggan (samma som drawPerson)
     ctx.fillRect(X - 5, Y - 1, 10, 2); ctx.fillRect(X - 4, Y + 1, 8, 1);
     ctx.drawImage(img, X - 12, Y - 39);
