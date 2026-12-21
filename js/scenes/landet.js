@@ -58,7 +58,8 @@ export function makeLandet(A) {
 
   // ---------- djuren ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const inPen = (pen, m = 10) => [rnd(pen[0] + m, pen[2] - m), rnd(pen[1] + m + 8, pen[3] - 4)];
+  // (hästarna är stora: håll dem längre från staketen så att huvud och svans inte sticker ut)
+  const inPen = (pen, m = 10) => { if (pen === HASTHAGE) m = 26; return [rnd(pen[0] + m, pen[2] - m), rnd(pen[1] + m + 8, pen[3] - 4)]; };
   const djur = [];
   const add = (sort, pen, n, extra = {}) => { for (let i = 0; i < n; i++) { const [x, y] = inPen(pen); djur.push({ sort, pen, x, y, tx: x, ty: y, dir: Math.random() < 0.5 ? 'left' : 'right', state: 'beta', tm: rnd(1, 6), fr: 0, ...extra, flack: i % 3, farg: ['fux', 'svart', 'skimmel', 'brun'][i % 4] }); } };
   // äger man gården är djuren ens egna (antalet i g.bonde.djur), annars den gamle bondens
@@ -257,10 +258,10 @@ export function makeLandet(A) {
     fade.phase = 1; fade.cb = () => { A.cityPos = pos; A.go('city'); };
   }
   const spotAt = (x, y) => spots().find((s) => x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
-  const djurAt = (x, y) => djur.find((d) => Math.abs(d.x - x) < (d.sort === 'hona' ? 6 : 13) && y < d.y + 2 && y > d.y - (d.sort === 'hast' ? 26 : d.sort === 'ko' ? 20 : 12));
+  const djurAt = (x, y) => djur.find((d) => Math.abs(d.x - x) < (d.sort === 'hona' ? 6 : d.sort === 'hast' ? 22 : d.sort === 'ko' ? 16 : 11) && y < d.y + 2 && y > d.y - (d.sort === 'hast' ? 42 : d.sort === 'ko' ? 26 : 16));
   function prata(d) {
     const L2 = LJUD[d.sort];
-    talk.say(L2[Math.floor(Math.random() * L2.length)], () => ({ x: d.x, y: d.y - (d.sort === 'hast' ? 30 : d.sort === 'ko' ? 24 : 16) }), 2.5, { animal: true, silent: true });
+    talk.say(L2[Math.floor(Math.random() * L2.length)], () => ({ x: d.x, y: d.y - (d.sort === 'hast' ? 46 : d.sort === 'ko' ? 30 : 19) }), 2.5, { animal: true, silent: true });
     play('click');
     d.state = 'beta'; d.tm = 3; d.dir = walker.px < d.x ? 'left' : 'right';
     const h = g.glad?.(1, '', 'landdjur', 3); if (h) toast(`😊 +${h}`);
