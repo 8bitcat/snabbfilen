@@ -26,6 +26,8 @@ import { Pix, mix, mul, hash, bayer, BIG, SMALL, eachTextPixel } from '../core/f
 import { $t } from '../core/i18n.js';
 import { CITY, BUILDINGS, BUILDINGS_S, BUILDINGS_D, BUILDINGS_X, BUILDINGS_L, BUILDINGS_V, VILLA_LAYOUT, FREESTANDING, STREETS_ALL, CROSSWALKS, CROSSWALKS_S, CROSSWALKS_I,
   BUS_STOPS, PARK_LAYOUT, SUB_LAYOUT, DOWNTOWN_LAYOUT, LINNE_LAYOUT, PIER, RIVER, BRIDGES, LOTS, ODLING, footprint } from './map.js';
+import { GRASV, SLAB as VSLAB, SOIL as VSOIL, grassDeko, lawnEdge, gravelPx, slabPx, sandPit, flowerBed, crownShadow, meadowFlowers } from './ground-villa.js';
+import { paintTorg } from './ground-torg.js';
 
 export const V2 = true;
 
@@ -1729,50 +1731,12 @@ function paintPlaza(mk) {
 // =====================================================================
 function paintDowntownBand() {
   if (!DOWNTOWN_LAYOUT) return;
-  const [x0, y0, x1, y1] = DOWNTOWN_LAYOUT.plaza, ax = DOWNTOWN_LAYOUT.axis, ST = DOWNTOWN_LAYOUT.statue, FO = DOWNTOWN_LAYOUT.fountains || [];
-  const LIGHT = [0xd9d5cb, 0xd1cdc3, 0xdedacf, 0xcbc7bd, 0xd5d0c5], MID = [0xa8a39a, 0x9e998f], DIA = [0x3e4148, 0x46494f, 0x383b41];
-  const cyB = ST ? ST.y : (y0 + y1) >> 1;                                                     // tvärbandets mitt (statyn och fontänerna)
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const edge = x < x0 + 5 || x >= x1 - 5 || y >= y1 - 5;                                   // kantbandet
-    const axisB = Math.abs(x + 0.5 - ax) < 7;                                                // axeln: polerad diabas
-    const cross = Math.abs(y + 0.5 - cyB) < 5 && !edge;                                      // tvärbandet
-    let c;
-    if (axisB && !edge) {
-      const ly = mod(y - y0, 12), lx = Math.round(Math.abs(x + 0.5 - ax));
-      if (lx === 0) c = (y & 1) ? 0xd8b060 : 0xb08a40;                                        // mässingslisten
-      else if (ly === 11 || lx === 6) c = 0x24262a;
-      else { c = DIA[(hash(Math.floor((y - y0) / 12), x > ax ? 1 : 0, 1508) * 3) | 0]; if (ly === 0) c = mix(c, 0xb8c0cc, 0.22); if (hash(x, y, 1509) > 0.95) c = mix(c, 0xe0e6ee, 0.4); }
-    } else if (edge || cross) {
-      const u = edge ? (y >= y1 - 5 ? x - x0 : y - y0) : x - x0, lu = mod(u, 20), lv = edge ? (y >= y1 - 5 ? y - (y1 - 5) : (x < x0 + 5 ? x - x0 : x - (x1 - 5))) : Math.round(y + 0.5 - (cyB - 5));
-      if (lu === 19) c = 0x5e5a54;
-      else { c = MID[(hash(Math.floor(u / 20), edge ? 1 : 2, 1510) * 2) | 0]; if (lv === 0) c = mix(c, 0xffffff, 0.1); else if (lv >= 4 && !edge) c = mul(c, 0.9); c = granite(x, y, c); }
-    } else {
-      const row = Math.floor((y - y0) / 8), u = x - x0 + (row & 1) * 8, lx = mod(u, 16), ly = mod(y - y0, 8), k = Math.floor(u / 16);
-      if (lx === 15 || ly === 7) c = mul(0x9a958b, 0.95 + hash(x, y, 1502) * 0.08);          // fog
-      else {
-        c = LIGHT[(hash(k, row, 1503) * LIGHT.length) | 0];
-        if (ly === 0) c = mix(c, 0xffffff, 0.1); else if (ly === 6) c = mul(c, 0.93);
-        if (lx === 0) c = mix(c, 0xffffff, 0.05); else if (lx === 14) c = mul(c, 0.95);
-        c = granite(x, y, c);
-      }
-    }
-    put(x, y, c);
-  }
-  // kompassrosen kring statyn: polerad ljus skiva, mörk ring och en åttauddig stjärna i svart diabas
-  if (ST) ellipse(ST.x, ST.y, 40, 22, (x, y, t) => {
-    const a = Math.atan2((y + 0.5 - ST.y) / 22, (x + 0.5 - ST.x) / 40), star = Math.abs(Math.cos(a * 4)) ** 6 * (1 - t) > 0.18 && t > 0.3;
-    let c = t > 0.88 ? 0x5e5a56 : t > 0.8 ? 0xb8b2a6 : star ? (Math.cos(a * 8) > 0 ? 0x3a3a3e : 0x55555a) : 0xe4dfd4;
-    if (t > 0.88 && hash(x, y, 1505) > 0.7) c = 0x6e6a66;
-    put(x, y, granite(x, y, c));
-  });
-  // stenringar under fontänerna (bassängen ritas av rekvisitan)
-  for (const f of FO) ellipse(f.x, f.y, 34, 18, (x, y, t) => {
-    if (t < 0.72) return;
-    put(x, y, granite(x, y, t > 0.9 ? 0x6e6a64 : mod(Math.round(Math.atan2(y - f.y, (x - f.x) / 1.9) * 9), 2) ? 0x9a948c : 0x8a857e));
-  });
-  // lite liv i stenen: tuggummi, en och annan fläck – finanskvarteret sopas varje morgon
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (hash(x, y, 1506) > 0.9985) put(x, y, 0x7c7872);
-  for (let i = 0; i < 18; i++) stain(x0 + 20 + hash(i, 1, 1507) * (x1 - x0 - 40), y0 + 10 + hash(i, 2, 1507) * (y1 - y0 - 24), 2 + hash(i, 3, 1507) * 3, 1.2, 0.1, 0x3a3026);
+  // (omritad 2026-12-21) torget målas av ground-torg.js: fält av hällar med ram, rutnät av smågatsten, kantsten,
+  // diabasaxeln, rödgranitbandet, kompassrosen, fontänringarna, brunnar och skuggor under planteringslådorna
+  // (lådornas lägen = planterTree i props.js)
+  const planters = [[1792, 352], [1862, 352], [2008, 352], [2376, 352], [2000, 446], [2208, 446]];
+  paintTorg({ put, get, shade, grate, manhole }, DOWNTOWN_LAYOUT, planters);
+  const [x0, y0, x1] = DOWNTOWN_LAYOUT.plaza;
   // bakgatan: mörk, välskött asfalt med granitkant mot torget, en ränna i mitten och brunnslock
   const [bx0, by0, bx1, by1] = DOWNTOWN_LAYOUT.back;
   for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) {
@@ -2408,13 +2372,15 @@ function paintJunkLot(g) {
 // ytterdörren, lekplatsernas sand, ängen, rosariets mull och grusgångarna i Villaparken.
 // =====================================================================
 const GRV = [0x3f7a32, 0x4c8c3a, 0x5a9e44, 0x68ae4c, 0x78bc56, 0x8ccc62];
+// (omritad 2026-12-21, som nya Landet) platta toner ur rampen GRASV: stora mjuka fläckar och små tuvor med ljus
+// ovansida – inget brus. Klippränderna är breda band (12 px) som gräsklipparen lämnat, ljust åt ena hållet.
 function lawnPx(x, y, seed, stripes = true, meadow = false) {
-  const emb = vnoise(x, y, 3.2, seed + 5) - vnoise(x + 0.7, y + 1.6, 3.2, seed + 5);
-  let n = fbm(x, y, 28, seed + 1) * 0.5 + vnoise(x, y, 8, seed + 2) * 0.2 + emb * 0.7 + (hash(x, y, seed + 3) - 0.5) * 0.1 + 0.2;
-  if (stripes) n += (Math.floor(x / 14) & 1) ? 0.06 : -0.06;   // klippränder: gräsklipparen gick fram och tillbaka
+  const emb = vnoise(x, y, 3.4, seed + 5) - vnoise(x + 0.7, y + 1.6, 3.4, seed + 5);
+  let n = fbm(x, y, 34, seed + 1) * 0.5 + vnoise(x, y, 9, seed + 2) * 0.16 + emb * 0.6 + 0.25;
+  if (stripes) n += (Math.floor(x / 12) & 1) ? 0.12 : -0.1;
   const i = n < 0.3 ? 0 : n < 0.41 ? 1 : n < 0.53 ? 2 : n < 0.65 ? 3 : n < 0.77 ? 4 : 5;
-  let c = mul(GRV[i], 0.97 + hash(x, y, seed + 4) * 0.05);
-  if (meadow) c = mix(c, 0x9aa850, 0.25 + vnoise(x, y, 11, seed + 6) * 0.2);
+  let c = GRASV[i];
+  if (meadow) c = mix(c, 0x9aa850, vnoise(x, y, 11, seed + 6) > 0.5 ? 0.34 : 0.2);
   return c;
 }
 const sandPx = (x, y) => { const c = mix(0xdcc690, 0xc8b074, vnoise(x, y, 6, 530) * 0.8 + (hash(x, y, 531) - 0.5) * 0.3); return hash(x, y, 532) > 0.965 ? 0xeee2b4 : c; };
@@ -2441,35 +2407,74 @@ function slabs(r, seed) {
     put(x, y, jy || jx ? mix(GRV[2], 0x8a8878, 0.5) : granite(x, y, hash(col, row, seed) > 0.5 ? 0xcac4b4 : 0xbdb7a8));
   }
 }
+// (omritad 2026-12-21) Tomten: klippt gräsmatta med klippränder, strån, klöver och en och annan tusensköna,
+// kalkstensplattor med ramp från grinden till trappan (kantskuren mot gräset), en rabatt med buxbomskant längs
+// husets framsida på var sida om gången, kronskugga under trädet vid huset, sand med sarg på lekplatsen och
+// ängens vildblommor. Allt i ground-villa.js pennor (platta toner, ljus uppifrån vänster).
 function paintVillaLot(g) {
   const L = lotById(g.lot);
   if (!L) return;
+  const pen = { put, get, shade };
   const [x0, y0, x1, y1] = L.rect, seed = 500 + (x0 % 97), north = L.row === 'n';
   const house = BUILDINGS_V.find((b) => b.lot === L.id) || null, fp = house ? footprint(house) : null;
   const gate = (L.gates || [])[0], gx = gate ? (gate.x0 + gate.x1) >> 1 : (x0 + x1) >> 1;
   const path = house ? [gx - 7, fp[3] + 1, gx + 8, y1 - 1] : null;
   const sand = L.kind === 'lekplats_v' ? [x0 + 14, y0 + 40, x1 - 14, y1 - 16] : null;
-  paintLawn([x0, y0, x1, y1], seed, (x, y) => (path && inR(x, y, path)) || (fp && inR(x, y, [fp[0], fp[1], fp[2], fp[3] + 1])) || (sand && inR(x, y, sand)),
-    { meadow: L.kind === 'ang', stripes: L.kind === 'villatomt' });
-  if (fp) for (let y = fp[1]; y <= fp[3]; y++) for (let x = fp[0]; x < fp[2]; x++) put(x, y, mul(dirt(x, y), 0.7));   // under huset (taket täcker)
-  if (path) slabs(path, seed);
-  if (sand) paintSand(sand);
-  for (let x = x0; x < x1; x++) put(x, y1 - 1, granite(x, y1 - 1, 0x9a958a));   // kantstenen mot trottoaren (staketet står ovanpå)
+  const under = fp ? [fp[0], fp[1], fp[2], fp[3] + 1] : null;
+  const beds = fp ? [[fp[0] + 5, fp[3] + 2, gx - 16, fp[3] + 10], [gx + 17, fp[3] + 2, fp[2] - 5, fp[3] + 10]].filter((r) => r[2] - r[0] >= 12) : [];
+  const skip = (x, y) => (path && inR(x, y, path)) || (under && inR(x, y, under)) || (sand && inR(x, y, sand));
+  const lawn = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 - 1 && !skip(x, y) && !beds.some((r) => inR(x, y, r));
+  const meadow = L.kind === 'ang', stripes = L.kind === 'villatomt';
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!skip(x, y)) put(x, y, lawnPx(x, y, seed, stripes, meadow));
+  grassDeko(pen, [x0, y0, x1, y1], lawn, seed, meadow ? { stra: 0.1, ang: true, blommor: 0.004 } : { stra: 0.03, blommor: stripes ? 0.0004 : 0.002, klover: 0.04 });
+  if (meadow) meadowFlowers(pen, [x0, y0, x1, y1], lawn, seed + 40);
+  if (under) for (let y = under[1]; y < under[3]; y++) for (let x = under[0]; x < under[2]; x++) put(x, y, VSOIL[0]);   // under huset (taket täcker)
+  if (house) crownShadow(pen, x0 + ((house.x - x0) >> 1) + 5, house.base - 3, 15, 4, 0.84);   // trädet vid huset (props.js: lx, base − 4)
+  if (path) {
+    for (let y = path[1]; y < path[3]; y++) for (let x = path[0]; x < path[2]; x++) put(x, y, slabPx(x, y, path, seed));
+    lawnEdge(pen, path, lawn);
+  }
+  for (const r of beds) flowerBed(pen, r, seed + r[0], { kant: 'bux', farger: [[0, 2], [1, 2, 4], [3, 5], [6, 2], [0, 3, 2]][(seed + r[0]) % 5] });
+  if (sand) sandPit(pen, sand, seed + 7);
+  for (let x = x0; x < x1; x++) put(x, y1 - 1, ((x - x0) % 12 === 11) ? VSLAB[0] : VSLAB[2]);   // kantstenen mot trottoaren (staketet står ovanpå)
+  for (let x = x0; x < x1; x++) if (lawn(x, y1 - 2)) shade(x, y1 - 2, 0.86);
   gapShadow(g, north ? TOP : BS1, north ? BASE : BASE_S);
 }
+// (omritad 2026-12-21) Villaparken: gräsmatta med strån, klöverfläckar och blommor, grusgångar med kantskuren kant,
+// lekplatsens sand med sarg, rosariet med buxbomskantade rabatter, en grusrundel med en rund rabatt i mitten och ett
+// grusstråk till gången, nya rabatter på de tomma gräsytorna och kronskuggor under parkens träd.
 function paintVillaBand() {
   const VL = VILLA_LAYOUT;
   if (!VL) return;
+  const pen = { put, get, shade };
   const [x0, y0, x1] = VL.green, LK = lotById('v_lek');
+  const R = VL.rosarium || [4700, 334, 4900, 452], rc = { x: (R[0] + R[2]) >> 1, y: (R[1] + R[3]) >> 1 };
+  const cross = [R[0], rc.y - 5, R[2] + 4, rc.y + 5];                                         // grusstråket genom rosariet
+  const inCirc = (x, y) => Math.hypot((x + 0.5 - rc.x) / 26, (y + 0.5 - rc.y) / 11) < 1;
   const paths = [...VL.walks, VL.back], sand = LK ? [LK.rect[0] + 12, LK.rect[1] + 14, LK.rect[2] - 12, LK.rect[3] - 12] : null;
-  const kind = (x, y) => (y >= BS1 ? 9 : paths.some((r) => inR(x, y, r)) ? 1 : sand && inR(x, y, sand) ? 3 : VL.beds.some((r) => inR(x, y, r)) ? 4 : 0);
-  paintLawn([x0, y0, x1, BS0], 540, (x, y) => kind(x, y) !== 0, { stripes: false });
-  if (sand) paintSand(sand);
-  for (const r of VL.beds) {   // rosariets rabatter: mörk mull med kant (rosorna ställs av rekvisitan)
-    for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) put(x, y, mul(dirt(x, y), 0.8));
-    for (let x = r[0] - 1; x <= r[2]; x++) { put(x, r[1] - 1, 0x8a8070); put(x, r[3], 0x5a5040); }
+  // nya rabatter på de tomma gräsytorna [cx, cy, rx, ry, blomfärger] (fria från träden, lyktorna och bänkarna i props.js)
+  const BEDS = [[4060, 352, 24, 7, [0, 2, 3]], [4215, 345, 22, 6, [1, 4, 2]], [4062, 430, 20, 6, [3, 5]], [4538, 425, 22, 7, [6, 2, 1]],
+    [4655, 352, 18, 6, [0, 3]], [5060, 345, 22, 6, [4, 1, 2]], [5060, 412, 24, 7, [5, 3, 0]], [5245, 440, 18, 6, [1, 2]]];
+  const inBed = (x, y) => BEDS.some(([cx, cy, rx, ry]) => Math.hypot((x + 0.5 - cx) / (rx + 2), (y + 0.5 - cy) / (ry + 2)) < 1);
+  const kind = (x, y) => (y >= BS1 ? 9 : paths.some((r) => inR(x, y, r)) || inR(x, y, cross) || inCirc(x, y) ? 1 : sand && inR(x, y, sand) ? 3 : VL.beds.some((r) => inR(x, y, [r[0] - 2, r[1] - 2, r[2] + 2, r[3] + 2])) ? 4 : 0);
+  const lawn = (x, y) => x >= x0 && x < x1 && y >= y0 && y < BS0 && kind(x, y) === 0 && !inBed(x, y);
+  for (let y = y0; y < BS0; y++) for (let x = x0; x < x1; x++) if (kind(x, y) === 0) put(x, y, lawnPx(x, y, 540, false, false));
+  grassDeko(pen, [x0, y0, x1, BS0], lawn, 540, { stra: 0.045, blommor: 0.0016, klover: 0.05, kloverblom: true });
+  // grusgångarna, grusstråket och rundeln
+  for (let y = y0; y < BS1; y++) for (let x = x0; x < x1; x++) if (kind(x, y) === 1) put(x, y, gravelPx(x, y, 541));
+  for (const r of [...VL.walks, VL.back, cross]) lawnEdge(pen, r, (x, y) => kind(x, y) === 0);
+  for (let y = rc.y - 12; y <= rc.y + 12; y++) for (let x = rc.x - 28; x <= rc.x + 28; x++) {
+    if (!inCirc(x, y) || inR(x, y, cross)) continue;
+    if (!inCirc(x, y - 1) && kind(x, y - 1) === 0) shade(x, y, 0.8);
+    else if (!inCirc(x, y + 1) && kind(x, y + 1) === 0) shade(x, y, 0.9);
   }
-  for (let y = y0; y < BS1; y++) for (let x = x0; x < x1; x++) if (kind(x, y) === 1) put(x, y, gravel(x, y, 0xc4b48e, 541));
+  flowerBed(pen, [rc.x, rc.y, 12, 4.5], 547, { oval: true, kant: 'sten', farger: [0, 1, 2], tat: true });
+  if (sand) sandPit(pen, sand, 542);
+  // rosariets rabatter (rosorna ställs av rekvisitan): mull med buxbomskant och låga plantor vid kortändarna
+  for (const r of VL.beds) flowerBed(pen, [r[0] - 2, r[1] - 2, r[2] + 2, r[3] + 2], 543 + r[0], { kant: 'bux', farger: [1, 2] });
+  for (const [cx, cy, rx, ry, far] of BEDS) flowerBed(pen, [cx, cy, rx, ry], 544 + cx, { oval: true, kant: 'bux', farger: far });
+  // kronskuggor under parkens träd (props.js: Villaparken, gräset)
+  for (const [tx, ty] of [[4120, 380], [4200, 440], [4540, 372], [4660, 438], [5000, 372], [5120, 430], [5220, 380]]) crownShadow(pen, tx + 5, ty + 1, 16, 4.5, 0.84);
 }
 
 // =====================================================================
