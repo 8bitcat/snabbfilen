@@ -65,3 +65,13 @@ if (finns) gh(['release', 'upload', `v${V}`, ZIP, '--repo', REPO, '--clobber']);
 else gh(['release', 'create', `v${V}`, ZIP, '--repo', REPO, '--verify-tag', '--title', `v${V} – ${ver.title || 'Snabbfilen'}`, '--notes', `Spelpaketet till appen Pixelcity (${path.basename(ZIP)}). Appen hämtar det själv – se js/core/version-ui.js.`]);
 const url = `https://github.com/${REPO}/releases/download/v${V}/pixelcity-${V}.zip`;
 console.log(`uppladdat: ${url}`);
+
+// ---------- utskicket till spelarna (Carl 2026-12-22: push vid varje släpp, automatiskt). Körs fristående, så att väntan
+// på Pages och nattstoppet (21–09) inte håller kvar paketeringen. Rena felrättningar och dygnsgränsen stoppar i utskick.mjs.
+if (!process.argv.includes('--utan-utskick')) {
+  const { spawn } = await import('node:child_process');
+  fs.mkdirSync(path.join(ROOT, 'tools', 'out'), { recursive: true });
+  const logg = path.join(ROOT, 'tools', 'out', `utskick-${V}.log`), fd = fs.openSync(logg, 'a');
+  spawn(process.execPath, [path.join(ROOT, 'app', 'tools', 'utskick.mjs'), 'auto', V], { detached: true, stdio: ['ignore', fd, fd], windowsHide: true }).unref();
+  console.log(`utskick: startat i bakgrunden (logg ${path.relative(ROOT, logg)}; --utan-utskick hoppar över)`);
+}

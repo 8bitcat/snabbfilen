@@ -12,9 +12,10 @@ Inget arbete pågår. Byggjobbet bygg:311 är klart. Inga egna agenter eller vak
 - Detaljer: BESLUT.md (blocken 0.200.1 och 0.200.0). Före/efter-bilder: `tools/out/glomda/efter`, kontroll: `tools/out/glomda/kontroll`.
 
 ## Stående regel: push vid varje släpp (Carl 22 dec)
-Efter varje självuppdatering och varje App Store-version som går ut: skriv `app/utskick/<ver>-<kort>.json` (alla 14 språk, ≤178 tecken,
-lockande, inga priser/kr/köp) och kör `node app/tools/utskick.mjs visa <fil>` och sedan `skicka <fil>`. Verktyget stoppar vid prisord,
-fler än ett utskick per dygn och 21–09 (`--vanta` köar till 09:30). Rena felrättningar får inget utskick. Se BESLUT.md 22 dec.
+Sker automatiskt: `app/paket.mjs` startar `utskick.mjs auto <ver>` när zippen är ute, och för App Store-versioner körs
+`utskick.mjs vakta-appstore <ver>` (för 1.8 startad 22 dec, PID 26776, logg `tools/out/utskick-app-1.8.log`; startas om efter omstart av datorn).
+Vill du ha en bättre text: lägg `app/utskick/<nyckel>-<kort>.json` (alla 14 språk, ≤178 tecken) före paket.mjs. Spärrar: prisord,
+ett per dygn, 21–09. En patch med nyheter släpps med `--type feat`, för `fix` går inget utskick. Se BESLUT.md 22 dec.
 
 ## Väntar på Carl
 - **Badrummets golv i dockskåpet:** fortfarande obesvarat.

@@ -206,6 +206,7 @@ try {
   const f6 = mottaget.length;
   const us = await post('/alla/skicka', { hemlig: 'provhemlig', id: 'prov-1', titel: { sv: 'Nytt i Pixelcity', en: 'New in Pixelcity', de: 'Neu in Pixelcity' }, text: { sv: 'Flytta ihop med en vän!', en: 'Move in with a friend!', de: 'Zieh mit einem Freund zusammen!' }, telefoner: [...(al.telefoner || []), { token: BORTA, lang: 'sv', glom: 'ap:' + BORTA }] });
   const un = mottaget.slice(f6);
+  ok(us.orsaker && Object.values(us.orsaker).reduce((a, b) => a + b, 0) === 1 && Object.keys(us.orsaker).every((k) => !k.includes(BORTA)), `utskick: orsaken till felet visas per svar, utan pushkoder (${JSON.stringify(us.orsaker)})`);
   ok(us.ok && us.skickade === al.telefoner?.length && us.borta === 1 && us.fel === 0, `utskick: alla får notisen, den borttagna telefonen räknas som borta (${us.skickade} skickade, ${us.borta} borta, ${us.fel} fel)`);
   ok(un.find((m) => m.token === NY1)?.body?.aps?.alert?.body === 'Zieh mit einem Freund zusammen!' && un.find((m) => m.token === NY1)?.body?.aps?.alert?.title === 'Neu in Pixelcity', 'utskick: tysk telefon får tysk rubrik och text');
   ok(un.find((m) => m.token === NY2)?.body?.aps?.alert?.body === 'Move in with a friend!' && un.find((m) => m.token === JULIA)?.body?.aps?.alert?.body === 'Flytta ihop med en vän!', 'utskick: engelska som reserv, lagets telefon på svenska');

@@ -666,7 +666,7 @@ export default {
     //   POST /alla/registrera   {token, lang}                       → { ok }
     //   POST /alla/avregistrera {token}                             → { ok }
     //   POST /alla/lista        {hemlig}                            → { ok, telefoner: [{ token, lang, glom }] }
-    //   POST /alla/skicka       {hemlig, titel, text, telefoner}    → { ok, skickade, borta, fel }  (titel/text: { sv, en, … })
+    //   POST /alla/skicka       {hemlig, titel, text, telefoner}    → { ok, skickade, borta, fel, orsaker: {'<status> <reason>': antal} }  (titel/text: { sv, en, … })
     if (url.pathname.startsWith('/alla/')) {
       if (url.pathname === '/alla/registrera') {
         if (!TOKEN_RE.test(String(d.token || ''))) return svar({ ok: false, fel: 'ogiltig pushkod' }, 400);
@@ -693,7 +693,9 @@ export default {
         const tel = (Array.isArray(d.telefoner) ? d.telefoner : []).filter((t) => t && TOKEN_RE.test(String(t.token || ''))).slice(0, 40);
         const res = await Promise.all(tel.map((t) => skicka(env, String(t.token).toLowerCase(), pa(text, t.lang), { title: pa(titel, t.lang) || 'Pixelcity', glom: /^(ap|vp|tok):[0-9a-f:]+$/i.test(String(t.glom || '')) ? String(t.glom) : `ap:${String(t.token).toLowerCase()}`, grupp: String(d.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40), data: { nytt: 1 } }).catch((e) => ({ status: 0, reason: String(e) }))));
         const borta = res.filter((r) => r.status === 410 || /BadDeviceToken|DeviceTokenNotForTopic|Unregistered/.test(r.reason || '')).length;
-        return svar({ ok: true, skickade: res.filter((r) => r.status === 200).length, borta, fel: res.filter((r) => r.status !== 200).length - borta });
+        const orsaker = {};   // vad Apple svarade för det som inte gick fram, räknat per svar (utan pushkoder)
+        for (const r of res) if (r.status !== 200) { const k = `${r.status} ${String(r.reason || '').slice(0, 80)}`.trim(); orsaker[k] = (orsaker[k] || 0) + 1; }
+        return svar({ ok: true, skickade: res.filter((r) => r.status === 200).length, borta, fel: res.filter((r) => r.status !== 200).length - borta, orsaker });
       }
       return svar({ ok: false, fel: 'okänd adress' }, 404);
     }
