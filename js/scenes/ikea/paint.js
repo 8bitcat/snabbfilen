@@ -14,6 +14,7 @@ import { paintMenuBoard } from './food.js';
 import { $t } from '../../core/i18n.js';
 
 const YEL = 0xf6cf2a, BLUE = 0x1d51a0, NAVY = 0x0c2a5c;
+const BLR = [0x0e2c62, 0x174590, 0x1d51a0, 0x225aaa, 0x3570c0]; // blå plåt: fog, skugga, yta, mitt, ljus kant
 
 // ---------- karta över planet (skylten i hallarna) ----------
 function paintMap(P, x, y, w, h, F) {
@@ -40,15 +41,35 @@ function paintMap(P, x, y, w, h, F) {
 // ---------- entréhallen (plan 1) ----------
 function paintCore1(P, F) {
   const r = F.core, bx = r.x0;
-  // hög blå vägg med gul rand
+  // hög blå fasadvägg: plåtkassetter 30 × 19 med ljus vänster- och överkant, skuggad fog och en
+  // svag rundning (ljusare mitt), takets skugga i tre steg, den gula randen med ljus överkant och
+  // skugga under, och en fotlist i gult och mörkblått
   for (let y = 2; y < A_FLOOR; y++) for (let x = r.wl; x < r.wr; x++) {
-    let c = mix(0x1d51a0, 0x2862b4, (bayer(x, y) - 0.5) * 0.2 + 0.5 + (y < 20 ? -0.3 : 0));
-    if ((x - r.x0) % 30 === 0) c = mul(c, 0.9);
-    if (y >= 29 && y < 31) c = YEL;
-    if (A_FLOOR - 1 - y < 3) c = A_FLOOR - 1 - y === 2 ? YEL : 0x13396e;
+    const lx = (x - r.x0) % 30, fb = A_FLOOR - 1 - y;
+    let c;
+    if (y < 5) c = BLR[0];
+    else if (y < 8) c = bayer(x, y) < (y - 4) / 4 ? BLR[2] : BLR[1];
+    else if (y === 28) c = 0xfff08a;
+    else if (y === 29 || y === 30) c = YEL;
+    else if (y === 31) c = 0xb08a10;
+    else if (y === 32) c = BLR[0];
+    else if (fb === 4) c = BLR[1];
+    else if (fb === 3) c = 0xfbe27a;
+    else if (fb === 2) c = YEL;
+    else if (fb < 2) c = fb === 1 ? 0x0e2c62 : 0x0a1f48;
+    else {
+      const ly = y < 28 ? y - 8 : (y - 33) % 16;
+      c = lx === 0 ? BLR[0] : lx === 29 ? BLR[1] : ly === 0 ? BLR[0] : ly === 1 || lx === 1 ? BLR[4] : lx >= 8 && lx <= 20 ? BLR[3] : BLR[2];
+      if (c === BLR[3] && (lx === 8 || lx === 20) && bayer(x, y) < 0.5) c = BLR[2];
+    }
     P.px(x, y, c);
   }
   P.hl(r.wl, 2, r.wr - r.wl, NAVY);
+  // takspottarnas ljus på väggen (ljusa kägler i fyra steg)
+  for (let x = r.wl + 26; x < r.wr - 10; x += 60) {
+    P.rect(x - 2, 4, 5, 2, 0x2a2a32); P.px(x, 6, 0xfff4d0);
+    P.ell(x + 0.5, 16, 14, 22, 0xb8d4ff, 0.2, 4);
+  }
   bigSign(P, bx + 120, 3, $t('MÖBELJÄTTEN'));
   paintGlassDoors(P, F.door.x0, F.door.y0, F.door.x1 - F.door.x0, A_FLOOR);
   exitSign(P, bx + 38, 20, $t('IN / UT'));
@@ -109,10 +130,18 @@ function paintRest(P, F) {
   for (const lx of [bx + 60, bx + 130, bx + 200]) pendant(P, lx, r.wy - 2, 4, 0xf4f1ea, false);
   roomSign(P, bx + 330, r.wy + 1, 0, $t('RESTAURANG'), { wire: 0, bg: 0x6a3a1c, fg: YEL });
   text(P, SMALL, $t('KAFFE PÅTÅR INGÅR'), bx + 262, fy - 14, 0xf4e2bc, 0.9);
-  // kakel bakom serveringen
+  // kakel bakom serveringen: fog, ljus kant uppe till vänster, skugga nere till höger, glans
   for (let y = fy - 14; y < fy - 2; y++) for (let x = bx + 4; x < bx + 256; x++) {
-    const tx = (x - bx) % 8, ty = (y - fy) % 6;
-    P.px(x, y, tx === 0 || ty === 0 ? 0xc8c2b4 : 0xf2eee6);
+    const tx = (x - bx - 4) % 8, ty = (y - fy + 14) % 6, k = ((x - bx - 4) >> 3) + ((y - fy + 14) / 6 | 0);
+    let c = tx === 0 || ty === 0 ? 0xb4ad9e : tx === 1 || ty === 1 ? 0xffffff : tx === 7 || ty === 5 ? 0xdcd6ca : 0xf0ece3;
+    if (c === 0xf0ece3 && hash(k, 3, 9) > 0.6 && tx - ty === 2) c = 0xffffff;
+    P.px(x, y, c);
+  }
+  P.hl(bx + 4, fy - 15, 252, 0x6a4a30); P.hl(bx + 4, fy - 2, 252, 0x5e3c26);
+  // dagsljuset från fönstren faller snett in över parketten och tonar ut i steg
+  for (const wx of [bx + 262, bx + 346]) for (let k = 0; k < 34; k++) {
+    const a = 0.16 * (1 - (k / 34)), y = fy + 2 + k, sh = (k / 2) | 0;
+    for (let x = wx - 2 + sh; x < wx + 62 + sh; x++) if (bayer(x, y) < 1 - k / 40) P.px(x, y, 0xfff6dc, a);
   }
 }
 
@@ -190,12 +219,42 @@ export function paintFloorBg(F) {
   const W = F.W;
   const P = new Pix(W, H);
   P.rect(0, 0, W, H, 0x17151d);
-  // 1) golv
-  for (let y = A_FLOOR; y < H - 2; y++) for (let x = 0; x < W; x++) P.px(x, y, storeFloorPx(x, y));
+  // 1) golv: butikens sten där inget rum har eget golv (skrivs direkt i bilden – det är ogenomskinligt)
+  const own = new Uint8Array(W * H);
+  for (const r of F.blocks) {
+    const kind = r.st.floor;
+    if (!kind || kind === 'butik') continue;
+    const y1 = r.open ? H - 2 : r.fy + FD;
+    for (let y = r.fy; y < y1; y++) own.fill(1, y * W + Math.max(0, r.x0), y * W + Math.min(W, r.x1));
+  }
+  const D = P.d;
+  for (let y = A_FLOOR; y < H - 2; y++) for (let x = 0, i = y * W; x < W; x++, i++) {
+    if (own[i]) continue;
+    const c = storeFloorPx(x, y), q = i * 4;
+    D[q] = c >> 16; D[q + 1] = (c >> 8) & 255; D[q + 2] = c & 255; D[q + 3] = 255;
+  }
   for (const r of F.blocks) {
     const kind = r.st.floor;
     const y1 = r.open ? H - 2 : r.fy + FD;
     if (kind && kind !== 'butik') paintFloor(P, r.x0, r.fy, r.x1, y1, kind);
+  }
+  // markskugga under det som står på golvet: platt oval i två toner (kärna och kant)
+  const shade = (cx, cy, rx, ry, a) => {
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+      if (t < 1) P.px(x, y, 0x1a1426, t < 0.62 ? a : a * 0.5);
+    }
+  };
+  for (const e of F.ex) if (!e.rug && !e.hang && e.w > 4) shade(e.x + e.w / 2, e.base, e.w / 2 + 2, Math.min(5, 2 + e.w / 16), 0.2);
+  for (const d of F.furn || []) shade(d.x + d.w / 2, d.base, d.w / 2 + 2, 3, 0.18);
+  for (const p of F.props || []) if ((p.solid || p.table) && !p.chair && p.img) { const w = p.img.width; shade(p.x + w / 2, p.fy, w / 2 + 1, Math.min(4, 2 + w / 20), 0.18); }
+  // takljusen speglas i det blanka golvet: korta ljusa streck i två steg (gångarna och hallarna;
+  // före väggarna, så att rulltrappornas öppningar målas ovanpå)
+  const glint = (gx, gy) => { P.rect(gx - 1, gy, 3, 8, 0xffffff, 0.3); P.rect(gx - 1, gy + 8, 3, 6, 0xffffff, 0.14); };
+  for (let x = 40; x < W - 20; x += 76) { glint(x, AISLE1 - 8); glint(x + 38, AISLE2 - 8); }
+  for (const r of F.blocks) if (r.kind === 'core1' || r.kind === 'core2') {
+    const y0 = r.kind === 'core1' ? A_FLOOR + 30 : A_FLOOR + 40;
+    for (let x = r.x0 + 30; x < r.x1 - 20; x += 46) { glint(x, y0); glint(x, y0 + 96); }
   }
   // marknadshallens podier under mellanraden
   for (const e of F.ex) if (e.room.kind === 'dept' && !e.rug && !e.hang && e.base === e.room.fy + ROWY.mid) {
@@ -227,7 +286,7 @@ export function paintFloorBg(F) {
   }
   // 3) gula gången
   for (const pts of F.paths) paintPath(P, W, H, pts);
-  // 4) ljus: glans i gångarna, ljuspölar i rummen, skugga under väggarna
+  // 4) ljus: glans i gångarna, takljusen speglas i det blanka golvet, ljuspölar i rummen, skugga under väggarna
   for (let x = 40; x < W - 20; x += 76) { P.ell(x, AISLE1 + 2, 30, 9, 0xfffbe8, 0.14, 4); P.ell(x + 38, AISLE2 + 2, 30, 9, 0xfffbe8, 0.14, 4); }
   for (const r of F.blocks) {
     P.ell(Math.round(r.x0 + r.IW / 2), r.fy + 44, Math.round(r.IW * 0.42), 30, 0xfff2d6, 0.1, 5);

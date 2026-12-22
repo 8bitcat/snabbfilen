@@ -79,15 +79,35 @@ export function boxImg() {
 }
 
 // ================= golv =================
+// Gångarnas och butikens stengolv: plattor 40 × 26 med en ramp i varje platta – fog, ljus kant
+// uppe till vänster, skugga nere till höger och blanka reflexstrimmor snett över varannan platta.
+// Plattorna har tre närliggande toner, och stenen har bara glesa korn (inget brus).
+const SF = [0xa39d91, 0xc4beb2, 0xd5d0c5, 0xe6e2d8, 0xf6f3ec];      // fog, skugga, yta, ljus kant, glans
+const SF_T = [0xd0cbbf, 0xd5d0c5, 0xdbd6cb];                         // plattornas tre toner
 export function storeFloorPx(x, y) {
-  const tx = Math.floor(x / 40), ty = Math.floor(y / 26), lx = x - tx * 40, ly = y - ty * 26;
-  let c = mix(0xdcd8cd, 0xd0cabf, hash(tx, ty, 71) * 0.6);
+  const tx = (x / 40) | 0, ty = (y / 26) | 0, lx = x - tx * 40, ly = y - ty * 26;
+  if (lx === 0 || ly === 0) return SF[0];
+  if (lx === 1 || ly === 1) return SF[3];
+  if (lx === 39 || ly === 25) return SF[1];
+  const h = hash(tx, ty, 71);
+  let c = SF_T[(h * 3) | 0];
+  if (h > 0.4) { // reflexen: två snedställda strimmor
+    const d = lx + ly * 2 - 10 - ((h * 97) % 12 | 0);
+    if (d === 0 || d === 1) return SF[4];
+    if (d === 4) return SF[3];
+  }
   const n = hash(x, y, 72);
-  if (n > 0.965) c = mul(c, 0.94); else if (n < 0.025) c = mix(c, 0xffffff, 0.3);
-  if (lx === 0 || ly === 0) c = mul(c, 0.9);
-  else if (lx === 1 || ly === 1) c = mix(c, 0xffffff, 0.2);
+  if (n > 0.986) c = SF[1]; else if (n < 0.01) c = SF[3];
   return c;
 }
+// hallarnas sten: fog, skugga, yta, yta ljusare, ljus kant, yta mörkare, moln, glans
+const ENTRE = [0x9a9890, 0xbab7ae, 0xd4d2cb, 0xdbd9d2, 0xe9e8e2, 0xcdcbc3, 0xc8c5bd, 0xf7f6f2];
+const STEN2 = [0xa69a84, 0xc4b8a2, 0xdfd5c3, 0xe5dccb, 0xf0e9dc, 0xd8cdb9, 0xd1c6b1, 0xfbf6ec];
+// köksgolvets rutor: (reserv), skugga, yta, ljus kant, glans
+const SCH_L = [0, 0xd4cfc4, 0xe6e2d8, 0xf6f3ec, 0xffffff];
+const SCH_D = [0, 0x363a46, 0x464a58, 0x5a5e6e, 0x7a7e90];
+// parketten: fog, skugga, tre stavtoner, (reserv), lackens ljus
+const PAR = [0x6a4422, 0x9a6a3a, 0xc4925a, 0xbc8a52, 0xb4824a, 0, 0xf0d2a0];
 export function floorPx(kind, lx, ly, x, y) {
   switch (kind) {
     case 'ek': case 'ljus': {
@@ -101,13 +121,15 @@ export function floorPx(kind, lx, ly, x, y) {
       if (px === 0) c = mul(c, 0.82);
       return c;
     }
-    case 'schack': {
+    case 'schack': { // köksgolvets blanka schackrutor: fog, ljus kant, skugga och en reflexstrimma
       const tx = (lx / 11) | 0, ty = (ly / 8) | 0, px = lx % 11, py = ly % 8;
-      let c = (tx + ty) & 1 ? 0x464a58 : 0xebe7de;
-      if (px === 0 || py === 0) c = mix(c, 0x9a968e, 0.55);
-      else if (px === 1 || py === 1) c = mix(c, 0xffffff, 0.15);
-      if (hash(x, y, 34) > 0.975) c = mix(c, 0xffffff, 0.25);
-      return c;
+      const R = (tx + ty) & 1 ? SCH_D : SCH_L;
+      if (px === 0 || py === 0) return 0x8e8a84;
+      if (px === 1 || py === 1) return R[3];
+      if (px === 10 || py === 7) return R[1];
+      const d = px + py * 2 - 5 - ((hash(tx, ty, 34) * 4) | 0);
+      if (d === 0) return R[4];
+      return R[2];
     }
     case 'mosaik': {
       const tx = (lx / 5) | 0, ty = (ly / 4) | 0, px = lx % 5, py = ly % 4;
@@ -149,28 +171,49 @@ export function floorPx(kind, lx, ly, x, y) {
       if (lx % 64 === 0 || ly % 46 === 0) c = mul(c, 0.86);
       return c;
     }
-    case 'vinyl': { // marknadshallens ljusa vinylplattor
+    case 'vinyl': { // marknadshallens ljusa vinylplattor med fog, ljus kant och svag glans
       const tx = (lx / 20) | 0, ty = (ly / 14) | 0, px = lx % 20, py = ly % 14;
-      let c = mix(0xe6e2d8, 0xdad5c8, hash(tx, ty, 45) * 0.7);
-      if (hash(x, y, 46) > 0.97) c = mul(c, 0.95);
-      if (px === 0 || py === 0) c = mul(c, 0.92);
+      if (px === 0 || py === 0) return 0xbcb6aa;
+      if (px === 1 || py === 1) return 0xf0ede4;
+      if (px === 19 || py === 13) return 0xd2ccc0;
+      const h = hash(tx, ty, 45);
+      let c = h < 0.5 ? 0xe2ded3 : 0xdcd7cb;
+      if (h > 0.6) { const d = px + py * 2 - 6 - ((h * 37) % 8 | 0); if (d === 0) return 0xf4f2ea; }
+      if (hash(x, y, 46) > 0.985) c = 0xd2ccc0;
       return c;
     }
-    case 'entre': case 'sten2': { // hallarnas stora ljusa stenplattor (entre: kallare, sten2: varmare)
+    case 'entre': case 'sten2': { // hallarnas stora blankslipade stenplattor (entre: kallare, sten2: varmare)
       const tw = 34, th = 20, row = (ly / th) | 0, off = (row & 1) * 17;
       const tx = ((lx + off) / tw) | 0, px = (lx + off) % tw, py = ly % th;
-      const [a, b] = kind === 'entre' ? [0xd6d4ce, 0xc6c3bb] : [0xe0d6c4, 0xd0c4ae];
-      let c = mix(a, b, hash(tx, row, 49) * 0.7);
-      const n = hash(x, y, 50);
-      if (n > 0.97) c = mul(c, 0.94); else if (n < 0.03) c = mix(c, 0xffffff, 0.25);
-      if (px === 0 || py === 0) c = mul(c, 0.86); else if (px === 1 || py === 1) c = mix(c, 0xffffff, 0.22);
+      const R = kind === 'entre' ? ENTRE : STEN2;
+      if (px === 0 || py === 0) return R[0];
+      if (px === 1 || py === 1) return R[4];
+      if (px === tw - 1 || py === th - 1) return R[1];
+      const h = hash(tx, row, 49);
+      let c = h < 0.34 ? R[5] : h < 0.67 ? R[2] : R[3];
+      // stenens korn (glesa)
+      const n = hash(x, y, 51);
+      if (n > 0.988) c = R[6]; else if (n < 0.008) c = R[4];
+      if (h < 0.5) { // blank reflex snett över plattan
+        const d = px + py * 2 - 8 - ((h * 61) % 10 | 0);
+        if (d === 0 || d === 1) return R[7];
+        if (d === 3) return R[4];
+      }
       return c;
     }
-    case 'parkett': { // restaurangens fiskbensparkett
-      const u = (lx + ly) % 24, v = (lx - ly + 999) % 24, band = ((lx + ly) / 24 | 0) + ((lx - ly + 999) / 24 | 0);
-      let c = mix(0xc8965c, 0xb07a44, hash(band, (lx / 12) | 0, 47) * 0.8);
-      if (u === 0 || v === 0) c = mul(c, 0.8);
-      if (hash(x >> 1, y, 48) > 0.92) c = mul(c, 0.94);
+    case 'parkett': { // restaurangens lackade parkett i rutmönster: stavar med ramp, ådring och lackglans
+      const sx = lx + ly, sy = lx - ly + 999, u = sx % 24, v = sy % 24, bu = (sx / 24) | 0, bv = (sy / 24) | 0;
+      if (u === 0 || v === 0) return PAR[0];
+      const h = hash(bu, bv, 47);
+      let c = PAR[2 + ((h * 3) | 0)];
+      if (u === 1 || v === 1) return mix(c, PAR[6], 0.45);
+      if (u === 23 || v === 23) return PAR[1];
+      // stavarna i varje ruta går åt samma håll som rutans ena kant: en svag skarv mitt i rutan,
+      // ådring i korta streck och en blank lackstrimma i varannan ruta
+      const along = (bu + bv) & 1 ? u : v, across = (bu + bv) & 1 ? v : u;
+      if (across === 12) return mix(c, PAR[1], 0.4);
+      if (hash(across >> 1, along >> 2, 48 + bu) > 0.93) c = mix(c, PAR[1], 0.3);
+      if (h > 0.5 && across >= 5 && across <= 6 && along > 3 && along < 20) return mix(c, PAR[6], 0.5);
       return c;
     }
     default: return storeFloorPx(x, y);
@@ -199,8 +242,27 @@ export function wallPx(st, lx, ry, fb, x, y) {
       if (cell > 0.45 && ((cx === 7 && cy >= 5 && cy <= 7) || (cy === 6 && cx >= 6 && cx <= 8))) c = cell > 0.75 ? 0xffffff : 0xfff3b8;
       break;
     }
-    case 'trapanel': { const px = lx % 9; if (px === 0) c = mul(c, 0.78); else if (px === 1) c = mix(c, 0xffffff, 0.12); else c = mix(c, mul(c, 0.9), hash(lx / 9 | 0, ry >> 3, 6)); break; }
-    case 'butik': if (ry < 6) c = 0x1f58a8; else if (ry < 8) c = 0xf2c230; else if (ry === 8) c = mul(st.wall, 0.9); break;
+    case 'trapanel': { // lodräta träpaneler: fog, ljus vänsterkant, skugga till höger, ådring i korta streck
+      const px = lx % 9, pl = (lx / 9) | 0, h = hash(pl, 1, 6);
+      c = mul(c, 0.94 + h * 0.1);
+      if (px === 0) c = mul(st.wall, 0.62);
+      else if (px === 1) c = mix(c, 0xfff4e0, 0.16);
+      else if (px === 8) c = mul(c, 0.86);
+      else if (hash(lx, (ry + pl * 3) >> 2, 7) > 0.86) c = mul(c, 0.92);
+      else if (px === 4 && hash(pl, ry >> 4, 8) > 0.93) c = mul(c, 0.8);   // kvist
+      break;
+    }
+    case 'butik': { // målade skivor (32 px) med ljus vänsterkant och skuggad fog under den blå/gula listen
+      const px = lx % 32;
+      if (ry < 6) c = ry === 0 ? 0x174a94 : ry === 5 ? 0x174a94 : 0x1f58a8;
+      else if (ry < 8) c = ry === 6 ? 0xfbe27a : 0xd8a818;
+      else if (ry === 8) c = mul(st.wall, 0.82);
+      else if (ry === 9) c = mul(st.wall, 0.92);
+      else if (px === 0) c = mul(c, 0.86);
+      else if (px === 1) c = mix(c, 0xffffff, 0.35);
+      else if (px === 31) c = mul(c, 0.95);
+      break;
+    }
     case 'plat': { // lagrets korrugerade plåtvägg
       const px = lx % 8;
       if (px === 0) c = mul(c, 0.8); else if (px === 1 || px === 2) c = mix(c, 0xffffff, 0.12); else if (px === 6) c = mul(c, 0.92);
@@ -228,6 +290,12 @@ export function wallPx(st, lx, ry, fb, x, y) {
 }
 export function paintWall(P, x0, x1, yTop, yBot, st) {
   for (let y = yTop; y < yBot; y++) for (let x = x0; x < x1; x++) P.px(x, y, wallPx(st, x - x0, y - yTop, yBot - 1 - y, x, y));
+  // hörnen: väggen mörknar i tre dithrade steg mot mellanväggarna (ljuset kommer från vänster,
+  // så högra hörnet är mörkast)
+  for (let y = yTop; y < yBot - 3; y++) for (let i = 0; i < 4; i++) {
+    if (bayer(x0 + i, y) < 0.7 - i * 0.2) P.px(x0 + i, y, 0x1a1426, 0.1);
+    if (bayer(x1 - 1 - i, y) < 0.9 - i * 0.22) P.px(x1 - 1 - i, y, 0x1a1426, 0.14);
+  }
 }
 export function wallCap(P, x0, x1, y) {
   P.hl(x0, y - 3, x1 - x0, 0x2a2630); P.hl(x0, y - 2, x1 - x0, 0xe8e4dc); P.hl(x0, y - 1, x1 - x0, 0xc8c2b8);
