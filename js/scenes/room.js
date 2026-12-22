@@ -61,6 +61,7 @@ import { $t, $n } from '../core/i18n.js';
 import { relMark } from './walkable.js';   // 💕 hjärtat/ringen vid namnskylten (js/core/relation.js)
 import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 första dagen: handen pekar på UT
 import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
+import { paintTrapphus } from './hem-trapphus.js'; // Förortsettans trapphus på våning 7
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
@@ -2406,7 +2407,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     // övriga smala lokaler blir mörka och beskärs i fyll-läget av contentBox
     if (RIGHT < FW) {
       if (outside === 'gard') paintGard(P, RIGHT, !!night);
-      else if (outside === 'trapphus') paintTrapphus(P, RIGHT, !!night);
+      else if (outside === 'trapphus') paintTrapphus(P, RIGHT, !!night, { FW, FH, WALL_Y }); // js/scenes/hem-trapphus.js
       else for (let y = 5; y < FH; y++) for (let x = RIGHT; x < FW; x++) P.px(x, y, mix(0x17131c, 0x221c28, (bayer(x, y) - 0.5) * 0.4 + 0.5));
       for (let y = 5; y < FH; y++) {
         P.px(RIGHT - 3, y, mul(wallDk, 0.5)); P.px(RIGHT - 2, y, mix(wallDk, 0xffffff, 0.15));
@@ -3180,110 +3181,6 @@ function ettaFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk) {
 // grusplätten med tvättlina, klotgrill, campingstol, gasoltub och däck med blommor; natriumlyktan lyser orange
 // på kvällen. Ritas i js/scenes/hem-gard.js i stadens stil.
 function paintGard(P, x0, night) { paintHemGard(P, x0, night); }
-
-// ---------- Förortsettans trapphus ----------
-// Utanför lägenhetsväggen: trapphuset på våning 7 – grönmålad bröstning, terrazzo,
-// hissen med TRASIG-lapp (hissen går ibland!), anslagstavlan, trappautomaten som
-// lyser på kvällen, pizzakartonger vid dörren och trappan ner mot våning 6.
-function paintTrapphus(P, x0, night) {
-  const sh = (c) => (night ? mul(c, 0.7) : c);
-  const GRN = WALL_Y - 30;
-  // väggen: ljus puts upptill, sliten grönmålad bröstning nertill
-  for (let y = 5; y < WALL_Y; y++) for (let x = x0; x < FW; x++) {
-    let c;
-    if (y < GRN) {
-      c = mix(0xd6d0be, 0xc8c2b0, hash(x >> 1, y >> 1, 101) * 0.6);
-      if (hash(x >> 2, y >> 2, 102) > 0.96) c = mul(c, 0.9);
-    } else if (y === GRN) c = 0x4a5a4e;
-    else {
-      c = mix(0x6f8f7a, 0x5f7f6a, hash(x >> 1, y, 103) * 0.7);
-      if (y === GRN + 1) c = mix(c, 0xffffff, 0.15);
-      if (hash(x, y, 104) > 0.965) c = mul(c, 0.85); // avskavd färg
-      if (y >= WALL_Y - 3) c = mul(c, 0.6);
-    }
-    P.px(x, y, sh(c));
-  }
-  P.hl(x0, 5, FW - x0, sh(0xa8a292)); P.hl(x0, 6, FW - x0, sh(0xbcb6a4));
-  // terrazzogolvet med stänk
-  for (let y = WALL_Y; y < FH; y++) for (let x = x0; x < FW; x++) {
-    let c = mix(0xb0aca0, 0xa39f92, hash(x, y, 105) * 0.5);
-    const h = hash(x * 3 + 1, y * 7 + 2, 106);
-    if (h > 0.9) c = 0x6a675e; else if (h < 0.04) c = 0xd8d4c8; else if (h > 0.885 && h <= 0.9) c = 0x8a5a4a;
-    if ((x - x0) % 48 === 0 || (y - WALL_Y) % 32 === 0) c = mul(c, 0.88); // plattskarvar
-    P.px(x, y, sh(c));
-  }
-  for (let i = 0; i < 4; i++) P.darken(x0, WALL_Y + i, FW - x0, 1, 0.78 + i * 0.05);
-  // hissen: ståldörr med rombfönster, HISS-skylt och en tejpad TRASIG-lapp
-  const hx = x0 + 12, hw = 34, ht = 24;
-  P.rect(hx - 2, ht - 2, hw + 4, WALL_Y - ht + 2, sh(0x5a5e64)); P.hl(hx - 2, ht - 2, hw + 4, sh(0x7a7e84));
-  for (let y = ht; y < WALL_Y; y++) for (let x = hx; x < hx + hw; x++) {
-    let c = mix(0x9aa0a8, 0x8a9098, hash(x >> 2, y >> 2, 107) * 0.7);
-    if (x === hx + (hw >> 1) - 1) c = 0x5a5e64; if (x === hx + (hw >> 1)) c = 0xb8bcc2;
-    if (y === ht) c = 0xc8ccd2; if (y === WALL_Y - 1) c = 0x4a4e54;
-    P.px(x, y, sh(c));
-  }
-  for (const [dx, dy] of [[0, -4], [1, -3], [2, -2], [1, -1], [0, 0], [-1, -1], [-2, -2], [-1, -3]]) // rombfönstret (vänster dörrblad)
-    P.px(hx + 9 + dx, ht + 12 + dy, sh(night ? 0x1a1c22 : 0x2a3038));
-  P.px(hx + 9, ht + 10, sh(0x4a5a6a));
-  const hs = $t('HISS'), hsw = textW(SMALL, hs) + 6, hsx = hx + ((hw - hsw) >> 1);
-  P.rect(hsx, ht - 11, hsw, 9, sh(0x1d2b1f)); P.box(hsx, ht - 11, hsw, 9, sh(0x0e1510));
-  text(P, SMALL, hs, hsx + 3, ht - 9, night ? 0x9aba7a : 0xffd23f);
-  // lappen: snett tejpad, rödpennat TRASIG
-  const nx = hx + 6, ny = ht + 22;
-  for (let j = 0; j < 11; j++) P.hl(nx + (j > 5 ? 1 : 0), ny + j, 26, sh(0xf4efe0));
-  P.hl(nx + 1, ny - 1, 8, sh(0xd8d4c8), 0.8); // tejpbiten
-  text(P, SMALL, $t('TRASIG'), nx + 2, ny + 3, 0xc9323a);
-  P.hl(nx + 2, ny + 9, 22, sh(0x8a8478), 0.6);
-  // 7 TR målat på putsen + anslagstavlan med lappar
-  text(P, SMALL, $t('7 TR'), x0 + 58, 16, sh(0x6a675e));
-  const ax = x0 + 56, ay = 28;
-  P.rect(ax, ay, 34, 24, sh(0x5a4632)); P.rect(ax + 2, ay + 2, 30, 20, sh(0x9a7a4e));
-  for (let j = 0; j < 20; j++) for (let i = 0; i < 30; i++) if (hash(i, j, 108) > 0.88) P.px(ax + 2 + i, ay + 2 + j, sh(0x8a6a40));
-  for (const [dx, dy, w, h, c] of [[4, 4, 9, 11, 0xf4efe0], [16, 5, 10, 8, 0xf0e0a0], [7, 13, 12, 7, 0xf4efe0]]) {
-    P.rect(ax + dx, ay + dy, w, h, sh(c));
-    for (let l = 2; l < h - 1; l += 2) P.hl(ax + dx + 1, ay + dy + l, w - 3, sh(0xa8a292));
-    P.px(ax + dx + (w >> 1), ay + dy, sh(0xc9323a));
-  }
-  // trappautomaten (lyser varmt på kvällen)
-  const tx = Math.min(x0 + 100, FW - 14), ty = 56; // (smalt trapphus när Ettan fick badrumsdörren: automaten får plats ändå)
-  P.rect(tx, ty, 6, 8, sh(0xe8e2cc)); P.box(tx, ty, 6, 8, sh(0xa8a088));
-  P.rect(tx + 2, ty + 3, 2, 2, night ? 0xffa040 : 0xc08030);
-  if (night) P.ell(tx + 3, ty + 4, 7, 6, 0xffa040, 0.3, 3);
-  // plafonden i taket
-  const px = x0 + 66;
-  P.rect(px - 6, 5, 12, 2, sh(0xd8d4c8)); P.rect(px - 5, 7, 10, 2, night ? 0xfff6d8 : sh(0xf0ece0)); P.hl(px - 4, 9, 8, night ? 0xf0e0b0 : sh(0xd8d2c4));
-  if (night) { P.ell(px, 12, 30, 12, 0xfff0c0, 0.22, 4); P.ell(px, WALL_Y + 14, 34, 9, 0xfff3d0, 0.08, 4); }
-  // pizzakartonger utanför grannens dörr
-  const kx = x0 + 6, ky = 104;
-  for (let i = 0; i < 3; i++) {
-    const yy = ky - i * 5, xx = kx + (i & 1);
-    P.rect(xx, yy - 4, 18, 5, sh(0xc8a878)); P.hl(xx, yy - 4, 18, sh(0xe0c294)); P.hl(xx, yy, 18, sh(0x8a6a40));
-    P.px(xx + 4, yy - 2, sh(0xc9323a)); P.px(xx + 8, yy - 2, sh(0x46a35a)); P.hl(xx + 11, yy - 2, 4, sh(0x8a6a40));
-  }
-  P.ell(kx + 9, ky + 2, 10, 2.5, 0x140c1c, 0.3, 3);
-  // trappan ner mot våning 6: öppning i golvet med räcke och nedåtgående steg
-  const sx0 = FW - 78, sy0 = 132, sw = 64;
-  P.hl(sx0 - 2, sy0 - 1, sw + 4, sh(0xd8d4c8)); // kantlisten
-  for (let s = 0; s < 7; s++) {
-    const yy = sy0 + s * 11, xx = sx0 + s * 3, w = sw - s * 3;
-    if (yy >= FH) break;
-    for (let j = 0; j < 11 && yy + j < FH; j++) for (let i = 0; i < w; i++) {
-      let c = j < 3 ? mix(0xa8a496, 0x9a968a, hash(xx + i, yy, 109) * 0.5) : mix(0x6a675e, 0x54524a, j / 11);
-      c = mul(c, 1 - s * 0.09);
-      P.px(xx + i, yy + j, sh(c));
-    }
-    P.hl(xx, yy, w, sh(mul(0xd8d4c8, 1 - s * 0.08)));
-  }
-  // räcket längs öppningen: stolpar och en ledstång i trä som följer trappan ner
-  for (let s = 0; s < 5; s++) {
-    const bx = sx0 - 3 + s * 6, by = sy0 - 2 + s * 11;
-    if (by > FH - 6) break;
-    P.vl(bx, by - 16, 17, sh(0x4a4e56)); P.px(bx, by - 16, sh(0x6a6e76));
-  }
-  P.line(sx0 - 3, sy0 - 18, sx0 + 24, sy0 + 30, sh(0x8a5a30));
-  P.line(sx0 - 2, sy0 - 18, sx0 + 25, sy0 + 30, sh(0xa87038));
-  if (night) P.rect(x0, 5, FW - x0, FH - 5, 0x0a0f2a, 0.1);
-}
 
 // takvåningens infällda spotlights i taket
 function ceilingSpots(P, RIGHT, lit) {
