@@ -24,6 +24,10 @@ ett per dygn, 21–09. En patch med nyheter släpps med `--type feat`, för `fix
 
 ## Nästa steg
 1. När 1.8 är godkänd: bekräfta att köpen och eventen är godkända (`app/tools/asc-iap.mjs lista`, `asc-event.mjs lage`). Självuppdateringar får gå ut igen.
+   **Direkt efter godkännandet: merga grenen `tidning-staden` (5967bf8, Pixelposten nr 5 «Någon har fixat till staden i natt», Carl 22 dec)
+   in i main och släpp den som självuppdatering** (`release.mjs minor --type feat --scope tidning …`, push, paket.mjs). paket.mjs skickar då
+   utskicket själv. 1.8:s eget utskick skickas av vakta-appstore vid READY_FOR_SALE; dygnsspärren gör att tidningens utskick väntar till dygnet efter.
+   Bygget med artikeln ligger i TestFlight som 1.8 bygge 15.
 2. Städa: `../snabbfilen-ut` (efter godkännandet), `../snabbfilen-bygge` (app-hemmabygge är inne i main) och resten av agent-worktreesen
    under `.claude/worktrees/` utom terrass A/C. `../snabbfilen-omritning` och `../snabbfilen-rapport1` är inne i main.
 
