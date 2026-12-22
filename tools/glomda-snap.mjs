@@ -89,7 +89,7 @@ for (const pl of platser) {
     await page.evaluate(() => window.SF.scene._debug.lockCam(99999)); await snap('terminal-hoger');
   } else {
     await snap('universitet');
-    await page.evaluate(() => window.SF.scene._debug.lockCam(600)); await snap('universitet-mitt');
+    await page.evaluate(() => window.SF.scene._debug.lockCam(220)); await snap('universitet-mitt');
     await page.evaluate(() => window.SF.scene._debug.lockCam(99999)); await snap('universitet-hoger');
   }
   await ctx.close();

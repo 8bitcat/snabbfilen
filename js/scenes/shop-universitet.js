@@ -126,53 +126,102 @@ function paintBg(night) {
     P.px(x, 0, 0x2a1e16); P.px(x, 1, 0x4a3424); P.px(x, 2, jit(0x6a4a30, x, 2, 1, 0.05)); P.px(x, 3, 0x7a5a3c); P.px(x, 4, 0x3a2a1c); P.px(x, 5, 0x000000);
     if (x % 8 === 0) { P.px(x, 2, 0x8a6a48); P.px(x, 3, 0x8a6a48); }
   }
-  // --- entréns sandstensvägg ---
+  // --- entréns sandstensvägg: block 16 × 8 i förband, en ton per block (tre toner), ljus
+  // överkant och vänsterkant, fog och en skuggrad under varje block; takets skugga överst ---
+  const SAND = [0xb8a47e, 0xd8c6a0, 0xe0cfaa, 0xe6d6b2, 0xeadcba, 0xf6ead0];
   for (let y = 6; y < WALL_Y; y++) for (let x = 0; x < Z_AULA - 8; x++) {
-    const row = (y - 6) >> 3, bx = (x + (row & 1) * 8) % 16, by = (y - 6) % 8;
-    let c = jit(0xe4d4b0, (x + (row & 1) * 8) >> 4, row, 11, 0.05);
-    c = jit(c, x, y, 12, 0.025);
-    if (by === 7 || bx === 15) c = 0xb8a47e; else if (by === 0 || bx === 0) c = mix(c, 0xfff4dc, 0.35);
-    if (by === 6 && bx !== 15) c = mul(c, 0.93);
+    const row = (y - 6) >> 3, sx = x + (row & 1) * 8, bx = sx % 16, by = (y - 6) % 8;
+    let c = SAND[2 + Math.floor(hash(sx >> 4, row, 11) * 3)];
+    if (by === 7 || bx === 15) c = SAND[0]; else if (by === 0 || bx === 0) c = SAND[5];
+    else if (by === 6) c = SAND[1];
+    else if (hash(x, y, 12) > 0.985) c = SAND[1];
+    if (y < 11 && bayer(x, y) < (11 - y) / 6) c = mul(c, 0.88);
     P.px(x, y, c);
   }
   // bröstpanel i ek under sandstenen (entrén)
   wainscot(P, 0, Z_AULA - 8, 70);
-  // --- aulans puts + ribbpanel ---
-  for (let y = 6; y < WALL_Y; y++) for (let x = Z_AULA; x < Z_BIB - 8; x++) P.px(x, y, jit(jit(0xece2cc, x >> 2, y >> 3, 21, 0.02), x, y, 22, 0.02));
+  // --- aulans puts: platta fält (8 × 8, två toner), takets skugga i dithrade steg, skugga ovanför
+  // ribbpanelen; ribbpanelen med ljus och skuggad ribba ---
+  for (let y = 6; y < 72; y++) for (let x = Z_AULA; x < Z_BIB - 8; x++) {
+    let c = hash(x >> 3, (y + ((x >> 3) & 1) * 4) >> 3, 21) > 0.6 ? 0xe6dcc4 : 0xece2cc;
+    if (y < 12 && bayer(x, y) < (12 - y) / 7) c = 0xd6caae;
+    if (y > 68 && bayer(x, y) < (y - 68) / 4) c = 0xd6caae;
+    P.px(x, y, c);
+  }
   for (let x = Z_AULA; x < Z_BIB - 8; x++) {
-    for (let y = 74; y < WALL_Y; y++) { const k = (x - Z_AULA) % 4; P.px(x, y, k === 0 ? 0x5a3a22 : k === 3 ? 0x7a5234 : jit(0x946a44, x, y, 23, 0.05)); }
+    for (let y = 74; y < WALL_Y; y++) { const k = (x - Z_AULA) % 4; P.px(x, y, k === 0 ? 0x5a3a22 : k === 1 ? 0xa87a4c : k === 3 ? 0x7a5234 : 0x946a44); }
     P.px(x, 73, 0xc8a878); P.px(x, 72, 0x6a4a30);
   }
-  // --- bibliotekets mörka boasering ---
-  for (let y = 6; y < WALL_Y; y++) for (let x = Z_BIB; x < W; x++) P.px(x, y, jit(0x4a3020, x, y >> 1, 31, 0.06));
+  // --- bibliotekets mörka boasering: fyllningspaneler 24 px med ljus vänsterram och skuggad högerram ---
+  for (let y = 6; y < WALL_Y; y++) for (let x = Z_BIB; x < W; x++) {
+    const px = (x - Z_BIB) % 24, py = (y - 6) % 28;
+    let c = 0x4a3020;
+    if (px < 3 || py < 3) c = px === 0 || py === 0 ? 0x2e1c12 : px === 1 || py === 1 ? 0x6a4630 : 0x553826;
+    else if (px > 20 || py > 24) c = px === 23 || py === 27 ? 0x2e1c12 : 0x3e2818;
+    else if (px === 3 || py === 3) c = 0x36231a;
+    else if (px === 4 || py === 4) c = 0x5a3c28;
+    else if (hash(x, y >> 2, 31) > 0.9) c = 0x452c1e;
+    P.px(x, y, c);
+  }
   // --- pelarna mellan salarna ---
   for (const px of [Z_AULA - 8, Z_BIB - 8]) pillar(P, px, 8);
   // --- golvlist ---
   for (let x = 0; x < W; x++) { P.px(x, WALL_Y - 4, 0x3a2618); P.px(x, WALL_Y - 3, 0x6a4a30); P.px(x, WALL_Y - 2, 0x5a3c26); P.px(x, WALL_Y - 1, 0x2a1c12); }
   // --- golven ---
+  // entréns rader i perspektiv (rutorna blir högre närmare oss): radens början och höjd per y
+  const tyOf = (y) => Math.floor(Math.pow((y - WALL_Y) / (H - WALL_Y), 0.8) * 9);
+  const rowTop = new Int16Array(H + 1), rowEnd = new Int16Array(H + 1);
+  for (let y = WALL_Y; y < H; y++) rowTop[y] = y > WALL_Y && tyOf(y - 1) === tyOf(y) ? rowTop[y - 1] : y;
+  for (let y = H - 1; y >= WALL_Y; y--) rowEnd[y] = y < H - 1 && tyOf(y + 1) === tyOf(y) ? rowEnd[y + 1] : y;
+  // marmor (ljus) och skiffer (mörk): fog, skugga, yta, yta 2, ljus kant, glans
+  const MARM = [0x9a9080, 0xd2c8b2, 0xe8e0cc, 0xe2d9c3, 0xf6f0e2, 0xfffaf0];
+  const SKIF = [0x343a44, 0x525a66, 0x6a7482, 0x646e7c, 0x848e9c, 0xa8b2c0];
+  // aulans parkett: fog, ljus kant, tre stavtoner, ådring, glans
+  const PQ = [0x5e3c22, 0xd0a070, 0xb07a48, 0xa87244, 0xb8834e, 0x94663c, 0xe0b080];
   for (let y = WALL_Y; y < H; y++) {
-    // entrén: schackrutig sten i perspektiv (rutorna blir högre närmare oss)
-    const ty = Math.floor(Math.pow((y - WALL_Y) / (H - WALL_Y), 0.8) * 9);
+    const ty = tyOf(y), ly = y - rowTop[y], last = y === rowEnd[y];
     for (let x = 0; x < Z_AULA - 4; x++) {
-      const tx = Math.floor((x + 4) / 20), dark = (tx + ty) & 1;
-      let c = dark ? jit(0x6a7482, x, y, 41, 0.05) : jit(0xe8e0cc, x, y, 42, 0.03);
-      if (hash(x, y, 43) > 0.985) c = mix(c, dark ? 0x8a94a4 : 0xc8bca4, 0.6);
+      // stora marmorplattor med en liten skifferruta (diamant) i varje hörnkryss
+      const tx = Math.floor((x + 4) / 20), lx = (x + 4) % 20, th = rowEnd[y] - rowTop[y] + 1;
+      const dx = Math.min(lx, 20 - lx), dy = Math.min(ly, th - ly);
+      let c;
+      if (dx * 2 + dy * 3 <= 7) {                                   // skifferdiamanten
+        const k = dx * 2 + dy * 3;
+        c = k >= 6 ? SKIF[0] : (lx < 10) === (ly < th / 2) ? SKIF[k < 3 ? 2 : 4] : SKIF[k < 3 ? 2 : 1];
+        if (lx === 0 && ly === 0) c = SKIF[5];
+      } else if (lx === 0 || ly === 0) c = MARM[0];
+      else if (lx === 1 || ly === 1) c = MARM[4];
+      else if (lx === 19 || last) c = MARM[1];
+      else {
+        const h = hash(tx, ty, 41);
+        c = h > 0.5 ? MARM[2] : MARM[3];
+        const d = lx + ly * 2 - 7 - ((h * 53) % 9 | 0);
+        if (h > 0.35 && (d === 0 || d === 1)) c = MARM[5];
+        else if (Math.sin(x * 0.31 + y * 0.55 + Math.sin(x * 0.09 + tx) * 4) > 0.97) c = MARM[1];
+        else if (hash(x, y, 43) > 0.99) c = MARM[1];
+      }
       P.px(x, y, c);
     }
-    // aulan: parkett i fiskbensmönster
+    // aulan: parkett i fiskbensmönster – stavar med en ton var, fog och ljus kant, glans
     for (let x = Z_AULA - 4; x < Z_BIB - 4; x++) {
       const u = x - (Z_AULA - 4), v = y - WALL_Y, blk = Math.floor(u / 8) + Math.floor(v / 8);
-      const lu = u % 8, lv = v % 8, seam = blk & 1 ? (lu + lv) % 8 === 0 : (lu - lv + 8) % 8 === 0;
-      let c = jit(0xb07a48, Math.floor(u / 8), Math.floor(v / 8) + (blk & 1) * 17, 51, 0.09);
-      c = jit(c, x, y, 52, 0.03);
-      P.px(x, y, seam ? mul(c, 0.72) : c);
+      const lu = u % 8, lv = v % 8, k = blk & 1 ? (lu + lv) % 8 : (lu - lv + 8) % 8;
+      const st = blk & 1 ? Math.floor((u + v) / 8) : Math.floor((u - v + 800) / 8);
+      const h = hash(Math.floor(u / 8) * 31 + st, Math.floor(v / 8), 51);
+      let c = PQ[2 + Math.floor(h * 3)];
+      if (k === 0) c = PQ[0];
+      else if (k === 1) c = mix(c, PQ[1], 0.5);
+      else if (k === 7) c = PQ[5];
+      else if (h > 0.72 && k === 3) c = PQ[6];
+      P.px(x, y, c);
     }
-    // biblioteket: grön matta med guldmönster och bård
+    // biblioteket: grön matta med guldmönster och bård (vävd yta, ingen brus)
     for (let x = Z_BIB - 4; x < W; x++) {
       const u = x - (Z_BIB - 4), v = y - WALL_Y;
-      let c = jit(0x2e5a44, x, y, 61, 0.05);
-      if (u < 4 || v > H - WALL_Y - 5) c = u === 3 || v === H - WALL_Y - 5 ? 0xc8a050 : 0x6a2a2a;
-      else if (((u + 6) % 12 === 0 && (v + 3) % 8 < 1) || ((u % 12 === 0) && (v + 7) % 8 < 1)) c = 0xb89040;
+      let c = ((x + (y >> 1)) & 3) === 0 ? 0x2a5440 : 0x2e5a44;
+      if (u < 4 || v > H - WALL_Y - 5) c = u === 3 || v === H - WALL_Y - 5 ? 0xc8a050 : u === 2 || v === H - WALL_Y - 4 ? 0x8a3434 : 0x6a2a2a;
+      else if (((u + 6) % 12 === 0 && (v + 3) % 8 < 1) || ((u % 12 === 0) && (v + 7) % 8 < 1)) c = 0xd8a848;
+      else if (((u + 6) % 12 === 1 && (v + 3) % 8 < 1) || ((u % 12 === 1) && (v + 7) % 8 < 1)) c = 0x9a7a30;
       P.px(x, y, c);
     }
   }
@@ -182,6 +231,30 @@ function paintBg(night) {
   mosaic(P, 130, 162);
   // golvets skugga längs väggen
   for (let x = 0; x < W; x++) { P.px(x, WALL_Y, 0x000000, 0.35); P.px(x, WALL_Y + 1, 0x000000, 0.15); }
+  // dagsljuset från de välvda fönstren och glasdörren faller in över golvet och tonar ut i steg
+  if (!night) for (const [x0, x1, len, a] of [[WIN_E.x0, WIN_E.x1, 26, 0.18], [DOOR.x0 + 4, DOOR.x1 - 4, 20, 0.12], [WIN_A.x0, WIN_A.x1, 22, 0.14]]) {
+    for (let k = 2; k < len; k++) {   // tre platta steg (inget brus)
+      const y = WALL_Y + k, sh = k >> 1, aa = a * [1, 0.6, 0.3][Math.min(2, Math.floor((k - 2) * 3 / (len - 2)))];
+      for (let x = x0 + sh; x < x1 + sh; x++) P.px(x, y, 0xfff6dc, aa);
+    }
+  }
+  // pelarna speglas i det blanka golvet
+  for (const px of [Z_AULA - 8]) for (let k = 0; k < 10; k++) for (let i = 0; i < 8; i++) if (bayer(px + i, WALL_Y + 2 + k) < 0.7 - k / 14) P.px(px + i, WALL_Y + 2 + k, i === 0 ? 0xfff6e4 : 0xece0c4, 0.3);
+  // markskuggor under möblerna (platta ovaler i två toner)
+  const shade = (cx, cy, rx, ry, a = 0.24) => {
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+      if (t < 1) P.px(x, y, 0x1a1426, t < 0.62 ? a : a * 0.5);
+    }
+  };
+  shade((EXP.x0 + EXP.x1) / 2, EXP.y + 1, (EXP.x1 - EXP.x0) / 2 + 3, 4);
+  shade((LIB.x0 + LIB.x1) / 2, LIB.y + 1, (LIB.x1 - LIB.x0) / 2 + 3, 4);
+  shade((LECT.x0 + LECT.x1) / 2, LECT.y + 1, (LECT.x1 - LECT.x0) / 2 + 3, 3);
+  shade((RTAB.x0 + RTAB.x1) / 2, RTAB.y + 1, (RTAB.x1 - RTAB.x0) / 2 + 2, 3);
+  shade((TTAB.x0 + TTAB.x1) / 2, TTAB.y + 1, (TTAB.x1 - TTAB.x0) / 2 + 2, 3);
+  for (const ry of ROWS) for (const [a, b] of [[282, 364], [388, 472]]) shade((a + b) / 2, ry - 1, (b - a) / 2 + 2, 2, 0.2);
+  shade(GLOBE.x, GLOBE.y, 8, 2); shade((BENCH.x0 + BENCH.x1) / 2, BENCH.y, (BENCH.x1 - BENCH.x0) / 2 + 2, 2);
+  shade(EASEL.x, EASEL.y, 12, 2); shade(BUST.x, BUST.y, 10, 3); shade(11, 213, 7, 2);
 
   // --- väggens saker ---
   noticeBoard(P);
@@ -224,7 +297,7 @@ function mosaic(P, cx, cy) {
   for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
     const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
     if (d > 1) continue;
-    let c = d > 0.86 ? 0xc89a40 : d > 0.78 ? 0x1f3a6a : jit(0x2a4a80, x, y, 91, 0.06);
+    let c = d > 0.86 ? 0xc89a40 : d > 0.78 ? 0x1f3a6a : hash(x >> 1, y >> 1, 91) > 0.55 ? 0x2a4a80 : 0x26447a; // mosaikbitar 2 × 2
     if (d > 0.86 && hash(x, y, 92) > 0.6) c = 0xe8c060;
     P.px(x, y, c);
   }
