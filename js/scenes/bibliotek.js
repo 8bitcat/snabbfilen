@@ -19,8 +19,7 @@ import { play } from '../core/sound.js';
 import { LAS_PER_DAG } from '../game.js';
 import { createWalker, selfDrawable, folkDrawables, createSpeech } from './walkable.js';
 import { drawPet } from '../pets/sprites.js';
-import { ritaKrukvaxt } from '../tassbacken/inne-kit.js';
-import { BIB, AMNEN, BOCKER, paintBibBg, ritaBibLiv, ritaBord, ritaBokIHand, ritaFatolj, ritaGlob, ritaTidningar, ritaVagn, ritaBarnmobler, ritaDiskSkylt } from '../gamlastan/bibliotek-inne.js';
+import { BIB, AMNEN, BOCKER, paintBibBg, ritaBibLiv, ritaBord, ritaBokIHand, ritaFatolj, ritaGlob, ritaTidningar, ritaVagn, ritaBarnmobler, ritaDiskSkylt, ritaDisk, ritaPalm } from '../gamlastan/bibliotek-inne.js';
 import { $t } from '../core/i18n.js';
 
 const { W, H, WALL_Y, DOOR, HYLLOR, STEGE, DISK, FONSTER, KLOCKA, HYLLA2, ELD, BORD, FATOLJ, BARN, GLOB, TIDNING, VAGN, VAXT, KATT } = BIB;
@@ -147,20 +146,9 @@ export function makeBibliotek(A) {
   };
 
   // ---------- ritning ----------
-  const R = (ctx, c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   function drawDisk(ctx) {
     drawPerson(ctx, DISK.x + 34, DISK.y + 12, GRETA, 'down', Math.sin(t * 1.3) > 0.9 ? 4 : 0);
-    const d = DISK;
-    R(ctx, 'rgba(20,12,30,.25)', d.x, d.y + d.h - 1, d.w, 3);
-    R(ctx, '#4a2418', d.x, d.y + 6, d.w, d.h - 6);
-    for (let x = d.x + 3; x < d.x + d.w - 2; x += 7) { R(ctx, '#2a1410', x, d.y + 11, 1, d.h - 15); R(ctx, '#6a3420', x + 1, d.y + 11, 1, d.h - 15); }
-    R(ctx, '#a8643a', d.x - 2, d.y + 6, d.w + 4, 2); R(ctx, '#8a4a2c', d.x - 2, d.y + 8, d.w + 4, 3); R(ctx, '#2a1410', d.x, d.y + d.h - 3, d.w, 3);
-    // på disken: stämpeln, en bokstapel, en liten lampa, lånekorten
-    R(ctx, '#2a2a30', d.x + 6, d.y + 1, 5, 5); R(ctx, '#8a8a94', d.x + 7, d.y, 3, 1); R(ctx, '#f4ecd8', d.x + 5, d.y + 5, 7, 1);
-    R(ctx, '#d84a6a', d.x + 16, d.y + 3, 10, 3); R(ctx, '#3a7bd5', d.x + 17, d.y, 9, 3); R(ctx, '#f0c030', d.x + 18, d.y - 2, 7, 2);
-    R(ctx, '#e6be4c', d.x + d.w - 16, d.y - 6, 1, 12); R(ctx, '#248a56', d.x + d.w - 21, d.y - 9, 11, 3); R(ctx, '#8ae0a8', d.x + d.w - 21, d.y - 9, 11, 1); R(ctx, '#fff6c0', d.x + d.w - 20, d.y - 6, 9, 1);
-    R(ctx, '#f4ecd8', d.x + d.w - 34, d.y + 2, 8, 4); R(ctx, '#f8e080', d.x + d.w - 33, d.y + 1, 8, 4); R(ctx, '#2a2a30', d.x + d.w - 31, d.y + 2, 4, 1);
-    R(ctx, '#f4ecd8', d.x + 34, d.y + 2, 6, 3); R(ctx, '#d8343c', d.x + 35, d.y + 1, 4, 1);   // en kopp te
+    ritaDisk(ctx);   // disken med stämpeln, böckerna, banklampan och teet (cachad bild)
   }
   function drawGast(ctx, q) {
     const fr = q.sitter ? 5 : (Math.sin(t * 2 + q.x) > 0.92 ? 4 : 0);
@@ -208,7 +196,7 @@ export function makeBibliotek(A) {
       BORD.forEach((B, i) => list.push({ fy: B.y, draw: () => ritaBord(ctx, B, { lampa: N, bok: sitter === i && !!(las || bok), progress: sitter === i && las ? las.t / LASTID : null }) }));
       for (const F of FATOLJ) list.push({ fy: F.y, draw: () => ritaFatolj(ctx, F, N) });
       list.push({ fy: GLOB.y, draw: () => ritaGlob(ctx, GLOB, t, snurr > 0 ? 8 : 1) }, { fy: TIDNING.y, draw: () => ritaTidningar(ctx, TIDNING) }, { fy: VAGN.y, draw: () => ritaVagn(ctx, VAGN) });
-      list.push({ fy: VAXT.y, draw: () => ritaKrukvaxt(ctx, VAXT.x, VAXT.y, 'palm') });
+      list.push({ fy: VAXT.y, draw: () => ritaPalm(ctx, VAXT.x, VAXT.y) });
       list.push({ fy: BARN.cy - 4, draw: () => ritaBarnmobler(ctx, BARN) });
       for (const q of GASTER) list.push({ fy: q.y + (q.sitter ? 0.6 : 0), draw: () => drawGast(ctx, q) });
       list.sort((a, b) => a.fy - b.fy).forEach((d) => d.draw(ctx));

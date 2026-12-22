@@ -28,8 +28,15 @@ await page.reload().catch(() => {});
 await page.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
 await page.waitForTimeout(1200);
 await page.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; });
-await page.evaluate(() => { const S = window.SF; const keep = () => { S.game.min = 12 * 60 + 5; requestAnimationFrame(keep); }; keep(); });
+await page.evaluate(() => { const S = window.SF; const keep = () => { S.game.min = window.__min ?? 12 * 60 + 5; requestAnimationFrame(keep); }; keep(); });
 
+// första bildrutan i scenen (bakgrund + alla möbelbilder målas då), på en ny sida: SF.go + första draw
+const forsta = {};
+for (const scen of ['kattcafe', 'bibliotek']) {
+  if (bara && scen !== bara) continue;
+  forsta[scen] = Math.round(await page.evaluate((scen) => { const S = window.SF, c = document.querySelector('#scene').getContext('2d'); const t0 = performance.now(); S.go(scen); S.scene.draw(c); return performance.now() - t0; }, scen) * 10) / 10;
+  await page.evaluate(() => window.SF.go('gamlastan')); await page.waitForTimeout(400);
+}
 // första målningen: modulen laddas om (tom cache) och bakgrunden målas – median av 7
 const matt = {};
 for (const [namn, fil, fn, argv] of [['kattcafe', '/js/tassbacken/kafe-inne.js', 'paintKafeBg', []], ['bibliotek', '/js/gamlastan/bibliotek-inne.js', 'paintBibBg', [false]], ['bibliotek-natt', '/js/gamlastan/bibliotek-inne.js', 'paintBibBg', [true]]]) {
@@ -58,7 +65,13 @@ for (const [namn, scen, pos] of vyer) {
     await page.waitForTimeout(500);
     await save(i === 0 ? namn : `${namn}-${i + 1}`);
   }
+  if (namn === 'bibliotek') {   // natten: fönstret mörkt, lamporna tända
+    await page.evaluate(() => { window.__min = 21 * 60 + 30; }); await page.waitForTimeout(600);
+    await save(`${namn}-natt`);
+    await page.evaluate(() => { window.__min = undefined; });
+  }
 }
-console.log('första målningen (ms, median av 7):', JSON.stringify(matt));
+console.log('första bildrutan i scenen (ms, ny sida):', JSON.stringify(forsta));
+console.log('första målningen av bakgrunden (ms, median av 7):', JSON.stringify(matt));
 console.log(errs.length ? 'KONSOLFEL:\n' + errs.join('\n') : 'Inga konsolfel.');
 await browser.close();
