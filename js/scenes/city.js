@@ -12,6 +12,7 @@ import { createWalker, selfDrawable, folkDrawables, folkTapAt, nameTag, sayBubbl
 import { openSpelarkort } from '../core/vannerapp.js';   // 💛 spelarkortet: tryck på en spelare → bli vänner (v0.136)
 import { drawPerson } from '../core/people.js';
 import { openModal, closeModal, toast, esc, modalOpen } from '../core/ui.js';
+import { vidStranden, strandKlick, strandGa, drawStrandSkylt, drawStrandPil, strandRad } from '../strand/vagen.js';   // 🏖️ Pixelstranden: kajens västra ände + strandbussen
 import { drawRiktning, IKON } from '../core/riktning.js';   // 🧭 de blinkande pilarna vid stadsgränserna
 import { play } from '../core/sound.js';
 import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
@@ -537,12 +538,13 @@ export function makeCity(A) {
     // ⛷️ SKIDBUSSEN till SKIDBACKEN (js/scenes/skidbacken.js) – samma biljett
     + `<div class="prow shoprow"><span style="font-size:28px;text-align:center">⛷️</span><span class="nm">${esc($t('SKIDBACKEN'))}<br><small class="sp">${esc($t('Skidbussen till liften, slalombacken och pulkabacken'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-skid ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`
     // 🌊 VATTENBUSSEN till VATTENLANDET (js/scenes/vattenlandet.js) – samma biljett
-    + `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🌊</span><span class="nm">${esc($t('VATTENLANDET'))}<br><small class="sp">${esc($t('Vattenbussen till rutschkanorna, vågpoolen och soldäcket'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-vatten ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`;
+    + `<div class="prow shoprow"><span style="font-size:28px;text-align:center">🌊</span><span class="nm">${esc($t('VATTENLANDET'))}<br><small class="sp">${esc($t('Vattenbussen till rutschkanorna, vågpoolen och soldäcket'))}</small></span><button class="btn btn-small ${g.money >= BUS_FARE ? 'btn-go' : ''}" data-vatten ${g.money >= BUS_FARE ? '' : 'disabled'}>${$t('Åk hit')}</button></div>`
+    + strandRad(g.money >= BUS_FARE, $t('Åk hit'));   // 🏖️ STRANDBUSSEN till PIXELSTRANDEN (js/scenes/strand.js)
   function bergbussen(from, dit = 'pixelberg') {
     if (g.money < BUS_FARE) { toast($t`🚌 Bussen kostar ${BUS_FARE} kr – du har inte råd.`, 'bad'); return; }
     g.money -= BUS_FARE; g.passTime(BUS_MINUTES); g.save(); play('door');
     walker.stop(); fade.phase = 1; fade.a = 0;
-    fade.cb = () => { if (dit === 'gamlastan') A.gamlaFran = { buss: from?.id || '' }; else if (dit === 'djurparken') A.djurparkFran = { buss: from?.id || '' }; else if (dit === 'hamnen') A.hamnFran = { buss: from?.id || '' }; else if (dit === 'arenan') A.arenaFran = { buss: from?.id || '' }; else if (dit === 'skidbacken') A.skidFran = { buss: from?.id || '' }; else if (dit === 'tomtelandet') A.tomteFran = { buss: from?.id || '' }; else if (dit === 'vattenlandet') A.vattenFran = { buss: from?.id || '' }; else A.pixelbergFran = { buss: from?.id || '' }; A.go(dit); };
+    fade.cb = () => { if (dit === 'strand') A.strandFran = { buss: from?.id || '' }; else if (dit === 'gamlastan') A.gamlaFran = { buss: from?.id || '' }; else if (dit === 'djurparken') A.djurparkFran = { buss: from?.id || '' }; else if (dit === 'hamnen') A.hamnFran = { buss: from?.id || '' }; else if (dit === 'arenan') A.arenaFran = { buss: from?.id || '' }; else if (dit === 'skidbacken') A.skidFran = { buss: from?.id || '' }; else if (dit === 'tomtelandet') A.tomteFran = { buss: from?.id || '' }; else if (dit === 'vattenlandet') A.vattenFran = { buss: from?.id || '' }; else A.pixelbergFran = { buss: from?.id || '' }; A.go(dit); };
   }
   function openBusDialog(from) {
     const others = BUS_STOPS.filter((s) => s.id !== from.id);
@@ -563,6 +565,7 @@ export function makeCity(A) {
     dlg.querySelector('[data-skid]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'skidbacken'); });
     dlg.querySelector('[data-tomte]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'tomtelandet'); });
     dlg.querySelector('[data-vatten]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'vattenlandet'); });
+    dlg.querySelector('[data-strand]')?.addEventListener('click', () => { closeModal(); bergbussen(from, 'strand'); });
   }
 
   // ---------- bussen på riktigt (receptet i traffic.js filhuvud) ----------
@@ -607,6 +610,7 @@ export function makeCity(A) {
     dlg.querySelector('[data-skid]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'skidbacken'); });
     dlg.querySelector('[data-tomte]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'tomtelandet'); });
     dlg.querySelector('[data-vatten]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'vattenlandet'); });
+    dlg.querySelector('[data-strand]')?.addEventListener('click', () => { S.traffic.release?.(from.id); closeModal(); bergbussen(from, 'strand'); });
   }
   // Kliv av bussen: ställ figuren vid dörren och väck kameran/området.
   function finishRide() {
@@ -682,6 +686,7 @@ export function makeCity(A) {
     if (cx + vw > CITY.W - 80) items.push({ y: CITY.SIDEWALK_S[1] - 4, draw: () => drawLandetSkylt(ctx, CITY.W - 22, CITY.SIDEWALK_S[1] - 4) });
     // vägskylten ← TASSBACKEN vid västra stadsgränsen
     if (cx < WX0 + 120) items.push({ y: CITY.SIDEWALK_S[1] - 4, draw: () => drawTassSkylt(ctx, WX0 + 14, CITY.SIDEWALK_S[1] - 4) });
+    if (cx < WX0 + 120) items.push({ y: 752, draw: () => drawStrandSkylt(ctx) });   // 🏖️ ← STRANDEN på kajen
     const TP = truckPos();
     if (TP && TP.x > cx - 80 && TP.x < cx + vw + 80) {
       const T = g.truck, open = truckOppen(g);
@@ -801,6 +806,7 @@ export function makeCity(A) {
   // 🧭 de blinkande pilarna mot TASSBACKEN (västra stadsgränsen) och LANDET (östra) när man går på Pixelgatan nära kanten
   function drawRiktningar(ctx) {
     if (A.attract || foto.pa || riding || modalOpen()) return;
+    drawStrandPil(ctx, walker, cam, VW, VH, t);   // 🏖️ ← STRANDEN på kajen
     const py = walker.py, gata = py >= CITY.SIDEWALK_N[0] - 12 && py <= CITY.SIDEWALK_S[1] + 12, sy = Math.max(30, Math.min(VH - 30, CITY.SIDEWALK_N[0] - 30 - cam.y));
     if (!gata) return;
     const dv = walker.px - WX0;
@@ -1098,6 +1104,12 @@ export function makeCity(A) {
         walker.stop(); fade.phase = 1; fade.a = 0;
         fade.cb = () => { A.tassFran = { y: walker.py }; A.go('tassbacken'); };
       }
+      // 🏖️ västerut längs kajen: ut på PIXELSTRANDEN (js/scenes/strand.js)
+      if (!A.attract && fade.phase === 0 && !riding && vidStranden(walker.px, walker.py)) {
+        walker.stop(); fade.phase = 1; fade.a = 0;
+        if (A.guide?.id === 'strand') A.guide = null;
+        fade.cb = () => A.go('strand');
+      }
       // första turen för dagen på cykeln/moppen gör en glad (vinden i håret)
       const mv = walker.path.length > 0 && !riding;
       if (mv && !rullar && fordon()) g.glad?.(1, '', 'fordon', 2);
@@ -1159,6 +1171,8 @@ export function makeCity(A) {
       if (x >= CITY.W - 40 && y >= CITY.SIDEWALK_N[0] && y <= CITY.SIDEWALK_S[1] + 4) { if (sitting) standUp(); walker.walkTo(CITY.W - 5, Math.max(CITY.SIDEWALK_N[0] + 4, Math.min(CITY.SIDEWALK_S[1] - 4, y))); return; }
       // skylten ← TASSBACKEN (eller längst ut på gatan): gå västerut in i Tassbacken
       if (x <= WX0 + 96 && y >= CITY.SIDEWALK_N[0] - 50 && y <= CITY.SIDEWALK_S[1] + 4) { if (sitting) standUp(); walker.walkTo(WX0 + 5, Math.max(CITY.SIDEWALK_N[0] + 4, Math.min(CITY.SIDEWALK_S[1] - 4, y))); return; }
+      // 🏖️ skylten ← STRANDEN (eller längst ut på kajen)
+      if (strandKlick(x, y)) { if (sitting) standUp(); walker.walkTo(...strandGa(y)); return; }
       // 🚚 foodtrucken: gå fram till luckan och öppna truckrutan
       const TP = truckPos();
       if (TP && x >= TP.x - 36 && x <= TP.x + 36 && y >= TP.y - 52 && y <= TP.y + 4) { if (sitting) standUp(); walker.walkTo(TP.x - 8, TP.y + 14, () => openTruck(A)); return; }

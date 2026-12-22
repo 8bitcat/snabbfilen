@@ -43,6 +43,7 @@
 // och bildens rad r motsvarar världens y = r + DY_S (se artBox).
 
 import { $t, $n } from '../core/i18n.js';
+import { STRANDPLATS } from '../strand/vagen.js';
 
 export const CITY = {
   X0: -1200,                   // (v4) världens västra kant: Linnéstaden ligger i x −1200–0, väster om centrum
@@ -361,7 +362,7 @@ export const BUILDINGS_V = [
   V('v_hus9', 'v_tomt9', 4938, 120, 604, 36, 66, 4998, { sign: $t('ÄPPELVÄGEN 9'), icon: '🧸', enter: 'jobb:loppis', open: [10, 18], soon: $t('Ett rosa hus med hängmatta. Familjen Rosén har garageloppis på uppfarten.') }),   // 🧸 lördagsjobbet (js/jobs/jobb-loppis.js)
 ];
 export const ALL_BUILDINGS = [...BUILDINGS, ...BUILDINGS_S, ...BUILDINGS_D, ...BUILDINGS_X, ...FREESTANDING, ...BUILDINGS_L, ...BUILDINGS_V];
-export const buildingById = (id) => ALL_BUILDINGS.find((b) => b.id === id) || null;
+export const buildingById = (id) => ALL_BUILDINGS.find((b) => b.id === id) || (id === 'strand' ? STRANDPLATS : null);   // (🏖️ Pixelstranden vid kajens västra ände: pilen, taxin och kartan)
 
 // ---------------------------------------------------------------------
 // Tomter: öppna, gåbara ytor. Marken målas av ground.js, staket/grejer
