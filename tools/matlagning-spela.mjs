@@ -42,7 +42,7 @@ await p.addStyleTag({ content: '#toasts,#sf-update{display:none!important}' });
 const K = (fn, ...a) => p.evaluate(([fn, a]) => SF.scene._debug[fn](...a), [fn, a]);
 const vila = (ms) => p.waitForTimeout(ms);
 // spelpixel → skärmpunkt (och hur många skärmpunkter en spelpixel är)
-const skala = () => p.evaluate(() => { const cv = document.getElementById('scene'), r = cv.getBoundingClientRect(); return r.width / (cv.width / SF.pxs); });
+const skala = () => p.evaluate(() => { const cv = document.getElementById('scene'), r = cv.getBoundingClientRect(); return r.width / (cv.width / SF.pxs) * (window.visualViewport?.scale || 1); });   // (appen zoomar ut sidan: visualViewport.scale ger riktiga punkter)
 async function tryck(sx, sy) {
   const c = await p.evaluate(([sx, sy]) => { const cv = document.getElementById('scene'), r = cv.getBoundingClientRect(), v = SF.view || {}; const lw = cv.width / SF.pxs, lh = cv.height / SF.pxs; return { x: r.left + (sx + (v.boxX || 0) + 0.5) / lw * r.width, y: r.top + (sy + (v.boxY || 0) + 0.5) / lh * r.height }; }, [sx, sy]);
   await p.mouse.click(c.x, c.y);
@@ -51,8 +51,7 @@ const bild = async (fil) => { const bb = await p.locator('#scene').boundingBox()
 
 const { RECEPT } = await p.evaluate(async () => { const m = await import('/js/game.js'); return { RECEPT: m.RECEPT.map((r) => ({ id: r.id, name: r.name, ing: r.ing, min: r.min })) }; });
 const N = process.argv.includes('--storkok') ? 5 : 1;
-const S = await skala();
-const data = { fas: FAS, skarm: '844×390 punkter, 3× (liggande iPhone, fyll-läget)', skala: S, portioner: N, recept: [] };
+const data = { fas: FAS, skarm: '844×390 punkter, 3× (liggande iPhone, fyll-läget)', skala: 0, portioner: N, recept: [] };
 
 for (const R of RECEPT) {
   if (BARA && !BARA.includes(R.id)) continue;
@@ -60,6 +59,7 @@ for (const R of RECEPT) {
   await p.evaluate(([id, ing, n]) => { const g = SF.game; if (!g.recept.includes(id)) g.recept.push(id); for (const x of ing) g.skafferi[x] = (g.skafferi[x] | 0) + n; SF.kokPlan = { id, n }; SF.go('koket'); }, [R.id, R.ing, N]);
   await p.waitForFunction((id) => SF.sceneName === 'koket' && SF.scene?._debug?.state().recipe === id, R.id, { timeout: 10000 });
   await vila(400);
+  const S = await skala(); data.skala = S;   // (mät i köket: i huvudmenyn är skalan en annan)
   const rec = { id: R.id, namn: R.name, min: R.min, steg: 0, tryck: 0, vantS: 0, felTryck: 0, rader: [], minsta: null, kapade: [], kort: [], bilder: [], fast: false, inteNu: '' };
   rec.steg = (await K('state')).n;
   await bild(path.join(dir, '00.png')); rec.bilder.push('00.png');
