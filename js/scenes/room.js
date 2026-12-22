@@ -64,6 +64,7 @@ import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 först
 import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
 import { paintTrapphus } from './hem-trapphus.js'; // Förortsettans trapphus på våning 7
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
+import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
 // ställer ut prylar efter: korgar/lådor/bur/klösträd har ett eget (itemSolid), skålar,
@@ -2298,6 +2299,10 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   const wins = visibleWindows(roomDef, RIGHT, subDoors);
   // de finare hemmen (js/scenes/hem-inne.js): eget golv, tapet, lister, gardiner och lampor per rum
   const stil = !bath && !worn && !shabby && !roomDef.bath && roomDef.stil ? hemStil(roomDef.stil) : null;
+  // startbostäderna (js/scenes/hem-start.js): egna golv, väggar, fönster, detaljer och dörrar
+  const start = worn === 'husvagn'; // (fler startbostäder flyttas hit en i taget)
+  const vg = worn === 'husvagn' ? vagnGolv(roomDef) : null;
+  const doorTyp = (exit) => (worn === 'husvagn' ? 'vagn' : null);
   const cache = {};
   // night: false = dag, true = kväll med lamporna tända, 'dark' = natt med släckta lampor (sömnen)
   return (night) => {
@@ -2313,7 +2318,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     if (stil) paintHemGolv(P, stil, WALL_Y, FW, FH);
     else for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
       if (bath) { P.px(x, y, bathFloor(x, y, bath)); continue; }
-      if (worn === 'husvagn') { P.px(x, y, caravanFloor(x, y, roomDef)); continue; }
+      if (vg) { P.px(x, y, vg(x, y - WALL_Y)); continue; }
       const tx = (x / TW2) | 0, ty = ((y - WALL_Y) / TH2) | 0;
       const lx = x - tx * TW2, ly = (y - WALL_Y) - ty * TH2;
       let c = mix(roomDef.floorA, roomDef.floorB, ((tx + ty) & 1) ? 0.2 : 0.62);
@@ -2340,7 +2345,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     let panTop = WALL_Y - 19;
     if (bath) paintBathWall(P, RIGHT, bath, !!night);
     else if (stil) panTop = paintHemVagg(P, stil, wall, wallDk, !!night, WALL_Y, FW);
-    else if (worn === 'husvagn') paintCaravanWall(P, RIGHT, wall, wallDk, anchor, !roomDef.bath);
+    else if (worn === 'husvagn') vagnVagg(P, RIGHT, wall, wallDk, anchor, !roomDef.bath, WALL_Y, !!night);
     else if (worn === 'hoghus') paintEttaWall(P, RIGHT, wall, wallDk, anchor);
     else for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < FW - 4; x++) {
       let c = mix(mul(wall, 0.8), wall, Math.min(1, (y - 5) / 20) + (bayer(x, y) - 0.5) * 0.12);
@@ -2391,16 +2396,9 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         P.hl(wx0, wy0 + Math.round(wh * 0.18), ww, 0x2a2e36);
         for (let i = 0; i < ww; i += 1) { const y = wy0 + 2 + ((i * 0.6) | 0); if (y < wy1 - 2 && (i % 37) < 5) P.px(wx0 + i, y, 0xffffff, 0.18); }
         P.hl(wx0 - 2, wy1 + 2, ww + 4, 0x14161c);
-      } else { // husvagnen: rundade hörn i gummilisten, en aluminiumram innanför och brunt akrylglas
-        for (const [cx, cy] of [[wx0 - 2, wy0 - 2], [wx1 + 1, wy0 - 2], [wx0 - 2, wy1 + 1], [wx1 + 1, wy1 + 1]]) P.px(cx, cy, wall);
-        for (const [cx, cy] of [[wx0, wy0], [wx1 - 1, wy0], [wx0, wy1 - 1], [wx1 - 1, wy1 - 1]]) P.px(cx, cy, 0x2e2c30);
-        P.box(wx0 - 1, wy0 - 1, ww + 2, wh + 2, 0x9a9ea4);
-        P.px(wx0 - 1, wy0 - 1, 0x2e2c30); P.px(wx1, wy0 - 1, 0x2e2c30); P.px(wx0 - 1, wy1, 0x2e2c30); P.px(wx1, wy1, 0x2e2c30);
-        for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) P.px(x, y, 0x6a4a28, 0.14);
-        P.hl(wx0, wy0 + Math.round(wh * 0.55), ww, 0x7a7e84); // skjutrutans list
-      }
+      } else vagnRuta(P, wx0, wx1, wy0, wy1, wall, !!night); // husvagnen: gummilist, aluminiumram och brunt akrylglas
       if (shabby) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8); } // spricka i rutan
-      if (!night && !stil) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
+      if (!night && !stil && !start) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
         const s = (y - WALL_Y) * 0.5, fade = 1 - (y - WALL_Y) / 30;
         for (let x = Math.round(wx0 + s); x < wx1 + s; x++) if (bayer(x, y) < fade * 0.85) P.px(x, y, 0xfff6dc, 0.1);
       }
@@ -2410,7 +2408,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
       paintHemDetaljer(P, stil, { wins, RIGHT, doors: [...(hasExit ? [[DOOR.x0, DOOR.x1]] : []), ...subDoors.map((sd) => [sd.x0, sd.x1])], exit: hasExit ? [DOOR.x0, DOOR.x1] : null, lit, night: !!night, WALL_Y, wall });
     }
     if (roomDef.bath) bathFixtures(P, RIGHT, roomDef, bath, lit, !!night, wall);
-    else if (worn === 'husvagn') caravanFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk, anchor);
+    else if (worn === 'husvagn') vagnDetaljer(P, { wins, wy0, wy1, lit, hasExit, wall, E: anchor, night: !!night, WALL_Y });
     else if (worn === 'hoghus') ettaFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk);
 
     // avdelarvägg + världen utanför lokalen: husvagnen har sin gårdsplätt och
@@ -2431,13 +2429,15 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     // dörrarna: ut (bara rum 0) + delrumsdörrar – sist på väggen, så att sprickor, fläckar
     // och flagnande tapet aldrig hamnar ovanpå en dörr eller dess skylt
     const paintDoor = (x0, x1, signText, signCol) => {
+      const dt = stil ? null : doorTyp(x0 === DOOR.x0);
       if (stil) paintStilDoor(x0, x1);
+      else if (dt) startDorr(P, dt, x0, x1, WALL_Y, !!night, wall);
       else for (let y = 28; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
         let c = mix(0x5a4632, 0x6a5238, hash(x >> 1, y >> 2, 7) * 0.6 + (bayer(x, y) - 0.5) * 0.1);
         if ((y - 28) % 22 < 2 || x === x0 + ((x1 - x0) >> 1)) c = mul(c, 0.7);
         P.px(x, y, c);
       }
-      if (!stil) {
+      if (!stil && !dt) {
         P.box(x0 - 1, 27, x1 - x0 + 2, WALL_Y - 27, 0x2e2418);
         P.box(x0, 28, x1 - x0, WALL_Y - 28, 0x8a7050);
         P.rect(x1 - 6, 54, 2, 4, 0xd8b24a);
@@ -2477,16 +2477,20 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     };
     if (hasExit) {
       paintDoor(DOOR.x0, DOOR.x1, visit ? $t('HEM') : $t('UT'), 0x6fe08a);
-      if (stil) for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (y & 1) ? 0x4a4038 : (x - DOOR.cx + 13) % 5 === 0 ? 0x2e2620 : 0x3e352e);
-      else for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (x + y) % 2 ? 0x4a4038 : 0x3e352e);
-      P.box(DOOR.cx - 13, WALL_Y + 1, 26, 8, 0x2a2018);
+      if (start) dorrmatta(P, DOOR.cx, WALL_Y, shabby ? 'rum' : worn === 'hoghus' ? 'etta' : 'vagn', !!night);
+      else {
+        if (stil) for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (y & 1) ? 0x4a4038 : (x - DOOR.cx + 13) % 5 === 0 ? 0x2e2620 : 0x3e352e);
+        else for (let y = WALL_Y + 1; y < WALL_Y + 9; y++) for (let x = DOOR.cx - 13; x < DOOR.cx + 13; x++) P.px(x, y, (x + y) % 2 ? 0x4a4038 : 0x3e352e);
+        P.box(DOOR.cx - 13, WALL_Y + 1, 26, 8, 0x2a2018);
+      }
     }
     for (const sd of subDoors) paintDoor(sd.x0, sd.x1, $t(sd.name), 0xffd23f);
 
     // ljuskäglor + AO
     if (stil) paintHemGolvLjus(P, wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 13, DOOR.cx + 13] : null);
+    else if (start) golvLjus(P, wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 14, DOOR.cx + 14] : null);
     else if (!shabby && !worn && night !== 'dark') for (let sx = 60; sx < RIGHT - 20; sx += 85) P.ell(sx, WALL_Y + 23, 22, 10, 0xfff3d0, night ? 0.05 : 0.1, 4);
-    if (!stil) for (let y = WALL_Y; y < WALL_Y + 4; y++) for (let x = 0; x < RIGHT; x++) {
+    if (!stil && !start) for (let y = WALL_Y; y < WALL_Y + 4; y++) for (let x = 0; x < RIGHT; x++) {
       if (hasExit && x >= DOOR.cx - 13 && x < DOOR.cx + 13) continue;
       if (bayer(x, y) < 1 - (y - WALL_Y) / 4) P.px(x, y, 0x1a1426, 0.18);
     }
@@ -2959,135 +2963,7 @@ function bareBulb(P, bx, by, lit) {
   else P.ell(bx, WALL_Y + 20, 26, 9, 0xfff3d0, 0.06, 4);
 }
 
-// ---------- husvagnen ----------
-// Linoleum i stora rutor, gulnad och sliten: ett gångstråk mitt i, fläckar och skarvar.
-function caravanFloor(x, y, def) {
-  const T = 12, yy = y - WALL_Y;
-  const tx = Math.floor(x / T), ty = Math.floor(yy / T), lx = x - tx * T, ly = yy - ty * T;
-  let c = mix(def.floorA, def.floorB, ((tx + ty) & 1) ? 0.25 : 0.7);
-  c = mul(c, 0.97 + hash(tx, ty, 61) * 0.05);
-  const wear = Math.max(0, 1 - Math.hypot((x - 70) / 60, (yy - 44) / 34));
-  if (wear > 0 && bayer(x, y) < wear * 0.6) c = mix(c, 0xc8bca0, 0.22);
-  const h = hash(x, y, 62);
-  if (h > 0.96) c = mul(c, 0.92); else if (h < 0.025) c = mix(c, 0xffffff, 0.12);
-  // gamla fläckar: mjuka, mörkare blaffor på några rutor
-  if (hash(tx, ty, 63) > 0.91) { const d = Math.hypot(lx - 6, ly - 6) / 4.5 + (hash(x, y, 64) - 0.5) * 0.4; if (d < 1) c = mul(c, d < 0.6 ? 0.84 : 0.9); }
-  if (lx === 0 || ly === 0) c = mul(c, 0.84);
-  else if (lx === 1 || ly === 1) c = mix(c, 0xffffff, 0.06);
-  return c;
-}
-// Väggarna: gulnade plastpaneler med nitar under det rundade taket, träimiterad
-// plastmatta längs nederkanten med en aluminiumlist, rostränder och silvertejp.
-// E = där rostfläcken och tejpen sitter (husvagnens gamla gavel – vagnen förlängdes för
-// toadörren); details = false i toaskrubben (där får bara rostränderna plats).
-function paintCaravanWall(P, RIGHT, wall, wallDk, E = RIGHT, details = true) {
-  const PANEL = 26, LOW = WALL_Y - 24;
-  for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < RIGHT; x++) {
-    let c;
-    if (y < LOW) {
-      c = mix(mul(wall, 0.7), wall, Math.min(1, (y - 5) / 12) + (bayer(x, y) - 0.5) * 0.1);
-      const sx = x % PANEL;
-      if (sx === 0) c = mul(c, 0.8); else if (sx === 1) c = mix(c, 0xffffff, 0.12);
-      if (hash(x >> 1, y >> 1, 71) > 0.96) c = mul(c, 0.95);
-      c = mix(c, 0xb09a60, 0.06 + (y - 5) / 500); // nikotingult
-    } else if (y <= LOW + 1) c = y === LOW ? 0xc8ccd0 : 0x8a8e94; // aluminiumlisten
-    else {
-      const grain = hash((x + Math.round(Math.sin(y * 0.35 + x * 0.02) * 2)) >> 1, 0, 72);
-      c = mix(wallDk, mul(wallDk, 0.78), grain > 0.7 ? 0.7 : grain > 0.4 ? 0.3 : 0);
-      if (x % 13 === 0) c = mul(wallDk, 0.7);
-      if (y >= WALL_Y - 2) c = mul(wallDk, 0.55);
-    }
-    P.px(x, y, c);
-  }
-  P.hl(4, 5, RIGHT - 4, mul(wall, 0.45)); P.hl(4, 6, RIGHT - 4, mul(wall, 0.58));
-  for (let x = PANEL; x < RIGHT - 3; x += PANEL) for (let y = 12; y < LOW - 2; y += 9) { P.px(x, y, 0x8a8478); P.px(x + 1, y, 0xf0ece0); }
-  for (let x = 8; x < RIGHT - 4; x += 9) { P.px(x, 9, 0x8a8478); P.px(x, 8, 0xf0ece0, 0.8); }
-  caravanRust(P, PANEL * 3, 12, 14, 1); caravanRust(P, PANEL * 5, 12, 20, 2);
-  if (!details) return;
-  // rostfläck vid golvlisten och silvertejp över en spricka
-  for (let y = LOW + 2; y < WALL_Y - 2; y++) for (let x = E - 34; x < E - 18; x++) {
-    const d = Math.hypot((x - (E - 26)) / 8, (y - (WALL_Y - 6)) / 7) + (hash(x, y, 74) - 0.5) * 0.5;
-    if (d < 1) P.px(x, y, d < 0.5 ? 0x7a3a18 : 0x9a5226, d < 0.5 ? 0.8 : 0.5);
-  }
-  const tx = E - 30, ty = 24;
-  P.line(tx - 4, ty - 6, tx + 3, ty + 9, mul(wall, 0.5));
-  P.rect(tx - 5, ty, 12, 5, 0xb8bcc2); P.hl(tx - 5, ty, 12, 0xdce0e4); P.hl(tx - 5, ty + 4, 12, 0x8a8e94);
-  P.rect(tx - 2, ty - 3, 5, 11, 0xb8bcc2, 0.9); P.vl(tx - 2, ty - 3, 11, 0xdce0e4, 0.8);
-}
-function caravanRust(P, x, y, len, seed) {
-  P.px(x, y, 0x6a3418); P.px(x + 1, y, 0x9a5226);
-  for (let i = 1; i < len; i++) {
-    const a = 0.6 * (1 - i / len), xx = x + (hash(i >> 2, seed, 73) > 0.7 ? 1 : 0);
-    P.px(xx, y + i, 0x8a4a22, a);
-    if (i < len * 0.4) P.px(xx + 1, y + i, 0xb0642a, a * 0.6);
-  }
-}
-// Kokvrån under fönstret (skåp, laminatskiva, två kokplattor, en bucklig kastrull och en
-// liten diskho), rutiga gardiner på ett snöre, ett lysrör i taket, jackan på kroken vid
-// dörren och en almanacka från 1987.
-function caravanFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk, E = RIGHT) {
-  const [wx0, wx1] = wins[0] || [84, 118];
-  caravanRust(P, wx0 - 3, wy1 + 3, 11, 5); caravanRust(P, wx1 + 2, wy1 + 3, 17, 6);
-  // kokvrån
-  const k0 = wx0, k1 = wx1, top = WALL_Y - 21;
-  for (let y = top + 3; y < WALL_Y - 1; y++) for (let x = k0; x < k1; x++) {
-    let c = mix(0x8a6a44, 0x7a5a3a, hash(x >> 1, 0, 75) * 0.7);
-    if (x === k0 || x === k1 - 1 || x === (k0 + k1 >> 1)) c = 0x4a3420;
-    if (y === top + 3) c = 0x5a4028;
-    P.px(x, y, c);
-  }
-  P.rect(k0 + 1, WALL_Y - 2, k1 - k0 - 2, 1, 0x2a2018);
-  const mid = k0 + k1 >> 1;
-  P.rect(mid - 3, top + 8, 1, 4, 0xc8ccd0); P.rect(mid + 2, top + 8, 1, 4, 0xc8ccd0);
-  P.vl(mid + 1, top + 4, WALL_Y - top - 6, 0x1a120c); // luckan står på glänt
-  P.rect(k0 - 1, top, k1 - k0 + 2, 3, 0xc8c0b0); P.hl(k0 - 1, top, k1 - k0 + 2, 0xe0dace); P.hl(k0 - 1, top + 2, k1 - k0 + 2, 0x8a8478);
-  // kokplattorna (vänster) och kastrullen
-  P.rect(k0 + 2, top - 2, 15, 2, 0x1e1c20);
-  for (const bx of [k0 + 5, k0 + 12]) { P.hl(bx - 2, top - 2, 5, 0x3a3438); P.hl(bx - 1, top - 1, 3, lit ? 0x8a2a1a : 0x4a3a3a); }
-  P.rect(k0 + 8, top + 4, 1, 1, 0xf0ece0); P.rect(k0 + 11, top + 4, 1, 1, 0xf0ece0);
-  const px0 = k0 + 9;
-  P.rect(px0, top - 7, 7, 5, 0xa8acb2); P.hl(px0, top - 7, 7, 0xd8dce0); P.vl(px0 + 6, top - 6, 4, 0x7a7e84); P.px(px0 + 2, top - 5, 0x8a8e94);
-  P.hl(px0 + 7, top - 6, 4, 0x2a2a2e); P.hl(px0 - 1, top - 8, 9, 0x8a8e94);
-  // diskhon (höger) med en droppande kran
-  P.rect(k1 - 11, top, 8, 1, 0x7a7e84); P.vl(k1 - 7, top - 5, 5, 0xb8bcc2); P.hl(k1 - 9, top - 5, 3, 0xb8bcc2); P.px(k1 - 9, top - 4, 0x8ab8d8);
-  // rutiga gardiner på ett snöre
-  const sy = wy0 - 4;
-  P.hl(wx0 - 7, sy, wx1 - wx0 + 14, 0x5a5e62);
-  for (const [gx0, gx1, flip] of [[wx0 - 7, wx0 + 3, 0], [wx1 - 3, wx1 + 7, 1]]) {
-    for (let y = sy + 1; y < wy0 + 16; y++) {
-      const tie = y > wy0 + 8, inset = tie ? Math.min(4, Math.round((y - wy0 - 8) * 0.7)) : 0;
-      for (let x = gx0; x < gx1; x++) {
-        if (flip ? x > gx1 - 1 - inset : x < gx0 + inset) continue;
-        const chk = ((x >> 1) + (y >> 1)) & 1;
-        P.px(x, y, chk ? 0xc9423a : 0xf0e8d8);
-      }
-    }
-    P.hl(gx0, wy0 + 16, gx1 - gx0, 0x8a2a24, 0.6);
-  }
-  // lysröret i taket
-  const lx = Math.round(E / 2) - 10;
-  P.rect(lx, 7, 22, 3, 0xe0dcd0); P.hl(lx, 9, 22, 0x9a968a); P.hl(lx + 1, 8, 20, lit ? 0xfffbe0 : 0xf4f0e4);
-  if (lit) P.ell(lx + 11, 12, 30, 12, 0xf0f8ff, 0.2, 4);
-  // jackan på kroken vid dörren
-  if (hasExit) {
-    const jx = 12, jy = 34;
-    P.rect(jx + 4, jy - 2, 2, 2, 0x5a5e62);
-    for (let y = 0; y < 22; y++) for (let x = 0; x < 11; x++) {
-      const w = y < 4 ? 3 + y : y < 18 ? 9 + (y > 10 ? 1 : 0) : 10;
-      const l = 5 - (w >> 1);
-      if (x < l || x >= l + w) continue;
-      let c = x === l || x === l + w - 1 ? 0x243a2a : 0x3a5a3e;
-      if (x === 5 && y > 5) c = 0xa8acb2; // blixtlåset
-      if (y > 12 && y < 15 && (x === l + 1 || x === l + w - 2)) c = 0x2a4430; // fickorna
-      P.px(jx + x, jy + y, c);
-    }
-  }
-  // almanacka från 1987 ovanför klädskåpet
-  const ax = E - 24, ay = 16;
-  P.rect(ax, ay, 11, 14, 0xf4efe0); P.rect(ax, ay, 11, 4, 0xc9323a); P.px(ax + 5, ay - 1, 0x3a3a40);
-  for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) P.px(ax + 2 + q * 2, ay + 6 + r * 2, r === 2 && q === 1 ? 0xc9323a : 0x8a8478);
-  P.darken(ax + 11, ay + 1, 1, 14, 0.8); P.darken(ax + 1, ay + 14, 11, 1, 0.8);
-}
+// (husvagnens golv, väggar, fönster och detaljer målas i js/scenes/hem-start.js)
 
 // ---------- Förortsettan ----------
 // 70-talstapet i bruna och orange ränder med ringar – solblekt upptill, smutsig nertill –
