@@ -8,6 +8,7 @@ import { WARDROBE, itemById, legacyKeyToId } from './data/wardrobe.js';
 import { $t, $tf, $n, money } from './core/i18n.js';
 import { visningUppdatera } from './core/visning.js';   // 🏆 troféskåpet ritas om när en merit kommer
 import { rensaDjurnet } from './pets/djurnet.js';   // 🐾 djurNET: köpa och sälja djur
+import { rensaGalleria } from './kopcentrum/regler.js';   // 🏬 Pixelgallerian: sparfältet
 import { agerBostad, kopPengar } from './core/kop.js';   // 🛍️ Butiken i appen: bostad utan hyra, köpta pengar utanför livsmålet
 
 export const SAVE_KEY = 'snabbfilen_save1';
@@ -826,6 +827,7 @@ export class Game {
     this.mysterium = { fall: 0, kap: 0, steg: 0, klar: '', hittat: [], losta: 0 };
     this.fiske = { spo: false, arter: {} };
     this.djurnet = rensaDjurnet(null);   // 🐾 djurNET (js/pets/djurnet.js): annonserna, buden, hälsningarna, sålda djur
+    this.galleria = rensaGalleria();   // 🏬 Pixelgallerian (js/kopcentrum/regler.js): galleriakortet, önskan i fontänen, arkadens biljetter
     this.disco = { best: 0, dag: 0 };   // 🪩 discot i Musikpaviljongen (js/scenes/disco.js): bästa dansbattlen, dagen man fick glädjen
     this.polis = { fangade: 0, larm: 0 };   // 👮 tjuvjakten efter polispasset (js/city/tjuvjakt.js): tjuvar man tagit fast, dagen då ett larm väntar i staden
     this.tivoli = { band: 0 };   // 🎡 Pixelberg (js/scenes/pixelberg.js): dagen man har åkband   // 🎣 fisket på Solön (js/solon/fiske.js): metspöet och fångstboken { [art]: { n, rekord } }   // 🕵️ mysteriet (js/core/mysterium.js): kapitel, steg, dagen förra kapitlet blev klart, ledtrådarna
@@ -1054,6 +1056,7 @@ export class Game {
         { const Q = p.fiske && typeof p.fiske === 'object' ? p.fiske : {}, arter = {};
           for (const [k, v] of Object.entries(Q.arter && typeof Q.arter === 'object' ? Q.arter : {})) if (/^[a-z]{2,12}$/.test(k) && v && (v.n | 0) > 0) arter[k] = { n: Math.min(9999, v.n | 0), rekord: Math.max(0, Math.min(99, Number(v.rekord) || 0)) };
           g.fiske = { spo: !!Q.spo, arter }; }
+        g.galleria = rensaGalleria(p.galleria);
         { const Q = p.disco && typeof p.disco === 'object' ? p.disco : {}; g.disco = { best: Math.max(0, Math.min(99, Q.best | 0)), dag: Math.max(0, Q.dag | 0) }; }
         { const Q = p.polis && typeof p.polis === 'object' ? p.polis : {}; g.polis = { fangade: Math.max(0, Math.min(9999, Q.fangade | 0)), larm: Math.max(0, Q.larm | 0) }; }
         g.tivoli = { band: Math.max(0, (p.tivoli && typeof p.tivoli === 'object' ? p.tivoli.band : 0) | 0), ...(p.tivoli?.ballong && typeof p.tivoli.ballong === 'object' ? { ballong: { dag: p.tivoli.ballong.dag | 0, f: Math.max(0, p.tivoli.ballong.f | 0) } } : {}) };   // (🎈 dagens ballong från Pixelberg)

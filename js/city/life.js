@@ -128,6 +128,7 @@ const PLACES = {
   tvatteri: { w: 1, stay: [10, 30], carry: [['tvatt', 0.65]] },
   kiosk: { w: 2.2, stay: [3, 8], carry: [['glass', 0.9]], warm: true }, // glasståndet (förr kiosken)
   toalett: { w: 0.35, stay: [5, 12], carry: [] },
+  hoghus2: { w: 3.4, stay: [14, 40], carry: [['pase', 0.7]] },   // 🏬 PIXELGALLERIAN
   // DOWNTOWN (v3): banken, butikerna och kontorstornen (kontoren: office = kostymfolkets arbetsplats)
   bank: { w: 1.4, stay: [10, 30], carry: [], suit: 2 },
   elektronik: { w: 2.2, stay: [14, 34], carry: [['elpase', 0.5], ['tvlada', 0.14]] },
@@ -140,13 +141,13 @@ const PLACES = {
   kontor4: { w: 0.5, stay: [60, 200], carry: [], office: true },
 };
 // bostadshusen: folk kommer ut ur dem och går hem igen
-const HOMES = ['hem', 'radhus', 'tornhuset', 'hoghus', 'hoghus2', 'lamell', 'husvagn',
+const HOMES = ['hem', 'radhus', 'tornhuset', 'hoghus', 'lamell', 'husvagn',
   'v_hus1', 'v_hus2', 'v_hus3', 'v_hus4', 'v_hus5', 'v_hus6', 'v_hus7', 'v_hus8', 'v_hus9'];   // (v5) villaområdets grannar
 // kontorstornen i downtown: kostymfolket går in på morgonen och kommer ut på eftermiddagen
 const OFFICES = ['kontor1', 'kontor2', 'kontor3', 'kontor4'];
 const isOpen = (b, h) => !b.open || (h >= b.open[0] && h < b.open[1]) || (b.open[1] > 24 && h < b.open[1] - 24);
 // butiker man kan fönstershoppa vid (norra och södra raden)
-const WINDOW_SHOPS = ['bostad', 'mat', 'klader', 'mobler', 'kafe', 'burgare', 'frukt', 'pizzeria', 'posten', 'djuraffar', 'bio', 'narbutik', 'pantbank',
+const WINDOW_SHOPS = ['bostad', 'mat', 'klader', 'mobler', 'kafe', 'burgare', 'frukt', 'pizzeria', 'posten', 'djuraffar', 'bio', 'narbutik', 'pantbank', 'hoghus2',
   'elektronik', 'skor', 'frisor', 'accessoarer'];
 const enterable = (b) => b && b.door && b.door.type !== 'boarded' && b.door.type !== 'roll';
 

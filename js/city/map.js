@@ -283,7 +283,8 @@ export const BUILDINGS_X = [
   XN('pantbank', 2072, 76, 104, { x0: 2098, x1: 2122, type: 'swing' }, { sign: $t('PANTBANKEN'), icon: '💍', open: [10, 18], enter: 'pantbank', soon: $t('Pantbanken: "Vi köper ditt guld!" – kom tillbaka när du har något att pantsätta.') }), // js/scenes/shop-pantbank.js
   XN('kebab', 2148, 88, 104, { x0: 2180, x1: 2204, type: 'swing' }, { sign: $t('KEBAB GRILL'), icon: '🥙', open: [11, 24], enter: 'kebab', soon: $t('Grillen är trasig igen. "ÖPPET IGEN!" står det på lappen – kom tillbaka en annan dag.') }), // js/scenes/shop-kebab.js
   XN('maskerad', 2288, 104, 96, { x0: 2328, x1: 2352, type: 'swing' }, { sign: $t('MASKERAD'), icon: '🎃', open: [10, 22], enter: 'maskerad', soon: $t('Maskeradbutiken har stängt för i kväll – spöket i fönstret vaktar. Öppet 10–22.') }), // js/scenes/shop-maskerad.js (det gamla övergivna huset)
-  XN('hoghus2', 2420, 184, 170, { x0: 2500, x1: 2524, type: 'swing' }, { sign: $t('BETONGVÄGEN 5'), icon: '🏢', soon: $t('Kodlåset är sönderslaget – men du bor inte här.') }),
+  // 🏬 PIXELGALLERIAN (spelarönskemål 22 dec, förr BETONGVÄGEN 5): konsten i buildings-kopcentrum.js, scenen js/scenes/kopcentrum.js
+  XN('hoghus2', 2420, 184, 128, { x0: 2494, x1: 2530, type: 'slide' }, { kind: 'kopcentrum', sign: $t('PIXELGALLERIAN'), icon: '🏬', open: [10, 21], enter: 'kopcentrum', soon: $t('Pixelgallerian öppnar snart: butiker, mattorg, fontän och arkad under samma tak.') }),
   XS('bilverkstad', 1768, 160, 88, { x0: 1792, x1: 1840, type: 'roll' }, { sign: $t('BILVERKSTAN'), icon: '🔧', enter: 'jobb:bilverkstad', open: [7, 18] }),
   XS('tvatteri', 1956, 100, 100, { x0: 1992, x1: 2016, type: 'swing' }, { sign: $t('TVÄTTERI'), icon: '🧺', enter: 'jobb:tvatteri', open: [8, 20] }),
   XS('garage', 2084, 152, 52, { x0: 2140, x1: 2176, type: 'roll' }, { sign: $t('GARAGEN'), icon: '🛵', open: [9, 19], enter: 'fordon', soon: $t('Garaget: cyklar, elsparkcyklar och mopeder – Kenta skruvar på en moppe där inne.') }), // js/scenes/shop-fordon.js
@@ -838,7 +839,7 @@ export const isNightHour = (h) => h >= 19.5 || h < 6.5;
 // Alla enter-värden som scenen (city.js enter()) känner. Scennamnen i andra raden leder in i en egen
 // scen (city.js SCENE_DOORS → main.js): butikerna i downtown, Pixelhögskolan, bion, kebaben, pantbanken och garaget.
 export const ENTER_RE = new RegExp('^(hem|bostad|mat|klader|mobler|kafe|djur|burgare|frukt|flyg|glass|narbutik|leksaker'
-  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb|kyrka'
+  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb|kyrka|kopcentrum'
   + '|jobb:[a-z]+|bostad:[a-z]+)$');
 
 // Kontroll av kontraktet: returnerar en lista med problem (tom = allt stämmer).

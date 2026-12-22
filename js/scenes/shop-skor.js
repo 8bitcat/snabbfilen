@@ -741,7 +741,7 @@ export function makeShopSkor(A) {
     { id: 'barn', label: $t('BARNET I BLINKSKORNA'), dyn: () => [kid.px - 7, kid.py - 30, kid.px + 7, kid.py + 1], go: () => [kid.px + 16, kid.py + 2], act: () => { play('click'); talkKid.say(KID_SAYS[Math.floor(t) % KID_SAYS.length], kidAt, 2.6, { voice: KID }); } },
     { id: 'kund', label: $t('KUNDEN PROVAR STÖVLETTER'), r: [SEAT_KUND - 9, BENCH.y - 36, SEAT_KUND + 9, BENCH.y + 1], go: [SEAT_KUND - 20, BENCH.y + 14], act: () => { play('click'); talkKund.say(KUND_SAYS[Math.floor(t * 3) % KUND_SAYS.length], kundAt, 3, { voice: KUND }); } },
     ...groups.map((G) => ({ id: G.id, group: G, r: G.r, go: G.go })),
-    { id: 'dorr', label: $t('UT TILL STADEN'), r: [DOOR.x0 - 2, DOOR.top - 10, DOOR.x1 + 2, WALL_Y + 6], go: DOOR_SPOT, act: () => { play('door'); A.go('city'); } },
+    { id: 'dorr', label: A.galleriaFran ? $t('UT TILL GALLERIAN') : $t('UT TILL STADEN'), r: [DOOR.x0 - 2, DOOR.top - 10, DOOR.x1 + 2, WALL_Y + 6], go: DOOR_SPOT, act: () => { play('door'); A.go('city'); } },
     { id: 'spegel', label: $t('SPEGELN'), r: [MIRROR.x0, MIRROR.top, MIRROR.x1, MIRROR.y], go: [216, WALL_Y + 12], act: () => { walker.dir = 'up'; play('click'); sayMe(mirrorLine()); } },
     { id: 'kassa', label: $t('KASSAN'), r: [DESK.x0, 64, DESK.x1, DESK.y], go: PAY, act: () => { play('click'); talkClerk.say(CLERK_SAYS[Math.floor(t) % CLERK_SAYS.length], clerkAt, 4, { voice: CLERK }); } },
     { id: 'lager', label: $t('KARTONGVÄGGEN'), r: [BOXW.x0, 12, BOXW.x1, 64], go: PAY, act: () => { play('click'); talkClerk.say($t('Alla storlekar finns i kartongerna – från 20 till 46! 📦'), clerkAt, 4, { voice: CLERK }); } },
