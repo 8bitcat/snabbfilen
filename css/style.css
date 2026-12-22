@@ -589,7 +589,7 @@ canvas.homepic { width: 128px; height: auto; image-rendering: pixelated; border:
 .kok-top { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
 .kok-top > .kok-port, .kok-top > .kok-note { flex: 1 1 420px; margin: 0; }
 .kok-tabs { display: flex; gap: 6px; margin: 0; flex: none; }
-.kok-tabs .av-tab { padding: 4px 12px; }
+.kok-tabs .av-tab { padding: 4px 12px; white-space: nowrap; flex-direction: row; gap: 4px; }
 .kok-tabs .av-tab.on { background: #fff4c7; outline: 3px solid var(--gold); outline-offset: -1px; }
 .kok-note { font-size: var(--f2); margin: 4px 0 10px; color: #3a2a24; }
 html.desk-mobil .kok-note { font-size: var(--f1); line-height: 1.2; }   /* (liggande telefon: en rad mindre, mer plats åt receptet) */
@@ -631,6 +631,12 @@ html.desk-mobil .kok-note { font-size: var(--f1); line-height: 1.2; }   /* (ligg
 .kok-kan { font-size: var(--f1); color: var(--green); margin-top: 6px; }
 .kok-page .btn { margin-top: 7px; }
 .kok-res .kok-dish { width: 144px; height: 96px; margin: 4px 0 10px 2px; }
+/* 🏆 Kockduellens resultat: rätten och stjärnorna till vänster, tiderna till höger */
+.kd-res { display: flex; gap: 8px 20px; align-items: flex-start; flex-wrap: wrap; }
+.kd-res-bild { flex: none; text-align: center; }
+.kd-res-text { flex: 1 1 260px; }
+.kd-res-text p { font-size: var(--f2); margin: 3px 0 7px; }
+.kd-res .kd-stjarnor { font-size: var(--f3); margin: 0; white-space: nowrap; }
 @media (max-width: 900px) {
   .kok-book { grid-template-columns: 1fr; background: #fbf1da; }
   .kok-page:nth-last-child(2) { border-bottom: 2px dashed #d8c09a; }

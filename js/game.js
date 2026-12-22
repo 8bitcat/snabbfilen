@@ -2,6 +2,7 @@
 // och bostaden. Ingen rendering här – scenerna läser och kommandona ändrar.
 import { cleanRelation, cleanDejter } from './core/relation.js';
 import { cleanBarn } from './core/barn.js';   // 👶 barnet i huset (del s7)
+import { tomKockduell, rensaKockduell } from './core/kockduell-spar.js';   // 🏆 Kockduellen (rapportförslag s4)
 import { toast } from './core/ui.js';
 import { play } from './core/sound.js';
 import { WARDROBE, itemById, legacyKeyToId } from './data/wardrobe.js';
@@ -808,6 +809,7 @@ export class Game {
     this.matlador = {};                   // matlådor i kylskåpet: recept-id -> antal (storkok/megakok)
     this.garnering = {};                  // senaste garneringen per rätt: recept-id -> 'persilja' | 'citron' | 'bar' | 'basilika' (kok.js GARN)
     this.bjudTips = 0;                    // 🍽️ hur många gånger tipset «tryck igen för att bjuda» visats i staden (js/core/bjuda.js)
+    this.kockduell = tomKockduell();      // 🏆 Kockduellen: mina tider per dag och andras tider i dag (js/core/kockduell.js)
     this.odling = {};                     // trädgårdarna per bostad: { beds: [null | { g, dag, v, vat, torr, vissen }], trad: { skord } }
     this.toys = {};                       // köpta leksaker (Leksakslådan): id -> antal
     this.edu = {};                        // Pixelhögskolan: kurs-id -> { lect, day, tenta, tentaDay, klar }
@@ -954,6 +956,7 @@ export class Game {
         // garneringen per rätt (gamla sparfiler: ingen); en okänd garnering från en nyare version följer med orörd
         g.garnering = {}; for (const [k, v] of Object.entries(p.garnering && typeof p.garnering === 'object' ? p.garnering : {})) if (typeof v === 'string' && /^[a-z]{1,16}$/.test(v)) g.garnering[k] = v;
         g.bjudTips = Math.max(0, Math.min(99, p.bjudTips | 0));
+        g.kockduell = rensaKockduell(p.kockduell);   // (gamla sparfiler: en tom duell)
         // trädgårdarna: bäddar med okänd gröda (från en nyare version) följer med orörda
         g.odling = {};
         for (const [home, gd] of Object.entries(p.odling && typeof p.odling === 'object' ? p.odling : {})) {

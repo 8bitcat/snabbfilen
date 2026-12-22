@@ -14,6 +14,7 @@ import { Game, SAVE_KEY, WIN_MONEY, JOBS, JOB_TITLES, levelOf, fmt, clock, REALT
 import { openGoals, celebrateGoals } from './core/livsmal.js'; // 🎯 livsmålen
 import { petStore } from './pets/sim.js';
 import { makeKoket } from './scenes/koket.js';
+import { kdKoppla } from './core/kockduell.js';   // 🏆 Kockduellen: tiderna från de andra kommer hit även när köket inte är öppet
 import { makeTradgard } from './scenes/tradgard.js';
 import { makeShopFordon, rideHud, openRide } from './scenes/shop-fordon.js'; // 🚲 garaget och åka/gå-knappen
 import { makeJobbTruck } from './jobs/jobb-truck.js'; // 🚚 eget företag: passet i foodtruckens lucka
@@ -1069,6 +1070,7 @@ function boot() {
   // och tillbaka dit man kom ifrån – menyn, eller rummet/staden man stod i
   A.openDockskap = () => { A.dockBack = { attract: !!A.attract, scene: A.sceneName }; A.attract = false; fit(); A.go('dockskap'); };
   dockDelaInit(A);
+  kdKoppla(A);   // 🏆 Kockduellen (js/core/kockduell.js)
   brollopInit(A);   // 💒 bröllopet i Söderkyrkan: frieriet, inbjudan till alla, faserna (js/net/brollop.js)
   djuplankInit(A);
   A.leaveDockskap = () => {

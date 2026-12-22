@@ -42,6 +42,7 @@ import { openKamera, openBilder } from './foto.js';   // 📷 fotoläget och �
 import { openMysteriet, mysteriumStart, kapitelVantar } from './mysterium.js';   // 🕵️ mysteriet i kapitel
 import { openDjurnet, djurnetBadge, djurnetStart } from './djurnetapp.js';   // 🐾 djurNET – köpa och sälja djur
 import { openJulkalender, julkalenderSyns, luckorVantar } from './julkalender.js';   // 🎄 julkalendern (december)
+import { openKockduell, kdAktiv, kdVantar } from './kockduell.js';   // 🏆 Kockduellen (23 dec–24 jan, sedan varje helg)
 import { openKortApp } from './kortapp.js';   // 🃏 pixelkortsalbumet (Carl 2026-10-12)   // 🎁 presenterna (Carl 2026-10-12)
 import { tidningOlast } from './tidning.js';   // 📰 Pixelposten (Carl 2026-12-19) – öppnas överst i appen Nyheter
 import { openButik, butikFinns } from './kop.js';   // 🛍️ Butiken – köp i appen (bara i iOS-appen, 2026-11-18)
@@ -52,6 +53,7 @@ const APPAR = [
   { id: 'hem', fn: (A) => visaHem(A), ik: 'hem', namn: $t('Hem') },
   { id: 'presenter', fn: (A) => openPresenter(A), ik: 'present', namn: $t('Presenter') },
   { id: 'julkalender', fn: (A) => openJulkalender(A), ik: 'julkalender', namn: $t('Julkalender'), syns: () => julkalenderSyns() },   // 🎄 bara i december
+  { id: 'kockduell', fn: (A) => openKockduell(A), ik: 'pokal', namn: $t('Kockduellen'), syns: () => kdAktiv() },   // 🏆 bara när duellen är öppen
   { id: 'mysterium', fn: (A) => openMysteriet(A), ik: 'mysterium', namn: $t('Mysteriet') },
   { id: 'kort', fn: (A) => openKortApp(A), ik: 'kort', namn: $t('Pixelkort') },
   { id: 'djurnet', fn: (A) => openDjurnet(A), ik: 'djurnet', namn: 'djurNET' },
@@ -155,8 +157,9 @@ function uppdatera() {
   const sms = smsOlast(A);   // 💬 olästa SMS → också röd prick
   const djur = djurnetBadge(A);   // 🐾 nya bud och hälsningar på djurNET
   const jul = luckorVantar(A);   // 🎄 luckor som väntar i julkalendern
+  const kd = kdVantar(A);   // 🏆 dagens duell är inte lagad
   const dejt = dejtInbjudningar(A);   // 💕 en dejtinbjudan väntar på svar
-  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur && !jul && !dejt);
+  knapp.querySelector('.ny').classList.toggle('hidden', !ny && !pres && !sms && !djur && !jul && !dejt && !kd);
   // 🧭 startguiden lär ut mobilen: knappen och appen pulserar (Jobb → Burgarbaren, Hem på kvällen)
   const peka = A?.attract ? null : guidePeka();
   knapp.classList.toggle('sg-pulse', !!peka && !oppen);
@@ -173,6 +176,7 @@ function uppdatera() {
   badge('vanner', van ? String(van) : '');
   badge('presenter', pres ? String(pres) : '');
   badge('julkalender', jul ? String(jul) : '');
+  badge('kockduell', kd ? '!' : '');
   badge('sms', sms ? String(sms) : '');
   const dj = dejtBadge(A);
   badge('dejter', dj ? String(dj) : '');

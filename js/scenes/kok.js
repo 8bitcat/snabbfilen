@@ -18,6 +18,7 @@ import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { RECEPT, ravaraOf, receptOf, kockStjarnor, KOCK_STEG, RECEPT_LAS_MIN, PORTIONER, portionOf, KOCK_TITLAR, KOCK_NIVA_P, VECKO_BONUS } from '../game.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
+import { kdAktiv, dagensRatt, duellFlikHtml, duellFlikKoppla } from '../core/kockduell.js';   // 🏆 Kockduellen (rapportförslag s4)
 
 export const DW = 48, DH = 32;
 const PURP = 0x2a1f3a, WARM = 0xfff4e0, INK = 0x3a2c34;
@@ -1074,9 +1075,13 @@ const veckoRad = (g, id) => `<div class="kok-vecka-rad">${g.veckoBonusKvar(id) ?
 
 export function openKok(A, tab = 'laga') {
   const g = A.game;
-  const tabs = `<div class="kok-tabs"><button class="av-tab ${tab === 'laga' ? 'on' : ''}" data-tab="laga">${$t('🍳 Spisen')}</button><button class="av-tab ${tab === 'bok' ? 'on' : ''}" data-tab="bok">${$t('📖 Receptboken')}</button></div>`;
+  const duell = kdAktiv();   // 🏆 Kockduellen: en egen flik medan händelsen pågår
+  if (tab === 'duell' && !duell) tab = 'laga';
+  const tabs = `<div class="kok-tabs"><button class="av-tab ${tab === 'laga' ? 'on' : ''}" data-tab="laga">${$t('🍳 Spisen')}</button><button class="av-tab ${tab === 'bok' ? 'on' : ''}" data-tab="bok">${$t('📖 Receptboken')}</button>${duell ? `<button class="av-tab kd-tab ${tab === 'duell' ? 'on' : ''}" data-tab="duell">${$t('🏆 Kockduellen')}</button>` : ''}</div>`;
   let body;
-  if (tab === 'laga') {
+  if (tab === 'duell') {
+    body = `<div class="kok-top">${tabs}</div>${duellFlikHtml(A)}`;
+  } else if (tab === 'laga') {
     const N = portionOf(A.kokN || 1).n;
     const known = RECEPT.filter((r) => g.knowsRecipe(r.id));
     const vid = g.veckansRecept?.id;
@@ -1092,7 +1097,8 @@ export function openKok(A, tab = 'laga') {
     const unknown = RECEPT.length - known.length;
     const niva = g.kockNiva, nasta = KOCK_NIVA_P[niva];
     const chips = PORTIONER.map((p) => `<button class="lm-chip ${p.n === N ? 'on' : ''}" data-port="${p.n}">${p.icon} ${p.name}${p.n > 1 ? ` ×${p.n}` : ''}</button>`).join('');
-    body = `<div class="kok-top">${tabs}<div class="kok-port">${chips}</div></div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
+    const kdRad = duell ? `<p class="kok-note kd-banner">${$t`🏆 <b>Kockduellen</b> pågår! Dagens rätt: ${esc(receptOf(dagensRatt())?.name || '')}`} <button class="btn btn-small btn-gold" data-tab="duell">${$t('Till duellen')}</button></p>` : '';
+    body = `<div class="kok-top">${tabs}<div class="kok-port">${chips}</div></div>${kdRad}<p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
   } else {
     const vid = g.veckansRecept?.id;
     const rows = RECEPT.map((r, i) => {
@@ -1107,10 +1113,11 @@ export function openKok(A, tab = 'laga') {
     }).join('');
     body = `<div class="kok-top">${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}${vid ? ` ${$t`⭐ Veckans recept i Pixelposten: <b>${esc(receptOf(vid)?.name || '')}</b> (s. ${RECEPT.findIndex((r) => r.id === vid) + 1}).`}` : ''}</p></div><div class="kok-book">${rows}</div>`;
   }
-  const dlg = openModal(tab === 'laga' ? $t('🍳 Laga mat') : $t('📖 Receptboken'), body, [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
+  const dlg = openModal(tab === 'laga' ? $t('🍳 Laga mat') : tab === 'duell' ? $t('🏆 Kockduellen') : $t('📖 Receptboken'), body, [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
   dlg.classList.add('dlg-kok');
   bindDishes(dlg);
   dlg.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { play('click'); openKok(A, b.dataset.tab); }));
+  if (tab === 'duell') duellFlikKoppla(A, dlg);
   dlg.querySelectorAll('[data-las]').forEach((b) => (b.onclick = () => {
     const res = g.learnRecipe(b.dataset.las);
     if (!res.ok) { toast(res.msg, 'bad'); return; }
