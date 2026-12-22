@@ -112,6 +112,23 @@ ok(alla.ok && alla.alla.length >= 5 && alla.alla.some((o) => o.original === 'A p
   ok((await post('kop', { nyckel: 'fel' })).status === 403, 'köplistan kräver nyckeln');
   ok((await post('mejltest', { nyckel: 'hemlig-prov' })).ok === true && mejl.length === 4, 'mejltest skickar ett mejl');
   ok((await post('mejltest', { nyckel: 'fel' })).status === 403 && mejl.length === 4, 'mejltest kräver nyckeln');
+  // 🥇 på någon annans önskemål (Carl 22 dec: «lyfta andras förslag i listan»): räknas på det valda önskemålet,
+  // och mejlet säger vem som önskade och vem som gav hjärtat (givarens smeknamn från hens egna önskemål)
+  const kropp = (i) => Buffer.from(mejl[i].raw.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+  const C = 'spelare-dddd';
+  await post('ny', { vem: C, namn: 'Leo', text: 'Fler katter i djuraffären' });
+  const fore1 = (await post('lista', { vem: C })).ko.find((o) => o.oid === n1.oid);
+  const gc = await post('guld', { vem: C, oid: n1.oid, jws: kedja.signera(kop('2000000010')) });
+  ok(gc.ok && gc.oid === n1.oid && gc.guld === (fore1.guld | 0) + 1, 'guldhjärta på någon annans önskemål räknas på det önskemålet');
+  const efter1 = (await post('lista', { vem: B })).ko.find((o) => o.oid === n1.oid);
+  ok(efter1.guld === gc.guld && efter1.hjartan === fore1.hjartan, 'kön visar guldet på det valda önskemålet (vanliga hjärtan oförändrade)');
+  const kc = kropp(mejl.length - 1);
+  ok(/Önskat av: Cheyenne/.test(kc) && /Hjärtat gavs av: Leo – på någon annans önskemål/.test(kc) && kc.includes(n1.oid), `mejlet säger vem som önskade och vem som gav hjärtat (${kc.split('\n').filter((r) => /av:/.test(r)).join(' | ')})`);
+  ok((await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000010')?.givare === 'Leo', 'köplistan har givarens smeknamn');
+  await post('guld', { vem: A, oid: n1.oid, jws: kedja.signera(kop('2000000011', 'onske.silver')) });
+  ok(/Hjärtat gavs av: Cheyenne – på sitt eget önskemål/.test(kropp(mejl.length - 1)), 'på sitt eget önskemål: mejlet säger det');
+  await post('guld', { vem: 'spelare-eeee', oid: n1.oid, jws: kedja.signera(kop('2000000012', 'onske.silver')) });
+  ok(/Hjärtat gavs av: \(inget smeknamn\)/.test(kropp(mejl.length - 1)), 'givare utan egna önskemål: «inget smeknamn»');
   delete env.MEJL;
   const g3 = await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000009')) });
   ok(g3.ok && g3.guld === 2 && !(await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000009').mejlad, 'utan mejlbindning: köpet räknas och sparas ändå (mejlad: false)');

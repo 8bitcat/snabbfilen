@@ -56,7 +56,7 @@ if (cmd === 'lista') {
   await post('uppfylld', { uppfylld: { id: rest[0] }, bort: true }); console.log(`✓ berättelsen ${rest[0]} borttagen`);
 } else if (cmd === 'kop') {
   const { kop } = await post('kop', {});
-  for (const k of kop) console.log(`${new Date(k.t).toISOString().slice(0, 16).replace('T', ' ')}  ${k.niva === 'guld' ? '🥇 guld' : '🥈 silver'}  ${k.miljo || '?'}  ${k.mejlad ? 'mejlad' : 'EJ MEJLAD'}  ${k.oid || '(inget önskemål)'}  tx ${k.tx}\n    ${k.text || ''}`);
+  for (const k of kop) console.log(`${new Date(k.t).toISOString().slice(0, 16).replace('T', ' ')}  ${k.niva === 'guld' ? '🥇 guld' : '🥈 silver'}  ${k.miljo || '?'}  ${k.mejlad ? 'mejlad' : 'EJ MEJLAD'}  ${k.oid || '(inget önskemål)'}  tx ${k.tx}\n    ${k.text || ''}${k.givare != null ? `\n    gavs av ${k.givare || '(inget smeknamn)'}${k.oid ? (k.egen ? ' på sitt eget' : ` på ${k.namn || 'någon annans'}s`) : ''}` : ''}`);
   console.log(`\n${kop.length} köp`);
 } else if (cmd === 'mejltest') {
   const r = await fetch(`${SERVER}/onskemal/mejltest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nyckel: nyckel() }) }).then((x) => x.json());
