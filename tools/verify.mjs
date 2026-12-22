@@ -6,11 +6,14 @@
 //   node tools/verify.mjs v0.14.0 --port 8792
 //   node tools/verify.mjs --extra tools/mp-test.mjs      (kör även fler testskript i kopian)
 //   node tools/verify.mjs --klad                          (+ klädaffärens, sko-, accessoar- och frisörtesterna)
+//   node tools/verify.mjs HEAD --port 8794 --del 1/3     (bara var tredje provskript, från det första – kör 1/3, 2/3 och 3/3
+//                                                          samtidigt på var sin port, så är tillsammans exakt samma prov gjorda;
+//                                                          röktestet går i del 1. Loggen: verify-<ref>-del1av3.log)
 //
 // ALLTID körs dessutom (om skriptet finns i versionen): tools/garderob-kop-test.mjs – hela kedjan
 // dörren i staden → köp i klädaffären/skobutiken/accessoarbutiken/frisören → garderoben hemma.
 //
-// Loggen hamnar i tools/out/verify-<ref>.log. Slutkod 0 = allt grönt.
+// Loggen hamnar i tools/out/verify-<ref>.log och fylls på efter varje skript. Slutkod 0 = allt grönt.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
-const ref = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--port' && argv[i - 1] !== '--extra') || 'HEAD';
+const ref = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--port' && argv[i - 1] !== '--extra' && argv[i - 1] !== '--del') || 'HEAD';
 const port = argv.includes('--port') ? argv[argv.indexOf('--port') + 1] : '8791';
 // sprak-test: varje ny text i koden måste finnas i alla sju ordlistorna (docs/SPRAK.md), annars rött
 // startguide-test: nya spelares första dag (listan, pilen, Doris, handen, lönen) – tar ~1,5 min (ett helt pass)
@@ -39,6 +42,8 @@ const ALWAYS = ['tools/garderob-kop-test.mjs', 'tools/sambo-van-test.mjs', 'tool
 const KLAD = ['tools/klader-test.mjs', 'tools/skor-test.mjs', 'tools/accessoarer-test.mjs', 'tools/frisor-test.mjs'];
 const extras = [...new Set([...ALWAYS, ...(argv.includes('--klad') ? KLAD : []),
   ...argv.flatMap((a, i) => (a === '--extra' ? [argv[i + 1]] : [])).filter(Boolean)])];
+const [DEL, DELAR] = (argv.includes('--del') ? argv[argv.indexOf('--del') + 1] : '1/1').split('/').map(Number);
+if (!(DEL >= 1 && DEL <= DELAR)) throw new Error('--del ska vara t.ex. 1/3');
 const dir = path.resolve(ROOT, '..', `snabbfilen-verify-${port}`);
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -88,16 +93,18 @@ try {
   });
   // skript som slutar med fel utan en enda ✗-rad (t.ex. ett undantag mitt i) skrivs ut med namn – annars syns bara "slutkod 1"
   const kraschade = [];
-  code = await runScript('tools/smoke.mjs');
-  if (code !== 0) kraschade.push(['tools/smoke.mjs', code]);
-  for (const x of extras) {
-    if (ALWAYS.includes(x) && !fs.existsSync(path.join(dir, x))) continue; // äldre version utan skriptet
-    const c = await runScript(x); if (c !== 0) { code = code || c; kraschade.push([x, c]); }
+  const logFile = path.join(ROOT, 'tools/out', `verify-${ref.replace(/[^\w.-]/g, '_')}${DELAR > 1 ? `-del${DEL}av${DELAR}` : ''}.log`);
+  fs.mkdirSync(path.dirname(logFile), { recursive: true });
+  const alla = ['tools/smoke.mjs', ...extras].filter((x, i) => i % DELAR === DEL - 1)
+    .filter((x) => !ALWAYS.includes(x) || fs.existsSync(path.join(dir, x))); // äldre version utan skriptet
+  code = 0;
+  for (const [i, x] of alla.entries()) {
+    const t = Date.now(), c = await runScript(x);
+    if (c !== 0) { code = code || c; kraschade.push([x, c]); }
+    fs.writeFileSync(logFile, out.join(''));
+    console.log(`${i + 1}/${alla.length} ${c ? '✗' : '✓'} ${x} (${Math.round((Date.now() - t) / 1000)} s)`);
   }
   const log = out.join('');
-  const logFile = path.join(ROOT, 'tools/out', `verify-${ref.replace(/[^\w.-]/g, '_')}.log`);
-  fs.mkdirSync(path.dirname(logFile), { recursive: true });
-  fs.writeFileSync(logFile, log);
   const lines = log.split(/\r?\n/);
   const passed = lines.filter((l) => l.includes('✓')).length;
   const failed = lines.filter((l) => l.includes('✗'));
