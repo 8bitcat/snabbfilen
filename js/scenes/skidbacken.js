@@ -315,6 +315,7 @@ export function makeSkidbacken(A) {
       sikta: () => { if (!ski) return false; const po = SLALOM.portar[ski.nasta]; if (!po) return false; ski.x = po.x; ski.mal = null; return true; },
       tick: (sec) => { for (let k = 0; k < sec * 30; k++) updLiv(1 / 30); },
       sista: () => sista,
+      folk: () => folk,   // (eventbilderna, app/tools/event-snap-sportlov.mjs: folket flyttas ur bilden)
     },
   };
 }
