@@ -64,6 +64,15 @@ export const STEG = {
   guacamole: [...HI('avokado', 'skal'), ...HI('lime', 'skal'), ...HI('tomat', 'skal'), ...HI('rodlok', 'skal'), VI('skal', 4), I('tortilla', 'form'), UG(), W('form'), UP('skal'), UP('form')],
   appelkaka: [...HI('applG', 'form'), I('mjol', 'skal'), I('smor', 'skal'), I('agg', 'skal'), VI('skal', 4), HA('skal', 'form'), UG(), W('form'), UP('form')],
   tropisk: [...HI('ananas', 'skal'), ...HI('melon', 'skal'), ...HI('kiwi', 'skal'), ...HI('granat', 'skal'), VI('skal', 2), UP('skal')],
+  // (rapportförslag s1, 22 dec: åtta nya rätter av råvaror som redan finns)
+  lasagne: [...STEK(), I('kottfars', 'panna'), I('krossade', 'panna'), W('panna'), HA('panna', 'form'), I('pasta', 'form'), I('mjolk', 'form'), I('ost', 'form'), UG(), W('form'), UP('form')],
+  tomatsoppa: [ST('gryta'), VA('gryta'), ...HI('lok', 'gryta'), I('krossade', 'gryta'), I('mjolk', 'gryta'), W('gryta'), VI('gryta', 3), UP('gryta'), ...HI('brod', 'tallrik')],
+  pyttipanna: [...STEK(), ...HI('potatis', 'panna'), ...HI('lok', 'panna'), ...HI('bacon', 'panna'), W('panna'), VI('panna', 3), I('agg', 'panna'), W('panna'), UP('panna')],
+  fiskgratang: [V('gryta'), ST('gryta'), VA('gryta'), ...HI('potatis', 'gryta'), I('fisk', 'form'), I('mjolk', 'form'), W('gryta'), AV(), HA('gryta', 'form'), I('ost', 'form'), UG(), W('form'), UP('form')],
+  bananpannkakor: [I('mjol', 'skal'), I('agg', 'skal'), I('mjolk', 'skal'), VI('skal', 5), ...STEK(), HA('skal', 'panna'), W('panna'), UP('panna'), ...HI('banan', 'tallrik')],
+  smoothiebowl: [...HI('banan', 'mixer'), I('bar', 'mixer'), I('yoghurt', 'mixer'), MX(), UP('mixer'), I('havre', 'tallrik')],
+  kycklinggryta: [...KOKA('ris'), ...STEK(), ...HI('kyckling', 'panna'), ...HI('paprika', 'panna'), I('mjolk', 'panna'), W('panna'), VI('panna', 3), W('gryta'), AV(), UP('gryta'), UP('panna')],
+  svampsoppa: [ST('gryta'), VA('gryta'), I('smor', 'gryta'), ...HI('lok', 'gryta'), ...HI('champ', 'gryta'), I('mjolk', 'gryta'), W('gryta'), VI('gryta', 4), UP('gryta')],
 };
 // sekunder på värmen innan råvaran är klar: i kokande vatten / i pannan (eller en torr gryta) / i ugnen
 const KOK = { pasta: 7, ris: 8, potatis: 8, havre: 4, mjolk: 2, morot: 6, lok: 4, smor: 0 };
@@ -846,8 +855,15 @@ function compose(v, kind, mixN) {
     } else if (ri) {   // riset, krämigt när osten rörs i (risotton)
       L.base = R(ri); L.pat = 'grains'; skip.add('ris');
       if (has('ost')) { L.base = L.base.map((c) => mix(c, 0xf4e0a0, 0.15 + mixed * 0.3)); keep.ost = 1 - mixed; }
-    } else if (sauce) { L.base = R(sauce); L.pat = hot ? 'simmer' : 'gloss'; skip.add('krossade'); }
-    else if (egg.length && !has('kottfars')) {   // pannkakan och omeletten: smeten stelnar och får färg
+    } else if (sauce) {
+      L.base = R(sauce); L.pat = hot ? 'simmer' : 'gloss'; skip.add('krossade');
+      if (has('mjolk')) { L.base = L.base.map((c) => mix(c, 0xf8dcc0, 0.22 + mixed * 0.2)); skip.add('mjolk'); }   // tomatsoppan: mjölken gör den ljusare
+    } else if (has('mjolk') && !has('mjol') && !has('agg')) {   // krämig sås eller soppa (kycklinggrytan, svampsoppan)
+      L.base = R(find('mjolk')).map((c) => mix(c, 0xf2dcb0, 0.3)); L.pat = hot ? 'simmer' : 'gloss'; skip.add('mjolk');
+      const veg = its.filter((i) => ['champ', 'lok'].includes(i.ing) && i.prog >= 1);
+      if (kind === 'gryta' && mixed > 0 && veg.length) { const s = avgRamp(veg.map(R)); L.base = L.base.map((c, k) => mix(c, s[k], mixed * 0.4)); for (const i of veg) keep[i.ing] = 1 - mixed * 0.6; }
+    }
+    else if (egg.length && !has('kottfars') && !has('potatis')) {   // pannkakan och omeletten: smeten stelnar och får färg (pyttipannans ägg ligger för sig)
       const e = find('mjol') || egg[0];
       L.base = R(e); L.pat = e.prog >= 0.45 ? 'golden' : 'gloss'; for (const i of egg) skip.add(i.ing);
     }
@@ -856,12 +872,18 @@ function compose(v, kind, mixN) {
     const m = find('mjol');
     if (m) { L.base = R(m); L.pat = m.prog >= 0.45 ? 'golden' : 'mash'; for (const x of ['mjol', 'smor', 'agg']) skip.add(x); if (has('applG')) keep.applG = 0.3; }
     else if (has('smor') && hot) { L.base = cookRamp('smor', 'stek', 1).map((c) => mix(c, BRUN[3], 0.3)); L.pat = 'gloss'; skip.add('smor'); }   // smöret har smält till en gyllene sky
-    const k = find('krossade'); if (k) { L.top = { ramp: R(k), pat: 'gloss' }; skip.add('krossade'); }
+    const k = find('krossade'), mj = !m && find('mjolk');
+    if (mj) {   // gratängen och lasagnen: mjölksåsen blir gyllene i ugnen – lasagnens tomatsås syns i kanten
+      const cr = R(mj).map((c, i) => mix(c, DEG[i], 0.4)), pat = mj.prog >= 0.45 ? 'golden' : 'gloss';
+      if (k) { L.base = R(k); L.pat = 'gloss'; L.top = { ramp: cr, pat }; skip.add('krossade'); } else { L.base = cr; L.pat = pat; }
+      skip.add('mjolk'); skip.add('pasta');
+    } else if (k) { L.top = { ramp: R(k), pat: 'gloss' }; skip.add('krossade'); }
   } else if (kind === 'tallrik') {
     const tor = find('tortilla'), pk = find('mjol'), pa = find('pasta');
     if (tor) { L.base = R(tor); skip.add('tortilla'); }
     else if (pk) { L.base = R(pk); L.pat = 'golden'; for (const x of ['mjol', 'agg', 'mjolk']) skip.add(x); }
     else if (pa) { L.base = R(pa); L.pat = 'strands'; skip.add('pasta'); }
+    else if (has('yoghurt') && has('bar')) { L.base = avgRamp([R(find('bar')), R(find('yoghurt'))]); L.pat = 'gloss'; for (const x of ['bar', 'yoghurt', 'banan']) skip.add(x); }   // smoothiebowlen (mixad)
     else if (has('havre')) { L.base = GROT_M; L.pat = 'grains'; skip.add('havre'); skip.add('mjolk'); }   // gröten
     const k = find('krossade'); if (k) { L.top = { ramp: R(k), pat: 'gloss' }; skip.add('krossade'); }
   }
@@ -875,7 +897,7 @@ function compose(v, kind, mixN) {
     if (st === 'strip' && it.prog >= 0.45 && how !== 'raw') st = 'stripC';
     if (st === 'shred' && it.prog >= 0.45 && (how === 'ugn' || (how === 'stek' && hot))) st = 'melt';
     if (st === 'pat' && (hot || (how !== 'raw' && it.prog >= 1))) st = 'puddle';
-    if (st === 'yolk' && kind !== 'skal') st = 'pat';
+    if (st === 'yolk' && kind !== 'skal' && !(kind === 'panna' && has('potatis'))) st = 'pat';   // (pyttipannans stekta ägg syns som ägg)
     const cnt = Math.max(1, Math.round(CNT[st] * (ONE.has(st) ? Math.min(mult, 2) : mult) * (keep[it.ing] ?? 1)));
     if ((keep[it.ing] ?? 1) <= 0.05) continue;
     const sk = SKAL[it.ing] != null ? (how === 'raw' || it.prog < 0.45 ? SKAL[it.ing] : mix(SKAL[it.ing], BRUN[2], 0.4)) : 0;
