@@ -3,7 +3,7 @@
 // och trycker på riktiga punkter på skärmen, väntar i speltid när maten lagas och mäter allt:
 //   steg, tryck, väntetid, klickytornas storlek på skärmen, textraden i varje steg (och om den kapas),
 //   receptkortets rader (kapas vid 26 tecken) och vad «fel sak på fel ställe» säger.
-// Bilder: en per steg + start, slut och resultatrutan → tools/out/matlagning/<fas>/<recept>/NN.png
+// Bilder: en per steg + start, slut (garneringsknapparna), den garnerade tallriken och resultatrutan →tools/out/matlagning/<fas>/<recept>/NN.png
 // Mätningarna → tools/out/matlagning/<fas>/data.json (läses av rapporten).
 //   node tools/matlagning-spela.mjs [fore|efter] [--bara id,id] [--storkok]
 //   (servern: SMOKE_PORT, standard 8788)
@@ -97,6 +97,9 @@ for (const R of RECEPT) {
   }
   rec.fast = rec.fast || !(await K('state')).finished;
   await vila(300); await bild(path.join(dir, 'tallrik.png')); rec.bilder.push('tallrik.png');
+  // garnera tallriken (rapportförslag s5): en garnering per recept i tur och ordning, tryck på knappen
+  { const knapp = ['garn:persilja', 'garn:citron', 'garn:bar', 'garn:basilika'][data.recept.length % 4], r = await K('rect', knapp);
+    if (r) { rec.garnering = knapp.slice(5); await tryck(Math.round((r[0] + r[2]) / 2), Math.round((r[1] + r[3]) / 2)); await vila(400); await bild(path.join(dir, 'garnerad.png')); rec.bilder.push('garnerad.png'); } }
   await p.waitForFunction(() => /smaklig/i.test(document.querySelector('#modal .dlg-head h2')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
   await vila(300);
   await p.screenshot({ path: path.join(dir, 'resultat.png') }); rec.bilder.push('resultat.png');

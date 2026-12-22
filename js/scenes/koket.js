@@ -19,7 +19,7 @@ import { Pix, SMALL, ctxText, textW, mix, mul, hash, bayer, css } from '../core/
 import { openModal, closeModal, toast } from '../core/ui.js';
 import { receptOf, ravaraOf, portionOf, KOCK_TITLAR } from '../game.js';
 import { ravaraIcon, choppedBits, ravaraPal } from '../core/ravara-art.js';
-import { dishCanvas, dishFood, DW, DH } from './kok.js';
+import { dishCanvas, dishFood, DW, DH, GARN, garnIcon, garnAt } from './kok.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 
@@ -132,6 +132,9 @@ const BOWL = { x: 92, y: 120 };
 const MIXER = { x: 120, y: 132 };
 const SINK = { x0: 262, x1: 318, y0: 104, y1: 142 };
 const PLATE = { x: 350, y: 126 };
+// garneringsrutan ovanför tallriken (rapportförslag s5): fyra garneringar och KLAR, knapparna 24×24 (48 pt på telefonen)
+const GP = { x0: 240, y0: 62, w: 140, h: 40, by: 75, bw: 24, gap: 3 };
+const GARN_WAIT = 6;   // sekunder: väljer man inget öppnas resultatrutan ändå
 const OVEN = { x0: 142, x1: 246, y0: 164, y1: 212 };
 const SHELF = { x0: 124, x1: 306, y: 74 };   // ingredienshyllan (hyllplanets ovansida)
 const CARD = { x0: 4, x1: 112, y0: 4, y1: 94 };
@@ -913,7 +916,7 @@ function pill(c, x, y, w, h, fill, hi, edge) {
 function drawVessel(c, v, cx, cy, t, opts = {}) {
   const kind = KIND[v.id];
   cx = Math.round(cx); cy = Math.round(cy);
-  if (kind === 'tallrik' && v.dish) { c.drawImage(dishFood(v.dish), cx - (DW >> 1), cy - DH + 9); return; }   // den färdiga rätten (med egen tallrik)
+  if (kind === 'tallrik' && v.dish) { c.drawImage(dishFood(v.dish, v.garn), cx - (DW >> 1), cy - DH + 9); return; }   // den färdiga rätten (med egen tallrik)
   if (kind === 'mixer') { drawMixer(c, v, cx, cy, t); return; }
   const A = kind === 'gryta' ? potArt(v.id) : kind === 'panna' ? panArt(v.id) : kind === 'form' ? formArt() : kind === 'skal' ? bowlArt() : plateArt();
   if (opts.rack && kind === 'gryta') put(c, bailArt(), cx, cy);
@@ -1127,6 +1130,24 @@ const handPanelArt = () => memo('hpanel', () => spr(54, 40, 0, 0, (P) => {
   }
   P.hl(4, 9, 46, 0xe8b230); P.hl(4, 10, 46, 0x8a5a10);
 }));
+// garneringsrutan (samma mörka ruta med guldlist som «I HANDEN») och knapparna: en gräddvit bricka med fas
+const garnPanelArt = () => memo('gpanel', () => spr(GP.w, GP.h, 0, 0, (P) => {
+  const W = GP.w, H = GP.h;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if ((x === 0 || x === W - 1) && (y === 0 || y === H - 1)) continue;
+    const e = x === 0 || y === 0 || x === W - 1 || y === H - 1;
+    P.px(x, y, e ? 0x0e0c12 : y === 1 || x === 1 ? 0x3a3448 : y === H - 2 || x === W - 2 ? 0x15121c : bayer(x, y) < 0.12 ? 0x241f2e : 0x1c1824);
+  }
+  P.hl(4, 11, W - 8, 0xe8b230); P.hl(4, 12, W - 8, 0x8a5a10);
+}));
+const garnBtnArt = () => memo('gbtn', () => spr(GP.bw, GP.bw, 0, 0, (P) => {
+  const B = GP.bw, R = [0x5a4632, 0xb8a488, 0xe8dcc4, 0xf6eedc, 0xfff8ec];
+  for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+    if ((x === 0 || x === B - 1) && (y === 0 || y === B - 1)) continue;
+    const e = x === 0 || y === 0 || x === B - 1 || y === B - 1;
+    P.px(x, y, e ? R[0] : y === 1 || x === 1 ? R[4] : y === B - 2 || x === B - 2 ? R[1] : y === B - 3 ? R[2] : bayer(x, y) < 0.1 ? R[2] : R[3]);
+  }
+}));
 // ingredienshyllans lapp: tråd, papperslapp med hål (grön när råvaran är använd)
 const tagArt = (used) => memo('tag' + used, () => spr(15, 11, 7, 0, (P) => {
   const bg = used ? [0x2f6a3a, 0xc8ecc0, 0xe4f8dc] : [0x8a7458, 0xefe4cc, 0xfffaf0];
@@ -1174,6 +1195,7 @@ export function makeKoket(A) {
   const steps = (STEG[R.id] || STEG.fruktsallad).map((s) => ({ ...s, done: false }));
   if (!BG) BG = paintBg();
   let camY = 60, t = 0, cur = 0, hand = null, hover = null, finished = false, finT = 0, msgT = -9, msg = '', abortAsk = false;
+  let garn = '', garnEnd = Infinity, resultat = false;   // garneringen: valet, när resultatrutan öppnas, om den har öppnats
   const ingList = [...new Set(R.ing)];
   const ves = {};
   for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) ves[id] = { id, place: 'rack', water: false, heat: 0, items: [], stirs: 0, n: N };
@@ -1410,6 +1432,7 @@ export function makeKoket(A) {
   const topY = () => (A.view?.safe?.y0 | 0) + 2;
   // klickytorna, i ordning
   function spots() {
+    if (finished) return garnSpots();
     const L = [];
     L.push({ id: 'avbryt', r: [361, Math.max(0, topY() - 2), 384, topY() + 18], act: () => askAbort() });   // (22×20 = 44×40 pt på telefonen)
     ingList.forEach((ing, i) => { const x = SHELF.x0 + 10 + i * 24; L.push({ id: 'ing:' + ing, r: [x - 4, SHELF.y - 18, x + 16, SHELF.y + 4], act: () => (hand?.type === 'ing' && hand.id === ing && !hand.hack ? (hand = null) : !hand ? takeIng(ing) : null) }); });
@@ -1444,6 +1467,13 @@ export function makeKoket(A) {
     L.push({ id: 'ugn', r: [OVEN.x0, OVEN.y0, OVEN.x1, OVEN.y1], act: () => ovenDown() });
     L.push({ id: 'form-hylla', r: [312, 40, 380, 66], act: () => { if (hand?.type === 'ves' && hand.id === 'form') returnToRack(); else if (!hand && ves.form.place === 'rack') pickVessel('form'); } });
     // ett kärl i handen kan också hällas i formen när den står i ugnen eller på hyllan
+    return L;
+  }
+  // garneringsknapparna (bara medan man väljer): garn:<sort> och garn:klar
+  const garnOpen = () => finished && !resultat;
+  function garnSpots() {
+    if (!garnOpen() || garn) return [];
+    const L = [...GARN, 'klar'].map((k, i) => { const x = GP.x0 + 4 + i * (GP.bw + GP.gap); return { id: 'garn:' + k, r: [x, GP.by, x + GP.bw, GP.by + GP.bw], act: () => (k === 'klar' ? skipGarn() : pickGarn(k)) }; });
     return L;
   }
   const spotAt = (x, y) => spots().find((s) => x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
@@ -1494,22 +1524,33 @@ export function makeKoket(A) {
     let slackt = 0;
     burners.forEach((b, i) => { if (b.on) { b.on = false; slackt++; puff([BURN[i].x, BURN[i].y - 2], 0xc8c0b8, 5); } });
     if (slackt) play('click');
-    // rätten får synas och glänsa en stund innan rutan kommer (rapportförslag a10: förut 1,6 s)
-    setTimeout(() => result(), 2600);
+    // rätten glänser och man får garnera tallriken (rapportförslag s5); resultatrutan kommer efter valet,
+    // efter KLAR eller av sig själv efter GARN_WAIT sekunder (förut: 2,6 s efter sista steget)
+    garnEnd = t + GARN_WAIT;
   }
+  function pickGarn(k) {
+    if (!garnOpen() || garn || !GARN.includes(k)) return;
+    garn = k; ves.tallrik.garn = k; garnEnd = t + 1.2;
+    play('ok');
+    const [ax, ay] = garnAt(R.id), gx = PLATE.x - (DW >> 1) + ax, gy = PLATE.y - DH + 9 + ay;
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; particles.push({ x: gx, y: gy, vx: Math.cos(a) * (18 + (i % 3) * 8), vy: Math.sin(a) * (12 + (i % 3) * 6) - 8, life: 0.7, life0: 0.7, col: i & 1 ? 0xfff6c8 : 0xffd23f, k: 'glit' }); }
+  }
+  function skipGarn() { if (!garnOpen() || garn) return; garnEnd = t + 0.05; play('click'); }
   function result() {
     const res = g.cook(R.id, N);
     if (!res.ok) { toast(res.msg || $t('Något gick fel i köket.'), 'bad'); A.go('room'); return; }
+    const gGlad = garn ? g.garnera(R.id, garn) : 0;
     const titel = KOCK_TITLAR[res.niva - 1];
     openModal($t`${R.icon} ${R.name} – smaklig måltid!`, `<div class="kok-res">${'<canvas class="kok-dish" data-dish="' + R.id + '" width="' + DW * 3 + '" height="' + DH * 3 + '"></canvas>'}
       <p style="font-size:var(--f2);margin-top:0">${$t`Du åt en portion: <b>+${res.fill} mätthet</b>${res.glad ? `, <b>+${res.glad} 😊</b>` : ''}${res.energi ? `, <b>+${res.energi} ⚡</b>` : ''}.`}</p>
       ${res.vecka ? `<p class="kok-vecka-res">${res.vecka.glad ? $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet och +${res.vecka.glad} 😊 extra!` : $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet extra!`}</p>` : ''}
+      ${gGlad ? `<p style="font-size:var(--f2)">${$t`🌿 Snyggt garnerat: <b>+${gGlad} 😊</b>`}</p>` : ''}
       ${res.lador ? `<p style="font-size:var(--f2)">${$t`🍱 <b>${res.lador} matlådor</b> står i kylskåpet – värm och ät när du vill!`}</p>` : ''}
       ${res.overflow ? `<p style="font-size:var(--f2)" class="bad">${$t`Kylen var full – ${res.overflow} portioner fick inte plats.`}</p>` : ''}
       <p style="font-size:var(--f2)">👩‍🍳 ${res.betterNow ? `${$t`Du blir bättre på ${R.name.toLowerCase()}: ${'★'.repeat(res.stars)}!`} ` : ''}${res.nyNiva ? $t`<b>Ny kocknivå: ${titel}!</b>` : $t`Kocknivå: ${titel}`}</p></div>`,
     [{ label: $t('🍽️ Tack för maten!'), cls: 'btn-go', onClick: () => { closeModal(); A.go('room'); } }], { closable: false });
     const cv = document.querySelector('#modal canvas[data-dish]');
-    if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(dishCanvas(R.id), 0, 0, DW, DH, 0, 0, cv.width, cv.height); }
+    if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(dishCanvas(R.id, garn), 0, 0, DW, DH, 0, 0, cv.width, cv.height); }
     if (res.nyNiva) play('fanfare');
   }
   function askAbort() {
@@ -1555,6 +1596,7 @@ export function makeKoket(A) {
     for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) p.vy += 120 * dt; p.life -= dt; }
     for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
     if (!finished) advance();
+    else if (!resultat && t >= garnEnd) { resultat = true; result(); }
   }
 
   // ---------- ritning ----------
@@ -1646,6 +1688,7 @@ export function makeKoket(A) {
       else if (p.k === 'poof') put(ctx, puffArt('poof', a > 0.5 ? 0 : 1, a > 0.5 ? 2 : a > 0.25 ? 1 : 0, p.col), p.x, p.y);
       else if (p.k === 'spit') r1(ctx, p.x, p.y, 1, 1, a > 0.5 ? 0xfff6c8 : 0xf0b040);
       else if (p.k === 'drop') r1(ctx, p.x, p.y, 1, 2, a > 0.5 ? WATER[4] : WATER[3]);
+      else if (p.k === 'glit') { const big = a > 0.45; r1(ctx, p.x, p.y, 1, 1, 0xfffcf2); if (big) { r1(ctx, p.x - 1, p.y, 1, 1, p.col); r1(ctx, p.x + 1, p.y, 1, 1, p.col); r1(ctx, p.x, p.y - 1, 1, 1, p.col); r1(ctx, p.x, p.y + 1, 1, 1, p.col); } }
       else if (p.k === 'conf') { const f = Math.floor(p.life * 12) & 1; r1(ctx, p.x, p.y, f ? 2 : 1, f ? 1 : 2, p.col); r1(ctx, p.x + (f ? 0 : 1), p.y + (f ? 1 : 0), 1, 1, mul(p.col, 0.6)); }
       else { r1(ctx, p.x, p.y, 2, 1, p.col); r1(ctx, p.x, p.y + 1, 2, 1, mul(p.col, 0.6)); }
     }
@@ -1675,6 +1718,7 @@ export function makeKoket(A) {
       } else if (hand.type === 'ves') { const k = KIND[hand.id]; put(ctx, shadowArt(k === 'panna' || k === 'form' || k === 'tallrik' ? 12 : 9), hx + 2, hy - 8 + SHY[k]); drawVessel(ctx, ves[hand.id], hx, hy - 8, t, vopts(ves[hand.id])); }
       else if (hand.type === 'bowl') { put(ctx, shadowArt(9), hx + 2, hy - 6 + SHY.skal); drawVessel(ctx, ves.skal, hx, hy - 6, t, vopts(ves.skal)); }
     }
+    if (garnOpen()) drawGarnPanel(ctx);
     // textraden högst upp: nästa steg (eller ett besked) i en mörk ruta med guldkant
     const line = topLine(), ty = topY();
     const w = Math.min(248, textW(SMALL, line) + 12), x0 = Math.round(116 + (250 - w) / 2);
@@ -1685,6 +1729,32 @@ export function makeKoket(A) {
     ctxText(ctx, SMALL, line, x0 + 6, ty + 3, t - msgT < 2.2 && !finished ? '#ff9a7a' : '#ffd23f');
     // avbryt-knappen
     put(ctx, xBtnArt(), 366, ty);
+  }
+  // garneringsrutan: mörk ruta med guldkant (som textraden), frågan, fyra knappar med garneringen målad
+  // i dubbel storlek (omritad, inte förstorad) och KLAR; en guldlist under som krymper tills rutan går vidare
+  function drawGarnPanel(ctx) {
+    const { x0, y0, w, h } = GP;
+    put(ctx, garnPanelArt(), x0, y0);
+    const q = $t('GARNERA TALLRIKEN?');
+    ctxText(ctx, SMALL, q, x0 + ((w - textW(SMALL, q)) >> 1), y0 + 4, '#ffd23f');
+    const hov = hover && !garn ? garnSpots().find((s) => hover.x >= s.r[0] && hover.x <= s.r[2] && hover.y >= s.r[1] && hover.y <= s.r[3])?.id : null;
+    [...GARN, 'klar'].forEach((k, i) => {
+      const bx = GP.x0 + 4 + i * (GP.bw + GP.gap), by = GP.by, on = garn === k, dim = garn && !on;
+      ctx.globalAlpha = dim ? 0.45 : 1;
+      if (k === 'klar') {
+        pill(ctx, bx, by, GP.bw, GP.bw, 0x2f8f46, 0x5ac86e, 0x123a1e);
+        r1(ctx, bx + 1, by + GP.bw - 2, GP.bw - 2, 1, 0x1f6a32);
+        const tw = textW(SMALL, $t('KLAR'));
+        ctxText(ctx, SMALL, $t('KLAR'), bx + ((GP.bw - tw) >> 1), by + 9, '#f4ffe8');
+      } else {
+        put(ctx, garnBtnArt(), bx, by);
+        const ic = garnIcon(k);
+        ctx.drawImage(ic, bx + ((GP.bw - ic.width) >> 1), by + ((GP.bw - ic.height) >> 1) + (on ? 1 : 0));
+      }
+      ctx.globalAlpha = 1;
+      if (on || hov === 'garn:' + k) corners(ctx, bx - 1, by - 1, bx + GP.bw, by + GP.bw);
+    });
+    if (!garn) { const left = Math.max(0, Math.min(1, (garnEnd - t) / GARN_WAIT)), bw = Math.round((w - 8) * left); r1(ctx, x0 + 4, y0 + h - 3, bw, 1, 0xe8b230); }
   }
   function topLine() {
     const st = steps[cur];
@@ -1713,11 +1783,11 @@ export function makeKoket(A) {
     update, draw,
     get worldX() { return hover?.x ?? 192; }, get worldY() { return hover?.y ?? 120; },
     // kameran på telefonen (main.js followCrop): följer pilen, så att det man ska trycka på alltid syns
-    get camY() { const id = guideTargetSafe(), r = id && spots().find((x) => x.id === id)?.r; if (r) camY = (r[1] + r[3]) / 2 + 18; return camY; },
+    get camY() { if (garnOpen()) return (camY = 119); const id = guideTargetSafe(), r = id && spots().find((x) => x.id === id)?.r; if (r) camY = (r[1] + r[3]) / 2 + 18; return camY; },   // (garneringen: rutan och tallriken i bild)
     down(x, y) {
       hover = { x, y };
-      if (finished) return;
-      const s = spotAt(x, y);
+      const s = spotAt(x, y);   // (när rätten är klar finns bara garneringsknapparna)
+      if (finished) { s?.act(); return; }
       if (s) { s.act(); return; }
       if (hand?.type === 'ing') { hand = null; play('click'); }               // klick på bänken: lägg tillbaka
     },
@@ -1727,7 +1797,8 @@ export function makeKoket(A) {
     _debug: {
       state: () => ({ cur, n: steps.length, step: steps[cur] ? { ...steps[cur] } : null, finished, hand: hand ? { ...hand } : null, bind: { ...bind },
         ves: Object.fromEntries(Object.entries(ves).map(([k, v]) => [k, { place: v.place, water: !!v.water, heat: v.heat, items: v.items.map((it) => ({ ...it })), stirs: v.stirs }])),
-        burners: burners.map((b) => ({ ...b })), board: { ...board }, target: guideTargetSafe(), recipe: R.id, portions: N }),
+        burners: burners.map((b) => ({ ...b })), board: { ...board }, target: guideTargetSafe(), recipe: R.id, portions: N,
+        garn: { open: garnOpen() && !garn, val: garn, knappar: garnSpots().map((x) => x.id) } }),   // garneringen: klicka garn:<sort> eller garn:klar
       click: (id) => { const s = spots().find((x) => x.id === id); if (!s) return false; s.act(); return true; },
       spot: (id) => { const s = spots().find((x) => x.id === id); return s ? { x: Math.round((s.r[0] + s.r[2]) / 2), y: Math.round((s.r[1] + s.r[3]) / 2) } : null; },
       rect: (id) => spots().find((x) => x.id === id)?.r || null,      // klickytan [x0, y0, x1, y1] (apprapporten om matlagningen)

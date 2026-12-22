@@ -797,6 +797,7 @@ export class Game {
     this.kockPortioner = 0;               // alla lagade portioner (kocknivån)
     this.veckoReceptDag = 0;              // ⭐ speldagen då veckans recept senast gav sin bonus (en gång om dagen)
     this.matlador = {};                   // matlådor i kylskåpet: recept-id -> antal (storkok/megakok)
+    this.garnering = {};                  // senaste garneringen per rätt: recept-id -> 'persilja' | 'citron' | 'bar' | 'basilika' (kok.js GARN)
     this.odling = {};                     // trädgårdarna per bostad: { beds: [null | { g, dag, v, vat, torr, vissen }], trad: { skord } }
     this.toys = {};                       // köpta leksaker (Leksakslådan): id -> antal
     this.edu = {};                        // Pixelhögskolan: kurs-id -> { lect, day, tenta, tentaDay, klar }
@@ -940,6 +941,8 @@ export class Game {
         g.kockPortioner = Math.max(0, p.kockPortioner | 0);
         g.veckoReceptDag = Math.max(0, p.veckoReceptDag | 0);
         g.matlador = {}; for (const [k, v] of Object.entries(p.matlador && typeof p.matlador === 'object' ? p.matlador : {})) if ((v | 0) > 0) g.matlador[k] = Math.min(MAX_MATLADOR, v | 0);
+        // garneringen per rätt (gamla sparfiler: ingen); en okänd garnering från en nyare version följer med orörd
+        g.garnering = {}; for (const [k, v] of Object.entries(p.garnering && typeof p.garnering === 'object' ? p.garnering : {})) if (typeof v === 'string' && /^[a-z]{1,16}$/.test(v)) g.garnering[k] = v;
         // trädgårdarna: bäddar med okänd gröda (från en nyare version) följer med orörda
         g.odling = {};
         for (const [home, gd] of Object.entries(p.odling && typeof p.odling === 'object' ? p.odling : {})) {
@@ -1649,6 +1652,18 @@ export class Game {
     if (lador) this.matlador[id] = (this.matlador[id] | 0) + lador;
     this.save();
     return { ok: true, recipe: r, n, fill, glad, energi: r.energi | 0, stars, betterNow: stars > starsBefore, niva, nyNiva: niva > nivaBefore, lador, overflow: n - 1 - lador, vecka: vecka ? { fill: veckoFill, glad: veckoGlad } : null };
+  }
+  // Garnera tallriken (köket, efter sista steget): garneringen sparas per rätt och syns i receptboken.
+  // En liten glädje: +1 lycka första gången per rätt och dag (högst +3 om dagen från garneringen). Gratis.
+  garnera(id, kind) {
+    if (!receptOf(id) || typeof kind !== 'string' || !/^[a-z]{1,16}$/.test(kind)) return 0;
+    this.garnering[id] = kind;
+    if (this._gladDag.day !== this.day) this._gladDag = { day: this.day };
+    const dagKey = 'garn:' + id;
+    let glad = 0;
+    if (!this._gladDag[dagKey]) { this._gladDag[dagKey] = 1; glad = this.glad(1, '', 'garn', 3); }
+    this.save();
+    return glad;
   }
   // en matlåda ur kylskåpet: värm och ät (10 minuter)
   eatMatlada(id) {

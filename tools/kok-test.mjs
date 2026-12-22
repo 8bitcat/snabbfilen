@@ -9,6 +9,7 @@
 //      kocknivå; fel sak på fel ställe säger "inte nu"; avbryter man går inget åt
 //   6. alla recept går att laga från början till slut genom att följa pilen
 //   7. kylskåpet: matlådorna värms och äts
+//   (5. och 6.: efter sista steget garnerar man tallriken – garn:<sort> eller garn:klar – innan rutan kommer)
 //   node tools/kok-test.mjs      (servern på 8788; annan port: SMOKE_PORT=8791 eller PORT=…)
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -148,13 +149,37 @@ while (guard++ < 300) {
   await K('click', s.target); await K('skip', 0.1);
 }
 ok((await K('state')).finished, 'storkok carbonara: guiden ledde hela vägen till tallriken');
+// garnera tallriken (rapportförslag s5): knapparna kommer först, rutan väntar på valet
+const sg = await K('state');
+ok(sg.garn?.open && ['garn:persilja', 'garn:citron', 'garn:bar', 'garn:basilika', 'garn:klar'].every((id) => sg.garn.knappar.includes(id)), `garneringen: fyra garneringar och KLAR (${sg.garn?.knappar})`);
+const gr = await K('rect', 'garn:persilja');
+ok(gr && gr[2] - gr[0] >= 22 && gr[3] - gr[1] >= 22, `garneringsknapparna är minst 22×22 spelpixlar (${gr && gr[2] - gr[0]}×${gr && gr[3] - gr[1]})`);
+await sleep(1500);
+ok(!/smaklig måltid/i.test(await modalTitle()), 'resultatrutan väntar medan man väljer garnering');
+await shot('07a-garnera');
+const lycka0 = await p.evaluate(() => SF.game.lycka);
+await K('click', 'garn:persilja');
+ok((await K('state')).garn.val === 'persilja' && !(await K('state')).garn.open, 'persiljan på tallriken – knapparna är borta');
+await shot('07b-garnerad');
 ok(await until(() => /smaklig måltid/i.test(document.querySelector('#modal .dlg-head h2')?.textContent || ''), 5000), 'resultatet: smaklig måltid!');
 await shot('07-klart');
+ok(/garnerat/i.test(await modalText()) && await p.evaluate(() => document.querySelector('#modal canvas[data-dish]') !== null), 'resultatrutan: snyggt garnerat och bilden på rätten');
+ok(await p.evaluate(() => SF.game.garnering.carbonara === 'persilja' && JSON.parse(localStorage.getItem('snabbfilen_save1')).garnering.carbonara === 'persilja'), 'garneringen sparas per rätt (i sparfilen)');
+ok((await p.evaluate(() => SF.game.lycka)) >= lycka0, 'garneringen ger lite glädje (aldrig mindre)');
+ok((await p.evaluate(() => SF.game.garnera('carbonara', 'citron'))) === 0, 'samma rätt samma dag: ingen glädje till');
 const g5 = await G();
 ok(g5.lador.carbonara === 4 && !g5.sk.pasta && g5.kp === 5 && g5.kockat.carbonara === 5, `4 matlådor i kylen, råvarorna ×5 slut, 5 lagade portioner (${JSON.stringify(g5.lador)})`);
 ok(/Hemmakock|kocknivå/i.test(await modalText()), 'kocknivån syns');
 await clickBtn(/Tack för maten/);
 ok(await until(() => SF.sceneName === 'room', 4000), 'tillbaka hemma');
+await p.evaluate(() => { SF.game.garnering.carbonara = 'persilja'; });
+// receptboken visar den senast garnerade rätten
+await p.evaluate(async () => (await import('/js/scenes/kok.js')).openKok(SF, 'bok'));
+await sleep(300);
+ok(await p.evaluate(() => document.querySelector('#modal .kok-page canvas[data-dish="carbonara"]')?.dataset.garn === 'persilja'), 'receptboken: carbonaran visas garnerad med persilja');
+await closeDlg();
+// gammal sparfil utan garnering: inget går sönder
+ok(await p.evaluate(async () => { const { Game } = await import('/js/game.js'); const raw = localStorage.getItem('snabbfilen_save1'); const o = JSON.parse(raw); delete o.garnering; localStorage.setItem('snabbfilen_save1', JSON.stringify(o)); const g = Game.load(); localStorage.setItem('snabbfilen_save1', raw); return g.garnering && typeof g.garnering === 'object' && !Object.keys(g.garnering).length; }), 'gammal sparfil utan garnering: tom garnering');
 // avbryt: inget går åt
 await p.evaluate(() => { const g = SF.game; Object.assign(g.skafferi, { applR: 1, banan: 1, apels: 1 }); SF.kokPlan = { id: 'fruktsallad', n: 1 }; SF.go('koket'); });
 await sleep(400);
@@ -177,6 +202,7 @@ for (const id of RECEPT) {
     await K('click', s.target); await K('skip', 0.1);
   }
   if (!(await K('state')).finished) stuck.push(id);
+  await K('click', 'garn:klar');   // ingen garnering den här gången
   await until(() => /smaklig/i.test(document.querySelector('#modal .dlg-head h2')?.textContent || ''), 4000);
   await clickBtn(/Tack för maten/);
   await until(() => SF.sceneName === 'room', 3000);

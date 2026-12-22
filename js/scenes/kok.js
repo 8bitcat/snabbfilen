@@ -770,32 +770,115 @@ function cloth(P) {
     P.px(x, y, light >= 0 ? mix(c, WARM, light * 2) : mix(c, PURP, -light * 1.6));
   }
 }
+// ================= garneringen (rapportförslag s5, «Garnera tallriken») =================
+// Efter sista steget i köket väljer man en garnering som läggs ovanpå rätten; den senaste per recept
+// sparas (Game.garnering) och syns i resultatrutan, på spisen och i receptboken. Målas som rätterna:
+// upplysta klumpar med rampar, kontur mot maten och en liten skugga nedåt höger. s = storleken
+// (1 på rätten, 2 på knapparna i köket – omritad i den större storleken, aldrig förstorad).
+export const GARN = ['persilja', 'citron', 'bar', 'basilika'];
+const okGarn = (k) => (GARN.includes(k) ? k : '');
+const PERS = R5(0x5cb83a);   // persiljan: ljusare och gulare grön än basilikan
+// var på rätten garneringen ligger (mitten, i rättens pixlar) – ovanpå maten, inte på kanten
+const GARN_AT = {
+  fruktsallad: [30, 10], omelett: [27, 13], ostmacka: [37, 18], pannkakor: [31, 12], grot: [22, 13], smoothie: [26, 10],
+  pastapomodoro: [31, 13], potatissoppa: [28, 13], tacos: [35, 13], kottbullar: [21, 14], kottfarssas: [27, 12], chili: [20, 14],
+  kycklingris: [20, 16], ugnskyckling: [27, 15], kycklingwrap: [24, 17], carbonara: [28, 15], bonchili: [22, 14], hempizza: [29, 18],
+  fiskpotatis: [25, 17], svamprisotto: [27, 16], wok: [16, 14], guacamole: [14, 15], appelkaka: [16, 17], tropisk: [16, 13],
+};
+// ett spetsigt blad från (x0, y0) i vinkeln a (radianer), längd L och halva bredden W: välvt (ljus på
+// den övre halvan, mörkare under), en mörk mittnerv och en blank prick nära basen
+function leaf(P, x0, y0, a, L, W, pal, seed) {
+  const ca = Math.cos(a), sa = Math.sin(a), R = L + W;
+  for (let y = Math.floor(y0 - R); y <= Math.ceil(y0 + R); y++) for (let x = Math.floor(x0 - R); x <= Math.ceil(x0 + R); x++) {
+    const dx = x + 0.5 - x0, dy = y + 0.5 - y0, u = (dx * ca + dy * sa) / L, v = -dx * sa + dy * ca;
+    if (u < 0 || u > 1) continue;
+    const w = W * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.75);
+    if (Math.abs(v) > w + 0.15) continue;
+    const up = v * Math.sign(-ca || 1) < 0;   // halvan som vetter mot ljuset (uppåt)
+    let val = (up ? 0.72 : 0.42) - u * 0.12 + (hash(x, y, seed) - 0.5) * 0.12;
+    if (Math.abs(v) < 0.5 && u > 0.12 && u < 0.85) val = 0.22;                   // mittnerven
+    else if (up && u > 0.28 && u < 0.5 && Math.abs(v) > w * 0.35 && Math.abs(v) < w * 0.75) val = 0.97;   // glansen
+    P.px(x, y, tone(pal, val, x, y));
+  }
+}
+function drawGarn(P, kind, x, y, s = 1) {
+  if (kind === 'persilja') {   // krusig persilja: fem små tussar på en kort stjälk
+    for (let i = 0; i <= s + 1; i++) P.px(Math.round(x + 0.5 + i * 0.5), Math.round(y + 1.4 * s + i), C.dill[i ? 1 : 2]);
+    for (const [dx, dy, r, k] of [[-1.9, 0.4, 1.25, 1], [1.8, 0.6, 1.2, 2], [-0.6, -1.2, 1.3, 3], [1, -1, 1.15, 5], [0.1, 0.9, 1.1, 4]]) lump(P, x + dx * s, y + dy * s, r * s, r * s * 0.9, PERS, { seed: 300 + k, spec: 0.84, rough: 0.35, wobble: s > 1 ? 0.25 : 0, lift: 0.12 });
+  } else if (kind === 'citron') {   // en citronklyfta som ligger på sidan: fruktköttet uppåt, skalet i bågen under
+    const rx = (s > 1 ? 3.3 : 3.7) * s, ry = (s > 1 ? 2.4 : 3) * s, top = y - ry * 0.45;
+    for (let py = Math.floor(top); py <= Math.ceil(top + ry); py++) for (let px = Math.floor(x - rx); px <= Math.ceil(x + rx); px++) {
+      const nx = (px + 0.5 - x) / rx, ny = (py + 0.5 - top) / ry, d = Math.hypot(nx, ny);
+      if (ny < 0 || d > 1) continue;
+      let c;
+      if (d > 0.74) c = tone(C.citron, 0.62 - nx * 0.28 - ny * 0.25, px, py);   // skalet
+      else if (d > 0.56) c = C.pith[3];                                          // den vita hinnan
+      else c = tone(C.citron, 0.8 - nx * 0.15 + ((Math.round(Math.atan2(ny, nx) * (s > 1 ? 2.2 : 1.3)) & 1) ? 0.12 : -0.08), px, py);   // klyftorna
+      if (py === Math.floor(top) && d <= 0.56) c = mix(c, WARM, 0.45);                  // den blanka snittytan
+      P.px(px, py, c);
+    }
+  } else if (kind === 'bar') {      // ett hallon och två blåbär med ett myntablad
+    lump(P, x + 1.4 * s, y - 1.5 * s, 1.5 * s, 0.9 * s, C.mynta, { seed: 311, spec: 0.8, lift: 0.1 });
+    lump(P, x + 1.5 * s, y + 0.7 * s, 1.25 * s, 1.15 * s, C.bla, { seed: 312, spec: 0.82 });
+    lump(P, x + 0.2 * s, y + 1.4 * s, 1.15 * s, 1.05 * s, C.bla, { seed: 313, spec: 0.82 });
+    lump(P, x - 1.2 * s, y - 0.1 * s, 1.7 * s, 1.6 * s, C.hallon, { seed: 314, spec: 0.8, rough: 0.35 });
+    if (s > 1) for (const [dx, dy] of [[-2, -1], [0, -1], [-1, 1], [-3, 1]]) P.px(Math.round(x - 1.2 * s + dx), Math.round(y + dy), C.hallon[4]);   // kärnorna
+  } else if (kind === 'basilika') { // tre blanka, spetsiga basilikablad ur en punkt, med mittnerv
+    const bx = x + 0.3 * s, by = y + 1.2 * s;
+    leaf(P, bx, by, -2.6, 4.6 * s, 1.3 * s, C.basil, 321);   // bladet åt vänster
+    leaf(P, bx, by, -0.55, 4.4 * s, 1.25 * s, C.basil, 322);  // bladet åt höger
+    leaf(P, bx, by, -1.6, 4 * s, 1.2 * s, C.basil, 323);  // det lilla bladet rakt upp
+  }
+}
+// garneringen som knappbild i köket (s = 2, med kontur) – en liten canvas med sin mittpunkt
+export function garnIcon(kind) {
+  const k = 'gi:' + kind;
+  let cv = FOOD.get(k);
+  if (cv) return cv;
+  const P = new Pix(DW, DH);
+  drawGarn(P, kind, 24, 16, 2);
+  outline(P);
+  const src = P.flush(), w = 22, h = 20;
+  cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(src, 24 - (w >> 1), 16 - (h >> 1), w, h, 0, 0, w, h);
+  FOOD.set(k, cv);
+  return cv;
+}
+// var garneringen ligger på rätten (för gnistorna i köket)
+export const garnAt = (id) => GARN_AT[id] || [24, 15];
+
 const DISH = new Map(), FOOD = new Map(), FOOTS = new Map();
-// bara rätten (med sin tallrik/skål, utan duk) – köket lägger den på bänken när den är klar
-export function dishFood(id) {
-  let cv = FOOD.get(id);
+// bara rätten (med sin tallrik/skål, utan duk) – köket lägger den på bänken när den är klar.
+// garn = garneringen ovanpå (GARN), eller ingen
+export function dishFood(id, garn = '') {
+  garn = okGarn(garn);
+  const key = garn ? id + ':' + garn : id;
+  let cv = FOOD.get(key);
   if (cv) return cv;
   const food = new Pix(DW, DH);
   FEET = [];
   const ang = (DISHES[id] || DISHES._)(food) || [];
+  if (garn) { const [gx, gy] = garnAt(id); layer(food, (F) => drawGarn(F, garn, gx, gy), { shade: 0.35 }); }
   outline(food);
   ang.forEach(([x, y, h], i) => steam(food, x, y, h, i * 2.1 + x));
   FOOTS.set(id, FEET);
   cv = food.flush();
-  FOOD.set(id, cv);
+  FOOD.set(key, cv);
   return cv;
 }
-export function dishCanvas(id) {
-  let cv = DISH.get(id);
+export function dishCanvas(id, garn = '') {
+  garn = okGarn(garn);
+  const key = garn ? id + ':' + garn : id;
+  let cv = DISH.get(key);
   if (cv) return cv;
-  const food = dishFood(id);
+  const food = dishFood(id, garn);
   const bg = new Pix(DW, DH);
   cloth(bg);
   // slagskuggan under kärlet: mjuk och dithrad, förskjuten nedåt höger (ljuset uppifrån vänster)
   for (const [cx, cy, rx, ry] of FOOTS.get(id) || []) { bg.ell(cx, cy, rx + 1.5, ry + 1.2, PURP, 0.34, 4); bg.ell(cx - 1, cy - 1, rx * 0.92, ry * 0.8, PURP, 0.22, 3); }
   cv = bg.flush();
   cv.getContext('2d').drawImage(food, 0, 0);
-  DISH.set(id, cv);
+  DISH.set(key, cv);
   return cv;
 }
 
@@ -804,12 +887,12 @@ const ingChip = (g, id, n = 1) => { const r = ravaraOf(id), har = g.skafferi?.[i
 const stars = (n) => '★'.repeat(kockStjarnor(n)) + '☆'.repeat(3 - kockStjarnor(n));
 function bindDishes(dlg) {
   dlg.querySelectorAll('canvas[data-dish]').forEach((cv) => {
-    const src = dishCanvas(cv.dataset.dish), x = cv.getContext('2d');
+    const src = dishCanvas(cv.dataset.dish, cv.dataset.garn), x = cv.getContext('2d');
     x.imageSmoothingEnabled = false;
     x.drawImage(src, 0, 0, DW, DH, 0, 0, cv.width, cv.height);
   });
 }
-const dishTag = (id, s = 3) => `<canvas class="kok-dish" data-dish="${id}" width="${DW * s}" height="${DH * s}"></canvas>`;
+const dishTag = (id, s = 3, garn = '') => `<canvas class="kok-dish" data-dish="${id}"${garn ? ` data-garn="${garn}"` : ''} width="${DW * s}" height="${DH * s}"></canvas>`;
 // ⭐ veckans recept (Pixelposten, game.js veckansRecept): märket på rätten och vad bonusen ger i dag
 const VECKO_PROC = Math.round(VECKO_BONUS.fill * 100);
 const veckoMarke = () => `<span class="kok-vecka" title="${esc($t`Veckans recept i Pixelposten: +${VECKO_PROC} % mätthet och +${VECKO_BONUS.glad} 😊, en gång om dagen.`)}">${$t('⭐ Veckans recept')}</span>`;
@@ -826,7 +909,7 @@ export function openKok(A, tab = 'laga') {
     known.sort((a, b) => g.missingFor(a.id, N).length - g.missingFor(b.id, N).length || (b.id === vid) - (a.id === vid));   // veckans recept först bland de lika lagningsbara
     const rows = known.map((r) => {
       const miss = g.missingFor(r.id, N), n = g.kockat?.[r.id] | 0, vecka = r.id === vid;
-      return `<div class="kok-row ${miss.length ? '' : 'ready'}${vecka ? ' vecka' : ''}">${dishTag(r.id, 2)}
+      return `<div class="kok-row ${miss.length ? '' : 'ready'}${vecka ? ' vecka' : ''}">${dishTag(r.id, 2, g.garnering?.[r.id])}
         <div class="kok-txt">${vecka ? veckoMarke() : ''}<b>${r.icon} ${esc(r.name)}</b> <span class="kok-stars" title="${$t`Kockvana: ${n} portioner`}">${stars(n)}</span>
           <div class="kok-ings">${r.ing.map((x) => ingChip(g, x, N)).join('')}</div>
           <small>${$t`${Math.round(r.min * portionOf(N).tid)} min · +${g.portionFill(r.id)} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}${N > 1 ? ` · ${$t`${N - 1} matlådor`}` : ''}</small>${vecka ? veckoRad(g, r.id) : ''}</div>
@@ -840,7 +923,7 @@ export function openKok(A, tab = 'laga') {
     const vid = g.veckansRecept?.id;
     const rows = RECEPT.map((r, i) => {
       const kan = g.knowsRecipe(r.id), n = g.kockat?.[r.id] | 0, vecka = r.id === vid;
-      return `<div class="kok-page ${kan ? 'kan' : ''}${vecka ? ' vecka' : ''}"${vecka ? ' data-vecka' : ''}><div class="kok-pic">${dishTag(r.id, 3)}<span class="kok-no">${$t`s. ${i + 1}`}</span></div>
+      return `<div class="kok-page ${kan ? 'kan' : ''}${vecka ? ' vecka' : ''}"${vecka ? ' data-vecka' : ''}><div class="kok-pic">${dishTag(r.id, 3, kan ? g.garnering?.[r.id] : '')}<span class="kok-no">${$t`s. ${i + 1}`}</span></div>
         <div class="kok-txt">${vecka ? veckoMarke() : ''}<b>${r.icon} ${esc(r.name)}</b>${kan ? ` <span class="kok-stars">${stars(n)}</span>` : ''}
           <p>${esc(r.blurb)}</p>
           <div class="kok-ings">${r.ing.map((x) => ingChip(g, x)).join('')}</div>
