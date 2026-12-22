@@ -24,7 +24,7 @@ export const prisFor = (sp, br) => PM.hjartPris(pmStore(), rasAv(sp, br)?.pris |
 
 // en ledig plats längs väggen för ett kar (akvarium, terrarium, bur) som är w brett
 function ledigKarPlats(w) {
-  const kar = S.rum.filter((r) => sakAv(r.id)?.kar && !r.i);
+  const kar = S.rum.filter((r) => (sakAv(r.id)?.kar || sakAv(r.id)?.hus) && !r.i);   // (🐴 och inte framför ponnystallet)
   for (let x = 110; x < PM.RUM_W - 40; x += 12) {
     if (kar.every((r) => Math.abs(r.x - x) > (sakAv(r.id).w + w) / 2 + 6)) return x;
   }

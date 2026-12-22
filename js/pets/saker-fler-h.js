@@ -46,7 +46,7 @@ export const FORMER_H = {
 };
 // [avdelning, id, namn, form, o, pris (hjärtan), bruk, grupper, extra]
 export const SAKER_H = [
-  ['gard', 'ponnystall', $t('Ponnystall'), 'h_ponnystall', {}, 70, 'gomma', 'S'],
+  ['gard', 'ponnystall', $t('Ponnystall'), 'h_ponnystall', {}, 70, 'gomma', 'S', { hus: true }],   // (hus: kar som flyttar in ställs inte framför det – petmode-lager.js)
   ['gard', 'hoppbom', $t('Hoppbommar'), 'h_hoppbom', {}, 24, 'hoppa', 'SH'],
   ['gard', 'morotshink', $t('Morotshink'), 'h_morotshink', {}, 9, 'ata', 'SG'],
   ['terrarium', 'maskrosor', $t('Maskrosäng'), 'h_maskrosor', {}, 8, 'ata', 'TBG', { platt: true }],

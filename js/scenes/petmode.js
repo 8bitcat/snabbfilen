@@ -296,6 +296,8 @@ const IKON = {
 
 export function makePetmode(A, opts = {}) {
   const MIN = pmStore(), BES = opts.besok?.hem ? opts.besok : null;
+  // 🐴 ett köpt djur (js/pets/kopdjur.js) som inte bor hemma än flyttar in direkt – då börjar man hemma hos det
+  const forut = !MIN.djur.length && !BES ? pmKopIn(A.kopDjur?.() || []) : [];
   // utan djur börjar man i affären (handlaren hälsar och pekar mot Djurhörnan)
   if (!MIN.djur.length) return { dockskap: true, update() { A.go('petaffar', { forsta: true }); }, draw() {} };
   // 🏠 PÅ BESÖK hos en vän (Carl 2026-12-02: "så man kan ta sitt djur till andras hus"): S är en kopia av vännens hem
@@ -461,7 +463,9 @@ export function makePetmode(A, opts = {}) {
   // vännen som bor här går omkring hemma hos sig
   const vard = BES ? { x: 250, y: 160, tx: null, ty: 0, dir: 'down', gar: false, vila: 2, look: { ...makeLook(() => 0.61), ...(BES.hem.look || {}) } } : null;
   // 🛍️ paket köpta i appens butik lämnas ut här
-  function kopIn() { for (const v of pmKopIn(A.kopDjur?.() || [])) { play('fanfare'); toast(v.tack || $t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); if (v.p) vald = v.p.id; } }   // (🐴 ett engångsköpt djur flyttar in och blir valt)
+  const visaKop = (v) => { play('fanfare'); toast(v.tack || $t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); if (v.p) vald = v.p.id; };   // (🐴 ett engångsköpt djur flyttar in och blir valt)
+  function kopIn() { for (const v of pmKopIn(A.kopDjur?.() || [])) visaKop(v); }
+  for (const v of forut) visaKop(v);
   let jagAker = null;          // { key, i } när man själv åker med ("du kan också åka")
   const jagLook = (A.avatar?.look && Object.keys(A.avatar.look).length ? A.avatar.look : null) || loadAvatar()?.look || makeLook(() => 0.37);
   // vagnen man tryckte på (i skärmens mått): hoppa upp om den är ledig, hoppa av om man redan sitter där
