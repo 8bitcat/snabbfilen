@@ -1,3 +1,38 @@
+# Överlämning – Pixelcity, 2026-12-22 (kväll)
+
+## Läget nu
+Inget arbete pågår. Inget väntar på byggkön eller grafikkortet. Inget eget bakgrundsjobb eller vakt körs. Testservrarna är stoppade.
+- **v0.199.0 ute** som självuppdatering (main 598cd50, taggen pushad, `pixelcity-0.199.0.zip` på releasen, Pages visar 0.199.0):
+  hela omritningen («gör om allting så det blir fint») plus andra varvet efter Carls kommentarer på tornsidan
+  https://kingensdator.taildec823.ts.net/rapport/pixelcity-omritning/ (gård, trapphus, dockskåpets golv/badrum/slott, foodtruck,
+  ridhäst, telefon/meny/appfönster). Terrassen = **alternativ B** (423546f). Tornet: pixelcity-omritning 3/3 klara, klart-notis skickad.
+- **v0.198.0 ute** (88d28ed): nio rapportdelar + nyårsfesten. Nyårseventet är inskickat i ASC. snabbfilen 13/17 klara, s5 `--vantar`.
+- Detaljer per del: BESLUT.md (blocken 0.199.0 och 0.198.0). Ändringsartefakten för Carl: https://claude.ai/artifact/Dc2KwaVoHtsp1E4cqtS5p5
+
+## Väntar på Carl
+- **Badrummets golv i dockskåpet:** väggen är bättre, golvet fortfarande enkelt. Ska det göras om ett varv till? (frågat, inget svar)
+- **Terrassen:** B valdes som rekommenderat (tornet skickade alla tre rutorna automatiskt). Kryssar Carl A eller C: cherry-picka
+  A = 06ecc59 (worktree `.claude/worktrees/wf_01b0e4fe-98e-1`) eller C = 6b95b94 (`wf_12b9c9ec-d24-9`) i stället för B (B rör
+  `js/scenes/tradgard.js`, räkna med konflikt där) och släpp nästa självuppdatering.
+- Ej omritat: Pixelbergs karusellhäst (`js/scenes/pixelberg.js` `ritaHast`).
+
+## Nästa steg
+1. Rapportdelar kvar (snabbfilen): s5 Alla hjärtans 10–16 feb och sportlovet som in-app-events (skicka in ≤14 dagar före start,
+   `app/tools/asc-event.mjs skapa|bilder|skicka <key>`, nyckeln inte numeriskt id), s6 veckans djurutställning (behöver servern),
+   s7 barn i familjen, s8 ponny/papegoja/sköldpadda i Pet mode + köp à 29 kr (asc-iap.mjs) med appversion 1.8.
+2. Appversion 1.8: se avsnittet nedan (åldersdeklarationen först), APPLE-FEL, AFTER_APPROVAL, TestFlight-inbjudan.
+3. Städa: agent-worktrees under `.claude/worktrees/` (wf_0d8c992f-120-*, wf_01b0e4fe-98e-2..5, wf_10e1a09b-34c-1,
+   wf_12b9c9ec-d24-8, wf_30a03107-d51-*, wf_8b1475d4-827-*, agent-ad58…) samt `../snabbfilen-omritning` och `../snabbfilen-rapport1`
+   – allt är inne i main. Behåll wf_01b0e4fe-98e-1 och wf_12b9c9ec-d24-9 (terrass A/C) tills Carl bekräftat B.
+
+## Bevis
+- Verify 986aa25 (omritning + main): 537/538 gröna, logg `../snabbfilen-omritning/tools/out/verify-986aa25.log`. Felet
+  (forsta-start-test: Karriär 4 px under kanten i livsmålen på telefonen p.g.a. tjockare pixelram) rättat i ee45a8a, testet grönt.
+- Verify 9927238 (0.198.0): 538/538 gröna.
+- Kända gamla fel: livsmal-test «varje pass −3», linne-test ls_hus2, accessoarer-test «mobil: längst ner följer kameran med»;
+  tradgard-test och pets-room-test är ostadiga.
+- Före/efter-bilder: `tools/out/omritning/` (`v2-*` = andra varvet). Första målningen: värst Arenans mark 105 ms på datorn (en gång per session).
+
 # Inför nästa appversion (1.8) – gör först
 
 1. **Åldersdeklarationen:** Apples fråga «Dating and Relationships» (`datingAndRelationships`) är obesvarad, och appen
