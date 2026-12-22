@@ -124,6 +124,7 @@ function cardText(s) {
 
 // ================= geometrin =================
 const BURN = [{ x: 166, y: 113 }, { x: 226, y: 113 }, { x: 166, y: 136 }, { x: 226, y: 136 }]; // bak v, bak h, fram v, fram h
+const CHOPS = 2;   // tryck för att hacka en råvara (Carl 22 dec, rapportförslag u4: 3 var för många – guacamole tog 41 tryck)
 const KNOB = [{ x: 152, b: 0 }, { x: 174, b: 2 }, { x: 214, b: 1 }, { x: 236, b: 3 }];      // vreden på fronten (y 155)
 const RACK = { gryta1: { x: 142, y: 32 }, gryta2: { x: 178, y: 32 }, panna1: { x: 216, y: 30 }, panna2: { x: 256, y: 30 }, form: { x: 344, y: 55 } };
 const BOARD = { x0: 8, x1: 70, y0: 106, y1: 140 };
@@ -1218,7 +1219,7 @@ export function makeKoket(A) {
       case 'stall': return !!v && burnerOf(v.id) >= 0;
       case 'varme': return !!v && burnerOf(v.id) >= 0 && burners[burnerOf(v.id)].on;
       case 'i': return !!v && v.items.some((it) => it.ing === s.ing);
-      case 'hacka': return (board.ing === s.ing && board.chops >= 3) || Object.values(ves).some((x) => x.items.some((it) => it.ing === s.ing && it.hack));
+      case 'hacka': return (board.ing === s.ing && board.chops >= CHOPS) || Object.values(ves).some((x) => x.items.some((it) => it.ing === s.ing && it.hack));
       case 'vanta': return !!v && v.items.length > 0 && progressOf(v) >= 1;
       case 'ugn': return oven.v === 'form' || ves.form.items.every((it) => it.prog >= 1) && ves.form.items.length > 0 && ves.form.wasIn;
       case 'vispa': return !!v && v.stirs >= s.n;
@@ -1253,7 +1254,7 @@ export function makeKoket(A) {
       board.ing = hand.id; board.chops = 0; hand = null; play('click'); return;
     }
     if (!hand && board.ing) {
-      if (board.chops < 3) { board.chops++; play('click'); for (let k = 0; k < 3; k++) particles.push({ x: 40 + (Math.random() - 0.5) * 20, y: 120, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 20, life: 0.4, col: ravaraPal(board.ing)[3] }); return; }
+      if (board.chops < CHOPS) { board.chops++; play('click'); for (let k = 0; k < 3; k++) particles.push({ x: 40 + (Math.random() - 0.5) * 20, y: 120, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 20, life: 0.4, col: ravaraPal(board.ing)[3] }); return; }
       hand = { type: 'ing', id: board.ing, hack: true }; board.ing = null; board.chops = 0; play('click');
     }
   }
@@ -1410,8 +1411,8 @@ export function makeKoket(A) {
   // klickytorna, i ordning
   function spots() {
     const L = [];
-    L.push({ id: 'avbryt', r: [366, topY(), 382, topY() + 14], act: () => askAbort() });
-    ingList.forEach((ing, i) => { const x = SHELF.x0 + 10 + i * 24; L.push({ id: 'ing:' + ing, r: [x - 2, SHELF.y - 16, x + 14, SHELF.y + 2], act: () => (hand?.type === 'ing' && hand.id === ing && !hand.hack ? (hand = null) : !hand ? takeIng(ing) : null) }); });
+    L.push({ id: 'avbryt', r: [361, Math.max(0, topY() - 2), 384, topY() + 18], act: () => askAbort() });   // (22×20 = 44×40 pt på telefonen)
+    ingList.forEach((ing, i) => { const x = SHELF.x0 + 10 + i * 24; L.push({ id: 'ing:' + ing, r: [x - 4, SHELF.y - 18, x + 16, SHELF.y + 4], act: () => (hand?.type === 'ing' && hand.id === ing && !hand.hack ? (hand = null) : !hand ? takeIng(ing) : null) }); });
     for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) {
       const v = ves[id];
       if (v.place === 'rack') { const [x, y] = vesPos(v); L.push({ id: 'rack:' + id, r: [x - 18, y - 8, x + 18 + (KIND[id] === 'panna' ? 12 : 0), y + 18], act: () => {
@@ -1429,7 +1430,7 @@ export function makeKoket(A) {
       if (B.v && hand?.type === 'bowl') return pourFromBowl(B.v);
       return burnerDown(i);
     } }));
-    KNOB.forEach((k) => L.push({ id: 'vred' + k.b, r: [k.x - 6, 151, k.x + 6, 163], act: () => knob(k.b) }));
+    KNOB.forEach((k) => L.push({ id: 'vred' + k.b, r: [k.x - 10, 147, k.x + 10, 167], act: () => knob(k.b) }));   // (20×20 = 40 pt på telefonen; bilden är 12)
     L.push({ id: 'diskho', r: [SINK.x0, 82, SINK.x1, SINK.y1], act: () => sinkDown() });
     L.push({ id: 'bradan', r: [BOARD.x0, BOARD.y0, BOARD.x1, BOARD.y1], act: () => boardDown() });
     L.push({ id: 'bunken', r: [BOWL.x - 16, BOWL.y - 14, BOWL.x + 16, BOWL.y + 8], act: () => (hand?.type === 'ves' && hand.id !== 'skal' ? pourInto('skal') : bowlDown()) });
@@ -1489,7 +1490,12 @@ export function makeKoket(A) {
     ves.tallrik.dish = R.id;
     play('fanfare');
     for (let k = 0; k < 40; k++) particles.push({ x: PLATE.x, y: PLATE.y - 10, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 60, life: 1.2 + Math.random(), col: [0xffd23f, 0xff6a8a, 0x6fe08a, 0x8ad8ff, 0xb08af0][k % 5], grav: 1, k: 'conf' });
-    setTimeout(() => result(), 1600);
+    // plattorna släcks med ett klick och en liten rökpuff (rapportförslag a12)
+    let slackt = 0;
+    burners.forEach((b, i) => { if (b.on) { b.on = false; slackt++; puff([BURN[i].x, BURN[i].y - 2], 0xc8c0b8, 5); } });
+    if (slackt) play('click');
+    // rätten får synas och glänsa en stund innan rutan kommer (rapportförslag a10: förut 1,6 s)
+    setTimeout(() => result(), 2600);
   }
   function result() {
     const res = g.cook(R.id, N);
@@ -1527,6 +1533,7 @@ export function makeKoket(A) {
   // ---------- uppdatering ----------
   function update(dt) {
     t += dt;
+    if (finished && t - finT < 2.4 && Math.random() < dt * 10) particles.push({ x: PLATE.x + (Math.random() - 0.5) * 36, y: PLATE.y - 8 + (Math.random() - 0.5) * 12, vx: 0, vy: -6, life: 0.4, life0: 0.4, col: 0xfff6c8 });   // rätten glänser
     for (const id of Object.keys(ves)) {
       const v = ves[id], b = burnerOf(id), onB = b >= 0 && burners[b].on, inOven = oven.v === id;
       const heated = onB || inOven;
@@ -1603,14 +1610,14 @@ export function makeKoket(A) {
     if (board.ing) {
       if (board.chops !== fx.chops) { if (board.chops > fx.chops) fx.chopT = t; fx.chops = board.chops; }
       const cx = (BOARD.x0 + BOARD.x1) / 2 - 6, cy = (BOARD.y0 + BOARD.y1) / 2;
-      if (board.chops >= 3) drawPile(ctx, board.ing, 14, 11, 4.5, cx, cy + 2);
+      if (board.chops >= CHOPS) drawPile(ctx, board.ing, 14, 11, 4.5, cx, cy + 2);
       else {
         ctx.drawImage(boardClean(), BOARD.x0, BOARD.y0);           // kniven ligger inte kvar på brädan – man håller den
-        const big = bigIcon(board.ing), cuts = [[], [8], [8, 16]][board.chops], bx = cx - (big.width >> 1), by = cy + 11 - big.height;
+        const big = bigIcon(board.ing), cuts = [[], [8, 16]][board.chops] || [], bx = cx - (big.width >> 1), by = cy + 11 - big.height;
         const edges = [0, ...cuts, big.width];
         for (let s = 0; s < edges.length - 1; s++) { const a = edges[s], w = edges[s + 1] - a; ctx.drawImage(big, a, 0, w, big.height, bx + a + s * 2 - cuts.length, by, w, big.height); }
         const down = t - fx.chopT < 0.12;
-        put(ctx, knifeArt(), bx + [8, 16, 12][board.chops], down ? cy + 5 : cy - 9 - (Math.floor(t * 3) & 1));
+        put(ctx, knifeArt(), bx + [12, 16][board.chops], down ? cy + 5 : cy - 9 - (Math.floor(t * 3) & 1));
       }
     }
     // ingredienshyllan: råvarorna med en skugga på hyllan och en lapp (× portionerna, OK när de är använda)
@@ -1647,7 +1654,13 @@ export function makeKoket(A) {
       if (s) {
         const [x0, y0, x1, y1] = s.r, o = pulse > 0.5 ? 1 : 0;
         corners(ctx, x0 - o, y0 - o, x1 + o, y1 + o);
-        put(ctx, arrowArt(), Math.round((x0 + x1) / 2), Math.max(topY() + 13, y0 - 15 - Math.round(Math.abs(Math.sin(t * 5)) * 3)));
+        const bob = Math.round(Math.abs(Math.sin(t * 5)) * 3), ax = Math.round((x0 + x1) / 2), ay = Math.max(topY() + 13, y0 - 15 - bob);
+        // står pilen över receptkortet eller hyllans etiketter pekar den från sidan i stället (rapportförslag u8)
+        const over = (bx0, by0, bx1, by1) => ax + 8 > bx0 && ax - 8 < bx1 && ay + 14 > by0 && ay - 1 < by1;
+        if (over(CARD.x0, CARD.y0, CARD.x1, CARD.y1) || over(SHELF.x0, SHELF.y + 1, SHELF.x1, SHELF.y + 15)) {
+          const cy = Math.round((y0 + y1) / 2), hoger = x1 + 30 < A.W;
+          ctx.save(); ctx.translate(hoger ? x1 + 15 + bob : x0 - 15 - bob, cy); ctx.rotate(hoger ? Math.PI / 2 : -Math.PI / 2); put(ctx, arrowArt(), 0, 0); ctx.restore();
+        } else put(ctx, arrowArt(), ax, ay);
       }
     }
     // det man håller i (med en skugga under), eller rutan «I HANDEN» när man inte pekar någonstans
