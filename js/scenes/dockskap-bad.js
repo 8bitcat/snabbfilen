@@ -79,7 +79,7 @@ function blomPx(lx, ly, G) {
   return null;
 }
 
-function vaggen(P, S, def, n) {
+function vaggen(P, S, def, n, x1 = FW - 4) {   // x1 = väggens högra kant (hemmens smalare badrum)
   const W = def.wall, D = def.wallDk;
   const kakel = kakelMaler(S, W, D);
   const halv = S.halv || 0, bardY = halv ? halv + 2 : 0, kakelY = halv ? halv + 8 : 10;
@@ -89,7 +89,7 @@ function vaggen(P, S, def, n) {
   const ySockel = WALL_Y - 4, yGuld = WALL_Y - 24, listRow = S.listell ? Math.floor((WALL_Y - 28 - (WALL_Y - 4) + S.th * 40) / S.th) : null;
   const blomRow = S.blommor ? Math.floor((40 - (WALL_Y - 4) + S.th * 40) / S.th) : null;
   const G70 = 0x4a8a3a;
-  for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < FW - 4; x++) {
+  for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < x1; x++) {
     let c;
     if (y === 5) c = mul(M, 0.55);
     else if (y < 10) c = taklist[y - 5];
@@ -120,9 +120,9 @@ function vaggen(P, S, def, n) {
     P.px(x, y, n(c));
   }
   // skuggan under taklisten på kaklet och skuggan under mässingslisten
-  if (!halv) for (let x = 4; x < FW - 4; x++) P.px(x, 10, n(mix(kakel(x, 10).c, D, 0.3)));
-  if (S.guld) for (let x = 4; x < FW - 4; x++) P.px(x, yGuld + 3, n(mix(kakel(x, yGuld + 3).c, D, 0.35)));
-  if (halv) for (let x = 4; x < FW - 4; x++) P.px(x, bardY + 6, n(mix(kakel(x, bardY + 6).c, D, 0.4)));
+  if (!halv) for (let x = 4; x < x1; x++) P.px(x, 10, n(mix(kakel(x, 10).c, D, 0.3)));
+  if (S.guld) for (let x = 4; x < x1; x++) P.px(x, yGuld + 3, n(mix(kakel(x, yGuld + 3).c, D, 0.35)));
+  if (halv) for (let x = 4; x < x1; x++) P.px(x, bardY + 6, n(mix(kakel(x, bardY + 6).c, D, 0.4)));
 }
 
 // ---------- fönstren: målad karm, frostat glas, spröjs och kaklad fönsterbänk ----------
@@ -282,13 +282,13 @@ function ventil(P, D, n) {
   P.darken(x0 + 1, y0 + h, w, 1, 0.84); P.darken(x0 + w, y0 + 1, 1, h, 0.84);
 }
 // det slitna badrummets fuktfläck och spindelväv
-function slitet(P, def, n) {
+function slitet(P, def, n, R = FW) {   // R = väggens högra kant
   const W = def.wall;
-  for (let y = 11; y < 24; y++) for (let x = FW - 64; x < FW - 26; x++) {
-    const d = Math.hypot((x - (FW - 45)) / 18, (y - 14) / 9) + (hash(x >> 2, y >> 2, 707) - 0.5) * 0.3;
+  for (let y = 11; y < 24; y++) for (let x = R - 64; x < R - 26; x++) {
+    const d = Math.hypot((x - (R - 45)) / 18, (y - 14) / 9) + (hash(x >> 2, y >> 2, 707) - 0.5) * 0.3;
     if (d < 1) P.px(x, y, n(mix(W, 0x8a7448, d > 0.72 ? 0.32 : 0.18)));
   }
-  const col = n(mix(W, GRADDE, 0.7)), cx = FW - 5, cy = 10;
+  const col = n(mix(W, GRADDE, 0.7)), cx = R - 5, cy = 10;
   for (const a of [0.15, 0.55, 0.95, 1.35]) for (let d = 2; d < 16; d++) P.px(Math.round(cx - Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), col);
   for (const rr of [6, 11]) for (let a = 0.1; a <= 1.45; a += 0.1) P.px(Math.round(cx - Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr + Math.sin(a * 2)), col);
 }
@@ -410,3 +410,6 @@ export function dockBadBg(def, bas) {
     return c;
   };
 }
+
+// Bitarna används också av hemmens badrum (js/scenes/hem-bad.js), så att de ser ut som dockskåpets.
+export { STIL as BAD_STIL, ramp4, vaggen, fonstren, handdukar, handdukstork, glashylla, morgonrock, taklampa, ventil, slitet, golvMaler, golvbrunn };

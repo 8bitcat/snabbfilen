@@ -25,8 +25,7 @@
 //
 // Badrummen (Carl 2026-09-29: "toan aldrig mitt i rummet"): varje bostad har ett eget
 // BADRUM (husvagnen en TOA-skrubb) som sista delrum, med dörr i bakväggen från ett av
-// rummen (PLANS …bath/doors) och eget kakel, klinker, handdukar och lampa (BATH,
-// paintBathWall, bathFixtures).
+// rummen (PLANS …bath/doors) och eget kakel, klinker, handdukar och lampa (js/scenes/hem-bad.js).
 // Toaletten och handfatet står där i startmöbleringen – en sparad bostad där toan står
 // i rummet får behålla den, och badrummet seedas då utan en toalett till (seedFor).
 //
@@ -64,7 +63,8 @@ import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 först
 import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
 import { paintTrapphus } from './hem-trapphus.js'; // Förortsettans trapphus på våning 7
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
-import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, rumGolv, rumVagg, rumDetaljer, rumUtsikt, ettaGolv, ettaVagg, ettaDetaljer, klassiskRuta, glodlampa, webb, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
+import { badGolv, badVagg, badFonster, badDetaljer, toaDetaljer } from './hem-bad.js'; // alla hemmens badrum (dockskåpets kakel, fönster och saker)
+import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, rumGolv, rumVagg, rumDetaljer, rumUtsikt, ettaGolv, ettaVagg, ettaDetaljer, klassiskRuta, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
 // ställer ut prylar efter: korgar/lådor/bur/klösträd har ett eget (itemSolid), skålar,
@@ -111,7 +111,7 @@ visningStart(ATLAS);   // 🖼️ visningsmöblerna ritas i en extra rad under a
 // badrummen). Ett badrum är smalare än lokalen bara där utsidan (gården, trapphuset) fyller
 // resten av skärmen – annars är det lika brett som lokalen, så att mobilfyllningen inte får
 // större svarta fält i badrummet än i rummen. stil = de finare hemmens golv, tapet, lister, gardiner och
-// lampor (js/scenes/hem-inne.js). tiles = kakelstilen (BATH), towels = handdukskrokarnas x,
+// lampor (js/scenes/hem-inne.js). tiles = kakelstilen (hem-bad.js), towels = handdukskrokarnas x,
 // lamp = taklampan. fixAt = var husvagnens/Ettans fasta detaljer (almanackan, tejpen,
 // fuktfläcken …) sitter: lokalerna förlängdes åt höger för dörren till toan/badrummet.
 const PLANS = {
@@ -2290,7 +2290,7 @@ const winStyle = (plan, view) => (view === 'stad' ? 'steel' : plan.worn === 'hus
 
 export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   const lyx = !!plan.lyx, shabby = !!plan.shabby, worn = plan.worn || null;
-  const bath = roomDef.bath ? BATH[roomDef.tiles] || null : null; // kakelstilen (husvagnens toa har plastväggar)
+  const badF = roomDef.bath ? badGolv(roomDef) : null, bath = badF ? roomDef.tiles : null; // kakelstilen (husvagnens toa har plastväggar)
   const outside = outsideOf(plan, roomDef);
   const anchor = roomDef.bath ? RIGHT : plan.fixAt || RIGHT; // var de fasta detaljerna sitter
   const [wy0, wy1] = roomDef.winY || plan.winY || WIN_Y;
@@ -2300,10 +2300,12 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   // de finare hemmen (js/scenes/hem-inne.js): eget golv, tapet, lister, gardiner och lampor per rum
   const stil = !bath && !worn && !shabby && !roomDef.bath && roomDef.stil ? hemStil(roomDef.stil) : null;
   // startbostäderna (js/scenes/hem-start.js): egna golv, väggar, fönster, detaljer och dörrar
-  const start = worn === 'husvagn' || ((shabby || worn === 'hoghus') && !roomDef.bath);
+  // badrummen (js/scenes/hem-bad.js): kakel, golv, frostade fönster och saker som dockskåpets badrum
+  const nyBad = !!roomDef.bath && (!!bath || worn === 'husvagn'), frostBad = !!bath && view === 'frost';
+  const start = worn === 'husvagn' || ((shabby || worn === 'hoghus') && !roomDef.bath) || nyBad;
   const vg = worn === 'husvagn' ? vagnGolv(roomDef) : !roomDef.bath && shabby ? rumGolv(roomDef, RIGHT, subDoors[0] ? subDoors[0].x0 + 15 : null)
     : !roomDef.bath && worn === 'hoghus' ? ettaGolv(roomDef, DOOR) : null;
-  const doorTyp = (exit) => (worn === 'husvagn' ? 'vagn' : roomDef.bath ? null : shabby ? 'rum' : worn === 'hoghus' ? (exit ? 'etta-ut' : 'etta') : null);
+  const doorTyp = (exit) => (worn === 'husvagn' ? 'vagn' : shabby ? 'rum' : worn === 'hoghus' ? (exit ? 'etta-ut' : 'etta') : roomDef.bath ? (view === 'stad' ? 'bad-modern' : 'bad') : null);
   const cache = {};
   // night: false = dag, true = kväll med lamporna tända, 'dark' = natt med släckta lampor (sömnen)
   return (night) => {
@@ -2318,7 +2320,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     const TW2 = 23, TH2 = 15;
     if (stil) paintHemGolv(P, stil, WALL_Y, FW, FH);
     else for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
-      if (bath) { P.px(x, y, bathFloor(x, y, bath)); continue; }
+      if (badF) { P.px(x, y, badF(x, y - WALL_Y)); continue; }
       if (vg) { P.px(x, y, vg(x, y - WALL_Y)); continue; }
       const tx = (x / TW2) | 0, ty = ((y - WALL_Y) / TH2) | 0;
       const lx = x - tx * TW2, ly = (y - WALL_Y) - ty * TH2;
@@ -2344,7 +2346,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
 
     // väggen med bröstpanel (badrummen har kakel, husvagnen och Förortsettan egna väggar)
     let panTop = WALL_Y - 19;
-    if (bath) paintBathWall(P, RIGHT, bath, !!night);
+    if (bath) badVagg(P, roomDef, RIGHT, !!night);
     else if (stil) panTop = paintHemVagg(P, stil, wall, wallDk, !!night, WALL_Y, FW);
     else if (worn === 'husvagn') vagnVagg(P, RIGHT, wall, wallDk, anchor, !roomDef.bath, WALL_Y, !!night);
     else if (worn === 'hoghus') ettaVagg(P, RIGHT, wall, wallDk, anchor, WALL_Y, !!night);
@@ -2371,7 +2373,8 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     if (view === 'stad' && !roomDef.bath) ceilingSpots(P, RIGHT, lit); // takvåningens infällda spotlights
 
     // fönster: karm, utsikten (samma landskap genom alla fönster i rummet), spröjs, bänk
-    for (const [wx0, wx1] of wins) {
+    if (frostBad) badFonster(P, roomDef, wins, !!night);
+    for (const [wx0, wx1] of frostBad ? [] : wins) {
       const ww = wx1 - wx0, wh = wy1 - wy0;
       const frame = style === 'steel' ? 0x2a2e36 : style === 'caravan' ? 0x2e2c30 : shabby ? 0xd8d0bc : worn === 'hoghus' ? 0xe2ddcc : 0xf0ece0;
       P.rect(wx0 - 2, wy0 - 2, ww + 4, wh + 4, frame);
@@ -2400,17 +2403,19 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         for (let i = 0; i < ww; i += 1) { const y = wy0 + 2 + ((i * 0.6) | 0); if (y < wy1 - 2 && (i % 37) < 5) P.px(wx0 + i, y, 0xffffff, 0.18); }
         P.hl(wx0 - 2, wy1 + 2, ww + 4, 0x14161c);
       } else vagnRuta(P, wx0, wx1, wy0, wy1, wall, !!night); // husvagnen: gummilist, aluminiumram och brunt akrylglas
-      if (shabby && roomDef.bath) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8); } // spricka i rutan
       if (!night && !stil && !start) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
         const s = (y - WALL_Y) * 0.5, fade = 1 - (y - WALL_Y) / 30;
         for (let x = Math.round(wx0 + s); x < wx1 + s; x++) if (bayer(x, y) < fade * 0.85) P.px(x, y, 0xfff6dc, 0.1);
       }
     }
+    if (frostBad && shabby) for (const [wx0] of wins) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0x8a9aa8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 17, 0x8a9aa8); } // Lilla rummets badrum: spricka i rutan
     if (stil) {
       paintHemFonster(P, stil, wins, wy0, wy1, wall, !!night, style === 'steel', WALL_Y, panTop);
       paintHemDetaljer(P, stil, { wins, RIGHT, doors: [...(hasExit ? [[DOOR.x0, DOOR.x1]] : []), ...subDoors.map((sd) => [sd.x0, sd.x1])], exit: hasExit ? [DOOR.x0, DOOR.x1] : null, lit, night: !!night, WALL_Y, wall });
     }
-    if (roomDef.bath) bathFixtures(P, RIGHT, roomDef, bath, lit, !!night, wall);
+    const dorrar = subDoors.map((sd) => [sd.x0, sd.x1]);
+    if (roomDef.bath && bath) badDetaljer(P, { def: roomDef, RIGHT, wins, doors: dorrar, lit, night: !!night, WALL_Y });
+    else if (roomDef.bath) toaDetaljer(P, { def: roomDef, RIGHT, doors: dorrar, lit, night: !!night, WALL_Y });
     else if (worn === 'husvagn') vagnDetaljer(P, { wins, wy0, wy1, lit, hasExit, wall, E: anchor, night: !!night, WALL_Y });
     else if (worn === 'hoghus') ettaDetaljer(P, { RIGHT, wins, lit, hasExit, wall, night: !!night, WALL_Y, DOOR });
 
@@ -2825,146 +2830,8 @@ function drawWindowLife(ctx, view, wins, wy0, wy1, t, night) {
 }
 
 // ================= badrummen =================
-// Kakel och klinker per stil. wall/wall2 = plattorna (wall2 varannan platta), grout = fogen,
-// tw×th = plattans mått, offset = förskjutna rader, half = kaklat upp från den höjden (ovanför
-// målad vägg i färgen paint), band = en rad dekorplattor, vein = marmorådring, gold =
-// mässingslist, worn = sprucket och smutsigt (Lilla rummet). Golvet: floor/floor2 (checker =
-// schackrutor), fgrout, fw×fh. towel = handdukarnas färger.
-const BATH = {
-  sliten: { wall: 0xe2ddd0, grout: 0x9c9280, tw: 8, th: 8, floor: 0x9c968a, floor2: 0x8c8678, fgrout: 0x5e584c, fw: 7, fh: 5, towel: [0xc9423a, 0xd8ccb0], worn: true },
-  '70tal': { wall: 0xc88a3a, wall2: 0xa8682c, grout: 0x5a3a1c, tw: 9, th: 9, band: 0x5a8a3a, floor: 0x7a5236, floor2: 0x6a4630, fgrout: 0x3a2618, fw: 8, fh: 6, towel: [0xe07a2e, 0x46a35a] },
-  vit: { wall: 0xf0f0ea, grout: 0xc4c4bc, tw: 12, th: 6, offset: true, band: 0x3a7bd5, floor: 0xb4b8bc, floor2: 0xa4a8ac, fgrout: 0x74787c, fw: 8, fh: 6, towel: [0x3a7bd5, 0xf4f1ea] },
-  bla: { wall: 0xa6cfe0, wall2: 0x96c2d6, grout: 0x7aa4b8, tw: 9, th: 9, half: 38, paint: 0xf2efe6, floor: 0xf0eee8, floor2: 0x6a9ec0, fgrout: 0xb8c4c8, fw: 10, fh: 7, checker: true, towel: [0xf0c020, 0xf4f1ea] },
-  marmor: { wall: 0xf2eee8, grout: 0xd6cfc2, tw: 24, th: 14, vein: 0xb0a898, gold: true, floor: 0xece6da, floor2: 0xdcd4c6, fgrout: 0xc4baa8, fw: 23, fh: 15, towel: [0x2f6a64, 0xd8b24a] },
-  skiffer: { wall: 0x3e4248, wall2: 0x363a40, grout: 0x25282c, tw: 20, th: 10, offset: true, gold: true, floor: 0x34373c, floor2: 0x2c2f34, fgrout: 0x1e2024, fw: 23, fh: 15, towel: [0xf4f1ea, 0x8a6a4a] },
-};
-function bathFloor(x, y, B) {
-  const yy = y - WALL_Y;
-  const tx = Math.floor(x / B.fw), ty = Math.floor(yy / B.fh), lx = x - tx * B.fw, ly = yy - ty * B.fh;
-  let c = B.checker ? (((tx + ty) & 1) ? B.floor2 : B.floor) : mix(B.floor, B.floor2, hash(tx, ty, 131) * 0.7);
-  c = mul(c, 0.97 + hash(tx, ty, 132) * 0.05);
-  if (B.vein) { const v = Math.sin(x * 0.21 + yy * 0.43 + Math.sin(x * 0.07 + yy * 0.05) * 3); if (v > 0.97) c = mix(c, B.vein, 0.4); else if (v > 0.94) c = mix(c, B.vein, 0.15); }
-  if (B.worn) { if (hash(tx, ty, 133) > 0.85) c = mix(c, 0x6a6048, 0.2); if (hash(x >> 1, y >> 1, 134) > 0.97) c = mul(c, 0.85); }
-  if (lx === 0 || ly === 0) return B.worn ? mix(B.fgrout, 0x3a3226, hash(x, y, 135) * 0.6) : B.fgrout;
-  if (lx === 1 || ly === 1) return mix(c, 0xffffff, 0.12);
-  return c;
-}
-// Kaklet på bakväggen (och golvlisten); night = dämpat
-function paintBathWall(P, RIGHT, B, night) {
-  const y0 = B.half || 5;
-  const bandRow = B.band ? Math.floor((WALL_Y - 26 - y0) / B.th) : -1;
-  for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < RIGHT; x++) {
-    let c;
-    if (B.half && y < B.half) c = mix(mul(B.paint, 0.86), B.paint, Math.min(1, (y - 5) / 16) + (bayer(x, y) - 0.5) * 0.08);
-    else {
-      const row = Math.floor((y - y0) / B.th), ox = B.offset && (row & 1) ? B.tw >> 1 : 0;
-      const tx = Math.floor((x - 4 + ox) / B.tw), lx = (x - 4 + ox) - tx * B.tw, ly = (y - y0) - row * B.th;
-      c = B.wall2 && ((tx + row) & 1) ? B.wall2 : B.wall;
-      if (row === bandRow) c = ((tx & 1) ? mix(B.band, 0xffffff, 0.15) : B.band);
-      c = mul(c, 0.97 + hash(tx, row, 141) * 0.05);
-      if (B.vein) { const v = Math.sin(x * 0.17 + y * 0.29 + Math.sin(x * 0.05 + y * 0.11) * 3.2); if (v > 0.97) c = mix(c, B.vein, 0.45); else if (v > 0.93) c = mix(c, B.vein, 0.16); }
-      if (lx > 1 && ly > 1 && lx - ly === 2 && lx < B.tw - 2 && hash(tx, row, 142) > 0.45) c = mix(c, 0xffffff, 0.2); // glansen
-      if (B.worn) {
-        const k = hash(tx, row, 143);
-        if (k > 0.965) c = mix(0x9a9488, 0x8a8478, hash(x, y, 144)); // en platta har ramlat ner – bruket syns
-        else if (k > 0.88 && Math.abs(lx - ly - 1) === 0 && lx > 0) c = mul(B.grout, 0.8); // spricka
-        c = mix(c, 0x8a7a58, Math.max(0, (y - (WALL_Y - 26)) / 90)); // smutsigt nertill
-      }
-      if (lx === 0 || ly === 0) c = B.worn && hash(x, y, 145) > 0.8 ? 0x4a4a36 : B.grout; // mögel i fogarna
-      else if (lx === 1 || ly === 1) c = mix(c, 0xffffff, 0.14);
-      else if (lx === B.tw - 1 || ly === B.th - 1) c = mul(c, 0.93);
-    }
-    if (y >= WALL_Y - 2) c = mul(B.grout, 0.7); // golvlisten
-    P.px(x, y, night ? mul(c, 0.8) : c);
-  }
-  const top = B.half ? B.paint : B.wall;
-  P.hl(4, 5, RIGHT - 4, mul(top, night ? 0.45 : 0.6));
-  if (B.half) { P.hl(4, B.half - 1, RIGHT - 4, mul(B.paint, night ? 0.6 : 0.75)); P.hl(4, B.half, RIGHT - 4, night ? 0xb8b8b4 : 0xf8f8f4); } // kakelkanten
-  if (B.gold) { P.hl(4, WALL_Y - 22, RIGHT - 4, night ? 0xa88a3a : 0xd8b24a); P.hl(4, WALL_Y - 21, RIGHT - 4, night ? 0x86682c : 0xa8823a); }
-}
-// Badrummets fasta detaljer: taklampan (lit = tänd på kvällen), handdukar på krokar,
-// ventilen uppe i hörnet och (Lilla rummet) spindelväv och fuktfläck, (husvagnen)
-// takluckan och toapappret.
-function bathFixtures(P, RIGHT, def, B, lit, night, wall) {
-  const wins = def.windows || [];
-  const clear = (x, r) => x - r > 8 && x + r < RIGHT - 52 && !wins.some(([a, b]) => x + r > a - 4 && x - r < b + 4);
-  const lampX = [Math.round(RIGHT * 0.3), Math.round(RIGHT * 0.45), Math.round(RIGHT * 0.2), 40].find((x) => clear(x, 7)) ?? 40;
-  if (def.lamp === 'glodlampa') bareBulb(P, lampX, 24, lit);
-  else if (def.lamp === 'plafond') {
-    P.rect(lampX - 7, 5, 14, 2, 0xd8d4c8); P.rect(lampX - 6, 7, 12, 3, lit ? 0xfff6d8 : night ? 0x9a968a : 0xf4f0e6);
-    P.hl(lampX - 5, 10, 10, lit ? 0xf0e0b0 : 0xc8c2b4);
-    if (lit) { P.ell(lampX, 13, 34, 14, 0xfff0c0, 0.2, 4); P.ell(lampX, WALL_Y + 18, 40, 10, 0xfff3d0, 0.08, 4); }
-  } else if (def.lamp === 'spots') ceilingSpots(P, RIGHT - 40, lit);
-  else if (def.lamp === 'lysror') {
-    const lx = Math.round(RIGHT / 2) - 18;
-    P.rect(lx, 7, 22, 3, 0xe0dcd0); P.hl(lx, 9, 22, 0x9a968a); P.hl(lx + 1, 8, 20, lit ? 0xfffbe0 : 0xf4f0e4);
-    if (lit) P.ell(lx + 11, 12, 30, 12, 0xf0f8ff, 0.2, 4);
-    // takluckan (ventilationen) och toapappret på väggen bredvid toan
-    const vx = Math.round(RIGHT / 2) + 10;
-    P.rect(vx, 6, 14, 3, 0xb8bcc2); P.hl(vx, 6, 14, 0xdce0e4); P.hl(vx + 1, 8, 12, 0x6a6e74);
-    for (let x = vx + 2; x < vx + 13; x += 3) P.px(x, 7, 0x4a4e54);
-    P.rect(26, 66, 6, 2, 0xa8acb2); P.rect(27, 68, 4, 5, 0xf4f0e6); P.vl(30, 68, 5, 0xc8c4b8); P.px(28, 73, 0xf4f0e6);
-  }
-  // ventilen uppe till vänster
-  if (B) {
-    P.rect(8, 9, 9, 6, mix(B.grout, 0xffffff, 0.5)); P.box(8, 9, 9, 6, mul(B.grout, 0.8));
-    for (let y = 10; y < 14; y += 2) P.hl(9, y, 7, mul(B.grout, 0.6));
-  }
-  // handdukar: en blank stång med två handdukar, skugga på väggen bakom
-  const [t1, t2] = B?.towel || [0xc9423a, 0xf0e8d8];
-  for (const tx of def.towels || []) {
-    P.rect(tx - 7, 41, 15, 1, 0xd8dce0); P.hl(tx - 7, 42, 15, 0x8a8e94);
-    P.rect(tx - 8, 40, 2, 4, 0x9a9ea4); P.rect(tx + 7, 40, 2, 4, 0x9a9ea4);
-    [[tx - 6, t1, 15], [tx + 1, t2, 12]].forEach(([x0, col, len]) => {
-      P.darken(x0 + 5, 44, 1, len, 0.82);
-      for (let y = 42; y < 42 + len; y++) for (let x = x0; x < x0 + 5; x++) {
-        let c = col;
-        if (y === 42) c = mul(col, 0.85);                      // över stången
-        else if (x === x0) c = mix(col, 0xffffff, 0.2);
-        else if (x === x0 + 4) c = mul(col, 0.8);
-        if (y >= 42 + len - 4 && y < 42 + len - 2) c = mix(c, 0xffffff, 0.45); // randen nertill
-        if (y === 42 + len - 1 && (x & 1)) c = mul(c, 0.7);   // fransarna
-        P.px(x, y, night ? mul(c, 0.8) : c);
-      }
-    });
-  }
-  if (B?.worn) { // Lilla rummets badrum: spindelväv, fuktfläck i taket, rostrand
-    paintWeb(P, RIGHT - 5, 5, -1, 16, wall, RIGHT);
-    for (let y = 6; y < 22; y++) for (let x = RIGHT - 44; x < RIGHT - 18; x++) {
-      const d = Math.hypot((x - (RIGHT - 31)) / 13, (y - 9) / 9) + (hash(x, y, 146) - 0.5) * 0.35;
-      if (d < 1) P.px(x, y, 0x6a5430, d > 0.8 ? 0.35 : 0.18);
-    }
-  }
-}
-// spindelväv i ett hörn: strålar + bågar (dirX = 1 åt höger, -1 åt vänster)
-function paintWeb(P, cx, cy, dirX, r, wall, RIGHT) {
-  const col = mix(wall, 0xffffff, 0.55);
-  for (const a of [0, 0.3, 0.62, 0.95, 1.27, 1.57]) {
-    for (let d = 2; d < r; d++) {
-      const x = Math.round(cx + Math.cos(a) * d * dirX), y = Math.round(cy + Math.sin(a) * d);
-      if (y >= 6 && x > 4 && x < RIGHT - 4 && (d + (a * 7 | 0)) % 2 === 0) P.px(x, y, col, 0.75);
-    }
-  }
-  for (const rr of [5, 9, 13, 17]) {
-    if (rr >= r) break;
-    for (let a = 0; a <= 1.57; a += 0.08) {
-      const sag = Math.sin(a * 2) * 1.5;
-      const x = Math.round(cx + Math.cos(a) * rr * dirX), y = Math.round(cy + Math.sin(a) * rr + sag);
-      if (y >= 6 && x > 4 && x < RIGHT - 4) P.px(x, y, col, 0.6);
-    }
-  }
-}
-// naken glödlampa på sladd från taket (lit = tänd)
-function bareBulb(P, bx, by, lit) {
-  for (let y = 5; y < by - 4; y++) P.px(bx, y, 0x2a2420);
-  P.rect(bx - 1, by - 5, 3, 3, 0x3a3530); P.px(bx - 1, by - 5, 0x5a5550);
-  const glass = lit ? 0xfff0a8 : 0xe4dfc8, glassDk = lit ? 0xe6c860 : 0xb8b09a;
-  P.rect(bx - 2, by - 2, 5, 5, glass); P.px(bx - 2, by - 2, glassDk); P.px(bx + 2, by - 2, glassDk); P.px(bx - 2, by + 2, glassDk); P.px(bx + 2, by + 2, glassDk);
-  P.px(bx + 1, by + 1, glassDk); P.px(bx - 1, by - 1, 0xffffff);
-  P.rect(bx - 1, by + 3, 3, 1, glassDk);
-  if (lit) { P.ell(bx, by + 2, 28, 16, 0xffe9a0, 0.16, 3); P.ell(bx, by, 9, 7, 0xfff6c8, 0.35, 2); P.ell(bx, WALL_Y + 14, 34, 9, 0xfff3d0, 0.1, 4); }
-  else P.ell(bx, WALL_Y + 20, 26, 9, 0xfff3d0, 0.06, 4);
-}
+// Kaklet, golvet, fönstren och sakerna i badrummen målas i js/scenes/hem-bad.js (samma bitar som dockskåpets
+// badrum, js/scenes/dockskap-bad.js). Kakelstilarna (tiles): sliten, 70tal, vit, bla, marmor, skiffer.
 
 // (husvagnens golv, väggar, fönster och detaljer målas i js/scenes/hem-start.js)
 
