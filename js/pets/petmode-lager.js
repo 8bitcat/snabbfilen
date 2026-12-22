@@ -4,6 +4,7 @@ import * as PM from './petmode-sim.js';
 import { SPECIES } from './sprite-data.js';
 import { SAKER, HEM_SAK, sakAv } from './petmode-saker.js';
 import { SMALL, textW, ctxText } from '../core/floor-pix.js';
+import { kopdjurIn, arKopRas } from './kopdjur.js';   // 🐴 engångsköpta djur (apprapportens s8)
 
 let S = null;
 const finnsArt = (sp, br) => !!SPECIES[sp]?.breeds.some((b) => b.id === br);
@@ -23,7 +24,7 @@ export const prisFor = (sp, br) => PM.hjartPris(pmStore(), rasAv(sp, br)?.pris |
 
 // en ledig plats längs väggen för ett kar (akvarium, terrarium, bur) som är w brett
 function ledigKarPlats(w) {
-  const kar = S.rum.filter((r) => sakAv(r.id)?.kar && !r.i);
+  const kar = S.rum.filter((r) => (sakAv(r.id)?.kar || sakAv(r.id)?.hus) && !r.i);   // (🐴 och inte framför ponnystallet)
   for (let x = 110; x < PM.RUM_W - 40; x += 12) {
     if (kar.every((r) => Math.abs(r.x - x) > (sakAv(r.id).w + w) / 2 + 6)) return x;
   }
@@ -48,7 +49,8 @@ export function pmHem(p) {
 // första djuret. Svar: { p, fick: [sakId] } | null
 export function pmAdoptera({ species, breed, sex, namn }) {
   pmStore();
-  const forsta = S.djur.length === 0;
+  if (arKopRas(species, breed)) return null;   // (🐴 de engångsköpta raserna går inte att adoptera för hjärtan)
+  const forsta = S.djur.every((q) => q.kop);   // (ett engångsköpt djur räknas inte – det första adopterade får startpaketet)
   const p = PM.adoptera(S, { species, breed, sex, namn, nu: Date.now() }, prisFor(species, breed));
   if (!p) return null;
   const fick = pmHem(p);
@@ -58,12 +60,15 @@ export function pmAdoptera({ species, breed, sex, namn }) {
 }
 
 // 🛍️ köpta paket (js/core/kop.js djurKo ger varorna): hjärtan och saker rakt in i stället. Svar: varorna som lämnades ut
+// 🐴 och de engångsköpta djuren (js/pets/kopdjur.js) som inte bor hemma än: { namn, tack, p, fick } (tack = hela beskedet)
 export function pmKopIn(L) {
-  if (!Array.isArray(L) || !L.length) return [];
   pmStore();
-  for (const v of L) { S.hjartan = Math.min(99999, S.hjartan + (+v.hj || 0)); for (const [id, n] of v.saker || []) if (SAKER[id]) PM.ge(S, id, n); }
-  pmSpara();
-  return L;
+  const ut = Array.isArray(L) ? [...L] : [];
+  for (const v of ut) { S.hjartan = Math.min(99999, S.hjartan + (+v.hj || 0)); for (const [id, n] of v.saker || []) if (SAKER[id]) PM.ge(S, id, n); }
+  const stallUt = (id) => PM.stall(S, id, ledigKarPlats(sakAv(id).w), PM.GOLV_Y0 + 12);
+  for (const d of kopdjurIn(S, pmHem, { stallUt })) ut.push({ namn: d.p.namn, tack: d.tack, p: d.p, fick: d.fick });
+  if (ut.length) pmSpara();
+  return ut;
 }
 
 // ---------------------------------------------------------------- små ritare som båda scenerna använder

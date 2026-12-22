@@ -40,7 +40,7 @@ function ta(p, r, ihop = false) {
 }
 // ett delat djur flyttar in hos mig (eller uppdateras om det redan bor här). Svar: djuret | null
 function flyttaIn(r) {
-  const S = pmStore(), q = r?.pet; if (!q || !SPECIES[q.species]?.breeds.some((b) => b.id === q.breed)) return null;
+  const S = pmStore(), q = r?.pet; if (!q || !SPECIES[q.species]?.breeds.some((b) => b.id === q.breed && !b.kop)) return null;   // (🐴 ett engångsköpt djur flyttar aldrig in från någon annan)
   let p = S.djur.find((d) => d.delad?.del === r.del);
   if (!p) {
     p = PM.nyttDjur(S, { species: q.species, breed: q.breed, sex: q.sex, namn: q.namn, stage: q.stage, nu: +q.fodd || Date.now(), seed: q.seed || undefined });
@@ -55,6 +55,7 @@ function flyttaIn(r) {
 // börja dela (första gången får djuret ett id på servern). Svar: { ok } | null
 export async function delaBorja(A, p) {
   if (p.delad?.del) return { ok: true };
+  if (p.kop) return { ok: false, fel: 'kop' };   // 🐴 de engångsköpta djuren följer köparens Apple-konto och delas inte (js/pets/kopdjur.js)
   const del = slump(14), r = await post(A, 'ny', { del, pet: snap(p) });
   if (r?.ok) { p.delad = { del, med: '', namn: '', ver: r.ver || 1, stamp: r.stamp || Date.now() }; pmSpara(); }
   return r;

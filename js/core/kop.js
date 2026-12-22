@@ -58,11 +58,19 @@ export const PRODUKTER = [
   { id: 'onske-silver', sku: SKU + 'onske.silver', typ: 'onske', niva: 'silver', icon: '🥈', namn: $t('Silverhjärta'), text: $t('Ge önskemålet ett silverhjärta. Det flyttas fram i kön, före dem med vanliga hjärtan.') },
   { id: 'onske-guld', sku: SKU + 'onske.guld', typ: 'onske', niva: 'guld', icon: '🥇', namn: $t('Guldhjärta'), text: $t('Ge önskemålet ett guldhjärta. Det hamnar först i kön och arbetet med det börjar direkt.') },
   { id: 'djur-start', sku: SKU + 'djur.start', typ: 'djur', hj: 150, icon: '🐾', saker: [['sang_mjuk', 1], ['soffa', 1], ['matautomat', 1], ['vattenautomat', 1], ['bollhav', 1]], namn: $t('Djurvännens paket'), text: $t('150 hjärtan, mjuk säng, soffa, matautomat, vattenautomat och ett bollhav.') },
+  // 🐴🦜🌸 särskilda djur (apprapportens s8, 22 dec): ENGÅNGSKÖP (non-consumable) – djuret flyttar in i Pet mode och är
+  // ditt för alltid: det följer Apple-kontot (Återställ köp, och tyst vid varje start) och flyttar in igen om det har
+  // försvunnit, men aldrig två gånger (js/pets/kopdjur.js). De finns inte i Djurhörnan och går inte att få med hjärtan.
+  // Visas i fliken Djur (flikFor).
+  { id: 'djur-ponny', sku: SKU + 'djur.ponny', typ: 'husdjur', icon: '🐴', namn: $t('Ponnyn Pärla'), text: $t('En egen shetlandsponny i Pet mode, med ponnystall, hoppbommar och morotshink. Följer med ditt Apple-konto.') },
+  { id: 'djur-ara', sku: SKU + 'djur.ara', typ: 'husdjur', icon: '🦜', namn: $t('Hyacintaran Kapten'), text: $t('En koboltblå ara i Pet mode som lär sig ett nytt ord varje gång ni kommer varandra närmare. Med fågelbur och lekträd. Följer med ditt Apple-konto.') },
+  { id: 'djur-skoldpadda', sku: SKU + 'djur.skoldpadda', typ: 'husdjur', icon: '🐢', namn: $t('Blomstersköldpaddan Blomma'), text: $t('En landsköldpadda med blommor på skalet, med terrarium och maskrosäng. Följer med ditt Apple-konto.') },
 ];
 const arDjur = (id) => PRODUKTER.some((p) => p.typ === 'djur' && p.id === id);
 const STORLEKAR = ['liten', 'mellan', 'stor'];
 const arRum = (r) => PRODUKTER.some((p) => p.typ === 'dock' && p.rum === r);
 const arEvig = (s) => PRODUKTER.some((p) => p.typ === 'evig' && p.sak === s);
+const arHusdjur = (id) => PRODUKTER.some((p) => p.typ === 'husdjur' && p.id === id);
 const TITEL = $t('🛍️ Butiken');
 
 // ---------- läget (utanför sparfilen) ----------
@@ -78,6 +86,7 @@ const tvatta = (p) => ({
   pres: Array.isArray(p?.pres) ? p.pres.filter((s) => STORLEKAR.includes(s)).slice(0, 20) : [],   // köpta presenter som inte hunnit in i spelet än
   dock: Array.isArray(p?.dock) ? [...new Set(p.dock.filter(arRum))] : [],                        // 🌳 köpta rum i Dockskåpet
   evigt: Array.isArray(p?.evigt) ? [...new Set(p.evigt.filter(arEvig))] : [],
+  husdjur: Array.isArray(p?.husdjur) ? [...new Set(p.husdjur.filter(arHusdjur))] : [],          // 🐴 ägda särskilda djur (engångsköp)
   djur: Array.isArray(p?.djur) ? p.djur.filter(arDjur).slice(0, 40) : [],
   // 🥇🥈 köpta önskemålshjärtan som inte har kommit fram till servern än: { tx, niva, oid, jws, t }
   onske: Array.isArray(p?.onske) ? p.onske.filter((x) => x && typeof x.tx === 'string' && ['guld', 'silver'].includes(x.niva)).slice(-20) : [],
@@ -94,6 +103,8 @@ function spara() { try { localStorage.setItem(KEY, JSON.stringify(las())); } cat
 export const agerBostad = (hem) => las().bostader.includes(hem);   // bostad utan hyra?
 export const agerDock = (rum) => las().dock.includes(rum);         // 🌳 rum i Dockskåpet köpt?
 export const agerEvig = (sak) => las().evigt.includes(sak);        // 🔑 motorbåten / Röda stugan / årskortet köpt?
+export const agerHusdjur = (id) => las().husdjur.includes(id);     // 🐴 särskilt djur köpt? (js/pets/kopdjur.js)
+export const husdjurAgda = () => [...las().husdjur];
 // 🐾 pet mode hämtar sina köpta paket här (varorna, med hj och saker) – varje paket lämnas ut en gång
 export function djurKo() { const st = las(); if (!st.djur.length) return []; const L = st.djur.splice(0).map((id) => PRODUKTER.find((p) => p.id === id)).filter(Boolean); spara(); return L; }
 export const kopPengar = () => las().pengar;
@@ -123,7 +134,7 @@ async function hamtaPriser() {
   return priser;
 }
 const arOppen = () => document.querySelector('#modal .dlg')?.dataset.title === TITEL;
-const tack = (v) => (v.typ === 'onske' ? (v.niva === 'guld' ? $t('🥇 Tack! Önskemålet har fått ett guldhjärta.') : $t('🥈 Tack! Önskemålet har fått ett silverhjärta.')) : v.typ === 'djur' ? $t('🐾 Tack! Paketet väntar på dig i Pet mode.') : v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
+const tack = (v) => (v.typ === 'husdjur' ? $t`${v.icon} Tack! ${v.namn} flyttar in hos dig i Pet mode.` : v.typ === 'onske' ? (v.niva === 'guld' ? $t('🥇 Tack! Önskemålet har fått ett guldhjärta.') : $t('🥈 Tack! Önskemålet har fått ett silverhjärta.')) : v.typ === 'djur' ? $t('🐾 Tack! Paketet väntar på dig i Pet mode.') : v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
 // 🎁 en köpt present läggs i spelets presentkö (presenter.js öppnar den); utan spel (osannolikt) väntar den i pres
 function gePresent(A, storlek, id) {
   const g = A?.game, st = las();
@@ -148,6 +159,7 @@ export function bokfor(A, tx) {
     if (prod.typ === 'bostad' && st.bostader.includes(prod.hem)) { st.bostader = st.bostader.filter((h) => h !== prod.hem); spara(); }
     if (prod.typ === 'dock' && st.dock.includes(prod.rum)) { st.dock = st.dock.filter((r) => r !== prod.rum); spara(); }
     if (prod.typ === 'evig' && st.evigt.includes(prod.sak)) { st.evigt = st.evigt.filter((x) => x !== prod.sak); spara(); }
+    if (prod.typ === 'husdjur' && st.husdjur.includes(prod.id)) { st.husdjur = st.husdjur.filter((x) => x !== prod.id); spara(); }   // (djuret som redan bor hemma får stanna, men kommer inte tillbaka)
     return null;
   }
   if (id && st.tx.includes(id)) return null;   // redan bokförd (köpet + transactionUpdated, eller Återställ köp)
@@ -160,6 +172,7 @@ export function bokfor(A, tx) {
   else if (prod.typ === 'onske') { st.onske.push({ tx: id, niva: prod.niva, oid: st.onskeMal, jws: String(tx.jwsRepresentation || ''), t: Date.now() }); st.onskeMal = ''; }
   else if (prod.typ === 'dock') { if (!st.dock.includes(prod.rum)) st.dock.push(prod.rum); }
   else if (prod.typ === 'evig') { if (!st.evigt.includes(prod.sak)) st.evigt.push(prod.sak); if (prod.sak === 'motorbat' && g) { g.bat = 'motor'; g.save?.(); } }
+  else if (prod.typ === 'husdjur') { if (!st.husdjur.includes(prod.id)) st.husdjur.push(prod.id); }   // (Pet mode hämtar djuret – kopdjur.js)
   st.logg.push({ t: new Date().toISOString().slice(0, 16), id: prod.id });
   if (st.logg.length > 100) st.logg.shift();
   spara();
@@ -181,7 +194,7 @@ export async function kopaOnske(A, id, oid) {
 async function kopa(A, prod) {
   const P = plugin();
   if (!P || !prod || upptagen) return;
-  if ((prod.typ === 'bostad' && agerBostad(prod.hem)) || (prod.typ === 'dock' && agerDock(prod.rum)) || (prod.typ === 'evig' && agerEvig(prod.sak))) { toast($t('Den är redan din.')); return; }
+  if ((prod.typ === 'bostad' && agerBostad(prod.hem)) || (prod.typ === 'dock' && agerDock(prod.rum)) || (prod.typ === 'evig' && agerEvig(prod.sak)) || (prod.typ === 'husdjur' && agerHusdjur(prod.id))) { toast($t('Den är redan din.')); return; }
   upptagen = true;
   if (prod.typ !== 'onske') { flik = flikFor(prod); if (arOppen()) rita(A, prod.id); }   // (köpet från App Store-sidan: visa varans flik)
   st8((s) => s.kopStart(prod.sku));
@@ -216,6 +229,7 @@ export async function aterstall(A, { tyst = false } = {}) {
       if (p?.typ === 'bostad' && !tx.revocationDate && !st.bostader.includes(p.hem)) { st.bostader.push(p.hem); n++; }
       if (p?.typ === 'dock' && !tx.revocationDate && !st.dock.includes(p.rum)) { st.dock.push(p.rum); n++; }   // 🌳 rummen följer med Apple-kontot
       if (p?.typ === 'evig' && !tx.revocationDate && !st.evigt.includes(p.sak)) { st.evigt.push(p.sak); n++; }   // 🔑 båten, stugan, årskortet
+      if (p?.typ === 'husdjur' && !tx.revocationDate && !st.husdjur.includes(p.id)) { st.husdjur.push(p.id); n++; }   // 🐴 djuren följer med Apple-kontot
     }
     if (n) spara();
     if (!tyst) { toast(n ? $t`${n} köp återställda.` : $t('Allt du köpt finns redan här.'), n ? 'good' : ''); if (arOppen()) rita(A); }
@@ -270,7 +284,7 @@ let flik = null;
 // «Köpet där man ser varan» (apprapporten p4/p6, 22 dec): öppnas Butiken från en vara i spelet (villan hos Bostadsbyrån,
 // ❤️-saldot i Pet mode, skylten i djuraffären) står just de varorna först i sin flik, med en gul ram. Spelaren tryckte själv.
 let visa = [], rulla = false;
-const flikFor = (p) => p.typ;
+const flikFor = (p) => (p.typ === 'husdjur' ? 'djur' : p.typ);   // (de särskilda djuren står i fliken Djur)
 export function openButik(A, o = {}) {
   if (!butikFinns()) { toast($t('Butiken finns i appen Pixelcity.')); return; }
   let sparad = null;
@@ -297,7 +311,7 @@ function rita(A, laddar = null, fel = false) {
   const g = A.game, st = las();
   if (!FLIKAR.some((f) => f.id === flik)) flik = 'djur';
   const rad = (p) => {
-    const din = (p.typ === 'bostad' && st.bostader.includes(p.hem)) || (p.typ === 'dock' && st.dock.includes(p.rum)) || (p.typ === 'evig' && st.evigt.includes(p.sak));
+    const din = (p.typ === 'bostad' && st.bostader.includes(p.hem)) || (p.typ === 'dock' && st.dock.includes(p.rum)) || (p.typ === 'evig' && st.evigt.includes(p.sak)) || (p.typ === 'husdjur' && st.husdjur.includes(p.id));
     const pris = priser?.[p.sku]?.pris || '';
     const knapp = din ? `<span class="ok">${$t('✓ Din')}</span>`
       : `<button class="btn btn-small kop-knapp ${pris && !laddar ? 'btn-go' : ''}" data-kop="${p.id}" ${!pris || laddar ? 'disabled' : ''}>${laddar === p.id ? $t('Köper …') : pris || (fel ? '–' : '…')}</button>`;

@@ -152,6 +152,40 @@ const PRODUKTER = [
     tr: ['Altın Kalp', 'Dileği sıranın en başına koyar.'], vi: ['Trái tim vàng', 'Đưa điều ước lên đầu hàng chờ.'],
     ptbr: L(['Coração de ouro', 'Põe um desejo no início da fila.']) } });
 }
+// 🐴🦜🌸 särskilda djur (spelet, apprapportens s8, 2026-12-22): ENGÅNGSKÖP (kop.js typ 'husdjur') – djuret flyttar in i
+// Pet mode, följer Apple-kontot och hämtas igen om det försvunnit, men ges aldrig två gånger (js/pets/kopdjur.js).
+// Pris 29 kr som Djurparkens årskort. En granskningsbild per djur (app/store/iap/djur-*-sv.png, tools: kopdjur-test SHOTS).
+{
+  const NOT = 'Main menu → "Pet mode" → adopt the first pet (free) → in the pet shop, walk to the "Pet corner" (Djurhörnan): a small sign "Special pets" under the hearts counter opens the Shop on the "🐾 Pets" tab with the three pets first (also: shopping-bag button in the top bar → "🐾 Pets"). Each is a NON-CONSUMABLE: after the purchase the pet moves into the player\'s Pet mode home with its items. It is tied to the Apple account: "Restore Purchases" brings it back (e.g. after a new game), but it is never given twice. The pets cannot be adopted with hearts and are not sold anywhere else. No pop-ups or purchase prompts in the game (kids app, 4+).';
+  const D = (id) => `D:/GamesProjects/snabbfilen/app/store/iap/djur-${id}-sv.png`;
+  PRODUKTER.push({ namn: 'Ponnyn Pärla', sku: SKU + 'djur.ponny', typ: 'NON_CONSUMABLE', pris: 29, bild: D('ponny'), review: NOT, loc: {
+    sv: ['Ponnyn Pärla', 'En egen ponny med stall i Pet mode.'], en: ['Pearl the Pony', 'Your own pony with a stable in Pet mode.'],
+    es: ['La poni Perla', 'Tu propio poni con establo en Pet mode.'], de: ['Pony Perle', 'Dein eigenes Pony mit Stall im Pet mode.'],
+    fr: ['Perle la ponette', 'Ton poney à toi avec écurie dans Pet mode.'], pl: ['Kucyk Perła', 'Własny kucyk ze stajnią w Pet mode.'],
+    it: ['La pony Perla', 'Il tuo pony con stalla in Pet mode.'], pt: ['A pónei Pérola', 'O teu pónei com estábulo no Pet mode.'],
+    nl: ['Pony Parel', 'Je eigen pony met stal in Pet mode.'], nb: ['Ponnien Perle', 'Din egen ponni med stall i Pet mode.'],
+    da: ['Ponyen Perle', 'Din egen pony med stald i Pet mode.'], id: ['Kuda Poni Mutiara', 'Poni milikmu dengan kandang di Pet mode.'],
+    tr: ['Midilli İnci', "Pet mode'da ahırıyla kendi midillin."], vi: ['Ngựa Pony Ngọc Trai', 'Ngựa pony riêng có chuồng trong Pet mode.'],
+    ptbr: ['A pônei Pérola', 'Seu próprio pônei com estábulo no Pet mode.'] } });
+  PRODUKTER.push({ namn: 'Hyacintaran Kapten', sku: SKU + 'djur.ara', typ: 'NON_CONSUMABLE', pris: 29, bild: D('ara'), review: NOT, loc: {
+    sv: ['Hyacintaran Kapten', 'En blå ara som lär sig nya ord i Pet mode.'], en: ['Captain the Hyacinth Macaw', 'A blue macaw that learns words in Pet mode.'],
+    es: ['Guacamayo jacinto Capitán', 'Un guacamayo azul que aprende palabras.'], de: ['Hyazinthara Kapitän', 'Ein blauer Ara, der neue Wörter lernt.'],
+    fr: ["Capitaine l'ara hyacinthe", 'Un ara bleu qui apprend des mots.'], pl: ['Ara hiacyntowa Kapitan', 'Niebieska ara, która uczy się słów.'],
+    it: ["Capitano l'ara giacinto", "Un'ara blu che impara nuove parole."], pt: ['Arara-azul Capitão', 'Uma arara azul que aprende palavras.'],
+    nl: ['Hyacinthara Kapitein', 'Een blauwe ara die woordjes leert.'], nb: ['Hyasintaraen Kaptein', 'En blå ara som lærer nye ord i Pet mode.'],
+    da: ['Hyacintaraen Kaptajn', 'En blå ara, der lærer nye ord i Pet mode.'], id: ['Makau Hyacinth Kapten', 'Makau biru yang belajar kata di Pet mode.'],
+    tr: ['Sümbül Ara Kaptan', "Pet mode'da kelime öğrenen mavi bir ara."], vi: ['Vẹt Lam Thuyền Trưởng', 'Chú vẹt xanh học từ mới trong Pet mode.'],
+    ptbr: ['Arara-azul Capitão', 'Uma arara azul que aprende palavras.'] } });
+  PRODUKTER.push({ namn: 'Blomstersköldpaddan Blomma', sku: SKU + 'djur.skoldpadda', typ: 'NON_CONSUMABLE', pris: 29, bild: D('skoldpadda'), review: NOT, loc: {
+    sv: ['Blomstersköldpaddan Blomma', 'En sköldpadda med blommor på skalet.'], en: ['Flower the Blossom Tortoise', 'A tortoise with flowers on its shell.'],
+    es: ['La tortuga florida Flor', 'Una tortuga con flores en el caparazón.'], de: ['Blumenschildkröte Blume', 'Eine Schildkröte mit Blumen auf dem Panzer.'],
+    fr: ['Fleur la tortue fleurie', 'Une tortue avec des fleurs sur sa carapace.'], pl: ['Kwiecisty żółw Kwiatek', 'Żółw z kwiatami na skorupie.'],
+    it: ['La tartaruga Fiore', 'Una tartaruga con i fiori sul guscio.'], pt: ['A tartaruga Flor', 'Uma tartaruga com flores na carapaça.'],
+    nl: ['Bloemschildpad Bloem', 'Een schildpad met bloemen op het schild.'], nb: ['Blomsterskilpadden Blomst', 'En skilpadde med blomster på skjoldet.'],
+    da: ['Blomsterskildpadden Blomst', 'En skildpadde med blomster på skjoldet.'], id: ['Kura-kura Bunga', 'Kura-kura dengan bunga di cangkangnya.'],
+    tr: ['Çiçekli Kaplumbağa', 'Kabuğunda çiçekler olan bir kaplumbağa.'], vi: ['Rùa Hoa Bông Hoa', 'Chú rùa có hoa trên mai trong Pet mode.'],
+    ptbr: ['A tartaruga Flor', 'Uma tartaruga com flores no casco.'] } });
+}
 // Carl 2026-12-02: "kolla så vi har alla köp på alla språk appen finns på". De tio första produkterna fick bara åtta
 // språk – resten ligger i asc-iap-fler-sprak.json. Brasilien (pt-BR) får den portugisiska texten.
 {

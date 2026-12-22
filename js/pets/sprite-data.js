@@ -76,6 +76,8 @@ export const SPECIES = {
       { id: 'ara', namn: $t('Röd ara'), pris: 3500, beskr: $t('Röd, gul och blå – och pratar gärna tillbaka.'), c: 0xd83a30, c2: 0xf2c83a, c3: 0x2f6ad0 },
       { id: 'blagul', namn: $t('Blågul ara'), pris: 3800, beskr: $t('Blå rygg och solgul mage.'), c: 0x2f7ad8, c2: 0xf2c83a, c3: 0x1f4a98 },
       { id: 'gron', namn: $t('Grön papegoja'), pris: 2800, beskr: $t('Grön med röda vingpennor. Härmar dörrklockan.'), c: 0x4aa83a, c2: 0xd83a30, c3: 0x2f6a2a },
+      // 🦜 engångsköpet djur-ara (js/pets/kopdjur.js): finns inte i Djurhörnan (kop), lär sig fler ord ju närmare ni står varandra
+      { id: 'hyacint', kop: 'djur-ara', namn: $t('Hyacintara'), pris: 3800, beskr: $t('Koboltblå med gula ringar runt ögonen. Lär sig ett nytt ord varje gång ni kommer varandra närmare.'), c: 0x3550c0, c2: 0x4a6ad8, c3: 0x26389a, ring: 0xf2c83a, stor: 1.12 },
     ],
   },
   fisk: {
@@ -91,6 +93,15 @@ export const SPECIES = {
     breeds: [
       { id: 'gron', namn: $t('Landsköldpadda'), pris: 900, beskr: $t('Tar det lugnt och blir hur gammal som helst.'), c: 0x5a8a3a, c2: 0x9ab850, c3: 0xcdb26a },
       { id: 'brun', namn: $t('Brun sköldpadda'), pris: 950, beskr: $t('Brunt skal med gula rutor.'), c: 0x8a6a3a, c2: 0xb8a060, c3: 0xe0c880 },
+      // 🌸 engångsköpet djur-skoldpadda (js/pets/kopdjur.js): finns inte i Djurhörnan (kop)
+      { id: 'blomster', kop: 'djur-skoldpadda', namn: $t('Blomstersköldpadda'), pris: 950, beskr: $t('En landsköldpadda med blommor på skalet. Tar det lugnt och älskar maskrosor.'), c: 0x4f8a48, c2: 0xa8b860, c3: 0xe8d090, blom: 0xf28ab0, blom2: 0xc89af0, mitt: 0xffe070, stor: 1.1 },
+    ],
+  },
+  // 🐴 PONNYN – bara som engångsköpet djur-ponny (js/pets/kopdjur.js), inte i Djurhörnan. Målas av sma-djur.js.
+  ponny: {
+    id: 'ponny', sma: true, namn: $t('Ponny'), plural: $t('Ponnyer'), unge: $t('Föl'), ung: $t('Ung ponny'), vuxen: $t('Ponny'), ljud: $t('Gnägg!'),
+    breeds: [
+      { id: 'shetland', kop: 'djur-ponny', namn: $t('Shetlandsponny'), pris: 6000, beskr: $t('Liten och lurvig med ljus man och vita strumpor. Älskar morötter och att bli borstad.'), c: 0xc8844a, c2: 0xf4e4c0, c3: 0xfaf4ea, mule: 0xe6c8b4 },
     ],
   },
   capybara: {

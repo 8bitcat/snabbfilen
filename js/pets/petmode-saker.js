@@ -17,7 +17,8 @@ import { FORMER_D, SAKER_D } from './saker-fler-d.js';
 import { FORMER_E, SAKER_E } from './saker-fler-e.js';
 import { FORMER_F, SAKER_F } from './saker-fler-f.js';
 import { FORMER_G, SAKER_G } from './saker-fler-g.js';     // 🛝 lekplatsen     // 🚂 tågbanan
-import { FORMER_H, SAKER_H } from './hjartpynt.js';       // 💕 Alla hjärtans dag: hjärtgosedjuret (gåva, säljs inte)
+import { FORMER_H, SAKER_H } from './saker-fler-h.js';     // 🐴 till de engångsköpta djuren (kopdjur.js)
+import { FORMER_H as FORMER_HJ, SAKER_H as SAKER_HJ } from './hjartpynt.js';       // 💕 Alla hjärtans dag: hjärtgosedjuret (gåva, säljs inte)
 import { $t } from '../core/i18n.js';
 import { TOYS, toyNamn, toyFrame } from '../data/toys.js';   // 🥟 dumplings och squishys ur leksaksaffären
 
@@ -206,7 +207,7 @@ export const AVDELNINGAR = [
 export const ART_GRUPP = {
   hund: 'H', rav: 'H', varg: 'H', katt: 'K', kanin: 'G', hamster: 'G', marsvin: 'G', ekorre: 'GC', igelkott: 'G', iller: 'G', surikat: 'G',
   undulat: 'F', papegoja: 'F', fisk: 'V', skoldpadda: 'TB', salamander: 'TB', groda: 'TB', orm: 'T', kameleont: 'TC',
-  capybara: 'SB', minigris: 'S', alpacka: 'S', miniren: 'S', utter: 'B', baver: 'B', anka: 'B', pingvin: 'B', koala: 'C', minipanda: 'C', tvattbjorn: 'CB',
+  capybara: 'SB', minigris: 'S', alpacka: 'S', miniren: 'S', utter: 'B', baver: 'B', anka: 'B', pingvin: 'B', koala: 'C', minipanda: 'C', tvattbjorn: 'CB', ponny: 'S',
 };
 // små djur som ryms i smådjursprylarna (hjul, rör, små hus)
 const LISTA = [];
@@ -398,7 +399,7 @@ S('gard', 'grotta', $t('Berggrotta'), 'stengrotta', { c: 0x7a7a82 }, 30, 'gomma'
 S('gard', 'gran', $t('Gran i kruka'), 'trad', { c: GRN2, typ: 'gran' }, 35, 'pynt', 'SBC');
 
 // fler saker (Carl 2026-12-02: "dubblera antalet saker du kan köpa … många fler, inte fler av samma sak")
-for (const [F2, L2] of [[FORMER_A, SAKER_A], [FORMER_B, SAKER_B], [FORMER_C, SAKER_C], [FORMER_D, SAKER_D], [FORMER_E, SAKER_E], [FORMER_F, SAKER_F], [FORMER_G, SAKER_G], [FORMER_H, SAKER_H]]) {
+for (const [F2, L2] of [[FORMER_A, SAKER_A], [FORMER_B, SAKER_B], [FORMER_C, SAKER_C], [FORMER_D, SAKER_D], [FORMER_E, SAKER_E], [FORMER_F, SAKER_F], [FORMER_G, SAKER_G], [FORMER_H, SAKER_H], [FORMER_HJ, SAKER_HJ]]) {
   for (const k of Object.keys(F2)) { if (FORMER[k]) throw new Error('dubbel form: ' + k); FORMER[k] = F2[k]; }
   for (const rad of L2) S(...rad);
 }

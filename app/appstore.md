@@ -239,6 +239,31 @@ Display name / description (en): «Silver Heart» – «Moves a wish up the queu
 (en: «🥇 Move up») på ett önskemål i 💌 Önskemål → Kön på startsidan. App Privacy: Purchase History (App Functionality,
 inte kopplad, ingen spårning) tillsammans med Other User Content för önskemålen.
 
+### Särskilda djur i Pet mode (tre nya produkter, 2026-12-22 – apprapportens s8, självuppdatering, ingen ny appversion behövs)
+
+Apprapportens s8 «Nya djur som engångsköp». Papegoja och sköldpadda kan redan adopteras med hjärtan, så köpen är tre
+NYA, särskilda djur som inte går att få på annat sätt: ponnyn Pärla (ny art), hyacintaran Kapten och
+blomstersköldpaddan Blomma. Engångsköp (Non-Consumable) som följer Apple-kontot (Återställ köp, och tyst vid varje
+start), sparas i `snabbfilen_kop.husdjur`. Djuret flyttar in i Pet mode med sina saker och flyttar in igen om det har
+försvunnit, men ges aldrig två gånger (`js/pets/kopdjur.js`). Syns bara i Butikens 🐾 Djur-flik och som en tyst skylt
+«Särskilda djur» i Djurhörnan i djuraffären. Pris 29 kr (som Djurparkens årskort).
+
+| Reference Name | Product ID | Type | Pris |
+|---|---|---|---|
+| Ponnyn Pärla | `io.eightbitcat.pixelcity.djur.ponny` | Non-Consumable | 29 kr |
+| Hyacintaran Kapten | `io.eightbitcat.pixelcity.djur.ara` | Non-Consumable | 29 kr |
+| Blomstersköldpaddan Blomma | `io.eightbitcat.pixelcity.djur.skoldpadda` | Non-Consumable | 29 kr |
+
+Display name / description (sv · en): «Ponnyn Pärla» – «En egen ponny med stall i Pet mode.» · «Pearl the Pony» –
+«Your own pony with a stable in Pet mode.» / «Hyacintaran Kapten» – «En blå ara som lär sig nya ord i Pet mode.» ·
+«Captain the Hyacinth Macaw» – «A blue macaw that learns words in Pet mode.» / «Blomstersköldpaddan Blomma» – «En
+sköldpadda med blommor på skalet.» · «Flower the Blossom Tortoise» – «A tortoise with flowers on its shell.»
+Alla 15 språken (sv, en, es, de, fr, pl, it, pt, pt-BR, nl, nb, da, id, tr, vi) står i `app/tools/asc-iap.mjs`.
+Granskningsbild per köp (1242×2208): `app/store/iap/djur-ponny-sv.png`, `djur-ara-sv.png`, `djur-skoldpadda-sv.png`
+(git ignorerar `app/store/`). Review Notes (en) står i asc-iap.mjs: Pet mode → djuraffären → Djurhörnan → skylten
+«Special pets», eller påsen i övre raden → «🐾 Pets». `node app/tools/asc-iap.mjs allt` lägger upp produkterna,
+sedan **Add for Review** med nästa inskick. App Privacy: oförändrat (Purchase History finns redan).
+
 ### Rum i Dockskåpet (2026-11-23 – spelet v0.172.0, ingen ny appversion behövs)
 
 Första köpbara rummet i lekläget 🧸 Dockskåpet (Carl 2026-11-22: "det ska även finnas ingame purchables för
