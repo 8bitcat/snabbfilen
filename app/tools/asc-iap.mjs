@@ -133,7 +133,7 @@ const PRODUKTER = [
   const BILD = 'D:/GamesProjects/snabbfilen/app/store/iap/onske-sv.png';
   const NOT = 'Start screen (main menu) → "💌 Wishes" (bottom, next to "More games") → tab "Queue" → tap "🥇 Move up" on a wish (also shown on your own wish after sending one in the "Wish" tab) → "Silver Heart" or "Gold Heart" with StoreKit prices. Consumables: the chosen wish gets a silver or gold heart, which moves it up in the shared wish queue, and the developer is notified to prioritize building it. The StoreKit 2 transaction (jwsRepresentation) is verified on our server. Shown only in the iOS app, only when the player opens Wishes – never as a pop-up.';
   const L = (pt) => pt;
-  PRODUKTER.push({ namn: 'Silverhjärta', sku: SKU + 'onske.silver', typ: 'CONSUMABLE', pris: 9, bild: BILD, review: NOT, loc: {
+  PRODUKTER.push({ namn: 'Silverhjärta', sku: SKU + 'onske.silver', typ: 'CONSUMABLE', pris: 9, usd: 3.99, bild: BILD, review: NOT, loc: {
     sv: ['Silverhjärta', 'Ett önskemål går före vanliga hjärtan.'], en: ['Silver Heart', 'Moves a wish ahead of regular hearts.'],
     es: ['Corazón de plata', 'Un deseo pasa delante de corazones normales.'], de: ['Silberherz', 'Rückt einen Wunsch vor die normalen Herzen.'],
     fr: ["Cœur d'argent", 'Un souhait passe devant les cœurs normaux.'], pl: ['Srebrne serce', 'Przesuwa życzenie przed zwykłe serca.'],
@@ -142,7 +142,7 @@ const PRODUKTER = [
     da: ['Sølvhjerte', 'Rykker et ønske foran almindelige hjerter.'], id: ['Hati Perak', 'Menaikkan keinginan di atas hati biasa.'],
     tr: ['Gümüş Kalp', 'Dileği normal kalplerin önüne geçirir.'], vi: ['Trái tim bạc', 'Đưa điều ước lên trước tim thường.'],
     ptbr: L(['Coração de prata', 'Um desejo passa à frente de corações normais.']) } });
-  PRODUKTER.push({ namn: 'Guldhjärta', sku: SKU + 'onske.guld', typ: 'CONSUMABLE', pris: 29, bild: BILD, review: NOT, loc: {
+  PRODUKTER.push({ namn: 'Guldhjärta', sku: SKU + 'onske.guld', typ: 'CONSUMABLE', pris: 29, usd: 4.99, bild: BILD, review: NOT, loc: {
     sv: ['Guldhjärta', 'Sätter ett önskemål först i kön.'], en: ['Gold Heart', 'Puts a wish first in the queue.'],
     es: ['Corazón de oro', 'Pone un deseo el primero de la cola.'], de: ['Goldherz', 'Setzt einen Wunsch an die Spitze.'],
     fr: ["Cœur d'or", 'Met un souhait en tête de la file.'], pl: ['Złote serce', 'Stawia życzenie na początku kolejki.'],
@@ -151,6 +151,17 @@ const PRODUKTER = [
     da: ['Guldhjerte', 'Sætter et ønske først i køen.'], id: ['Hati Emas', 'Menaruh keinginan di depan antrean.'],
     tr: ['Altın Kalp', 'Dileği sıranın en başına koyar.'], vi: ['Trái tim vàng', 'Đưa điều ước lên đầu hàng chờ.'],
     ptbr: L(['Coração de ouro', 'Põe um desejo no início da fila.']) } });
+  // 💎 (Carl 2026-12-22: «lägg till diamanthjärta för 9.99$», och guld 4,99 $ / silver 3,99 $): först i kön, före guld.
+  // Priserna sätts i dollar med USA som basland (usd), Apple räknar om till andra valutor.
+  PRODUKTER.push({ namn: 'Diamanthjärta', sku: SKU + 'onske.diamant', typ: 'CONSUMABLE', pris: 99, usd: 9.99, bild: BILD, review: NOT.replace('"Silver Heart" or "Gold Heart"', '"Silver Heart", "Gold Heart" or "Diamond Heart"').replace('a silver or gold heart', 'a silver, gold or diamond heart'), loc: {
+    sv: ['Diamanthjärta', 'Sätter ett önskemål allra först i kön.'], en: ['Diamond Heart', 'Puts a wish at the very top of the queue.'],
+    es: ['Corazón de diamante', 'Pone un deseo lo primero de todo en la cola.'], de: ['Diamantherz', 'Setzt einen Wunsch ganz an die Spitze.'],
+    fr: ['Cœur de diamant', 'Met un souhait tout en haut de la file.'], pl: ['Diamentowe serce', 'Stawia życzenie na samym początku kolejki.'],
+    it: ['Cuore di diamante', 'Mette un desiderio in cima a tutta la coda.'], pt: ['Coração de diamante', 'Põe um desejo no topo da fila.'],
+    nl: ['Diamanten hart', 'Zet een wens helemaal vooraan in de rij.'], nb: ['Diamanthjerte', 'Setter et ønske aller først i køen.'],
+    da: ['Diamanthjerte', 'Sætter et ønske allerførst i køen.'], id: ['Hati Berlian', 'Menaruh keinginan paling depan antrean.'],
+    tr: ['Elmas Kalp', 'Dileği sıranın en en başına koyar.'], vi: ['Trái tim kim cương', 'Đưa điều ước lên đầu hàng chờ nhất.'],
+    ptbr: L(['Coração de diamante', 'Põe um desejo no topo da fila.']) } });
 }
 // 🐴🦜🌸 särskilda djur (spelet, apprapportens s8, 2026-12-22): ENGÅNGSKÖP (kop.js typ 'husdjur') – djuret flyttar in i
 // Pet mode, följer Apple-kontot och hämtas igen om det försvunnit, men ges aldrig två gånger (js/pets/kopdjur.js).
@@ -300,11 +311,12 @@ if (cmd === 'allt') {
     // priset: Sverige som basland, Apples prispunkt närmast vårt pris
     const sched = await tyst404(call('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`));
     if (!sched?.data) {
-      const pts = await alla(`/v2/inAppPurchases/${id}/pricePoints?filter[territory]=SWE&limit=200`);
-      const pt = pts.map((p) => ({ id: p.id, pris: +p.attributes.customerPrice })).sort((a, b) => Math.abs(a.pris - P.pris) - Math.abs(b.pris - P.pris))[0];
+      const land = P.usd ? 'USA' : 'SWE', mal = P.usd || P.pris;
+      const pts = await alla(`/v2/inAppPurchases/${id}/pricePoints?filter[territory]=${land}&limit=200`);
+      const pt = pts.map((p) => ({ id: p.id, pris: +p.attributes.customerPrice })).sort((a, b) => Math.abs(a.pris - mal) - Math.abs(b.pris - mal))[0];
       if (!pt) throw new Error(`inga prispunkter för ${P.sku}`);
-      await call('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, baseTerritory: { data: { type: 'territories', id: 'SWE' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p0}' }] } } }, included: [{ type: 'inAppPurchasePrices', id: '${p0}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] });
-      console.log(`  + pris ${pt.pris} kr${pt.pris !== P.pris ? ` (närmaste Apple-pris till ${P.pris})` : ''}`);
+      await call('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, baseTerritory: { data: { type: 'territories', id: land } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p0}' }] } } }, included: [{ type: 'inAppPurchasePrices', id: '${p0}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] });
+      console.log(`  + pris ${pt.pris} ${P.usd ? '$' : 'kr'}${pt.pris !== mal ? ` (närmaste Apple-pris till ${mal})` : ''}`);
     }
     // alla länder, även nya
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
@@ -315,6 +327,18 @@ if (cmd === 'allt') {
   }
   console.log('--- läget nu:');
   for (const iap of await befintliga()) console.log(await status(iap));
+}
+if (cmd === 'nytt-pris') {   // node asc-iap.mjs nytt-pris <del av produkt-ID> – BYTER priset på en vara som finns till P.usd (USA basland), från i dag.
+  // Bara när Carl uttryckligen bett om prisändringen (regeln: ändra aldrig pris på ett köp som är ute utan Carls ord). Carl 22 dec: guld 4,99 $, silver 3,99 $.
+  const filt = process.argv[3] || '___', list = await befintliga();
+  for (const P of PRODUKTER.filter((p) => p.usd && p.sku.includes(filt))) {
+    const iap = list.find((x) => x.attributes.productId === P.sku); if (!iap) { console.log('finns inte än:', P.sku); continue; }
+    const pts = await alla(`/v2/inAppPurchases/${iap.id}/pricePoints?filter[territory]=USA&limit=200`);
+    const pt = pts.map((p) => ({ id: p.id, pris: +p.attributes.customerPrice })).sort((a, b) => Math.abs(a.pris - P.usd) - Math.abs(b.pris - P.usd))[0];
+    const fore = (await status(iap)).pris;
+    await call('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: iap.id } }, baseTerritory: { data: { type: 'territories', id: 'USA' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p0}' }] } } }, included: [{ type: 'inAppPurchasePrices', id: '${p0}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] });
+    console.log(`✓ ${P.sku}: ${fore} → ${pt.pris} $ (USA) · nu: ${(await status(iap)).pris}`);
+  }
 }
 if (cmd === 'skicka') {   // node asc-iap.mjs skicka <del av produkt-ID> – skicka varor som är READY_TO_SUBMIT till granskning (efter 1.3 går det utan ny appversion)
   const filt = process.argv[3] || '___';
