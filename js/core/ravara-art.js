@@ -264,20 +264,18 @@ const ART = {
     P.px(1, 8, PAL.citron[1]); P.px(10, 3, PAL.citron[2]); P.px(10, 2, PAL.citron[1]);
   },
   lime: (P) => {
-    // en hel lime bakom och en halv framför (skal, vit kant, ljusgröna klyftor)
-    piece(P, (T) => { ball(T, 7.2, 4.6, 3.6, 3.2, PAL.lime, { rot: -0.3, seed: 7, shine: 2, tex: (x, y, u, w, v, l) => (hash(x, y, 9) > 0.84 && l < 0.85 ? v - 0.1 : v) }); T.px(10, 2, PAL.lime[1]); });
-    piece(P, (T) => {
-      for (let y = 3; y < 12; y++) for (let x = 0; x < 9; x++) {
-        const dx = x + 0.5 - 4.5, dy = y + 0.5 - 7.5, d = Math.hypot(dx / 3.5, dy / 3.5);
-        if (d > 1) continue;
-        const spoke = [Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6].some((a) => Math.abs(dx * Math.sin(a) - dy * Math.cos(a)) < 0.5);
-        let c;
-        if (d > 0.82) c = tone(PAL.lime, 0.4 - dx * 0.05 - dy * 0.05, x, y);
-        else if (d > 0.66 || (spoke && d > 0.15)) c = 0xeef8d4;
-        else c = tone(PAL.lime, 0.8 - dx * 0.04 - dy * 0.05, x, y);
-        T.px(x, y, c);
-      }
-    });
+    // en halv lime med snittet framåt: grönt skal (syns också som en kant bakom), vit kant, klyftor med vita ekrar
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
+      const dx = x + 0.5 - 5.6, dy = y + 0.5 - 5.8, d = Math.hypot(dx / 4.6, dy / 4.5);
+      if (d > 1) { if (ell(x, y, 6.4, 6.6, 4.6, 4.5) <= 1) P.px(x, y, tone(PAL.lime, 0.22 - (x - 6) * 0.02, x, y)); continue; }
+      const spoke = [0, Math.PI / 3, Math.PI * 2 / 3].some((a) => Math.abs(dx * Math.sin(a) - dy * Math.cos(a)) < 0.5);
+      let c;
+      if (d > 0.84) c = tone(PAL.lime, 0.42 - dx * 0.05 - dy * 0.05, x, y);
+      else if (d > 0.7 || d < 0.15 || (spoke && d > 0.15)) c = 0xf2fae0;
+      else c = tone(PAL.lime, 0.66 - dx * 0.04 - dy * 0.04, x, y);
+      P.px(x, y, c);
+    }
+    P.px(3, 4, PAL.lime[4]);
   },
   druva: (P) => {
     const G = [[3.4, 4.2], [6.1, 3.9], [8.7, 4.3], [2.4, 6.6], [5, 6.5], [7.6, 6.6], [3.8, 8.8], [6.4, 8.9], [5.1, 10.6]];
@@ -340,7 +338,7 @@ const ART = {
       if (top <= 1) {
         let c;
         if (top > 0.78) c = 0xd8e8a0;
-        else if (top < 0.3) c = (x + y) % 2 ? 0xe8b868 : 0xfff0c8;
+        else if (top < 0.3) c = (x + y) % 2 ? 0xb87838 : 0xf4d8a0;
         else c = tone(MELK, 0.86 - (x - 6) * 0.04 - (y - 5) * 0.06 - top * 0.25, x, y);
         P.px(x, y, c);
       } else if (dome <= 1 && y > 5) {
@@ -492,27 +490,27 @@ const ART = {
     // två tortillabröd: det undre syns som en kant, det övre platt och runt med bruna stekfläckar
     const disc = (T, cx, cy, s, spots) => {
       for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
-        const f = ell(x, y, cx, cy, 5.1, 3.1), e = ell(x, y - 1, cx, cy, 5.1, 3.1);
+        const f = ell(x, y, cx, cy, 5.2, 2.6), e = ell(x, y - 1, cx, cy, 5.2, 2.6);
         if (f <= 1) {
           const v = 0.86 - (x + 0.5 - cx) * 0.05 - (y + 0.5 - cy) * 0.07 - f * 0.1;
           T.px(x, y, spots && hash(x >> 1, y, s) > 0.8 && f < 0.75 ? (hash(x, y, s + 1) > 0.5 ? PAL.tortilla[0] : 0xb88a48) : tone(PAL.tortilla, v, x, y));
         } else if (e <= 1) T.px(x, y, tone(PAL.tortilla, 0.32 - (x - cx) * 0.03, x, y));
       }
     };
-    piece(P, (T) => disc(T, 6.4, 7.2, 1, false));
-    piece(P, (T) => disc(T, 5.6, 5.6, 3, true));
+    piece(P, (T) => disc(T, 6.4, 7.6, 1, false));
+    piece(P, (T) => disc(T, 5.6, 5.8, 3, true));
   },
   pasta: (P) => {
-    // ett knippe spaghetti på snedden: fem strån i olika längd, ett blått pappersband om mitten
+    // ett knippe spaghetti på snedden: fem strån i olika längd (raka ränder), ett blått pappersband om mitten
     for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
-      const s = x + y - 10, k = 10 - y;                         // strå s (0..4), steg k längs knippet
+      const k = 10 - y, s = x - 1 - (k >> 1);                 // steg k längs knippet, strå s (0..4)
       if (s < 0 || s > 4) continue;
-      const k0 = [1, 0, 1, 0, 2][s], k1 = [8, 9, 8, 9, 7][s];
+      const k0 = [1, 0, 0, 1, 2][s], k1 = [9, 10, 9, 10, 8][s];
       if (k < k0 || k > k1) continue;
-      if (k >= 4 && k <= 5) { P.px(x, y, s === 0 ? BLUE[4] : tone(BLUE, 0.72 - s * 0.1, x, y)); continue; }
+      if (k >= 4 && k <= 5) { P.px(x, y, s === 0 ? BLUE[4] : tone(BLUE, 0.74 - s * 0.1, x, y)); continue; }
       P.px(x, y, s === 0 ? PAL.pasta[4] : s === 4 ? PAL.pasta[1] : s & 1 ? PAL.pasta[2] : PAL.pasta[3]);
     }
-    P.px(5, 6, 0xffffff);
+    P.px(3, 6, 0xffffff);
   },
   ris: (P) => {
     // en påse ris: svetsad tandad överkant, röd påse, ett fönster där de vita kornen syns
@@ -634,7 +632,7 @@ const SH = {
   tomat: ['.sss.', 'sfcfs', 'fcfcf'],                      // tomatklyfta med kärnor
   citrus: ['.sss.', 'swwws', 'fwfwf'],                     // apelsinklyfta: skal, vit kant, klyftor
   slant: ['.rrr.', 'rfcfr', '.rrr.', '.sss.'],             // en skiva (morot, banan, citron) med kant under
-  kiwi: ['.gsg.', 'ggcgg', '.gsg.', '.bbb.'],             // kiwiskiva: kärnor runt den ljusa mitten, brunt skal under
+  kiwi: ['.gggg.', 'gsccsg', '.gggg.', '.bbbb.'],         // kiwiskiva: svarta kärnor vid den ljusa mitten, brunt skal under
   hjul: ['.rrr.', 'rfcfr', '.rrr.'],                       // citrusskiva / bananslant utan kant
   ring: ['.aaaaa.', 'b.....b', 'b.....b', '.ccccc.'],     // lökring
   strimla: ['ssss.', '.ffff'],                             // paprikastrimla
@@ -642,7 +640,7 @@ const SH = {
   champ: ['.bbb.', 'bcccb', '.cdc.', '..c..'],             // champinjonskiva
   bona: ['.ab', 'acb', 'bc.'],
   bacon: ['aaaa', 'ffff', 'bbbb'],
-  skiva: ['.cc.', 'cffc', 'cflc', 'cffc', 'cccc'],         // brödskiva
+  skiva: ['.cccc.', 'cffffc', 'cfhflc', 'cffffc', '.cccc.'],   // brödskiva: skorpa runt, ljus inkråm med hål
 };
 const LAY = [[6, 1], [1, 1], [8, 4], [3, 4]];              // fyra bitar: bakre raden först
 const LAY3 = [[7, 2], [1, 2], [4, 4]];
@@ -664,7 +662,7 @@ const CHOP = {
   banan: (P) => bits(P, SH.hjul, { r: 0xf4e0a0, f: 0xfff8dc, c: 0xc0a058 }, [[6, 1], [1, 2], [8, 4], [3, 4], [5, 3]]),
   morot: (P) => bits(P, SH.slant, { r: PAL.morot[2], f: PAL.morot[3], c: PAL.morot[4], s: PAL.morot[1] }, LAY),
   aubergine: (P) => bits(P, SH.slant, { r: PAL.aubergine[3], f: 0xf4e8c4, c: 0xc8b078, s: PAL.aubergine[1] }, LAY),
-  kiwi: (P) => bits(P, SH.kiwi, { g: PAL.kiwi[3], s: 0x2a1a10, c: 0xf4f0c8, b: KIWIS[1] }, LAY),
+  kiwi: (P) => bits(P, SH.kiwi, { g: PAL.kiwi[3], s: 0x2a1a10, c: 0xf4f0c8, b: KIWIS[1] }, [[6, 1], [1, 1], [4, 3]]),
   druva: (P) => bits(P, ['.rr.', 'rffr', '.rr.'], { r: PAL.druva[2], f: 0xe0c8e8 }, [[6, 1], [2, 2], [8, 4], [4, 4]]),
   lok: (P) => bits(P, SH.ring, { a: 0xfff8e8, b: 0xf0e4c8, c: 0xd8c8a0 }, [[5, 0], [1, 1], [3, 3]]),
   rodlok: (P) => bits(P, SH.ring, { a: PAL.rodlok[3], b: PAL.rodlok[2], c: 0xe8d0e0 }, [[5, 0], [1, 1], [3, 3]]),
@@ -672,7 +670,7 @@ const CHOP = {
   champ: (P) => bits(P, SH.champ, { b: 0x9a8468, c: 0xf6ecd8, d: 0xd8ccb4 }, LAY3),
   bacon: (P) => bits(P, SH.bacon, { a: PAL.bacon[2], f: FAT[3], b: PAL.bacon[1] }, LAYT),
   bonor: (P) => bits(P, SH.bona, { a: PAL.bonor[4], b: PAL.bonor[2], c: PAL.bonor[1] }, [[6, 1], [2, 2], [9, 3], [4, 4], [7, 4]]),
-  brod: (P) => bits(P, SH.skiva, { c: PAL.brod[2], f: 0xf0dcb0, l: 0xfaf0d8 }, [[1, 1], [4, 1], [7, 1]]),
+  brod: (P) => bits(P, SH.skiva, { c: PAL.brod[2], f: 0xf0dcb0, l: 0xfaf0d8, h: 0xd8b880 }, [[5, 1], [1, 2]]),
   avokado: (P) => tarn(P, PAL.avokado[4], PAL.avokado[3], PAL.avokado[2]),
   melon: (P) => tarn(P, MELK[4], MELK[3], MELK[1], ['ttt', 'ffs', 'ggs']),
   vmelon: (P) => tarn(P, 0xff9a90, PAL.vmelon[2], PAL.vmelon[1], ['ttt', 'fks', 'ffs']),
