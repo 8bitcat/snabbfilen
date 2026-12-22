@@ -11,6 +11,7 @@ import { CITY, ALL_BUILDINGS, DISTRICTS, RIVER, BRIDGES, PARK_LAYOUT, PATHS, LOT
   footprint, doorCenter, baseOf, buildingById } from './map.js';
 import { openModal, closeModal, esc } from '../core/ui.js';
 import { SMALL, ctxText, textW, hash } from '../core/floor-pix.js';
+import { STRANDPLATS } from '../strand/vagen.js';   // 🏖️ Pixelstranden vid kajens västra ände
 import { clock } from '../game.js';
 import { $t } from '../core/i18n.js';
 
@@ -256,7 +257,7 @@ export function openCityMap(A, { mode = 'karta', select = null } = {}) {
   const at = (wx, wy) => ({ left: (wx / MAP_K - MX0) * css + 'px', top: (wy / MAP_K) * css + 'px' });
   // ikonerna: en knapp vid varje dörr
   const btns = new Map();
-  for (const b of ALL_BUILDINGS) {
+  for (const b of [...ALL_BUILDINGS, STRANDPLATS]) {
     if (!b.icon) continue;
     const dc = doorCenter(b), el = document.createElement('button');
     el.className = 'cm-ic' + (b.enter && !openNow(b, g) ? ' shut' : '');
