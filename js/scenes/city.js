@@ -24,6 +24,7 @@ import { drawTruck, TRUCK_RECT } from '../core/truck-art.js';               // �
 import { openTruck, truckOppen, truckNamn } from '../core/foretag.js';
 import { makeLookRich } from '../core/people.js';
 import { $t, money } from '../core/i18n.js';
+import { bjud, ladorAttBjuda, tipsNu } from '../core/bjuda.js';   // 🍽️ bjud folk i staden på en matlåda (matlagningsrapporten s2)
 import { tomtelandetOppet } from '../tomtelandet/karta.js'; // 🎅 tomtebussen går bara under jultiden
 import { openNyarsbordet } from '../core/nyar.js';          // 🎆 nyårsbordet på torget (js/city/nyarsfest.js)
 import { openHjartan } from '../core/hjartan.js';            // 💕 hjärtbordet på torget (js/city/hjartfest.js)
@@ -402,6 +403,32 @@ export function makeCity(A) {
       closeModal();
       play('coin');
       toast($t`${m.icon} Mums! ${m.namn} – slå dig ner vid borden.`, 'good');
+    }));
+  }
+  // 🍽️ Bjud på mat (js/core/bjuda.js): man pratar med någon (första trycket) – trycker man på samma person igen medan
+  // hen står kvar och man har matlådor i kylskåpet väljer man en låda, och personen säger något om maten.
+  // Tipset om det andra trycket visas de första gångerna (g.bjudTips).
+  let senastPratat = null;
+  function pratat(who) {
+    senastPratat = { p: who, t: performance.now() };
+    if (tipsNu(g)) setTimeout(() => toast($t('🍱 Tryck på personen igen för att bjuda på en matlåda.')), 1400);
+  }
+  const kanBjuda = (who) => !!(senastPratat && senastPratat.p === who && performance.now() - senastPratat.t < 9000 && !who.gone && !who.hidden && ladorAttBjuda(g).length);
+  function openBjud(who) {
+    senastPratat = null;
+    S.life.holdFor?.(who, 20, walker.px, walker.py);   // (hen väntar medan man väljer)
+    const rows = ladorAttBjuda(g).map(({ id, n, r }) => `<div class="prow"><span style="font-size:28px;text-align:center">${r.icon}</span>
+        <span class="nm">${esc(r.name)} ×${n}</span>
+        <button class="btn btn-small btn-gold" data-bjudlada="${id}">${$t('🍽️ Bjud')}</button></div>`).join('');
+    const dlg = openModal($t('🍱 Bjud på mat'), `<p style="font-size:var(--f2);margin-top:0">${$t('Vilken matlåda vill du bjuda på?')}</p><div class="plist">${rows}</div>`,
+      [{ label: $t('Inte nu'), onClick: () => { closeModal(); S.life.slapp?.(who); } }]);
+    dlg.querySelectorAll('[data-bjudlada]').forEach((btn) => (btn.onclick = () => {
+      const r = bjud(g, S.life.vemAv?.(who) || 'folk', btn.dataset.bjudlada);
+      closeModal();
+      if (!r.ok) { S.life.slapp?.(who); return; }
+      play('ok');
+      S.life.bjudSvar?.(who, r.rad, walker.px, walker.py);
+      toast($t('😋 Du bjöd på en matlåda!') + (r.glad ? ` +${r.glad} 😊` : ''), 'good');
     }));
   }
   const homeHere = (b) => (b.homes || []).includes(g.home);
@@ -1174,12 +1201,13 @@ export function makeCity(A) {
       if (who) {
         const turn = () => { if (!sitting) { const dx = who.x - walker.px, dy = who.y - walker.py; walker.dir = Math.abs(dx) > Math.abs(dy) * 1.6 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; } };
         const d = Math.hypot(who.x - walker.px, who.y - walker.py);
-        if (d < 64) { S.life.talkTo(who, walker.px, walker.py); turn(); return; }
+        if (d < 64 && kanBjuda(who)) { turn(); openBjud(who); return; }   // 🍽️ andra trycket: bjud på en matlåda
+        if (d < 64) { S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who); return; }
         if (sitting) standUp();
         S.life.holdFor(who, Math.min(6, d / 40 + 1), walker.px, walker.py);
         walker.walkTo(who.x + (walker.px < who.x ? -14 : 14), who.y + 2, () => {
           if (who.gone || who.hidden || Math.hypot(who.x - walker.px, who.y - walker.py) > 60) return;
-          S.life.talkTo(who, walker.px, walker.py); turn();
+          S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who);
         });
         return;
       }

@@ -39,12 +39,13 @@ import { foto } from '../core/fotolage.js';   // 📸 fotoläget (js/core/foto.j
 import { drawPerson } from '../core/people.js';
 import { openAvatarEditor, avatarTagColors } from '../core/avatar.js';
 import { Pix, SMALL, ctxText, textW, text, mix, mul, css, hash, bayer } from '../core/floor-pix.js';
-import { openModal, closeModal, toast } from '../core/ui.js';
+import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { foodOf, ravaraOf, receptOf, tradgardOf, katalogOf, functionOf, viewOf, rotStates, knownKind, fmt, MAX_STORAGE, MAX_PER_ROOM } from '../game.js';
 import { openKok } from './kok.js'; // spisen och receptboken
 import { openMusik, stopHemMusik, SPELARE } from '../core/hemmusik.js'; // musik hemma
 import { createFestRoom, festHere } from '../core/fest.js'; // 🎉 fest hemma
 import { createBarnRoom } from '../core/barn-rum.js'; // 👶 barnet hemma (del s7, js/core/barn.js)
+import { bjud, hemmaAttBjuda } from '../core/bjuda.js'; // 🍽️ bjud barnet på en matlåda (matlagningsrapporten s2)
 import { play } from '../core/sound.js';
 import { worldFolksHere, worldMyEmote } from '../net/world.js';
 import { FRAMES } from '../data/frames.js';
@@ -1316,6 +1317,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       fest: () => festRoom.debug(),   // 🎉 gästernas lägen, skräpet, festbordet (tools/fest-test.mjs)
       festMess: () => festRoom.messAt(),
       barn: () => barnRoom.debug(),   // 👶 tools/barn-test.mjs
+      fridge: () => openFridge(A),   // 🧊 kylskåpet direkt (tools/bjuda-test.mjs)
       // figuren i sängen som bild (för testerna: finns avatarens hudfärg på kudden?)
       sleeperArtFor: (d, look, covered = true) => { const a = sleeperArt(look || A.avatar.look, d, covered); return a ? { img: a.img, flip: a.flip, head: a.head } : null; },
       sleeperArt: (covered = true) => { const b = findBed(seq?.key || bedFor); if (!b) return null; const d = b.k === 'madrass' ? { k: 'madrass' } : decoList()[b.decoIdx]; return sleeperArt(A.avatar.look, d, covered)?.img || null; },
@@ -2913,11 +2915,12 @@ function openFridge(A) {
   }).join('');
   // matlådorna från storkok och megakok: värm och ät
   const lador = Object.entries(g.matlador || {}).filter(([id, n]) => n > 0 && receptOf(id));
+  const hemma = A.visitTarget ? [] : hemmaAttBjuda(g);   // 🍽️ barnet hemma och vaket: bjud på en matlåda
   const ladRows = lador.map(([id, n]) => {
     const r = receptOf(id);
     return `<div class="prow"><span style="font-size:28px;text-align:center">${r.icon}</span>
       <span class="nm">${r.name} ×${n}<br><small class="sp">${$t`matlåda · +${g.portionFill(id)} mätthet`}</small></span>
-      <button class="btn btn-small btn-go" data-lada="${id}">${$t('♨️ Värm & ät')}</button></div>`;
+      <span class="pbtns">${hemma.map((h, i) => `<button class="btn btn-small btn-gold" data-ladbjud="${id}" data-vem="${i}">${esc($t`🍽️ Bjud ${h.namn}`)}</button>`).join('')}<button class="btn btn-small btn-go" data-lada="${id}">${$t('♨️ Värm & ät')}</button></span></div>`;
   }).join('');
   const body = items.length || rava.length || lador.length
     ? `<p style="font-size:var(--f2);margin-top:0">${$t('Mätthet:')} <b>${Math.round(g.hunger)}/100</b></p>${lador.length ? `<h3 style="margin:10px 0 4px">${$t('🍱 Matlådor')}</h3><div class="plist">${ladRows}</div>` : ''}${items.length ? `<div class="plist">${items.map(([id, n]) => {
@@ -2942,5 +2945,12 @@ function openFridge(A) {
   dlg.querySelectorAll('[data-lada]').forEach((b) => (b.onclick = () => {
     const res = A.game.eatMatlada(b.dataset.lada);
     if (res) { play('ok'); toast(`♨️ ${res.recipe.icon} ${$t`${res.recipe.name} – precis lika gott i dag! +${res.fill} mätthet`}${res.glad ? `, +${res.glad} 😊` : ''}`, 'good'); openFridge(A); }
+  }));
+  dlg.querySelectorAll('[data-ladbjud]').forEach((b) => (b.onclick = () => {
+    const h = hemma[+b.dataset.vem], r = h && bjud(A.game, h.vem, b.dataset.ladbjud);
+    if (!r?.ok) return;
+    play('ok'); toast($t`😋 ${h.namn} smakade: «${r.rad}»` + (r.glad ? ` +${r.glad} 😊` : ''), 'good');
+    try { window.dispatchEvent(new CustomEvent('barn-sag', { detail: r.rad })); } catch { /* ok */ }
+    openFridge(A);
   }));
 }

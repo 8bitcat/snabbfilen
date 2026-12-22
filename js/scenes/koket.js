@@ -16,12 +16,13 @@
 // Klockan står still här inne; Game.cook räknar tiden, råvarorna (× portionerna), matlådorna och
 // kockvanan när man är klar. Avbryter man går inget åt.
 import { Pix, SMALL, ctxText, textW, mix, mul, hash, bayer, css } from '../core/floor-pix.js';
-import { openModal, closeModal, toast } from '../core/ui.js';
+import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { receptOf, ravaraOf, portionOf, KOCK_TITLAR } from '../game.js';
 import { ravaraIcon, choppedBits, ravaraPal } from '../core/ravara-art.js';
 import { dishCanvas, dishFood, DW, DH, GARN, garnIcon, garnAt } from './kok.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
+import { bjud, hemmaAttBjuda } from '../core/bjuda.js';   // 🍽️ bjud någon på maten (matlagningsrapporten s2)
 
 const FW = 384, FH = 216;
 
@@ -1563,17 +1564,31 @@ export function makeKoket(A) {
     if (!res.ok) { toast(res.msg || $t('Något gick fel i köket.'), 'bad'); A.go('room'); return; }
     const gGlad = garn ? g.garnera(R.id, garn) : 0;
     const titel = KOCK_TITLAR[res.niva - 1];
+    const hemma = hemmaAttBjuda(g);   // 🍽️ barnet hemma (vaket, inte i skolan) kan bjudas på maten
     openModal($t`${R.icon} ${R.name} – smaklig måltid!`, `<div class="kok-res">${'<canvas class="kok-dish" data-dish="' + R.id + '" width="' + DW * 3 + '" height="' + DH * 3 + '"></canvas>'}
       <p style="font-size:var(--f2);margin-top:0">${$t`Du åt en portion: <b>+${res.fill} mätthet</b>${res.glad ? `, <b>+${res.glad} 😊</b>` : ''}${res.energi ? `, <b>+${res.energi} ⚡</b>` : ''}.`}</p>
       ${res.vecka ? `<p class="kok-vecka-res">${res.vecka.glad ? $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet och +${res.vecka.glad} 😊 extra!` : $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet extra!`}</p>` : ''}
       ${gGlad ? `<p style="font-size:var(--f2)">${$t`🌿 Snyggt garnerat: <b>+${gGlad} 😊</b>`}</p>` : ''}
-      ${res.lador ? `<p style="font-size:var(--f2)">${$t`🍱 <b>${res.lador} matlådor</b> står i kylskåpet – värm och ät när du vill!`}</p>` : ''}
+      ${res.lador ? `<p style="font-size:var(--f2)" data-lador>${$t`🍱 <b>${res.lador} matlådor</b> står i kylskåpet – värm och ät när du vill!`}</p>` : ''}
+      ${hemma.length ? `<p class="kok-bjud" style="font-size:var(--f2)">${hemma.map((h, i) => `<button type="button" class="btn btn-small btn-gold" data-bjud="${i}">${esc($t`🍽️ Bjud ${h.namn}`)}</button>`).join(' ')}</p>` : ''}
       ${res.overflow ? `<p style="font-size:var(--f2)" class="bad">${$t`Kylen var full – ${res.overflow} portioner fick inte plats.`}</p>` : ''}
       <p style="font-size:var(--f2)">👩‍🍳 ${res.betterNow ? `${$t`Du blir bättre på ${R.name.toLowerCase()}: ${'★'.repeat(res.stars)}!`} ` : ''}${res.nyNiva ? $t`<b>Ny kocknivå: ${titel}!</b>` : $t`Kocknivå: ${titel}`}</p></div>`,
     [{ label: $t('🍽️ Tack för maten!'), cls: 'btn-go', onClick: () => { closeModal(); A.go('room'); } }], { closable: false });
     const cv = document.querySelector('#modal canvas[data-dish]');
     if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(dishCanvas(R.id, garn), 0, 0, DW, DH, 0, 0, cv.width, cv.height); }
     if (res.nyNiva) play('fanfare');
+    // 🍽️ Bjud: en matlåda av rätten går åt om storkoket gav några, annars delar ni på portionen
+    let lador = res.lador | 0;
+    document.querySelectorAll('#modal [data-bjud]').forEach((b) => (b.onclick = () => {
+      const h = hemma[+b.dataset.bjud], lada = lador > 0 && (g.matlador?.[R.id] | 0) > 0;
+      const r = bjud(g, h.vem, R.id, { lada });
+      if (!r.ok) return;
+      if (lada) { lador--; const el = document.querySelector('#modal [data-lador]'); if (el) { if (lador) el.innerHTML = $t`🍱 <b>${lador} matlådor</b> står i kylskåpet – värm och ät när du vill!`; else el.remove(); } }
+      play('ok'); b.disabled = true; b.textContent = `✓ ${h.namn}`;
+      const sv = document.createElement('small'); sv.className = 'sp'; sv.textContent = ` 😋 «${r.rad}»`; b.after(sv);   // (svaret står kvar i rutan)
+      toast($t`😋 ${h.namn} smakade: «${r.rad}»` + (r.glad ? ` +${r.glad} 😊` : ''), 'good');
+      try { window.dispatchEvent(new CustomEvent('barn-sag', { detail: r.rad })); } catch { /* ok */ }
+    }));
   }
   function askAbort() {
     if (finished) return;

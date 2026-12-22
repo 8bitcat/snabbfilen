@@ -3888,6 +3888,16 @@ export function createLife(env, traffic, props) {
     },
     talkTo,
     holdFor,
+    // 🍽️ bjud på mat (js/core/bjuda.js): vem personen är (barn, kostymfolk, granne i villaområdet eller folk) och
+    // svaret i pratbubblan – personen står kvar och tittar på en medan hen säger det
+    vemAv: (p) => (p.look.kid ? 'kid' : p.suit ? 'kostym' : p.x >= X_VILLA - 10 ? 'granne' : 'folk'),
+    bjudSvar(p, text, fx, fy) {
+      p.lastSaid = text;
+      p.talk = { text, t: 2.6 + text.length * 0.06 };
+      holdFor(p, 0, fx, fy);
+      (p.leader || p).hold = p.talk.t + 0.8;   // (står kvar medan hen säger det – inte längre)
+    },
+    slapp: (p) => { const lead = p.leader || p; lead.hold = Math.min(lead.hold || 0, 0.4); },   // (gå vidare nu)
     cheer,
     // (v5) samtalen mellan figurerna (tools/samtal-test.mjs)
     samtal: () => samtalAktiva.map((S) => ({ a: S.a.id, b: S.b.id, i: S.i, n: S.lines.length, lines: [...S.lines], klar: !!S.slut })),

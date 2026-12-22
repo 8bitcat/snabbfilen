@@ -807,6 +807,7 @@ export class Game {
     this.veckoReceptDag = 0;              // ⭐ speldagen då veckans recept senast gav sin bonus (en gång om dagen)
     this.matlador = {};                   // matlådor i kylskåpet: recept-id -> antal (storkok/megakok)
     this.garnering = {};                  // senaste garneringen per rätt: recept-id -> 'persilja' | 'citron' | 'bar' | 'basilika' (kok.js GARN)
+    this.bjudTips = 0;                    // 🍽️ hur många gånger tipset «tryck igen för att bjuda» visats i staden (js/core/bjuda.js)
     this.odling = {};                     // trädgårdarna per bostad: { beds: [null | { g, dag, v, vat, torr, vissen }], trad: { skord } }
     this.toys = {};                       // köpta leksaker (Leksakslådan): id -> antal
     this.edu = {};                        // Pixelhögskolan: kurs-id -> { lect, day, tenta, tentaDay, klar }
@@ -952,6 +953,7 @@ export class Game {
         g.matlador = {}; for (const [k, v] of Object.entries(p.matlador && typeof p.matlador === 'object' ? p.matlador : {})) if ((v | 0) > 0) g.matlador[k] = Math.min(MAX_MATLADOR, v | 0);
         // garneringen per rätt (gamla sparfiler: ingen); en okänd garnering från en nyare version följer med orörd
         g.garnering = {}; for (const [k, v] of Object.entries(p.garnering && typeof p.garnering === 'object' ? p.garnering : {})) if (typeof v === 'string' && /^[a-z]{1,16}$/.test(v)) g.garnering[k] = v;
+        g.bjudTips = Math.max(0, Math.min(99, p.bjudTips | 0));
         // trädgårdarna: bäddar med okänd gröda (från en nyare version) följer med orörda
         g.odling = {};
         for (const [home, gd] of Object.entries(p.odling && typeof p.odling === 'object' ? p.odling : {})) {
