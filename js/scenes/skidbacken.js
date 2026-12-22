@@ -22,9 +22,11 @@ import { fmt } from '../game.js';
 import { drawPerson, makeLook } from '../core/people.js';
 import { skyCanvas } from '../landet/karta.js';
 import { propKit } from '../city/props.js';
-import { TW, TH, S, HALLPLATS, VARMESTUGA, UTHYRNING, TOPPSTUGA, LIFT, LIFTKO, SLALOM, PULKA, TOPPSKYLT, SNOGUBBE, ELD, BANKAR, SNOKANONER, GRANAR, STENAR, SKYLT, SKID_HYRA, PULKA_HYRA, hinder, fjallCanvas, paintGround } from '../skidbacken/karta.js';
+import { TW, TH, S, HALLPLATS, VARMESTUGA, UTHYRNING, TOPPSTUGA, LIFT, LIFTKO, SLALOM, PULKA, TOPPSKYLT, SNOGUBBE, ELD, BANKAR, SNOKANONER, GRANAR, STENAR, SKYLT, SKID_HYRA, PULKA_HYRA, hinder as hinder0, fjallCanvas, paintGround } from '../skidbacken/karta.js';
 import { ritaStuga, ritaRok, ritaLiftstation, ritaLiftstolpe, ritaLina, ritaStol, ritaPort, ritaSnogubbe, ritaEld, ritaSnokanon, ritaGran, ritaSten, ritaToppskylt, ritaSkylt, ritaHallplats, ritaSkidor, ritaPulka, ritaSnorok } from '../skidbacken/deko.js';
 import { $t } from '../core/i18n.js';
+import { sportlovItems, sportlovSpots, sportlovHinder, sportlovAk, sportlovHalsa } from '../skidbacken/sportlov.js';   // ⛷️ sportlovet 15 feb–14 mars
+const hinder = (lage) => [...hinder0(lage), ...sportlovHinder(lage)];
 
 const BUSS = 10, GANG = 62;
 const DALPRAT = [
@@ -59,6 +61,7 @@ export function makeSkidbacken(A) {
   const dusk = () => (hour() >= 18 && hour() < 20) || (hour() >= 5.5 && hour() < 7);
   const rnd = (a, b) => a + Math.random() * (b - a);
   if (!A.attract) { const h = g.glad?.(2, '', 'skidbacken', 2); if (h) setTimeout(() => toast($t`⛷️ Skidbacken – snö, lift och varm choklad! +${h} 😊`, 'good'), 900); }
+  sportlovHalsa(A);
 
   // ---------- folket ----------
   const folk = [0, 1, 2, 3].map((i) => ({ look: { ...makeLook(), kid: i === 1, hat: 'beanie' }, x: 300 + i * 320, y: 480 + (i % 2) * 24, dir: i % 2 ? 'left' : 'right', fart: rnd(14, 22), vila: 0, rad: DALPRAT[i % DALPRAT.length] }));
@@ -131,6 +134,7 @@ export function makeSkidbacken(A) {
     sista = { typ: 'slalom', portar: k.portar, tid: +tid };
     toast((k.portar >= 9 ? $t`⛷️ ALLA NIO PORTARNA på ${tid} s! Skidpatrullen applåderar.` : $t`⛷️ ${k.portar} av 9 portar på ${tid} s.`) + (h ? ` +${h} 😊` : ''), k.portar >= 6 ? 'good' : '');
     play(k.portar >= 9 ? 'fanfare' : 'ok');
+    sportlovAk(A, 'slalom');
   }
   // ---------- pulkan ----------
   function startPulka() {
@@ -153,6 +157,7 @@ export function makeSkidbacken(A) {
     const h = g.glad?.(2, $t('Pulkaåk'), 'pulka', 2) || 0;
     sista = { typ: 'pulka' };
     toast($t('🛷 Pulkan stannar i en snödriva. Snö i kragen – och du skrattar!') + (h ? ` +${h} 😊` : ''), 'good');
+    sportlovAk(A, 'pulka');
   }
   // ---------- stugorna ----------
   function uthyrningen() {
@@ -187,6 +192,7 @@ export function makeSkidbacken(A) {
     { id: 'snogubbe', r: [SNOGUBBE.x - 14, SNOGUBBE.y - 50, SNOGUBBE.x + 14, SNOGUBBE.y + 2], go: [SNOGUBBE.x + 18, SNOGUBBE.y + 4], label: $t('SNÖGUBBEN'), act: () => toast($t('⛄ Snögubben Gösta har stått här sedan oktober. Moroten byts varje måndag.')) },
     { id: 'eld', r: [ELD.x - 14, ELD.y - 24, ELD.x + 14, ELD.y + 6], go: [ELD.x, ELD.y + 14], label: $t('ELDEN – VÄRM HÄNDERNA'), act: () => { const h = g.glad?.(1, $t('Värme vid elden'), 'skideld', 1) || 0; g.energy = Math.min(100, (g.energy || 0) + 4); toast($t('🔥 Du håller händerna över elden. Vantarna ångar. +4 ⚡') + (h ? ` +${h} 😊` : ''), 'good'); } },
     { id: 'skylt', r: [SKYLT.x - 30, SKYLT.y - 48, SKYLT.x + 30, SKYLT.y], go: [SKYLT.x + 14, SKYLT.y + 6], label: $t('SKIDBACKEN'), act: () => toast($t('⛷️ SKIDBACKEN – hyr skidor eller pulka, ta liften upp och åk ner. Värmestugan har choklad. Bussen hem står här.')) },
+    ...sportlovSpots(A),
   ] : lage === 'topp' ? [
     { id: 'slalomstart', r: [SLALOM.start.x - 24, SLALOM.start.y - 40, SLALOM.start.x + 24, SLALOM.start.y + 2], go: [SLALOM.start.x, SLALOM.start.y - 8], label: har.skidor ? $t('SLALOMSTARTEN – KÖR!') : $t('SLALOMSTARTEN (SKIDOR KRÄVS)'), act: startSlalom },
     { id: 'pulkastart', r: [PULKA.start.x - 24, PULKA.start.y - 40, PULKA.start.x + 24, PULKA.start.y + 2], go: [PULKA.start.x, PULKA.start.y - 8], label: har.pulka ? $t('PULKABACKEN – ÅK!') : $t('PULKABACKEN (PULKA KRÄVS)'), act: startPulka },
@@ -246,6 +252,7 @@ export function makeSkidbacken(A) {
       for (const b of pulkabarn) items.push({ fy: b.y, draw: () => { ritaPulka(ctx, b.x, b.y); drawPerson(ctx, b.x, b.y - 4, b.look, 'down', 5); } });
       for (const o of folk) if (syns(o.x)) items.push({ fy: o.y, draw: () => drawPerson(ctx, o.x, o.y, o.look, o.dir, o.vila <= 0 ? WALK_SEQ[Math.floor(t * 8.5 + o.x) % 4] : 0) });
       items.push(...folkDrawables(A, t));
+      items.push(...sportlovItems(ctx, t));   // ⛷️ målbågen, tältet och vimplarna under sportlovet
       if (lage === 'dal' || lage === 'topp') { const me = selfDrawable(A, walker, t, { folksHere: worldFolksHere(A).length }); items.push({ fy: me.fy, draw: () => { me.draw(ctx); if (har.skidor) ritaSkidor(ctx, walker.px, walker.py, 0, true); else if (har.pulka) ritaPulka(ctx, walker.px, walker.py, true); } }); }
       if (lage === 'slalom' || lage === 'pulka') items.push({ fy: pos().y + 0.1, draw: () => ritaAkareSelf(ctx) });
       items.sort((a, b) => a.fy - b.fy).forEach((d) => d.draw(ctx));
@@ -308,6 +315,7 @@ export function makeSkidbacken(A) {
       sikta: () => { if (!ski) return false; const po = SLALOM.portar[ski.nasta]; if (!po) return false; ski.x = po.x; ski.mal = null; return true; },
       tick: (sec) => { for (let k = 0; k < sec * 30; k++) updLiv(1 / 30); },
       sista: () => sista,
+      folk: () => folk,   // (eventbilderna, app/tools/event-snap-sportlov.mjs: folket flyttas ur bilden)
     },
   };
 }

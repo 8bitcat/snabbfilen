@@ -68,6 +68,8 @@ export const WARDROBE_ACC = [
   // 🎆 nyårsbordet på torget (js/core/nyar.js): gratis under nyårsfesten 28 dec–2 jan. gava = säljs inte i någon butik,
   //    räknas inte bland butikens plagg och kommer inte i presenter – den man har hämtat ligger kvar i garderoben.
   { id: 'hat-nyar', slot: 'hat', look: { hat: 'nyar' }, name: $t('Glitter\u00adpartyhatt'), price: 0, dept: 'unisex', icon: '🥳', gava: 'nyar', colors: { cap: '#2d3a8c' } },
+  // ⛷️ sportlovsutmaningen i Skidbacken (js/skidbacken/sportlov.js): gåvan efter tre åk 15 feb–14 mars – säljs aldrig (gava)
+  { id: 'hat-sportlov', slot: 'hat', look: { hat: 'sportlov' }, name: $t('Sportlovs\u00admössa'), price: 0, dept: 'unisex', icon: '⛷️', gava: 'sportlov', colors: { cap: '#2a5ad0' } },
 
   // ---- glasögon ----
   { id: 'glasses-round', slot: 'glasses', look: { glasses: 'round' }, name: $t('Runda glasögon'), price: 150, dept: 'unisex', icon: '👓', legacy: 'glasses:round' },
