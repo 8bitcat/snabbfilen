@@ -22,8 +22,9 @@ import { petStore } from '../pets/sim.js';
 import { frisyrById } from '../pets/trim.js';
 import { klinikBonus } from './shop-djurklinik.js';   // 🩺 hälsokoll/vaccin senaste veckan = extra hälsopoäng
 import { $t } from '../core/i18n.js';
-import { tavla, affisch, anslagstavla, vaggklocka, eluttag, brandslackare, ritaLampsken, ritaKrukvaxt, ritaVattenautomat } from '../tassbacken/inne-kit.js';   // 🧰 inredningen (v0.134)
+import { tavla, anslagstavla, vaggklocka, eluttag, brandslackare, ritaLampsken, ritaKrukvaxt, ritaVattenautomat } from '../tassbacken/inne-kit.js';   // 🧰 inredningen (v0.134)
 import { PENNOR, FARGER } from '../tassbacken/hus.js';
+import { utstResultat, hoppPoang, utstHall, visaTopplista, tavlaRader, ritaTavlaRader } from '../pets/utstvecka.js';   // 🏆 veckans djurutställning (s6)
 
 const W = 640, H = 216, WALL_Y = 70;
 const DOOR = { x0: 14, x1: 46 };
@@ -33,6 +34,7 @@ const RING = { x: 372, y: 152, rx: 92, ry: 34 };
 const DOMARBORD = { x: 332, y: 86, w: 80 };
 const PRIS = { x: 494, y: 90, w: 56 };
 const LAKTARE = { x0: 562, x1: 636 };
+const TOPP = { x: 412, y: 34, w: 78, h: 33 };           // 🏆 tavlan med veckans topplista (js/pets/utstvecka.js)
 export const ANMALAN = 100;
 export const PRISPENGAR = [400, 200, 100];
 export const BIS_PENGAR = 500;
@@ -59,6 +61,7 @@ const GUNILLA_SAY = [
   $t('Ett tips: gå till trimmaren först! En nygjord frisyr ger mest poäng för pälsen.'),
   $t('Ett djur som blir klappat och lekt med varje dag samarbetar bäst i ringen.'),
   $t('Kaninerna tävlar i hoppning – tryck precis innan hindret!'),
+  $t('Ditt bästa resultat varje vecka kommer med på topplistan på väggen. De tio bästa får en veckopokal!'),
 ];
 
 // ================= poängen (ren funktion – testerna räknar på den) =================
@@ -217,7 +220,7 @@ function paintBg() {
   [[0xf0c030, 0xfff0a0], [0xc8ccd4, 0xf4f6f8], [0xc06a2a, 0xe8a060], [0xd8343c, 0xf07a7a], [0x3a7bd5, 0x8ab8f0], [0x46a35a, 0x9ad87a]].forEach(([c, l], i) => { const rx = 262 + (i % 3) * 22, ry = 40 + Math.floor(i / 3) * 14; for (let a = 0; a < 12; a++) P.px(Math.round(rx + Math.cos(a / 12 * 6.283) * 4), Math.round(ry + Math.sin(a / 12 * 6.283) * 4), a % 2 ? c : l); P.rect(rx - 1, ry - 1, 3, 3, l); P.px(rx, ry, c); P.rect(rx - 2, ry + 4, 2, 5, c); P.rect(rx + 1, ry + 4, 2, 5, c); P.px(rx - 2, ry + 8, mul(c, 0.7)); P.px(rx + 2, ry + 8, mul(c, 0.7)); });
   ram(P, 340, 42, 64, 24, ZINK, 0x14283e);
   for (let i = 0; i < 3; i++) { P.rect(344, 46 + i * 6, 3, 3, [0xf0c030, 0xc8ccd4, 0xc06a2a][i]); for (let k = 0; k < 6; k++) P.px(350 + k * 3, 47 + i * 6, k < 4 - i ? 0xf8d860 : 0x3a5a7a); P.rect(390, 46 + i * 6, 10, 3, 0x3a5a7a); for (let k = 0; k < 2; k++) P.px(392 + k * 4, 47 + i * 6, 0xf8d860); }
-  affisch(P, 420, 36, 22, 30, 'show'); affisch(P, 448, 36, 22, 30, 'show');
+  topptavla(P);
   for (let i = 0; i < 4; i++) tavla(P, 496 + i * 14, 50, 12, 12, ['katt', 'hund', 'kanin', 'hjarta'][i], [0xf4c8d0, 0xc8d4f4, 0xf8e4a0, 0xf4f1ea][i], [0xc8a040, 0xe0c060, 0xf0d880, 0xf8e8a0, 0xfff4c0]);
   brandslackare(P, 52, 66); eluttag(P, 250, 62); eluttag(P, 556, 62);
 
@@ -344,6 +347,26 @@ function paintBg() {
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
 }
+// 🏆 tavlan med veckans topplista: träram, guldband med rubriken och en mörkblå tavla (raderna ritas varje bildruta)
+function topptavla(P) {
+  const { x, y, w, h } = TOPP;
+  ram(P, x, y, w, h, TRA, NAVY[1]);
+  // tavlan: mörkblå med svaga radlinjer och lite ljus i övre vänstra hörnet
+  fyll(P, x + 2, y + 10, x + w - 3, y + h - 3, (X, Y) => ((Y - y - 10) % 7 === 6 ? NAVY[0] : X - x + (Y - y) < 18 && (X + Y) % 2 ? NAVY[2] : NAVY[1]));
+  // guldbandet med rubriken
+  fyll(P, x + 2, y + 2, x + w - 3, y + 9, (X, Y) => (Y === y + 2 ? GULD[4] : Y === y + 9 ? GULD[0] : X === x + 2 ? GULD[3] : X === x + w - 3 ? GULD[1] : GULD[2]));
+  let lbl = $t('VECKANS TOPP 10');
+  if (textW(SMALL, lbl) > w - 8) lbl = $t('TOPP 10');
+  const tw = textW(SMALL, lbl), tx = Math.round(x + w / 2 - tw / 2);
+  text(P, SMALL, lbl, tx, y + 4, 0x3a2408);
+  // små pokaler på båda sidor om rubriken när det finns plats
+  if (tx - (x + 3) >= 8) for (const px of [x + 4, x + w - 9]) {
+    P.hl(px, y + 3, 5, GULD[4]); P.rect(px + 1, y + 4, 3, 2, 0xfff8ec); P.px(px + 3, y + 4, GULD[3]); P.px(px, y + 4, GULD[0]); P.px(px + 4, y + 4, GULD[0]);
+    P.px(px + 2, y + 6, GULD[0]); P.hl(px + 1, y + 7, 3, GULD[0]);
+  }
+  // mässingsskruvarna i hörnen
+  for (const [sx, sy] of [[x + 1, y + 1], [x + w - 2, y + 1], [x + 1, y + h - 2], [x + w - 2, y + h - 2]]) { P.px(sx, sy, GULD[3]); }
+}
 function sign(P, lbl, cx, y, bg, fg, big = false) {
   const F = big ? BIG : SMALL, tw = textW(F, lbl), w = tw + 10, x0 = Math.round(cx - w / 2), h = F.h + 5;
   const lj = mix(bg, 0xffffff, 0.35), mo = mul(bg, 0.62);
@@ -378,6 +401,7 @@ export function makeUtstallning(A, opts = {}) {
   const camTarget = () => lockedCam ?? Math.max(0, Math.min(W - VW, walker.px - VW / 2));
   syncView();
   const cam = { x: camTarget() };
+  utstHall(A);   // 🏆 veckans topplista och förra veckans pokal
   const egna = () => (S.pets || []).filter((p) => p && p.species);
   // publiken sitter på läktarens bänkrader (fötterna framför sättet, rumpan på sitsen), några platser står tomma
   const publik = [];
@@ -443,6 +467,7 @@ export function makeUtstallning(A, opts = {}) {
   function avsluta() {
     const R = show.resultat, p = show.pet;
     const b = belona(g, S, p, show.klass, R.plats, R.mitt.tot);
+    b.vecka = utstResultat(A, p, R.mitt.tot, S);   // 🏆 veckans djurutställning
     visaResultat(p.name, KLASSER.find((k) => k.id === show.klass), R.plats, R.alla.map((x) => `${x.du ? `<b>${esc(x.namn)}</b>` : esc(x.namn)}`), R.alla.map((x) => $t`${x.tot} p`), b, R.mitt);
     show = null; lockedCam = null;
   }
@@ -455,6 +480,7 @@ export function makeUtstallning(A, opts = {}) {
     { id: 'burar', r: [BURAR.x0, BURAR.y - 52, BURAR.x0 + BURAR.n * BURAR.w, BURAR.y], go: [BURAR.x0 + 52, BURAR.y + 12], label: $t('DE ANDRA UTSTÄLLARNA'), act: () => { const d = iBurar()[Math.floor(Math.random() * 4)]; talk.say(d.species === 'hund' ? $t('VOFF!') : $t('Mjau!'), () => ({ x: BURAR.x0 + 52, y: BURAR.y - 50 }), 2, { animal: true, silent: true }); toast($t`🏆 ${d.name} tävlar också i dag. Slå ${d.name} om du kan!`); } },
     { id: 'domare', r: [DOMARBORD.x, DOMARBORD.y - 30, DOMARBORD.x + DOMARBORD.w, DOMARBORD.y + 12], go: [DOMARBORD.x + 40, DOMARBORD.y + 22], label: $t('DOMARNA'), act: () => talk.say($t('Vi bedömer pälsen, hälsan, samarbetet och posen. Lycka till!'), () => ({ x: DOMARBORD.x + 40, y: DOMARBORD.y - 30 }), 3.5, { voice: DOMARE[1] }) },
     { id: 'pris', r: [PRIS.x, PRIS.y - 24, PRIS.x + PRIS.w, PRIS.y + 12], go: [PRIS.x + PRIS.w / 2, PRIS.y + 22], label: $t('PRISBORDET'), act: () => toast($t`🏆 Ettan får ${fmt(PRISPENGAR[0])} och en guldpokal, tvåan ${fmt(PRISPENGAR[1])} och silver, trean ${fmt(PRISPENGAR[2])} och brons. Pokalerna ställer du ut hemma!`, 'wrap') },
+    { id: 'topplista', r: [TOPP.x, TOPP.y - 4, TOPP.x + TOPP.w, TOPP.y + TOPP.h + 2], go: [TOPP.x + TOPP.w / 2, WALL_Y + 14], label: $t('VECKANS TOPPLISTA'), act: () => visaTopplista(A) },
     { id: 'laktare', r: [LAKTARE.x0, 30, LAKTARE.x1, WALL_Y + 22], go: [LAKTARE.x0 + 30, WALL_Y + 30], label: $t('LÄKTAREN'), act: () => { play('fanfare'); talk.say($t('HEJA HEJA! 👏'), () => ({ x: LAKTARE.x0 + 36, y: 20 }), 2); } },
   ];
   const spotAt = (x, y) => spots().find((s) => x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
@@ -593,6 +619,7 @@ export function makeUtstallning(A, opts = {}) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(BG, cx, 0, VW, H, cx, 0, VW, H);
       ritaLampsken(ctx, [300, 372, 444], 32, '255,240,200');
+      ritaTavlaRader(ctx, TOPP.x, TOPP.y + 9, TOPP.w, tavlaRader(A), { SMALL, textW, ctxText });   // 🏆 de tre första den här veckan
       const focus = focusSpot();
       // banderollen för dagens klass under takstolarna
       const K = KLASSER.find((k) => k.id === (show?.klass || dagensKlass)), bl = `${K.skylt}`, bw = textW(SMALL, bl) + 12;
@@ -638,6 +665,7 @@ export function makeUtstallning(A, opts = {}) {
       tillPose: () => { if (show && (show.fas === 'in' || show.fas === 'varv')) { show.fas = 'varv'; show.ft = 6.01; } },
       centrera: () => { if (show) show.visare = Math.PI * Math.round(show.visare / Math.PI); },
       tova: () => talk.text?.() ?? null,
+      tavla: () => tavlaRader(A),
     },
   };
 }
@@ -647,7 +675,8 @@ export function visaResultat(namn, K, plats, rader, poang, b, delar = null) {
   const ros = [$t('🥇 1:a plats – blå rosett och guldpokal!'), $t('🥈 2:a plats – röd rosett och silverpokal!'), $t('🥉 3:e plats – gul rosett och bronspokal!')][plats - 1] || $t`${plats}:e plats`;
   const lista = rader.map((r, i) => `<div style="display:flex;justify-content:space-between;font-size:var(--f2)"><span>${i + 1}. ${r}</span><b>${poang[i]}</b></div>`).join('');
   const del = delar ? `<p style="font-size:var(--f2);margin:6px 0 0">${$t`✂️ Päls ${delar.pals} · ❤️ Hälsa ${delar.halsa} · 🤝 Samarbete ${delar.samarbete} · ✨ Pose ${delar.pose}`}</p>` : '';
-  setTimeout(() => openModal(`${K.icon} ${esc(namn)}: ${ros}`, `${b.bis ? `<p style="font-size:var(--f3);margin:0 0 6px;text-align:center"><b>${$t('🏆✨ BEST IN SHOW! ✨🏆')}</b></p>` : ''}${lista}${del}
+  const V = b.vecka, vecka = V ? `<p class="uv-resultat" style="font-size:var(--f2);margin:6px 0 0">${$t`🏆 Veckans djurutställning: ${V.show} + 🧼 ${V.skotsel} + 🎩 ${V.tricks} = <b>${V.p} p</b>`}${V.ny ? ` – ${$t('ditt bästa i veckan!')}` : ` (${$t`ditt bästa i veckan: ${V.bast} p`})`}</p>` : '';
+  setTimeout(() => openModal(`${K.icon} ${esc(namn)}: ${ros}`, `${b.bis ? `<p style="font-size:var(--f3);margin:0 0 6px;text-align:center"><b>${$t('🏆✨ BEST IN SHOW! ✨🏆')}</b></p>` : ''}${lista}${del}${vecka}
     <div style="border-top:3px dashed var(--ink);margin:8px 0"></div>
     <p style="font-size:var(--f2);margin:0">${b.pris ? $t`💰 Prispengar: <b>${fmt(b.pris)}</b>` : $t('Ingen pall den här gången – försök igen i morgon!')}${b.bis ? ` ${$t`+ ${fmt(BIS_PENGAR)} för Best in Show!`}` : ''}${plats <= 3 ? `<br>${$t('🏆 Pokalen ligger i förrådet – ställ ut den hemma med 🛋️ Möblera!')}` : ''}${b.glad ? ` +${b.glad} 😊` : ''}</p>`,
   [{ label: $t('🎉 Härligt!'), cls: 'btn-go', onClick: closeModal }]), 300);
@@ -660,5 +689,6 @@ function efterHopp(A, petId, res) {
   if (!p || !res) return;
   const { plats, alla } = hoppPlacering(g.day, res.fel, res.tid);
   const b = belona(g, S, p, 'kanin', plats);
+  b.vecka = utstResultat(A, p, hoppPoang(res.fel, res.tid), S);   // 🏆 veckans djurutställning
   visaResultat(p.name, KLASSER[2], plats, alla.map((x) => (x.du ? `<b>${esc(p.name)}</b>` : esc(x.namn))), alla.map((x) => $t`${x.fel} fel · ${x.tid.toFixed(1).replace('.', ',')} s`), b);
 }
