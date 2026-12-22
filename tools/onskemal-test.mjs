@@ -154,7 +154,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   await qu(() => !!document.querySelector('#modal [data-guld="a1"]'));
   await q.evaluate(() => document.querySelector('#modal [data-guld="a1"]').click());
   ok(await qu(() => [...document.querySelectorAll('#modal .ow-pris')].length === 2 && [...document.querySelectorAll('#modal .ow-pris')].every((s) => s.textContent === 'kommer snart')), 'appen, köpen granskas hos Apple: «kommer snart» i stället för «…»');
-  ok(await qu(() => [...document.querySelectorAll('#modal [data-guld]')].every((b) => /Lyft med 🥈 \/ 🥇 · kommer snart/.test(b.textContent))), 'appen, köpen granskas: knappen säger «Lyft med 🥈 / 🥇 · kommer snart»');
+  ok(await qu(() => [...document.querySelectorAll('#modal [data-guld]')].every((b) => /Lyft med 🥈 \/ 🥇 · kommer snart/.test(b.textContent.replace(/\s+/g, ' ')))), 'appen, köpen granskas: knappen säger «Lyft med 🥈 / 🥇 · kommer snart»');
   ok(await q.evaluate(() => [...document.querySelectorAll('#modal [data-kopa]')].every((b) => b.disabled)), 'appen, köpen granskas: knapparna går inte att trycka på');
   await ctx3.close();
 }
@@ -194,7 +194,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(await quntil(() => document.querySelectorAll('#modal .ow-kort').length === 3), 'appen: kön visas');
   const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid + ':' + !!k.querySelector('[data-guld]')).join(','));
   ok(knappar.includes('a1:true') && knappar.includes('a2:true') && knappar.includes('a3:false'), `appen: 🥇 🥈 på önskemål i kön och under byggnad, inte på klara (${knappar})`);
-  ok(await quntil(() => /^Lyft med 🥈 12,00 kr \/ 🥇 59,00 kr$/.test(document.querySelector('#modal [data-guld="a1"]')?.textContent.trim() || '')), `appen: knappen säger vad den gör och vad det kostar, med Apples priser («${await QD(() => document.querySelector('#modal [data-guld="a1"]')?.textContent.trim())}»)`);
+  ok(await quntil(() => /^Lyft med 🥈 12,00 kr \/ 🥇 59,00 kr$/.test(document.querySelector('#modal [data-guld="a1"]')?.textContent.replace(/\s+/g, ' ').trim() || '')), `appen: knappen säger vad den gör och vad det kostar, med Apples priser («${await QD(() => document.querySelector('#modal [data-guld="a1"]')?.textContent.trim())}»)`);
   ok(await QD(() => !document.querySelector('#modal .ow-guld')), 'appen: köpen syns först när spelaren trycker (inget fälls ut av sig självt)');
   await QD(() => document.querySelector('#modal [data-guld="a1"]').click());
   ok(await quntil(() => /59,00 kr/.test(document.querySelector('#modal .ow-guld')?.innerText || '') && /12,00 kr/.test(document.querySelector('#modal .ow-guld')?.innerText || '')), 'appen: knappen fäller ut silver- och guldhjärtat med Apples priser');
@@ -280,7 +280,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(ord1 === 'x3,x2,x4,x1,x5,x6', `lyft: ordningen guld, silver, byggs, flest hjärtan, sist klart (${ord1})`);
   const mark = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-mguld]')?.dataset.mguld}/${k.querySelector('[data-msilver]')?.dataset.msilver}`).join(','));
   ok(mark === 'x3:1/0,x2:0/1,x4:0/0,x1:0/0,x5:0/0,x6:3/0', `lyft: märkena 🥇 och 🥈 med antal på varje önskemål (${mark})`);
-  const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-guld]')?.textContent.trim() || '-'}`));
+  const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-guld]')?.textContent.replace(/\s+/g, ' ').trim() || '-'}`));
   ok(knappar.slice(0, 5).every((t) => /:Lyft med 🥈 9,00 kr \/ 🥇 29,00 kr$/.test(t)) && knappar[5] === 'x6:-', `lyft: knappen finns på alla öppna önskemål, också andras, med pris (${knappar.join(' | ')})`);
   ok(await QD(() => !document.querySelector('#modal .ow-guld')), 'lyft: knappen fäller inte ut något av sig själv');
   // silverhjärta på Leos förslag x1

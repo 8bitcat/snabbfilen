@@ -79,8 +79,10 @@ const medalj = (o) => {
 // texten på knappen: vad den gör och vad det kostar (Apples pris i spelarens valuta)
 function lyftText() {
   const ps = onskePris('onske-silver'), pg = onskePris('onske-guld');
-  if (ps && pg) return $t`Lyft med 🥈 ${ps} / 🥇 ${pg}`;
-  return $t('Lyft med 🥈 / 🥇') + (priserSvar ? ` · ${$t('kommer snart')}` : '');
+  // (märket och priset hålls ihop på raden: «🥈 9 kr» bryts aldrig mitt i)
+  const hel = (x) => `<span class="ow-nw">${esc(x)}</span>`, ihop = (t) => t.replace(/(🥈|🥇) /gu, '$1\u00a0');
+  if (ps && pg) return ihop($t`Lyft med 🥈 ${hel(ps)} / 🥇 ${hel(pg)}`);
+  return ihop($t('Lyft med 🥈 / 🥇')) + (priserSvar ? ` · ${$t('kommer snart')}` : '');
 }
 // 🥇🥈 knappen och de två köpen (bara i appen, bara på önskemål som inte är klara eller avslagna – också andras)
 function guldDel(o) {
@@ -278,11 +280,12 @@ function stil() {
 .ow-medalj.noll { opacity: .4; }
 .ow-regel { margin: 2px 0 6px; padding: 3px 7px; background: #fff4c7; border: 2px solid var(--ink); font-size: 15px; line-height: 1.15; }
 .ow-guldknapp { margin-top: 6px; min-height: 44px; min-width: 64px; font-size: var(--f15, 18px); white-space: normal; text-align: left; }
+.ow-kort:not(.ow-granskas):not(.ow-nej) .ow-guldknapp { margin-right: -62px; }   /* (under hjärtknappen: hela kortets bredd) */
 .ow-guld { margin: 6px -62px 0 0; padding: 6px 8px; background: #fff4c7; border: 2px solid var(--ink); }
 .ow-guld p { margin: 0 0 6px; font-size: var(--f15, 18px); line-height: 1.2; }
 .ow-guld small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--f15, 18px); }
 .ow-guldval { display: flex; gap: 6px; flex-wrap: wrap; }
-.ow-pris { white-space: nowrap; }
+.ow-pris, .ow-nw { white-space: nowrap; }
 .ow-guldkop { flex: 1 1 100%; min-width: 0; min-height: 44px; font-size: var(--f15, 18px); white-space: normal; }
 .ow-falt { display: block; margin: 0 0 10px; font-size: var(--f2); }
 .ow-falt span { display: block; font: var(--f2) var(--head); margin-bottom: 3px; letter-spacing: .3px; }
