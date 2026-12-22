@@ -438,6 +438,12 @@ export const HAT_REG = {
     f: [7, ['4.2w4.', '3.wWww3.', '2.h4ol2.', '.hodoodol.', 'hodoodoodl', 'hoodoodool', 'ldldldldld', '10l']],
     s: [8, ['3.2w4.', '2.wWw4.', '2.h3ol2.', '.hodoodol', 'hodoodool', 'hoodoodol', 'ldldldldl', '9l']],
   }),
+  // ⛷️ sportlovsmössan från Skidbacken (js/skidbacken/sportlov.js): toppluva i huvudfärgen med två gula ränder, vit tofs
+  //    och uppvikt kant – gåvan när man åkt ner tre gånger under sportlovet
+  sportlov: hatT($t('Sportlovs\u00admössa'), $n('Mössor'), 5, {
+    f: [7, ['4.2w4.', '3.wWww3.', '2.h4ol2.', '.Gg5gy.', 'h8ol', 'G8gy', 'ldldldldld', '10l']],
+    s: [8, ['3.2w4.', '2.wWw4.', '2.h3ol2.', '.G6gy', 'h7ol', 'G7gy', 'ldldldldl', '9l']],
+  }),
 };
 
 // ---------- glasögon (look.glasses; false = inga, gamla true ⇒ 'square') ----------

@@ -29,6 +29,7 @@ import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { TAGBILAR, BIL_AVST, TAG_FART, RALS_W, RALS_H, ralsSnap, ralsNyckel, ralsBild, tagSig, byggBanor, banPos, banaFor, snapTillBana } from '../pets/petmode-tag.js';
 import { delaSynk, delaAndrad } from '../net/djurdela.js';
 import { dagens as djurDagens, djurdagGjort, oppen, aktiv as djurdagAktiv, visaDjurdag, DAG_IKON, PROM_MAL, onskSvit, dagIdag } from '../pets/djurdag.js';   // 🐾 djurets dag (apprapporten s2)
+import { hjartanAktiv, hjartGjort, hjartVantar, openHjartan } from '../core/hjartan.js'; import { hjartPyntRum } from '../pets/hjartpynt.js';   // 💕 Alla hjärtans dag 10–16 feb
 import { svitNu } from '../core/svit.js';
 import { kanGaUt, koppelSatt } from '../pets/koppel.js';   // 🦮 djuret följer med ut i staden (förslag s4)
 import { hjTryck, hjPlus } from '../pets/petmode-butik.js';   // 🛍️ ❤️-saldot öppnar Butikens hjärtan (apprapporten p4)
@@ -630,7 +631,7 @@ export function makePetmode(A, opts = {}) {
     else if (res.blygt) toast($t`🙈 ${p.namn} är blyg än. Klappa försiktigt tills ni känner varandra.`);
     else if (res.traff) toast($t`💭 Precis det ${p.namn} önskade sig!`, 'good');
     else if (res.gillar && Math.random() < 0.4) toast($t`😊 ${p.namn} tycker extra mycket om det där.`);
-    if (!BES || p === gast) { if (res.traff) djurdagGjort('onskan'); if (h === 'mata') djurdagGjort('mata'); }   // 🐾 djurets dag
+    if (!BES || p === gast) { if (res.traff) djurdagGjort('onskan'); if (h === 'mata') djurdagGjort('mata'); hjartGjort(h); }   // 🐾 djurets dag, 💕 hjärtuppdraget
     // leker man med ett djur när ett annat är nära lär de känna varandra fortare
     if (h === 'leka' && !arFisk(p)) {
       const q = S.djur.filter((d) => d !== p && !arFisk(d) && !R(d).iKar && Math.hypot(d.x - p.x, d.y - p.y) < 80).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -718,6 +719,7 @@ export function makePetmode(A, opts = {}) {
     const Y = { meny: { x: sf.x0 + 2, y, w: 18, h: 16 }, affar: { x: sf.x0 + 22, y, w: 18, h: 16 }, inreda: { x: sf.x0 + 42, y, w: 18, h: 16 }, dela: { x: sf.x0 + 62, y, w: 18, h: 16 }, hj: { x: sf.x1 - 44, y, w: 42, h: 16 }, handl: [], lada: null, kort: null, djur: [] };
     if (BES) { Y.affar = Y.inreda = Y.dela = null; Y.bes = { x: sf.x0 + 2, y: y + 18 }; }
     else { Y.streak = { x: sf.x1 - 44, y: y + 18, w: 22, h: 14 }; Y.besok = { x: sf.x1 - 44, y: y + 34, w: 22, h: 16 }; if (PM.julLage(pmNu())) Y.jul = { x: sf.x1 - 44, y: y + 52, w: 22, h: 16 }; }
+    if (!BES && hjartanAktiv()) Y.hjartan = { x: sf.x1 - 44, y: y + (Y.jul ? 70 : 52), w: 22, h: 16 };   // 💕 hjärtuppdraget och gåvan
     if (lage === 'skota') {
       // 🏷️ u6: ikon med ordet under – knappen är så bred som det längsta ordet på spelarens språk (minst 24, och alla
       // åtta får plats i bredd), och 26 hög i stället för 18
@@ -753,6 +755,7 @@ export function makePetmode(A, opts = {}) {
     if (traff(Y.streak, x, y)) { play('click'); visaStreak(); return; }
     if (traff(Y.besok, x, y)) { play('click'); const m = medDjur(); visaBesok(A, m, (b) => { pmSpara(); A.go('petmode', { besok: b, med: m?.id }); }); return; }
     if (traff(Y.jul, x, y)) { play('click'); visaJul(); return; }
+    if (traff(Y.hjartan, x, y)) { play('click'); openHjartan(A); return; }
     if (traff(Y.affar, x, y)) { tillAffaren(); return; }
     if (traff(Y.inreda, x, y)) { byt(); return; }
     if (lage === 'skota' && traff(Y.kort, x, y) && valt()) { play('click'); visaInfo(valt()); return; }
@@ -826,6 +829,7 @@ export function makePetmode(A, opts = {}) {
     ctx.setTransform(A.pxs * Z, 0, 0, A.pxs * Z, 0, -Math.round(camY) * A.pxs * Z); ctx.imageSmoothingEnabled = false;
     const w = vw(), cx = Math.round(cam), f = Math.floor(t * 5);
     ctx.drawImage(BG, -cx, 0);
+    hjartPyntRum(ctx, cx, w, RW, t);   // 💕 girlangen och hjärtana på tapeten 10–16 feb
     const anvands = new Set([...rt.values()].filter((r) => r.sak && r.tx == null).map((r) => r.sak));
     const lekare = new Map(); for (const q of rt.values()) if (q.lekk && q.sak && q.tx == null) lekare.set(q.sak, q);
     const bild = (it) => { const s = sakAv(it.id); if (s.lek) { const q = lekare.get(it.u); return q ? (q.lekFr || 0) : s.lek === 'fontan' ? f % s.fr : s.lek === 'gunga' ? 1 : 0; } return s.fr > 1 ? ((s.form === 'hjul' || s.form === 'lekboll') ? (anvands.has(it.u) ? Math.floor(t * 12) : 0) : f) : 0; };
@@ -909,6 +913,7 @@ export function makePetmode(A, opts = {}) {
       rc(ctx, Y.streak.x, Y.streak.y, Y.streak.w, Y.streak.h, 'rgba(23,21,26,.82)'); ctx.globalAlpha = sk ? 1 : 0.5; emo(ctx, '🔥', Y.streak.x + 1, Y.streak.y + 2, 8); ctx.globalAlpha = 1; ctxText(ctx, SMALL, sn, Y.streak.x + 12, Y.streak.y + 4, sk ? '#ffd23f' : '#c8c4d4');
       knapp(ctx, Y.besok, '🏡');
       if (Y.jul) { knapp(ctx, Y.jul, '🎄'); if (PM.julVantar(S, nuT)) rc(ctx, Y.jul.x + Y.jul.w - 5, Y.jul.y + 1, 4, 4, '#ff5a7a'); }
+      if (Y.hjartan) { knapp(ctx, Y.hjartan, '💕'); if (hjartVantar()) rc(ctx, Y.hjartan.x + Y.hjartan.w - 5, Y.hjartan.y + 1, 4, 4, '#ff5a7a'); }
     }
     rc(ctx, Y.hj.x, Y.hj.y, Y.hj.w, Y.hj.h, 'rgba(23,21,26,.82)'); hjarta(ctx, Y.hj.x + 4, Y.hj.y + 5); ctxText(ctx, BIG, String(S.hjartan), Y.hj.x + 14, Y.hj.y + 4, '#fffdf4');
     hjPlus(ctx, A, Y.hj, S.hjartan);

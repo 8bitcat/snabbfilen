@@ -7,6 +7,8 @@
 //   pixelcity://julkalender         🎄 julkalendern (js/core/julkalender.js) – öppnas så fort man är inne i spelet
 //   pixelcity://tomtelandet         🎅 Tomtelandet (js/scenes/tomtelandet.js) – man står där så fort man är inne i spelet (bara under jultiden)
 //   pixelcity://nyar                🎆 Nyårsfesten (js/core/nyar.js) – till torget i stadsparken 28 dec–2 jan, annars bara staden
+//   pixelcity://hjartan             💕 Alla hjärtans dag med djuren (js/core/hjartan.js) – Pet mode, 10–16 feb med rutan för hjärtuppdraget
+//   pixelcity://sportlov            ⛷️ Sportlovet (js/skidbacken/sportlov.js) – till Skidbacken 15 feb–14 mars, annars bara staden
 // Capacitors App-tillägg (@capacitor/app): 'appUrlOpen' när appen redan kör, getLaunchUrl() när länken startade den.
 // På webben fungerar samma sak med ?lank=dockskap/rymd i adressen (och testerna använder djuplankOppna direkt).
 const plugin = () => { try { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins?.App || null : null; } catch { return null; } };
@@ -26,6 +28,15 @@ export function djuplankOppna(A, url) {
   if (m && m[1].toLowerCase() === 'nyar' && A) {   // 🎆 App Store-händelsen "Nyårsfesten i Pixelstaden"
     try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
     import('./nyar.js').then((x) => x.nyarLank(A)).catch(() => {});
+    return true;
+  }
+  if (m && m[1].toLowerCase() === 'hjartan' && A?.openPetmode) {   // 💕 App Store-händelsen "Alla hjärtans dag med djuren"
+    import('./menu.js').then((x) => x.close?.()).catch(() => {}).finally(() => import('./hjartan.js').then((x) => x.hjartLank(A)).catch(() => {}));
+    return true;
+  }
+  if (m && m[1].toLowerCase() === 'sportlov' && A) {   // ⛷️ App Store-händelsen "Sportlovet i Skidbacken"
+    try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
+    import('../skidbacken/sportlov.js').then((x) => x.sportlovLank(A)).catch(() => {});
     return true;
   }
   if (m && m[1].toLowerCase() === 'tomtelandet' && A) {
