@@ -19,6 +19,9 @@
 //     Nani, som önskade dejter, att bli ihop och bröllop, med bilder från dejten och bröllopet i Söderkyrkan. Hennes
 //     artikel från Nr 3 är borta (önskan är uppfylld). Resten av hennes önskan (strand, hotell, köpcentrum, fler jobb)
 //     står på önskelistan, med knappen 💌 Skriv ett önskemål.
+//   • Nr 5 (Carl 2026-12-22: «ta med i tidningen att vi ritat om staden att någon har fixat till den»): förstasidan är
+//     mysteriet om vem som fixade till staden i natt (de 16 omritade platserna i 0.200.1), med före/efter från kattcaféet,
+//     borgmästarens tack och en gåta. Inga köp nämns.
 import { $t } from './i18n.js';
 import { openModal, modalOpen, esc } from './ui.js';
 import { ikonURL } from './pixikon.js';
@@ -31,7 +34,7 @@ import { drawPerson, makeLook } from './people.js';
 import { openOnskemal } from './onskemal.js';   // 💌 knappen i önskemålsartikeln (Nr 3)
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-21-4', nr: 4, datum: new Date(2026, 11, 21) };
+export const NUMMER = { id: '2026-12-22-5', nr: 5, datum: new Date(2026, 11, 22) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -160,6 +163,25 @@ function djurkontrollen() {
     </article>`;
 }
 
+// 🖌️ Nr 5: någon har fixat till staden i natt (omritningen av de glömda platserna)
+function stadenSidan() {
+  return `<article class="tn-forsta" data-art="staden">
+      <div class="tn-kicker">${$t('MYSTERIET I NATT')}</div>
+      <h3 class="tn-stor">${$t('Någon har fixat till staden i natt!')}</h3>
+      <p class="tn-ingress">${$t('När Pixelcity vaknade i morse såg sexton ställen helt nya ut. Ingen såg vem som gjorde det.')}</p>
+      ${bild(['assets/tidning/staden-kattcafe-fore.jpg', $t('Kattcafé Kurr i går kväll …')])}
+      ${bild(['assets/tidning/staden-kattcafe.jpg', $t('… och i morse: nya tapeter, blankt golv och mysiga lampor.')])}
+      <p>${$t('I biblioteket luktar det nyoljad parkett, och Söderkyrkans golv är lagt med ljusa kalkstensplattor och blank marmor.')}</p>
+      ${bild(['assets/tidning/staden-bibliotek.jpg', $t('Biblioteket i Gamla stan med ny fiskbensparkett.')])}
+      ${bild(['assets/tidning/staden-kyrka.jpg', $t('Koret i Söderkyrkan med det nya golvet.')])}
+      <p>${$t('Neonklubben har fått ett blankt dansgolv och två discokulor, och alla hemmens badrum har nytt kakel. Till och med spökhuset har fått ny tapet – spökena säger att de trivs.')}</p>
+      ${bild(['assets/tidning/staden-klubb.jpg', $t('Neonklubbens nya dansgolv speglar neonljuset.')])}
+      ${bild(['assets/tidning/staden-bad.jpg', $t('Ett av badrummen med nytt kakel och frostat fönster.')])}
+      <p>${$t('– Jag vet inte vem det var, men tack! säger borgmästaren. Vi har bara hittat en penselfläck och några pixlar på trottoaren.')}</p>
+      <div class="tn-ruta"><b>${$t('Gåtan: Vem fixade staden? Ledtråd: hen jobbar bara på natten och har alltid en pensel bakom örat.')}</b><p>${$t('Hitta alla ställena: kattcaféet, biblioteket, stormarknaden, klädbutiken, Möbeljätten, flygterminalen, Pixelhögskolan, Neonklubben, rymdstationen i dockskåpet, spökhuset, Söderkyrkan, de första bostäderna och alla hemmens badrum.')}</p></div>
+    </article>`;
+}
+
 // 💕 Nr 4: Nanis önskan om dejter och bröllop är uppfylld
 function karleksSidan() {
   const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'nani')?.namn || 'Nani');
@@ -218,6 +240,7 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
+    ${stadenSidan()}
     ${karleksSidan()}
     ${gardSidan()}
     ${djurkontrollen()}
