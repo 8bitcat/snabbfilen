@@ -96,7 +96,7 @@ for (const R of RECEPT) {
     if (sig(s2) === sig(s)) rec.felTryck++;   // trycket på pilens mål gjorde ingenting
   }
   rec.fast = rec.fast || !(await K('state')).finished;
-  await vila(300); await bild(path.join(dir, 'tallrik.png')); rec.bilder.push('tallrik.png');
+  await vila(1300); await bild(path.join(dir, 'tallrik.png')); rec.bilder.push('tallrik.png');
   // garnera tallriken (rapportförslag s5): en garnering per recept i tur och ordning, tryck på knappen
   { const knapp = ['garn:persilja', 'garn:citron', 'garn:bar', 'garn:basilika'][data.recept.length % 4], r = await K('rect', knapp);
     if (r) { rec.garnering = knapp.slice(5); await tryck(Math.round((r[0] + r[2]) / 2), Math.round((r[1] + r[3]) / 2)); await vila(400); await bild(path.join(dir, 'garnerad.png')); rec.bilder.push('garnerad.png'); } }
