@@ -11,6 +11,7 @@
 import { Pix, mix, mul, hash, SMALL, textW } from '../core/floor-pix.js';
 import { $t } from '../core/i18n.js';
 import { FW, FH, WALL_Y, DOOR } from './room.js';
+import { dockBadBg } from './dockskap-bad.js';   // badrummet målas helt i en egen fil (omritat 2026-12-22)
 
 const GRADDE = 0xfff8ec;           // gräddvitt i stället för vitt
 const WIN_Y = [17, 49];            // fönstrens glas (som room.js)
@@ -329,6 +330,7 @@ function badGolvMaler(def) {
 // def = rummets utseende (dockskap.js rumDef), bas = buildBg(...) för samma rum, tapet/golv = valda tema-id (eller inga),
 // dorr = rummet har dörren UT
 export function dockRumBg(def, bas, { tapet, golv, dorr } = {}) {
+  if (def.bath && !dorr) return dockBadBg(def, bas);
   const m = MONSTER_TAPET[tapet] || MONSTER_RUM[def.id] || 'prickar';
   const typ = GOLV_TEMA[golv] || GOLV_RUM[def.id] || 'planka';
   const d = { ...def, golvId: golv };
