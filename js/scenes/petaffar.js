@@ -21,6 +21,7 @@ import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { pmKopIn } from '../pets/petmode-lager.js';
 import { gavoText } from '../pets/petmode-extra.js';
 import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
+import { hjTryck, hjPlus, skyltYta, skyltTryck, ritaSkylt } from '../pets/petmode-butik.js';   // 🛍️ ❤️-saldot och skylten för Djurvännens paket (p4/p6)
 
 const FH = 216, GOLV = 126, GANG = 186;          // väggens nederkant, och raden figuren går på
 const HYLLOR = [46, 74, 102];                    // hyllplanens y (sakernas fot)
@@ -296,6 +297,7 @@ export function makePetaffar(A, opts = {}) {
     const yb = (sf.y1 || A.H || FH) - 18;   // avdelningsknapparna ligger nederst så att skyltarna i taket syns
     return { meny: { x: sf.x0 + 2, y, w: 18, h: 16 }, hem: { x: sf.x0 + 22, y, w: 18, h: 16 }, dela: { x: sf.x0 + 42, y, w: 18, h: 16 }, butik: A.butikFinns?.() ? { x: sf.x0 + 62, y, w: 18, h: 16 } : null, hj: { x: sf.x1 - 44, y, w: 42, h: 16 }, chips: chips.map((c, i) => ({ ...c, x: x0 + i * cw, y: yb, w: cw - 1, h: 16 })) };
   };
+  const skylt = (R) => skyltYta(A, R.hj, S.djur.length, (R.butik || R.dela).x + R.dela.w + 4);   // (bara i appen, efter första djuret)
   const delVid = (x) => P.delar.find((d) => x >= d.x0 && x < d.x0 + d.w) || P.delar[0];
   const gaTill = (x, da = null, fart = 95) => { jag.mal = Math.max(14, Math.min(P.W - 14, x)); jag.da = da; jag.fart = fart; };
   let kopT = 0;
@@ -364,6 +366,8 @@ export function makePetaffar(A, opts = {}) {
     if (traff(R.hem, x, y)) { gaHem(); return; }
     if (traff(R.butik, x, y)) { A.openButik?.({ bara: 'djur' }); return; }   // 🛍️ paketen som köps med riktiga pengar (bara i appen)
     if (traff(R.dela, x, y)) { play('click'); oppnaDela(A, null, flyttatIn); return; }
+    if (traff(R.hj, x, y) && hjTryck(A, 'petaffar_hjartan')) return;   // ❤️-saldot → Butikens hjärtan
+    if (skyltTryck(A, skylt(R), x, y)) return;                        // 🐾 skylten → Djurvännens paket
     for (const c of R.chips) if (traff(c, x, y)) { play('click'); const d = P.delar.find((q) => q.id === c.id); gaTill(d.x0 + Math.min(d.w / 2, 120), null, 520); return; }
     const wx = x + cam;
     if (wx < 64 && y < GOLV + 16 && y > 40) { gaTill(36, gaHem); return; }
@@ -504,12 +508,14 @@ export function makePetaffar(A, opts = {}) {
       for (const c of R.chips) knapp(ctx, c, c.ikon, { on: c.id === nu, px: 9 });
       ctx.fillStyle = 'rgba(23,21,26,.82)'; ctx.fillRect(R.hj.x, R.hj.y, R.hj.w, R.hj.h); hjarta(ctx, R.hj.x + 4, R.hj.y + 5);
       ctxText(ctx, BIG, String(S.hjartan), R.hj.x + 14, R.hj.y + 4, '#fffdf4');
+      hjPlus(ctx, A, R.hj, S.hjartan); ritaSkylt(ctx, skylt(R));
       if (puff) { ctx.globalAlpha = Math.max(0, 1 - puff.t / 1.2); ctxText(ctx, BIG, puff.txt, R.hj.x + 10, R.hj.y + 18 + Math.round(puff.t * 8), '#ff9aa8'); ctx.globalAlpha = 1; }
     },
     _debug: {
       plan: () => ({ W: P.W, delar: P.delar.map((d) => ({ id: d.id, x0: d.x0, w: d.w, saker: d.platser.length, burar: d.burar.length })) }),
       ga: (x) => { jag.x = x; jag.mal = null; cam = Math.max(0, Math.min(P.W - vw(), x - vw() / 2)); },
       tryckSak: (id) => oppnaSak(id), tryckArt: (sp) => oppnaArt(sp), jag: () => ({ ...jag }), store: () => S,
+      rader: () => rader(), skylt: () => skylt(rader()), tryck: (x, y) => tryck(x, y),
     },
   };
 }

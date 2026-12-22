@@ -30,6 +30,7 @@ import { delaSynk, delaAndrad } from '../net/djurdela.js';
 import { dagens as djurDagens, djurdagGjort, oppen, aktiv as djurdagAktiv, visaDjurdag, DAG_IKON, PROM_MAL, onskSvit, dagIdag } from '../pets/djurdag.js';   // 🐾 djurets dag (apprapporten s2)
 import { svitNu } from '../core/svit.js';
 import { kanGaUt, koppelSatt } from '../pets/koppel.js';   // 🦮 djuret följer med ut i staden (förslag s4)
+import { hjTryck, hjPlus } from '../pets/petmode-butik.js';   // 🛍️ ❤️-saldot öppnar Butikens hjärtan (apprapporten p4)
 
 const FH = 216, VAGG = 104, RW = PM.RUM_W, LADA_H = 40, HANDL_H = 26, KORT_NED = 50, TANKE_H = 13;
 const HANDL = [['mata', '🍖'], ['vattna', '💧'], ['godis', '🍪'], ['klappa', '✋'], ['gosa', '🥰'], ['krama', '🤗'], ['leka', '🎾'], ['natta', '🌙']];
@@ -537,6 +538,7 @@ export function makePetmode(A, opts = {}) {
     if (lage === 'skota' && traff(Y.dag, x, y)) { play('click'); visaDjurdag(); return; }
     if (traff(Y.dela, x, y)) { play('click'); oppnaDela(A, valt(), (ny) => { if (ny) vald = ny.id; }); return; }
     if (traff(Y.ut, x, y)) { koppelKnapp(valt()); return; }
+    if (traff(Y.hj, x, y) && hjTryck(A, 'pet_hjartan')) return;   // ❤️-saldot → Butikens hjärtan (bara i appen)
     for (const b of Y.handl) if (traff(b.r, x, y)) { gor(b.h); tips = { txt: TX.handl[b.h], x: b.r.x + b.r.w / 2, y: b.r.y - 9, t: 0 }; return; }
     for (const d of Y.djur) if (traff(d.r, x, y)) { vald = d.id; play('click'); const p = valt(); if (p) cam = Math.max(0, Math.min(RW - vwW(), p.x - vwW() / 2)); return; }
     if (Y.lada && traff(Y.lada, x, y)) {
@@ -686,6 +688,7 @@ export function makePetmode(A, opts = {}) {
       if (Y.jul) { knapp(ctx, Y.jul, '🎄'); if (PM.julVantar(S, nuT)) rc(ctx, Y.jul.x + Y.jul.w - 5, Y.jul.y + 1, 4, 4, '#ff5a7a'); }
     }
     rc(ctx, Y.hj.x, Y.hj.y, Y.hj.w, Y.hj.h, 'rgba(23,21,26,.82)'); hjarta(ctx, Y.hj.x + 4, Y.hj.y + 5); ctxText(ctx, BIG, String(S.hjartan), Y.hj.x + 14, Y.hj.y + 4, '#fffdf4');
+    hjPlus(ctx, A, Y.hj, S.hjartan);
     if (lage === 'skota') {
       for (const d of Y.djur) { const q = S.djur.find((z) => z.id === d.id); rc(ctx, d.r.x, d.r.y, d.r.w, d.r.h, d.id === vald ? '#ffd23f' : 'rgba(23,21,26,.7)'); ctx.save(); ctx.beginPath(); ctx.rect(d.r.x + 1, d.r.y + 1, d.r.w - 2, d.r.h - 2); ctx.clip(); drawPet(ctx, d.r.x + 9, d.r.y + 13, q, 'idle', 0, 'right'); ctx.restore(); if (PM.onskan(q)) rc(ctx, d.r.x + d.r.w - 4, d.r.y + 1, 3, 3, '#ff5a7a'); }
       if (p && Y.kort) {
