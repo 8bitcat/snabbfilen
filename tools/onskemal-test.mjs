@@ -6,7 +6,10 @@
 //      för den som skrev det; för kort text skickas inte
 //   5. utan nät: kön visas som den var senast, med en rad om att det inte gick att hämta
 //   6. engelska: rutan och berättelsen är översatta
-//   7. inga fel i sidan
+//   7. 🥇🥈 i appen (låtsad StoreKit): knappen «Lyft med 🥈 / 🥇» med Apples priser, köpet, kvittot, utan nät, avbrutet
+//   7b. andras förslag (Carl 22 dec): knappen och märkena 🥇/🥈 med antal på ALLA önskemål, raden om vad hjärtana gör,
+//       ordningen i kön (guld, silver, byggs, hjärtan) och kvittot på det önskemål som valdes – också någon annans
+//   8. inga fel i sidan
 //   node tools/onskemal-test.mjs      (servern på 8788; annan port: SMOKE_PORT=8791)
 import { createRequire } from 'module';
 const require = createRequire('D:/Qisy/QISYFrontend/QISYFrontend-1/package.json');
@@ -74,6 +77,7 @@ await p.screenshot({ path: 'tools/out/onskemal-uppfyllda.png' }).catch(() => {})
 await flik('ko');
 ok(await until(() => document.querySelectorAll('#modal .ow-kort').length === 3), 'Kön: tre granskade önskemål');
 ok(await D(() => !document.querySelector('#modal [data-guld]')), 'på webben finns inga guld- och silverhjärtan (bara i appen)');
+ok(await D(() => !document.querySelector('#modal .ow-regel') && !document.querySelector('#modal .ow-medalj')), 'på webben: ingen rad om guld/silver och inga tomma märken');
 const ordning = await D(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid).join(','));
 ok(ordning === 'a2,a1,a3', `ordningen: Byggs, sedan I kön, sist Klart (${ordning})`);
 ok(/Kommer snart!/.test(await yta()) && /v0\.194\.0/.test(await yta()), 'svaret och versionen visas');
@@ -150,6 +154,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   await qu(() => !!document.querySelector('#modal [data-guld="a1"]'));
   await q.evaluate(() => document.querySelector('#modal [data-guld="a1"]').click());
   ok(await qu(() => [...document.querySelectorAll('#modal .ow-pris')].length === 2 && [...document.querySelectorAll('#modal .ow-pris')].every((s) => s.textContent === 'kommer snart')), 'appen, köpen granskas hos Apple: «kommer snart» i stället för «…»');
+  ok(await qu(() => [...document.querySelectorAll('#modal [data-guld]')].every((b) => /Lyft med 🥈 \/ 🥇 · kommer snart/.test(b.textContent))), 'appen, köpen granskas: knappen säger «Lyft med 🥈 / 🥇 · kommer snart»');
   ok(await q.evaluate(() => [...document.querySelectorAll('#modal [data-kopa]')].every((b) => b.disabled)), 'appen, köpen granskas: knapparna går inte att trycka på');
   await ctx3.close();
 }
@@ -189,6 +194,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(await quntil(() => document.querySelectorAll('#modal .ow-kort').length === 3), 'appen: kön visas');
   const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid + ':' + !!k.querySelector('[data-guld]')).join(','));
   ok(knappar.includes('a1:true') && knappar.includes('a2:true') && knappar.includes('a3:false'), `appen: 🥇 🥈 på önskemål i kön och under byggnad, inte på klara (${knappar})`);
+  ok(await quntil(() => /^Lyft med 🥈 12,00 kr \/ 🥇 59,00 kr$/.test(document.querySelector('#modal [data-guld="a1"]')?.textContent.trim() || '')), `appen: knappen säger vad den gör och vad det kostar, med Apples priser («${await QD(() => document.querySelector('#modal [data-guld="a1"]')?.textContent.trim())}»)`);
   ok(await QD(() => !document.querySelector('#modal .ow-guld')), 'appen: köpen syns först när spelaren trycker (inget fälls ut av sig självt)');
   await QD(() => document.querySelector('#modal [data-guld="a1"]').click());
   ok(await quntil(() => /59,00 kr/.test(document.querySelector('#modal .ow-guld')?.innerText || '') && /12,00 kr/.test(document.querySelector('#modal .ow-guld')?.innerText || '')), 'appen: knappen fäller ut silver- och guldhjärtat med Apples priser');
@@ -198,7 +204,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(await QD(() => window.__iap.calls[0].productIdentifier === 'io.eightbitcat.pixelcity.onske.guld' && window.__iap.calls[0].isConsumable === true), 'appen: rätt vara, som förbrukningsvara');
   ok(await quntil(() => true, 300) && await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 8000 && !G.length) await q.waitForTimeout(100); return G.length === 1; })(), 'appen: kvittot skickas till servern');
   ok(G[0]?.oid === 'a1' && G[0]?.jws === 'jws.501' && /^p-/.test(G[0]?.vem || ''), 'appen: kvittot gäller rätt önskemål och har Apples signerade kvitto');
-  ok(await quntil(() => document.querySelector('#modal .ow-kort')?.dataset.oid === 'a1' && /🥇/.test(document.querySelector('#modal .ow-kort')?.innerText || '')), 'appen: önskemålet med guldhjärta står först i kön, med 🥇');
+  ok(await quntil(() => document.querySelector('#modal .ow-kort')?.dataset.oid === 'a1' && document.querySelector('#modal .ow-kort [data-mguld]')?.dataset.mguld === '1'), 'appen: önskemålet med guldhjärta står först i kön, med 🥇 1');
   ok(await QD(() => JSON.parse(localStorage.getItem('snabbfilen_kop')).onske.length === 0), 'appen: köpet är kvitterat (inget väntar)');
   // utan nät: köpet väntar och skickas när rutan öppnas igen
   natApp = false;
@@ -220,6 +226,81 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(G.length === 2 && await QD(() => JSON.parse(localStorage.getItem('snabbfilen_kop')).onske.length === 0), 'avbrutet köp: inget skickas och inget sparas');
   ok(await QD(() => !/Önskemål|Silverhjärta|Guldhjärta/.test([...document.querySelectorAll('.kop-rad')].map((r) => r.innerText).join(' '))), 'hjärtana står inte i Butiken');
   await ctx2.close();
+}
+
+// ---------- 7b. lyfta andras förslag (Carl 22 dec: «tydligare med silver- och guldhjärtan, så man kan lyfta andras förslag») ----------
+{
+  const ctx4 = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  const q = await ctx4.newPage();
+  q.on('pageerror', (e) => errs.push('app (lyft): ' + e.message));
+  await q.addInitScript(() => {
+    const I = (window.__iap = { calls: [], n: 700 });
+    window.Capacitor = { isNativePlatform: () => true, Plugins: { NativePurchases: {
+      getProducts: async ({ productIdentifiers }) => ({ products: productIdentifiers.map((id) => ({ identifier: id, title: id, priceString: /onske\.guld/.test(id) ? '29,00 kr' : /onske\.silver/.test(id) ? '9,00 kr' : '10,00 kr' })) }),
+      purchaseProduct: async (o) => { I.calls.push(o); ++I.n; return { transactionId: 'tx' + I.n, productIdentifier: o.productIdentifier, jwsRepresentation: `jws.${I.n}.${/guld/.test(o.productIdentifier) ? 'guld' : 'silver'}`, environment: 'Sandbox' }; },
+      restorePurchases: async () => {}, getPurchases: async () => ({ purchases: [] }), addListener: async () => ({ remove() {} }),
+    } } };
+  });
+  // kön: andras förslag (Leo, Nani, Cheyenne) och ett eget; servern räknar hjärtat på det önskemål som kvittot gäller
+  const K = [
+    { oid: 'x1', text: 'Fler katter i djuraffären', namn: 'Leo', status: 'ko', hjartan: 9, mitt: false, t: 5 },
+    { oid: 'x2', text: 'Ett hotell', namn: 'Nani', status: 'ko', hjartan: 0, mitt: false, t: 4, silver: 1 },
+    { oid: 'x3', text: 'En strand', namn: 'Nani', status: 'ko', hjartan: 1, mitt: true, t: 3, guld: 1 },
+    { oid: 'x4', text: 'A police job', namn: 'Cheyenne', status: 'byggs', hjartan: 2, mitt: false, t: 2 },
+    { oid: 'x5', text: 'Mitt eget önskemål', namn: 'Sagis', status: 'ko', hjartan: 0, mitt: false, t: 1 },
+    { oid: 'x6', text: 'Klart sedan länge', namn: 'Leo', status: 'klart', hjartan: 20, mitt: false, t: 6, guld: 3, ver: '0.190.0' },
+  ];
+  const G = [];
+  await q.route('https://ow.test/**', async (route) => {
+    const vag = new URL(route.request().url()).pathname, d = JSON.parse(route.request().postData() || '{}');
+    let svar = { ok: false };
+    if (vag === '/onskemal/lista') svar = { ok: true, ko: K, mina: [], uppfyllda: [] };
+    if (vag === '/onskemal/guld') {
+      G.push(d); const niva = d.jws.split('.')[2], o = K.find((x) => x.oid === d.oid);
+      if (o) o[niva] = (o[niva] | 0) + 1;
+      svar = { ok: true, niva, oid: o ? d.oid : '', guld: o?.guld | 0, silver: o?.silver | 0 };
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(svar) });
+  });
+  const QD = (fn, arg) => q.evaluate(fn, arg);
+  const quntil = async (fn, ms = 12000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await q.evaluate(fn).catch(() => false)) return true; await q.waitForTimeout(100); } return false; };
+  await q.goto(URL0 + '&app=1');
+  await QD(() => { localStorage.setItem('snabbfilen_lang', 'sv'); localStorage.setItem('snabbfilen_tips_hus', '1'); });
+  await q.reload();
+  await quntil(() => !!document.querySelector('[data-onskemal]'), 20000);
+  await QD(() => document.querySelector('[data-onskemal]').click());
+  await quntil(() => !!document.querySelector('#modal [data-flik="ko"]'));
+  ok(await QD(() => !document.querySelector('#modal .ow-guld') && !document.querySelector('#modal [data-kopa]')), 'lyft: inget köp syns innan spelaren själv öppnar Kön och trycker');
+  await QD(() => document.querySelector('#modal [data-flik="ko"]').click());
+  ok(await quntil(() => document.querySelectorAll('#modal .ow-kort').length === 6), 'lyft: kön visas');
+  const regel = await QD(() => document.querySelector('#modal .ow-regel')?.textContent || '');
+  ok(regel === '🥈 Silver = före vanliga hjärtan · 🥇 Guld = först i kön, byggs direkt', `lyft: raden överst i Kön förklarar silver och guld («${regel}»)`);
+  ok(await QD(() => { const r = document.querySelector('#modal .ow-regel'), k = document.querySelector('#modal .ow-kort'); return r && k && (r.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'lyft: raden står före önskemålen');
+  const ord1 = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid).join(','));
+  ok(ord1 === 'x3,x2,x4,x1,x5,x6', `lyft: ordningen guld, silver, byggs, flest hjärtan, sist klart (${ord1})`);
+  const mark = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-mguld]')?.dataset.mguld}/${k.querySelector('[data-msilver]')?.dataset.msilver}`).join(','));
+  ok(mark === 'x3:1/0,x2:0/1,x4:0/0,x1:0/0,x5:0/0,x6:3/0', `lyft: märkena 🥇 och 🥈 med antal på varje önskemål (${mark})`);
+  const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-guld]')?.textContent.trim() || '-'}`));
+  ok(knappar.slice(0, 5).every((t) => /:Lyft med 🥈 9,00 kr \/ 🥇 29,00 kr$/.test(t)) && knappar[5] === 'x6:-', `lyft: knappen finns på alla öppna önskemål, också andras, med pris (${knappar.join(' | ')})`);
+  ok(await QD(() => !document.querySelector('#modal .ow-guld')), 'lyft: knappen fäller inte ut något av sig själv');
+  // silverhjärta på Leos förslag x1
+  await QD(() => document.querySelector('#modal [data-guld="x1"]').click());
+  ok(await quntil(() => /också någon annans/.test(document.querySelector('#modal .ow-guld')?.innerText || '')), 'lyft: rutan säger att man kan lyfta andras önskemål');
+  await quntil(() => !!document.querySelector('#modal [data-kopa="onske-silver"]:not([disabled])'));
+  await QD(() => document.querySelector('#modal [data-kopa="onske-silver"]').click());
+  ok(await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 8000 && !G.length) await q.waitForTimeout(100); return G.length === 1; })(), 'lyft: kvittot skickas');
+  ok(G[0]?.oid === 'x1' && /\.silver$/.test(G[0]?.jws || ''), `lyft: kvittot gäller Leos önskemål, inte ens eget (${G[0]?.oid})`);
+  ok(await quntil(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid).join(',') === 'x3,x1,x2,x4,x5,x6'), 'lyft: Leos önskemål flyttas fram före x2 (båda silver, Leos har fler hjärtan) men inte förbi guldet');
+  ok(await QD(() => document.querySelector('#modal .ow-kort[data-oid="x1"] [data-msilver]')?.dataset.msilver === '1'), 'lyft: märket på Leos önskemål visar 🥈 1');
+  // guldhjärta på Cheyennes önskemål som byggs (x4) – hamnar först (två med guld: flest guld först, sedan byggs före kö)
+  await QD(() => document.querySelector('#modal [data-guld="x4"]').click());
+  await quntil(() => !!document.querySelector('#modal [data-kopa="onske-guld"]:not([disabled])'));
+  await QD(() => document.querySelector('#modal [data-kopa="onske-guld"]').click());
+  ok(await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 8000 && G.length < 2) await q.waitForTimeout(100); return G[1]?.oid === 'x4' && /\.guld$/.test(G[1]?.jws || ''); })(), 'lyft: guldhjärtat skickas för x4');
+  ok(await quntil(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid).slice(0, 2).join(',') === 'x4,x3'), 'lyft: x4 med guld (byggs) står först, före x3 med guld (i kön)');
+  ok(await QD(() => !/Silverhjärta|Guldhjärta/.test([...document.querySelectorAll('.kop-rad')].map((r) => r.innerText).join(' '))), 'lyft: hjärtana står inte i Butiken');
+  await q.screenshot({ path: 'tools/out/onskemal-lyft.png' }).catch(() => {});
+  await ctx4.close();
 }
 
 // ---------- 8. fel ----------
