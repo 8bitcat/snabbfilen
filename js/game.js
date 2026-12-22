@@ -93,6 +93,15 @@ export const RECEPT = [
   { id: 'guacamole', icon: '🥑', name: $t('Guacamole med chips'), ing: ['avokado', 'lime', 'tomat', 'rodlok', 'tortilla'], min: 15, fill: 30, glad: 3, energi: 0, blurb: $t('Mosa avokadon med lime, tomat och rödlök. Ugnsrosta tortillan till chips.') },
   { id: 'appelkaka', icon: '🥧', name: $t('Äppelkaka'), ing: ['applG', 'mjol', 'smor', 'agg'], min: 50, fill: 34, glad: 6, energi: 0, blurb: $t('Smuldeg, äppelklyftor och in i ugnen. Det doftar i hela huset!') },
   { id: 'tropisk', icon: '🍍', name: $t('Tropisk fruktskål'), ing: ['ananas', 'melon', 'kiwi', 'granat'], min: 15, fill: 40, glad: 4, energi: 3, blurb: $t('Ananas, melon, kiwi och granatäppelkärnor – som semester.') },
+  // (Carl 2026-12-22, matlagningsrapporten s1: åtta nya recept som bara använder råvaror som redan finns i affären)
+  { id: 'lasagne', icon: '🍝', name: $t('Lasagne'), ing: ['pasta', 'kottfars', 'krossade', 'ost', 'mjolk'], min: 55, fill: 76, glad: 4, energi: 2, blurb: $t('Köttfärssås, pastaplattor och mjölksås i lager – ost på toppen och in i ugnen.') },
+  { id: 'tomatsoppa', icon: '🍅', name: $t('Tomatsoppa'), ing: ['krossade', 'lok', 'mjolk', 'brod'], min: 30, fill: 50, glad: 2, energi: 2, blurb: $t('Fräs löken, häll i tomaterna och mjölken. Doppa limpan i soppan!') },
+  { id: 'pyttipanna', icon: '🥔', name: $t('Pyttipanna'), ing: ['potatis', 'lok', 'bacon', 'agg'], min: 35, fill: 68, glad: 3, energi: 2, blurb: $t('Tärna potatis, lök och bacon, stek allt knaprigt och toppa med ett stekt ägg.') },
+  { id: 'fiskgratang', icon: '🐟', name: $t('Fiskgratäng'), ing: ['fisk', 'potatis', 'mjolk', 'ost'], min: 50, fill: 70, glad: 3, energi: 3, blurb: $t('Fisk och potatis i en form med mjölk och ost – gyllene från ugnen.') },
+  { id: 'bananpannkakor', icon: '🍌', name: $t('Bananpannkakor'), ing: ['mjol', 'agg', 'mjolk', 'banan'], min: 30, fill: 52, glad: 3, energi: 1, blurb: $t('Tjocka pannkakor med skivad banan på toppen – en söt helgfrukost.') },
+  { id: 'smoothiebowl', icon: '🥣', name: $t('Smoothiebowl'), ing: ['bar', 'banan', 'yoghurt', 'havre'], min: 10, fill: 32, glad: 3, energi: 6, blurb: $t('Mixa bär, banan och yoghurt till en tjock skål och strö havregryn över.') },
+  { id: 'kycklinggryta', icon: '🍛', name: $t('Kycklinggryta med ris'), ing: ['kyckling', 'ris', 'mjolk', 'paprika'], min: 40, fill: 70, glad: 3, energi: 3, blurb: $t('Kyckling och paprika som puttrar i krämig sås – ris till.') },
+  { id: 'svampsoppa', icon: '🍄', name: $t('Svampsoppa'), ing: ['champ', 'lok', 'mjolk', 'smor'], min: 30, fill: 48, glad: 2, energi: 1, blurb: $t('Fräs svampen och löken i smör, häll i mjölken och rör till en krämig soppa.') },
 ];
 export const KLASSIKER = ['fruktsallad', 'omelett', 'ostmacka'];
 export const RECEPT_LAS_MIN = 15;
