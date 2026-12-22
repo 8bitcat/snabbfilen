@@ -76,6 +76,7 @@ for (let n = 0; n < 300; n++) {
   if (!s.target) { await K('skip', 1); continue; }
   await K('click', s.target); await K('skip', 0.1);
 }
+await p.evaluate(() => { const st = SF.scene._debug.state(); if (st.garn?.open) SF.scene._debug.click('garn:klar'); });   // garneringen (s5) kommer före rutan
 ok(await until(() => /smakl|Tack för maten/i.test(document.querySelector('#modal')?.innerText || ''), 6000), 'rutan: smaklig måltid');
 const knapp = await p.evaluate(() => document.querySelector('#modal [data-bjud]')?.textContent || '');
 ok(/Bjud Ella/.test(knapp), `knappen «${knapp}» syns när Ella är hemma`);
@@ -95,6 +96,7 @@ ok(await until(() => SF.sceneName === 'room', 5000), 'tillbaka hemma');
 await p.evaluate(() => { Object.assign(SF.game.skafferi, { applR: 1, banan: 1, apels: 1 }); SF.kokPlan = { id: 'fruktsallad', n: 1 }; SF.go('koket'); });
 await until(() => SF.sceneName === 'koket', 6000);
 for (let n = 0; n < 200; n++) { const s = await K('state'); if (s.finished) break; if (!s.target) { await K('skip', 1); continue; } await K('click', s.target); await K('skip', 0.1); }
+await p.evaluate(() => { const st = SF.scene._debug.state(); if (st.garn?.open) SF.scene._debug.click('garn:klar'); });   // garneringen (s5) kommer före rutan
 await until(() => !!document.querySelector('#modal [data-bjud]'), 6000);
 await p.evaluate(() => document.querySelector('#modal [data-bjud]').click());
 ok(await p.evaluate(() => SF.game.matlador.tacos === 3 && !SF.game.matlador.fruktsallad), 'vanlig portion: ni delar på den, inga matlådor går åt');
