@@ -630,3 +630,150 @@ export function klassiskRuta(P, wx0, wx1, wy0, wy1, wall, night, typ) {
     P.hl(gx1 - 9, wy0 - 4, 9, C[4]);
   }
 }
+
+// ================================================================ FÖRORTSETTAN
+// Golvet: plastmatta med tryckta plattor (23 × 15) i två toner, tryckta fogar och små flisor i trycket, ljus kant
+// efter fogen. Ett nött gångstråk från dörren in i rummet (trycket bortnött, kanten ojämn längs 4 px-bitar),
+// repor, brännmärken och en skarv i mattan som har släppt.
+export function ettaGolv(def, DOOR) {
+  const TW = 23, TH = 15;
+  const T = [mix(def.floorA, def.floorB, 0.15), mix(def.floorA, def.floorB, 0.7)];
+  const L = T.map((c) => mix(c, CREAM, 0.14)), SK = T.map((c) => mul(c, 0.94)), F = T.map((c) => mul(c, 0.86));
+  const IN = T.map((c) => mul(c, 0.965));                                    // tryckets inre ram
+  const NT = T.map((c) => mix(c, 0xd8ccb0, 0.24)), NF = T.map((c) => mix(mul(c, 0.86), 0xd8ccb0, 0.2));
+  return (x, fy) => {
+    const tx = Math.floor(x / TW), ty = Math.floor(fy / TH), lx = x - tx * TW, ly = fy - ty * TH, i = (tx + ty) & 1;
+    // gångstråket: från dörren snett in mot rummets mitt
+    const p = Math.hypot((x - DOOR.cx - fy * 0.9) / 24, (fy - 44) / 58);
+    const nott = p < 0.8 + (hash(x >> 2, fy, 24) - 0.5) * 0.24;
+    if (x === 150 && fy > 30 && fy < 96) return mix(T[i], CREAM, 0.3);       // skarven som släppt: ljus kant och skugga
+    if (x === 151 && fy > 30 && fy < 96) return mul(T[i], 0.72);
+    if (nott) return lx === 0 || ly === 0 ? NF[i] : NT[i];
+    if (lx === 0 || ly === 0) return F[i];
+    if (ly === 1 || lx === 1) return L[i];
+    if (ly === TH - 1 || lx === TW - 1) return SK[i];
+    if ((lx === 4 || lx === TW - 5) && ly >= 4 && ly <= TH - 5 || (ly === 4 || ly === TH - 5) && lx >= 4 && lx <= TW - 5) return IN[i];
+    // brännmärken och repor
+    const t = hash(tx, ty, 94);
+    if (t > 0.94 && ly === 7 && (lx === 11 || lx === 12)) return lx === 11 ? 0x3e2c22 : 0x5a4434;
+    if (t < 0.08 && ly - 3 === ((lx - 4) >> 2) && lx > 4 && lx < 18) return SK[i];
+    return T[i];
+  };
+}
+
+// Väggen: 70-talstapet i breda ränder – en ljus rand med korta streck och en orangebrun med ringar – solblekt
+// upptill och smutsig nertill i platta band, våder om 48 px och en tapetvåd som släppt, en målad taklist, en sockel
+// och ljusa fläckar där tavlor har hängt.
+const RING = ['..ooo..', '.o...o.', 'o..c..o', 'o.ccc.o', 'o..c..o', '.o...o.', '..ooo..'];
+export function ettaVagg(P, RIGHT, wall, wallDk, E, WALL_Y, night) {
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  const W = ramp(wall), SKIRT = WALL_Y - 5;
+  const LJ = mix(wall, 0xe8dcc0, 0.25), OR = mix(wall, 0xb8844a, 0.34);
+  const band = (y) => (y < 20 ? 1.06 : y < 52 ? 1 : y < 66 ? 0.95 : 0.9);
+  const ringO = mix(OR, 0x8a4a22, 0.45), ringC = mix(OR, 0xd8703a, 0.45), streck = mix(LJ, 0x9a7a4a, 0.3);
+  const TL = ramp(D(0xe8e2d4)), SO = ramp(wallDk);
+  fyll(P, 4, 5, RIGHT, WALL_Y, (x, y) => {
+    if (y === 5) return kont(TL[2]);
+    if (y < 9) return [TL[4], TL[3], TL[1]][y - 6];                          // taklisten
+    if (y >= SKIRT) return [SO[4], SO[3], SO[3], SO[1], SO[0]][y - SKIRT];    // sockeln
+    const b = Math.floor(x / 12) & 1, bx = x % 12;
+    let c = b ? OR : LJ;
+    if (b) {
+      const cy = (y - 9) % 14, cx = bx - 2;
+      if (cx >= 0 && cx < 7 && cy >= 3 && cy < 10) { const k = RING[cy - 3][cx]; if (k === 'o') c = ringO; else if (k === 'c') c = ringC; }
+      if (bx === 0) c = mul(OR, 0.9);
+    } else if ((bx === 5 || bx === 6) && ((y - 9) % 7) < 2) c = streck;
+    if (x % 48 === 47) c = mix(c, CREAM, 0.4);                                // våderna
+    const f = band(y);
+    c = f > 1 ? mix(c, 0xf0e6d0, 0.18) : f < 1 ? mul(c, f) : c;
+    if (y === 9) c = mul(c, 0.86);                                            // skuggan under taklisten
+    return c;
+  });
+  // ljusa rektanglar där tavlor har hängt, med spikhålen kvar
+  for (const [gx, gy, gw, gh] of [[E - 42, 20, 16, 13], [130, 24, 10, 12]]) {
+    for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++) P.px(x, y, mix(P.get(x, y), 0xf0e6d0, 0.3));
+    P.px(gx + (gw >> 1), gy - 2, D(0x3a3228)); P.px(gx + (gw >> 1) + 1, gy - 2, D(0xb8a888));
+  }
+  // en tapetvåd har släppt i överkanten: fliken hänger ner, gipset syns bakom
+  const sx = 95, GI = ramp(D(0xd8d0c0));
+  for (let i = 0; i < 9; i++) for (let x = sx - i; x <= sx; x++) P.px(x, 9 + i, x === sx - i ? GI[1] : GI[3]);
+  for (let i = 0; i < 8; i++) for (let x = sx + 1; x < sx + 9 - i; x++) P.px(x, 10 + i, i === 7 || x === sx + 8 - i ? D(0x8a7a58) : x === sx + 1 ? D(0xd0c4a8) : D(0xe6dcc6));
+  P.darken(sx + 2, 18, 6, 1, 0.84);
+  // fuktfläcken i taket
+  flack(P, E - 16, 14, 13, 8, 82, D(0x6a5430), 0.14, (x, y) => y > 8 && y < SKIRT);
+}
+
+// Radiatorn under vänstra fönstret (med en strumpa på tork), pentryt under det högra (laminatskåp, skiva, spis med
+// ugnslucka, diskho med kran, diskställ och en mugg), plafonden i taket med döda flugor, porttelefonen och
+// strömbrytaren vid dörren och ett eluttag.
+export function ettaDetaljer(P, o) {
+  const { RIGHT, wins, lit, hasExit, wall, night, WALL_Y, DOOR } = o;
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  const W = ramp(wall), AL = KROM.map(D);
+  const [a, b] = [wins[0], wins[1] || null];
+  if (a) { // panelradiatorn
+    const r0 = a[0] + 3, r1 = a[1] - 3, rt = WALL_Y - 20, rb = WALL_Y - 8, E = ramp(D(0xe6e2d8));
+    for (let y = rt; y < rb; y++) for (let x = r0; x < r1; x++) {
+      const k = (x - r0) % 3;
+      let c = k === 0 ? E[4] : k === 1 ? E[3] : E[2];
+      if (y === rt) c = E[4]; else if (y === rb - 1) c = E[1];
+      if (hash(x, y, 83) > 0.975) c = D(0x9a6a3a);                            // rostprickar
+      P.px(x, y, c);
+    }
+    P.vl(r0 - 1, rt + 1, rb - rt - 2, E[1]); P.vl(r1, rt + 1, rb - rt - 2, E[0]); P.vl(r1 + 1, rt + 2, rb - rt - 1, W[1]);
+    P.vl(r0 + 2, rb, WALL_Y - 5 - rb, E[2]); P.vl(r0 + 3, rb, WALL_Y - 5 - rb, E[1]);   // röret
+    P.rect(r0 - 4, rt + 7, 3, 4, D(0xc9323a)); P.px(r0 - 4, rt + 7, D(0xe8585a)); P.px(r0 - 2, rt + 10, D(0x8a1a20));   // ventilratten
+    P.darken(r0, rb, r1 - r0 + 1, 1, 0.8);
+    const s = r0 + 8, SK = ramp(D(0xf0c020));                                  // strumpan
+    P.rect(s, rt - 1, 4, 6, SK[3]); P.vl(s, rt - 1, 6, SK[4]); P.vl(s + 3, rt - 1, 6, SK[1]); P.hl(s, rt + 1, 4, D(0xd9433b));
+    P.rect(s + 1, rt + 5, 4, 2, SK[3]); P.px(s + 4, rt + 6, D(0xd9433b)); P.darken(s + 4, rt, 1, 5, 0.82);
+  }
+  if (b) { // pentryt
+    const k0 = b[0] - 2, k1 = b[1] + 2, top = WALL_Y - 24, LO = ramp(D(0xd8843a)), SK = ramp(D(0x8a5a32));
+    for (let y = top + 3; y < WALL_Y - 3; y++) for (let x = k0; x < k1; x++) {
+      const lx = (x - k0) % 12;
+      let c = SK[3];
+      if (lx === 0) c = SK[4]; else if (lx === 11) c = SK[1]; else if (y === top + 3) c = SK[1]; else if (lx === 6 && y > top + 6) c = SK[2];
+      P.px(x, y, c);
+    }
+    for (let x = k0 + 4; x < k1 - 2; x += 12) { P.hl(x, top + 7, 4, D(0xe8b040)); P.hl(x, top + 8, 4, D(0xa87420)); }   // greppen
+    P.hl(k0, WALL_Y - 3, k1 - k0, D(0x2a1c14)); P.hl(k0, WALL_Y - 2, k1 - k0, D(0x3a281c));
+    P.hl(k0 - 1, top, k1 - k0 + 2, LO[4]); P.hl(k0 - 1, top + 1, k1 - k0 + 2, LO[3]); P.hl(k0 - 1, top + 2, k1 - k0 + 2, LO[1]);
+    P.px(k0 - 1, top + 2, kont(LO[1])); P.px(k1, top + 2, kont(LO[1]));
+    // spisen: vit emalj, två plattor och ugnsluckan
+    const SP = ramp(D(0xeeeae0));
+    P.rect(k0 + 1, top - 2, 17, 2, D(0x2a2a2e)); P.hl(k0 + 1, top - 2, 17, D(0x4a4a52));
+    for (const px of [k0 + 5, k0 + 13]) { P.hl(px - 2, top - 2, 5, D(0x5a5a62)); P.hl(px - 1, top - 3, 3, D(0x3a3a40)); }
+    for (let y = top + 3; y < WALL_Y - 3; y++) for (let x = k0 + 1; x < k0 + 18; x++) P.px(x, y, x === k0 + 1 ? SP[4] : x === k0 + 17 ? SP[1] : y === top + 3 ? SP[1] : SP[3]);
+    for (let i = 0; i < 4; i++) P.px(k0 + 4 + i * 4, top + 5, D(0x2a2a2e));
+    P.rect(k0 + 3, top + 8, 13, 9, D(0x2a2a30)); P.hl(k0 + 3, top + 8, 13, D(0x4a4a52)); P.px(k0 + 4, top + 9, D(0x6a6a74)); P.hl(k0 + 3, top + 7, 13, SP[1]);
+    P.hl(k0 + 4, top + 7, 11, AL[3]);
+    // diskhon med kran, diskstället och muggen
+    const sx = k1 - 16;
+    P.hl(sx, top, 12, AL[1]); P.hl(sx + 1, top + 1, 10, AL[0]);
+    P.vl(sx + 6, top - 6, 6, AL[3]); P.vl(sx + 7, top - 6, 6, AL[1]); P.hl(sx + 4, top - 6, 3, AL[3]); P.px(sx + 4, top - 5, AL[2]);
+    if (!night) P.px(sx + 4, top - 3, D(0x9ac8e8));
+    P.rect(sx - 10, top - 1, 8, 1, AL[2]);
+    for (const [dx, h] of [[1, 5], [3, 6], [5, 5]]) { P.vl(sx - 10 + dx, top - h - 1, h, D(0xf6f4ee)); P.px(sx - 10 + dx, top - h - 1, D(0xd8d4ca)); }
+    P.rect(sx - 3, top - 4, 3, 3, D(0xd9433b)); P.vl(sx - 3, top - 4, 3, D(0xf06a5a)); P.px(sx, top - 3, D(0xa82a28));
+  }
+  // plafonden i taket (med döda flugor i), lyser i två platta steg på kvällen
+  const px = a && b ? Math.round((a[1] + b[0]) / 2) : Math.round(RIGHT / 2);
+  if (lit) { sken(P, px, 12, 34, 14, 0xfff0c0, 0.2); sken(P, px, WALL_Y + 18, 40, 10, 0xfff3d0, 0.08); }
+  const PL = lit ? [0xe8d8a8, 0xf8ecc4, 0xfffae4] : [D(0xc8c4b8), D(0xe4e0d4), D(0xf6f4ec)];
+  P.rect(px - 6, 6, 12, 2, D(0xd8d4c8)); P.hl(px - 6, 6, 12, D(0xeeeae0));
+  spr(P, px - 5, 8, ['1222222221', '.11111111.'], [null, PL[0], PL[1]]); P.px(px - 3, 8, PL[2]);
+  P.px(px - 2, 8, D(0x3a3228)); P.px(px + 2, 8, D(0x3a3228));
+  if (hasExit) { // porttelefonen och strömbrytaren bredvid dörren, med smuts runt omkring
+    const ix = DOOR.x1 + 6, U = ramp(D(0xe0d8c0));
+    flack(P, ix + 3, 50, 7, 9, 95, D(0x3a3226), 0.08);
+    P.rect(ix, 34, 7, 10, U[3]); P.hl(ix, 34, 7, U[4]); P.vl(ix, 34, 10, U[4]); P.hl(ix, 43, 7, U[1]); P.vl(ix + 6, 34, 10, U[1]);
+    for (let y = 36; y < 40; y += 1) for (let x = ix + 2; x < ix + 5; x += 2) P.px(x, y, D(0x5a5448));
+    P.px(ix + 3, 41, D(0xc9323a)); P.darken(ix + 7, 35, 1, 10, 0.82);
+    P.rect(ix + 1, 48, 5, 7, U[3]); P.hl(ix + 1, 48, 5, U[4]); P.vl(ix + 5, 48, 7, U[1]); P.hl(ix + 1, 54, 5, U[1]); P.rect(ix + 2, 50, 2, 3, U[2]); P.px(ix + 2, 50, U[4]);
+  }
+  // eluttaget nere vid sockeln
+  const ox = a ? a[1] + 2 : 110, U = ramp(D(0xe8e2cc));
+  P.rect(ox, WALL_Y - 13, 6, 5, U[3]); P.hl(ox, WALL_Y - 13, 6, U[4]); P.hl(ox, WALL_Y - 9, 6, U[1]); P.vl(ox + 5, WALL_Y - 13, 5, U[1]);
+  P.px(ox + 1, WALL_Y - 11, U[0]); P.px(ox + 4, WALL_Y - 11, U[0]);
+}
