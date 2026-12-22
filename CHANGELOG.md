@@ -10,6 +10,14 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.199.0] – 2026-12-22 – Hela staden omritad
+- Hela staden har ritats om: ett 60-tal platser har fått samma fina pixelgrafik som Landet, med golv, väggar, ljus och skuggor.
+- Terrassen har fått utsikt över gamla stan längs ån, med en ångbåt, ljusslinga och glasräcke. På kvällen tänds fönstren.
+- Husvagnens gård, trapphuset i Förortsettan och dockskåpets badrum och slott är ritade från grunden.
+- Foodtrucken har lika detaljerad stad i Downtown och Förorten som i parken.
+- Ridhästen i hoppningen är ritad om med muskler, huvud och sadel.
+- Telefonen, huvudmenyn och appfönstren är ritade i pixlar.
+
 ## [0.198.0] – 2026-12-22 – Nyårsfest, djurets dag och djuret i koppel
 - 🎆 Nyårsfest i Pixelstaden 28 december–2 januari: nyårsbåge på torget i stadsparken, fyrverkeri varje kväll och partyhattar på alla. Hämta en gratis glitterhatt och ett tomtebloss vid nyårsbordet, och räkna ner till tolvslaget på nyårsafton.
 - 🏠🐾 Nya spelare väljer hur de vill börja: ett eget liv i Pixelstaden eller ett husdjur direkt från djuraffären.

@@ -1,5 +1,11 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-23: v0.199.0 – omritningen (Carl: «gör om allting så det blir fint»): ett 60-tal platser ritade om i Landets och stadens kvalitet, i nio vågor med agenter i egna worktrees på grenen omritning, plus andra varvet efter Carls kommentarer på tornsidan pixelcity-omritning. Som självuppdatering.
+  - Andra varvet (Carls kommentarer 22 dec): husvagnens gård (7228858), Förortsettans trapphus (63a5b47), lugnare golv i dockskåpet (8de1bc4), dockskåpets badrum (8713878) och slottsvåning (456692e) omritade från grunden, foodtruckens Downtown och Förorten lika detaljerade som parken (0244b95), ridhästen (e2d39f6, ryttaren och bakgrunden orörda).
+  - Terrassen: alternativ B (423546f, gamla stan längs ån, ångbåt, ljusslinga, glasräcke). Tornet skickade alla tre rutorna automatiskt («allt ska göras»), men bara ett går att bygga; B valt som rekommenderat eftersom Carl saknade detaljer i utsikten och B har mest. A och C (06ecc59, 6b95b94) ligger kvar på sina grenar om Carl vill byta.
+  - Telefonen, huvudmenyn och appfönstren i pixlar (02f0045, 4d99cbb).
+  - Main (0.198.0) inmergad i omritning (986aa25); enda konflikten var importerna i shop-djurhem.js. Verify 986aa25: 537 av 538 gröna; forsta-start-test fällde att Karriär hamnade 4 punkter under kanten i livsmålen på telefonen (pixelramen är tjockare) – rättat i ee45a8a, testet grönt. livsmal-test «varje pass −3» felar som förut (inte omritningen).
+  - Första målningen: agenternas mätningar på datorn, värst Arenans mark 105 ms (förut 83), en gång per session eftersom bilderna cachas. Mät på telefonen om något känns segt.
 - 2026-12-23: v0.198.0 – nio delar ur apprapporten (Carls val i tornet) och nyårsfesten, som självuppdatering (ingen appversion hos Apple). Byggda var för sig av agenter i egna worktrees, ihoplagda på gren rapport1 och provkörda tillsammans (verify 9927238: 538 kontroller gröna).
   - u6 Pet mode närmare (1eac350): kameran 3× med 1–3 djur när djuret och tankebubblan ryms mellan kortet och knapparna, annars 2× (höga djur och fiskar på telefonen). Skötselknapparna har ordet under ikonen (i18n 141).
   - a5 Lönen räknas upp (b27e803): «Lön» räknas upp på högst 1 s, 3–5 pixelmynt flyger till plånboken som studsar. Bara visningen, g.money är som förut. Av vid «minska rörelse».
