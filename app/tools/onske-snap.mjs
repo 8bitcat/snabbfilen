@@ -18,7 +18,7 @@ const KO = [
   { oid: 'b1', text: 'Hästar att rida på landet', namn: 'Leo', status: 'ko', hjartan: 4, mitt: true, t: 5, diamant: 1, guld: 0, silver: 1 },
   { oid: 'b2', text: 'En fyr vid havet', namn: 'Nani', status: 'byggs', hjartan: 3, mitt: false, t: 4, diamant: 0, guld: 2, silver: 0 },
   { oid: 'b3', text: 'Fler kläder', namn: '4EHIS', status: 'ko', hjartan: 6, mitt: false, t: 3, diamant: 0, guld: 0, silver: 1 },
-  { oid: 'b4', text: 'En glassbil i parken', namn: 'Saga', status: 'ko', hjartan: 2, mitt: false, t: 2, diamant: 0, guld: 0, silver: 0 },
+  { oid: 'b4', text: 'En glassbil i parken', namn: '', status: 'ko', hjartan: 2, mitt: false, t: 2, diamant: 0, guld: 0, silver: 0 },
 ];
 const browser = await chromium.launch();
 async function bild({ w, h, skala, mobil, oppna, fil }) {
@@ -57,5 +57,5 @@ if (PROV) {
   await bild({ w: 390, h: 844, skala: 2, mobil: true, oppna: 'b1', fil: `val-390-${SPRAK}.png` });
   await bild({ w: 844, h: 390, skala: 3, mobil: true, fil: `ko-844-${SPRAK}.png` });
   await bild({ w: 844, h: 390, skala: 3, mobil: true, oppna: 'b1', fil: `val-844-${SPRAK}.png` });
-} else await bild({ w: 414, h: 736, skala: 3, oppna: 'b4', fil: `onske-diamant-${SPRAK}.png` });
+} else await bild({ w: 621, h: 1104, skala: 2, mobil: true, oppna: 'b4', fil: `onske-diamant-${SPRAK}.png` });
 await browser.close();

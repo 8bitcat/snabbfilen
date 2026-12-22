@@ -275,7 +275,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   ok(await QD(() => !document.querySelector('#modal .ow-guld') && !document.querySelector('#modal [data-kopa]')), 'lyft: inget köp syns innan spelaren själv öppnar Kön och trycker');
   await QD(() => document.querySelector('#modal [data-flik="ko"]').click());
   ok(await quntil(() => document.querySelectorAll('#modal .ow-kort').length === 6), 'lyft: kön visas');
-  const regel = await QD(() => document.querySelector('#modal .ow-regel')?.textContent || '');
+  const regel = await QD(() => (document.querySelector('#modal .ow-regel')?.textContent || '').replace(/\s+/g, ' '));
   ok(regel === '🥈 Silver = före vanliga hjärtan · 🥇 Guld = före silver, byggs direkt · 💎 Diamant = först i kön', `lyft: raden överst i Kön förklarar silver, guld och diamant («${regel}»)`);
   ok(await QD(() => { const r = document.querySelector('#modal .ow-regel'), k = document.querySelector('#modal .ow-kort'); return r && k && (r.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'lyft: raden står före önskemålen');
   const ord1 = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => k.dataset.oid).join(','));
@@ -285,6 +285,10 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   const knappar = await QD(() => [...document.querySelectorAll('#modal .ow-kort')].map((k) => `${k.dataset.oid}:${k.querySelector('[data-guld]')?.textContent.replace(/\s+/g, ' ').trim() || '-'}`));
   ok(knappar.slice(0, 5).every((t) => /:Lyft med 🥈 9,00 kr \/ 🥇 29,00 kr \/ 💎 99,00 kr$/.test(t)) && knappar[5] === 'x6:-', `lyft: knappen finns på alla öppna önskemål, också andras, med pris (${knappar.join(' | ')})`);
   ok(await QD(() => !document.querySelector('#modal .ow-guld')), 'lyft: knappen fäller inte ut något av sig själv');
+  // märkena får inte hamna under hjärtknappen på en smal telefon
+  await q.setViewportSize({ width: 390, height: 844 });
+  ok(await QD(() => [...document.querySelectorAll('#modal .ow-kort')].every((k) => { const h = k.querySelector('.ow-hjarta').getBoundingClientRect(); return [...k.querySelectorAll('.ow-medalj')].every((m) => { const r = m.getBoundingClientRect(); return r.right <= h.left || r.top >= h.bottom || r.bottom <= h.top; }); })), 'lyft: på 390 punkter ligger inget märke under hjärtknappen');
+  await q.setViewportSize({ width: 844, height: 390 });
   // silverhjärta på Leos förslag x1
   await QD(() => document.querySelector('#modal [data-guld="x1"]').click());
   ok(await quntil(() => /också någon annans/.test(document.querySelector('#modal .ow-guld')?.innerText || '')), 'lyft: rutan säger att man kan lyfta andras önskemål');
@@ -321,7 +325,7 @@ await p.screenshot({ path: 'tools/out/onskemal-en.png' }).catch(() => {});
   const q = await ctx5.newPage(); q.setDefaultNavigationTimeout(120000);
   q.on('pageerror', (e) => errs.push('app (diamant): ' + e.message));
   await q.addInitScript(() => {
-    window.__iap = { calls: [], n: 900 };
+    window.__iap = { calls: [], n: Date.now() };   // (unikt också efter en omladdning – samma transaktion bokförs bara en gång)
     window.Capacitor = { isNativePlatform: () => true, Plugins: { NativePurchases: {
       getProducts: async ({ productIdentifiers }) => ({ products: productIdentifiers.filter((id) => localStorage.getItem('test_diamant') || !/diamant/.test(id)).map((id) => ({ identifier: id, title: id, priceString: /diamant/.test(id) ? '99,00 kr' : /onske\.guld/.test(id) ? '29,00 kr' : '9,00 kr' })) }),
       purchaseProduct: async (o) => { window.__iap.calls.push(o); const n = ++window.__iap.n; return { transactionId: 'tx' + n, productIdentifier: o.productIdentifier, jwsRepresentation: `jws.${n}.${o.productIdentifier.split('.').pop()}`, environment: 'Sandbox' }; },

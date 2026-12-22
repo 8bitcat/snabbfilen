@@ -78,7 +78,8 @@ const NIVAER = [['silver', '🥈'], ['guld', '🥇'], ['diamant', '💎']];
 // märkena 💎, 🥇 och 🥈 med antal; i appen på varje önskemål (noll är blekt), på webben bara de som har fått något
 const medalj = (o) => {
   const alla = butikFinns(), m = (n, ikon, titel, typ) => (n || alla ? `<span class="ow-medalj ow-m${typ} ${n ? '' : 'noll'}" data-m${typ}="${n | 0}" title="${titel}">${ikon}<b>${n | 0}</b></span>` : '');
-  return m(o.diamant, '💎', $t('Diamanthjärtan'), 'diamant') + m(o.guld, '🥇', $t('Guldhjärtan'), 'guld') + m(o.silver, '🥈', $t('Silverhjärtan'), 'silver');
+  const alla3 = m(o.diamant, '💎', $t('Diamanthjärtan'), 'diamant') + m(o.guld, '🥇', $t('Guldhjärtan'), 'guld') + m(o.silver, '🥈', $t('Silverhjärtan'), 'silver');
+  return alla3 && ` <span class="ow-medaljer">${alla3}</span>`;   // (märkena hålls ihop: på en smal telefon går alla tre ner på nästa rad)
 };
 // texten på knappen: vad den gör och vad det kostar (Apples pris i spelarens valuta)
 function lyftText() {
@@ -127,7 +128,7 @@ function vyKo() {
     ${mina.length ? `<div class="bl-lbl">${$t('✍️ Dina önskemål')}</div><div class="ow-lista">${mina.map((o) => kort(o, true)).join('')}</div>
       <p class="ow-liten">${$t('Ett önskemål syns i kön när det har lästs igenom.')}</p>` : ''}
     <div class="bl-lbl">${$t('📋 Kön')}</div>
-    ${butikFinns() ? `<p class="ow-regel">${$t('🥈 Silver = före vanliga hjärtan · 🥇 Guld = före silver, byggs direkt · 💎 Diamant = först i kön')}</p>` : ''}
+    ${butikFinns() ? `<p class="ow-regel">${$t('🥈 Silver = före vanliga hjärtan · 🥇 Guld = före silver, byggs direkt · 💎 Diamant = först i kön').replace(/(🥈|🥇|💎) /gu, '$1\u00a0')}</p>` : ''}
     ${ko.length ? `<div class="ow-lista">${ko.map((o) => kort(o, false)).join('')}</div>` : `<p class="ow-liten">${$t('Kön är tom just nu. Bli först – tryck på ✍️ Önska!')}</p>`}
     <p class="ow-liten">${$t('❤️ Ge ett hjärta till det du också vill ha. Det med flest hjärtan byggs först.')}</p>`;
 }
@@ -280,7 +281,8 @@ function stil() {
 .ow-hjarta { position: absolute; right: 6px; top: 8px; min-width: 56px; min-height: 44px; font-size: var(--f2); }
 .ow-hjarta.mitt { background: #ffd9df; }
 .ow-hjarta:disabled { opacity: .55; }
-.ow-medalj { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-size: var(--f2); vertical-align: middle; }
+.ow-medaljer { display: inline-flex; gap: 6px; padding-right: 16px; margin-left: 2px; vertical-align: middle; }
+.ow-medalj { display: inline-flex; align-items: center; gap: 1px; font-size: var(--f2); vertical-align: middle; }
 .ow-medalj b { font: var(--f15, 18px) var(--head); }
 .ow-medalj.noll { opacity: .4; }
 .ow-regel { margin: 2px 0 6px; padding: 3px 7px; background: #fff4c7; border: 2px solid var(--ink); font-size: 15px; line-height: 1.15; }
