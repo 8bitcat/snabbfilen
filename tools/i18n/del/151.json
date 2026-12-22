@@ -1,0 +1,467 @@
+[
+ {
+  "i": 1,
+  "f": "js/core/barnapp.js",
+  "k": "Bebis"
+ },
+ {
+  "i": 2,
+  "f": "js/core/barnapp.js",
+  "k": "Tonåring"
+ },
+ {
+  "i": 3,
+  "f": "js/core/barnapp.js",
+  "k": "En promenad i parken"
+ },
+ {
+  "i": 4,
+  "f": "js/core/barnapp.js",
+  "k": "Hänga i parken"
+ },
+ {
+  "i": 5,
+  "f": "js/core/barnapp.js",
+  "k": "Gå till parken"
+ },
+ {
+  "i": 6,
+  "f": "js/core/barnapp.js",
+  "k": "En godnattvisa"
+ },
+ {
+  "i": 7,
+  "f": "js/core/barnapp.js",
+  "k": "Leka tillsammans"
+ },
+ {
+  "i": 8,
+  "f": "js/core/barnapp.js",
+  "k": "Spela ett spel ihop"
+ },
+ {
+  "i": 9,
+  "f": "js/core/barnapp.js",
+  "k": "Hjälp med läxan"
+ },
+ {
+  "i": 10,
+  "f": "js/core/barnapp.js",
+  "k": "Hälsa på djuren"
+ },
+ {
+  "i": 11,
+  "f": "js/core/barnapp.js",
+  "k": "🤗 Gosa"
+ },
+ {
+  "i": 12,
+  "f": "js/core/barnapp.js",
+  "k": "🎵 Sjung"
+ },
+ {
+  "i": 13,
+  "f": "js/core/barnapp.js",
+  "k": "🪀 Leka"
+ },
+ {
+  "i": 14,
+  "f": "js/core/barnapp.js",
+  "k": "🎲 Spela"
+ },
+ {
+  "i": 15,
+  "f": "js/core/barnapp.js",
+  "k": "📚 Hjälp till"
+ },
+ {
+  "i": 16,
+  "f": "js/core/barnapp.js",
+  "k": "Gå till en park i stan, så följer {0} med."
+ },
+ {
+  "i": 17,
+  "f": "js/core/barnapp.js",
+  "k": "Gå till Tassbacken, Djurparken, djuraffären eller dina djur i Pet mode, så följer {0} med."
+ },
+ {
+  "i": 18,
+  "f": "js/core/barnapp.js",
+  "k": "En ny leksak från Leksakslådan gör {0} glad."
+ },
+ {
+  "i": 19,
+  "f": "js/core/barnapp.js",
+  "k": "Efter skolan, från kl 15."
+ },
+ {
+  "i": 20,
+  "f": "js/core/barnapp.js",
+  "k": "Tryck på knappen när ni är hemma."
+ },
+ {
+  "i": 21,
+  "f": "js/core/barnapp.js",
+  "k": "Ba-ba!"
+ },
+ {
+  "i": 22,
+  "f": "js/core/barnapp.js",
+  "k": "Gaa!"
+ },
+ {
+  "i": 23,
+  "f": "js/core/barnapp.js",
+  "k": "Mamma? Pappa?"
+ },
+ {
+  "i": 24,
+  "f": "js/core/barnapp.js",
+  "k": "Kan vi ta en promenad sen?"
+ },
+ {
+  "i": 25,
+  "f": "js/core/barnapp.js",
+  "k": "Du är faktiskt rätt bra."
+ },
+ {
+  "i": 26,
+  "f": "js/core/barnapp.js",
+  "k": "Jag lär mig ett nytt trick på skateboard."
+ },
+ {
+  "i": 27,
+  "f": "js/core/barnapp.js",
+  "k": "Får jag läsa en stund?"
+ },
+ {
+  "i": 28,
+  "f": "js/core/barnapp.js",
+  "k": "Kan vi leka?"
+ },
+ {
+  "i": 29,
+  "f": "js/core/barnapp.js",
+  "k": "Titta vad jag kan!"
+ },
+ {
+  "i": 30,
+  "f": "js/core/barnapp.js",
+  "k": "Jag tycker om dig!"
+ },
+ {
+  "i": 31,
+  "f": "js/core/barnapp.js",
+  "k": "Vet du vad jag drömde i natt?"
+ },
+ {
+  "i": 32,
+  "f": "js/core/barnapp.js",
+  "k": "Jag ritade en teckning till dig!"
+ },
+ {
+  "i": 33,
+  "f": "js/core/barnapp.js",
+  "k": "Hihi! 💛"
+ },
+ {
+  "i": 34,
+  "f": "js/core/barnapp.js",
+  "k": "Tjena!"
+ },
+ {
+  "i": 35,
+  "f": "js/core/barnapp.js",
+  "k": "Hej! 💛"
+ },
+ {
+  "i": 36,
+  "f": "js/core/barnapp.js",
+  "k": "Vi målade med vattenfärg i dag!"
+ },
+ {
+  "i": 37,
+  "f": "js/core/barnapp.js",
+  "k": "Jag fick en ny kompis på rasten."
+ },
+ {
+  "i": 38,
+  "f": "js/core/barnapp.js",
+  "k": "Vi lärde oss om rymden. Solen är en stjärna!"
+ },
+ {
+  "i": 39,
+  "f": "js/core/barnapp.js",
+  "k": "Läraren läste en spännande bok för oss."
+ },
+ {
+  "i": 40,
+  "f": "js/core/barnapp.js",
+  "k": "Jag hoppade hopprep tjugo gånger i rad!"
+ },
+ {
+  "i": 41,
+  "f": "js/core/barnapp.js",
+  "k": "Vi planterade frön i små krukor."
+ },
+ {
+  "i": 42,
+  "f": "js/core/barnapp.js",
+  "k": "Vi sjöng en ny sång på musiken."
+ },
+ {
+  "i": 43,
+  "f": "js/core/barnapp.js",
+  "k": "Vi hade prov i matte. Det gick bra, tror jag!"
+ },
+ {
+  "i": 44,
+  "f": "js/core/barnapp.js",
+  "k": "Vi gör ett grupparbete om Pixelstadens historia."
+ },
+ {
+  "i": 45,
+  "f": "js/core/barnapp.js",
+  "k": "Jag spelade trummor i skolans band."
+ },
+ {
+  "i": 46,
+  "f": "js/core/barnapp.js",
+  "k": "Vi lärde oss programmera ett litet spel."
+ },
+ {
+  "i": 47,
+  "f": "js/core/barnapp.js",
+  "k": "Vi spelade innebandy på idrotten."
+ },
+ {
+  "i": 48,
+  "f": "js/core/barnapp.js",
+  "k": "Vi läste en bok om en drake på engelskan."
+ },
+ {
+  "i": 49,
+  "f": "js/core/barnapp.js",
+  "k": "🎒 {0} är hemma från skolan: «{1}»"
+ },
+ {
+  "i": 50,
+  "f": "js/core/barnapp.js",
+  "k": "✨ {0} blev glad: {1}!"
+ },
+ {
+  "i": 51,
+  "f": "js/core/barnapp.js",
+  "k": "🎉 Alla önskningar är uppfyllda i dag! {0} är jätteglad."
+ },
+ {
+  "i": 52,
+  "f": "js/core/barnapp.js",
+  "k": "Bästa dagen! 💛"
+ },
+ {
+  "i": 53,
+  "f": "js/core/barnapp.js",
+  "k": "🏠 Gå hem till {0} först."
+ },
+ {
+  "i": 54,
+  "f": "js/core/barnapp.js",
+  "k": "🎒 {0} är i skolan till kl 15."
+ },
+ {
+  "i": 55,
+  "f": "js/core/barnapp.js",
+  "k": "😴 {0} sover."
+ },
+ {
+  "i": 56,
+  "f": "js/core/barnapp.js",
+  "k": "🎂 {0} har vuxit och är tonåring nu!"
+ },
+ {
+  "i": 57,
+  "f": "js/core/barnapp.js",
+  "k": "🎂 {0} har vuxit och är inte bebis längre! På vardagarna går {1} i Pixelskolan."
+ },
+ {
+  "i": 58,
+  "f": "js/core/barnapp.js",
+  "k": "Välkommen till Familjecentralen! Här kan du adoptera ett barn som flyttar hem till dig."
+ },
+ {
+  "i": 59,
+  "f": "js/core/barnapp.js",
+  "k": "Barnet växer från bebis till barn och sedan tonåring."
+ },
+ {
+  "i": 60,
+  "f": "js/core/barnapp.js",
+  "k": "Barn går i Pixelskolan på vardagarna och berättar om dagen när de kommer hem."
+ },
+ {
+  "i": 61,
+  "f": "js/core/barnapp.js",
+  "k": "Varje dag har barnet 1–3 små önskningar. Uppfyll dem, så blir hela familjen gladare."
+ },
+ {
+  "i": 62,
+  "f": "js/core/barnapp.js",
+  "k": "Det kostar ingenting."
+ },
+ {
+  "i": 63,
+  "f": "js/core/barnapp.js",
+  "k": "Ett barn behöver ett eget hörn. Du bor i {0} – flytta till Lägenheten eller något större på Bostadsbyrån först."
+ },
+ {
+  "i": 64,
+  "f": "js/core/barnapp.js",
+  "k": "Barnet bor i ditt hem och hör till ditt eget spel."
+ },
+ {
+  "i": 65,
+  "f": "js/core/barnapp.js",
+  "k": "🏡 Familjecentralen"
+ },
+ {
+  "i": 66,
+  "f": "js/core/barnapp.js",
+  "k": "👶 Adoptera ett barn"
+ },
+ {
+  "i": 67,
+  "f": "js/core/barnapp.js",
+  "k": "Barnet kommer hem som bebis och växer sedan för varje speldag."
+ },
+ {
+  "i": 68,
+  "f": "js/core/barnapp.js",
+  "k": "✏️ Ändra"
+ },
+ {
+  "i": 69,
+  "f": "js/core/barnapp.js",
+  "k": "✓ Spara"
+ },
+ {
+  "i": 70,
+  "f": "js/core/barnapp.js",
+  "k": "💛 Välkommen hem!"
+ },
+ {
+  "i": 71,
+  "f": "js/core/barnapp.js",
+  "k": "👶 {0} har flyttat hem till dig! Välkommen hem!"
+ },
+ {
+  "i": 72,
+  "f": "js/core/barnapp.js",
+  "k": "🏠 Gå hem och hälsa på {0}."
+ },
+ {
+  "i": 73,
+  "f": "js/core/barnapp.js",
+  "k": "I Pixelskolan till kl 15."
+ },
+ {
+  "i": 74,
+  "f": "js/core/barnapp.js",
+  "k": "Sover."
+ },
+ {
+  "i": 75,
+  "f": "js/core/barnapp.js",
+  "k": "Hemma, här med dig."
+ },
+ {
+  "i": 76,
+  "f": "js/core/barnapp.js",
+  "k": "Hemma."
+ },
+ {
+  "i": 77,
+  "f": "js/core/barnapp.js",
+  "k": "Blir ett barn i morgon."
+ },
+ {
+  "i": 78,
+  "f": "js/core/barnapp.js",
+  "k": "Blir ett barn om {0} dagar."
+ },
+ {
+  "i": 79,
+  "f": "js/core/barnapp.js",
+  "k": "Blir tonåring i morgon."
+ },
+ {
+  "i": 80,
+  "f": "js/core/barnapp.js",
+  "k": "Blir tonåring om {0} dagar."
+ },
+ {
+  "i": 81,
+  "f": "js/core/barnapp.js",
+  "k": "Kom hem i dag."
+ },
+ {
+  "i": 82,
+  "f": "js/core/barnapp.js",
+  "k": "Hemma i 1 dag."
+ },
+ {
+  "i": 83,
+  "f": "js/core/barnapp.js",
+  "k": "Hemma i {0} dagar."
+ },
+ {
+  "i": 84,
+  "f": "js/core/barnapp.js",
+  "k": "{0} är i Pixelskolan och kommer hem kl 15 med något att berätta."
+ },
+ {
+  "i": 85,
+  "f": "js/core/barnapp.js",
+  "k": "{0} berättade om skolan: «{1}»"
+ },
+ {
+  "i": 86,
+  "f": "js/core/barnapp.js",
+  "k": "{0} blev glad."
+ },
+ {
+  "i": 87,
+  "f": "js/core/barnapp.js",
+  "k": "{0} önskar sig en sak i dag:"
+ },
+ {
+  "i": 88,
+  "f": "js/core/barnapp.js",
+  "k": "{0} önskar sig {1} saker i dag:"
+ },
+ {
+  "i": 89,
+  "f": "js/core/barnapp.js",
+  "k": "🎉 Alla önskningar är uppfyllda! Nya kommer i morgon."
+ },
+ {
+  "i": 90,
+  "f": "js/core/barnapp.js",
+  "k": "Varje uppfylld önskan gör familjen gladare."
+ },
+ {
+  "i": 91,
+  "f": "js/core/barnapp.js",
+  "k": "{0} hör till ditt eget spel."
+ },
+ {
+  "i": 92,
+  "f": "js/core/mobilen.js",
+  "k": "👶 Familj"
+ },
+ {
+  "i": 93,
+  "f": "js/core/mobilen.js",
+  "k": "Familj"
+ }
+]

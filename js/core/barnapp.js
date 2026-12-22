@@ -46,7 +46,7 @@ export function pratLinje(steg) {
 }
 export const hejLinje = (steg) => (steg === 'bebis' ? $t('Hihi! 💛') : steg === 'tonaring' ? $t('Tjena!') : $t('Hej! 💛'));
 const BERATT = () => ({
-  barn: [$t('Vi målade med vattenfärg i dag!'), $t('Jag fick en ny kompis på rasten.'), $t('Vi lärde oss om rymden. Solen är en stjärna!'), $t('Fröken läste en spännande bok för oss.'), $t('Jag hoppade hopprep tjugo gånger i rad!'), $t('Vi planterade frön i små krukor.'), $t('Vi sjöng en ny sång på musiken.')],
+  barn: [$t('Vi målade med vattenfärg i dag!'), $t('Jag fick en ny kompis på rasten.'), $t('Vi lärde oss om rymden. Solen är en stjärna!'), $t('Läraren läste en spännande bok för oss.'), $t('Jag hoppade hopprep tjugo gånger i rad!'), $t('Vi planterade frön i små krukor.'), $t('Vi sjöng en ny sång på musiken.')],
   tonaring: [$t('Vi hade prov i matte. Det gick bra, tror jag!'), $t('Vi gör ett grupparbete om Pixelstadens historia.'), $t('Jag spelade trummor i skolans band.'), $t('Vi lärde oss programmera ett litet spel.'), $t('Vi spelade innebandy på idrotten.'), $t('Vi läste en bok om en drake på engelskan.')],
 });
 const berattelseText = (b, dag) => { const L = BERATT()[B.stegAv(b, dag) === 'tonaring' ? 'tonaring' : 'barn']; return L[(b.berattelse | 0) % L.length]; };
