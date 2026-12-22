@@ -69,4 +69,4 @@ export const SHOPS_EXTRA = [
 ];
 // Downtowns kontorstorn: FINANSHUSET (kontor1) = jobbet finans, GLASTORNET (kontor4) = Pixel Data
 // (jobbet datorbygge) – båda kräver examen från Pixelhögskolan (JOBS[id].kraver i game.js).
-// BÖRSHUSET (kontor2) har bara soon-text än.
+// PIXEL HOTELL (kontor2, förr BÖRSHUSET) = scenen hotell: lobbyn, takpoolen och rummet (js/scenes/hotell.js).
