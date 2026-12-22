@@ -67,7 +67,7 @@ if (shots && (!only || only === 'klader')) {
   await page.evaluate(() => window.SF.go('klader'));
   for (const n of [1, 2, 3]) {
     if (n > 1) await page.evaluate((n) => window.SF.scene._debug.goFloor(n), n);
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(5500);   // våningsskylten hinner försvinna
     await page.screenshot({ path: `${out}/klader-plan${n}-${tag}.png` });
     const W = n === 2 ? 1440 : 1280;
     for (let x = 0, i = 0; x < W; x += 380, i++) {

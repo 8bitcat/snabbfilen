@@ -5,9 +5,9 @@
 import { Pix, SMALL, BIG, textW, text, mix, mul, hash, bayer } from '../../core/floor-pix.js';
 import {
   H, WALL_Y, W3, JUL_X1, TORG_X1, JUL_MOD, JUL_HATS, JUL_WIN, JUL_BRASA, JUL_GRAN, JUL_DESK,
-  STAIRS3, JUL_DOLLS,
+  STAIRS3, JUL_DOLLS, JUL_BENCH, PYNT_TABLES, JUL_PLANTS,
 } from './data.js';
-import { glowText, plank, rug, sign, pillar, spots, wainscot, wallModule, paintPit, arrowDown, disc } from './paint.js';
+import { glowText, plank, rug, sign, pillar, spots, wainscot, wallModule, paintPit, arrowDown, disc, flatOval, floorShadow, blockWall, greenStarWall, rampOf } from './paint.js';
 import { $t } from '../../core/i18n.js';
 
 const PYNT_X1 = 1040;                                  // julpyntet | trapphallen
@@ -19,38 +19,34 @@ export function paintFloor3() {
   // JULKLÄDER: röd tapet med vita snöflingor
   const FLAKE = ['..#..', '#.#.#', '.###.', '#.#.#', '..#..'];
   for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < JUL_X1; x++) {
-    const c = ((x / 10) | 0) % 2 ? 0xb8262e : 0xa82028;
-    P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.06));
+    const u = x % 20;
+    let c = u < 10 ? 0xb8262e : 0xa82028;
+    if (u === 0) c = 0xc83a40; else if (u === 9) c = 0xa02028; else if (u === 10) c = 0xb02a30; else if (u === 19) c = 0x921a22;
+    if (y < 12) c = mul(c, y < 6 ? 0.88 : 0.94);
+    P.px(x, y, c);
   }
-  for (let y = 6; y < 54; y += 14) for (let x = 4; x < JUL_X1 - 6; x += 20) {
+  for (let y = 12; y < 54; y += 14) for (let x = 4; x < JUL_X1 - 6; x += 20) {
     const ox = x + (((y / 14) | 0) % 2 ? 10 : 0);
-    FLAKE.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') P.px(ox + i, y + j, 0xfff4f0, 0.5); });
+    FLAKE.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') { P.px(ox + i + 1, y + j + 1, 0x5a0c12, 0.3); P.px(ox + i, y + j, j < 2 ? 0xfff8f4 : 0xf4dcd8); } });
   }
   // JULTORGET: timmerväggar (liggande stockar)
   for (let y = 0; y < WALL_Y; y++) for (let x = JUL_X1; x < TORG_X1; x++) {
+    // stockarna: rundade (ljus ovansida, skuggad undersida), en ton per stock, ådring som streck
     const r = y % 9, log = (y / 9) | 0;
-    let c = mix(0x8a5a32, 0x7a4e2a, hash((x / 30) | 0, log, 7) * 0.6);
-    if (r === 0) c = 0x4a2a14; else if (r === 1) c = mix(c, 0xd8a870, 0.3); else if (r === 8) c = mul(c, 0.7);
-    if (hash(x >> 1, y, 13) > 0.94) c = mul(c, 0.9);
-    if ((x + log * 37) % 61 === 0 && r > 1) c = 0x5a3418; // stockändar/kvistar
+    const L = rampOf(hash((x / 60) | 0, log, 7) > 0.5 ? 0x8a5a32 : 0x7e5230);
+    let c = [0x3a2010, L[3], mix(L[3], L[2], 0.5), L[2], L[2], L[2], mix(L[2], L[1], 0.5), L[1], L[0]][r];
+    if ((r === 4 || r === 5) && (x * 3 + log * 11) % 23 < 6) c = mix(L[2], L[1], 0.45);
+    const k = (x + log * 37) % 61;
+    if (r > 1 && r < 8 && k <= 1) c = k === 0 ? 0x5a3418 : mix(L[2], L[3], 0.4); // kvistar
     P.px(x, y, c);
   }
   // JULPYNTET: mörkgrön vägg med guldstjärnor och en hylla av träribbor (väggsakerna hänger där)
-  const STAR = ['..#..', '.###.', '#####', '.#.#.'];
-  for (let y = 0; y < WALL_Y; y++) for (let x = TORG_X1; x < PYNT_X1; x++) P.px(x, y, mix(0x1e4a2e, 0x173d26, hash(x >> 2, y >> 2, 21) * 0.5 + (bayer(x, y) - 0.5) * 0.2));
-  for (let y = 4; y < 58; y += 16) for (let x = TORG_X1 + 4; x < PYNT_X1 - 6; x += 22) {
-    const ox = x + (((y / 16) | 0) % 2 ? 11 : 0);
-    STAR.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') P.px(ox + i, y + j, 0xe8c25a, 0.35); });
-  }
+  greenStarWall(P, TORG_X1, PYNT_X1, 12, 58, 16, 22, 0.7);
   P.rect(TORG_X1 + 8, 22, 196, 46, 0x6a4024); // ribbväggen bakom väggsakerna
   for (let x = TORG_X1 + 10; x < TORG_X1 + 202; x += 6) P.vl(x, 22, 46, 0x8a5a34);
   P.box(TORG_X1 + 8, 22, 196, 46, 0x3a2010); P.hl(TORG_X1 + 9, 23, 194, 0xa87048);
   // trapphallen: ljus puts
-  for (let y = 0; y < WALL_Y; y++) for (let x = PYNT_X1; x < W; x++) {
-    let c = mix(0xe8e0d0, 0xd8cfbc, hash(x >> 2, y >> 2, 31) * 0.5 + (bayer(x, y) - 0.5) * 0.2);
-    if ((y % 22) === 21) c = mul(c, 0.92);
-    P.px(x, y, c);
-  }
+  blockWall(P, PYNT_X1, W, 0, WALL_Y, 0xe4dccb, 44, 22);
   wainscot(P, [[0, JUL_X1, 0xf4ece6, 0x2f8f46], [JUL_X1, TORG_X1, 0x5a3418, 0x3a2010], [TORG_X1, PYNT_X1, 0x6a3a22, 0xc9a24a], [PYNT_X1, W, 0x8a8478, 0x5a5448]]);
   spots(P, 0, W, [[JUL_GRAN.x - 60, JUL_GRAN.x + 60], [STAIRS3.pit[0] - 10, STAIRS3.pit[1] + 10]]);
   for (const px of [JUL_X1, TORG_X1, PYNT_X1]) pillar(P, px);
@@ -87,16 +83,26 @@ export function paintFloor3() {
   // ===== golvet =====
   for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
     let c;
-    if (x < JUL_X1) c = plank(x, y, 0xc8946a, 101, 7, 40);
+    if (x < JUL_X1) c = plank(x, y, 0xc8946a, 101, 7, 88);
     else if (x < TORG_X1) {
-      // torget: kullersten med lite snö mellan stenarna
+      // torget: kullersten – rundade stenar (fog i hörnen, ljus kupa uppe till vänster, skugga nere
+      // till höger), en ton per sten, och snö som ligger kvar i fogarna ovanför en del stenar
       const row = ((y - WALL_Y) / 8) | 0, off = row % 2 ? 6 : 0, cx = ((x + off) / 12) | 0;
       const ex = (x + off) % 12, ey = (y - WALL_Y) % 8;
-      c = mix(0x8a8478, 0x9a9488, hash(cx, row, 103) * 0.8);
-      if (ex === 0 || ey === 0) c = hash(x, y, 105) > 0.55 ? 0xe8eef2 : 0x5a564e;
-      else if (ey === 1) c = mix(c, 0xffffff, 0.15);
-    } else if (x < PYNT_X1) c = plank(x, y, 0x7a4a2e, 107, 6, 44);
-    else c = mix(0x9a968c, 0x8e8a80, hash(x >> 1, y >> 1, 109) * 0.5 + (bayer(x, y) - 0.5) * 0.15);
+      const h = hash(cx, row, 103), S = rampOf(h < 0.35 ? 0x8a8478 : h < 0.7 ? 0x949084 : 0x9e9a8e);
+      const corner = (ex === 1 || ex === 11) && (ey === 1 || ey === 7);
+      const snow = hash(cx, row, 105) > 0.5;
+      if (ey === 0 || ex === 0 || corner) c = snow && (ey === 0 || (corner && ey === 1)) ? (ex > 2 && ex < 10 ? 0xeef2f6 : 0xc8d0d6) : 0x56524a;
+      else if ((ey === 1 && ex < 8) || (ex === 1 && ey < 5)) c = S[3];
+      else if (ey === 2 && ex >= 2 && ex <= 4) c = S[4];
+      else if (ey === 7 || ex === 11) c = S[0];
+      else if (ey === 6 || (ex === 10 && ey > 2)) c = S[1];
+      else c = S[2];
+    } else if (x < PYNT_X1) c = plank(x, y, 0x7a4a2e, 107, 6, 88);
+    else {                                                                   // trapphallen: stenplattor
+      const lx = (x - PYNT_X1) % 20, ly = (y - WALL_Y) % 20, S = rampOf(((((x - PYNT_X1) / 20) | 0) + (((y - WALL_Y) / 20) | 0)) & 1 ? 0x9a968c : 0x928e84);
+      c = lx === 0 || ly === 0 ? S[0] : lx === 1 || ly === 1 ? S[3] : lx === 19 || ly === 19 ? S[1] : S[2];
+    }
     P.px(x, y, c);
   }
   // mattor: framför brasan och under julklädesdockorna
@@ -106,9 +112,15 @@ export function paintFloor3() {
   const [p0, p1, pb, pl] = STAIRS3.pit;
   paintPit(P, p0, p1, pb, pl);
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.8 + i * 0.04);
-  for (const d of JUL_DOLLS) P.ell(d[1], d[2] + 1, 16, 6, 0xfff6e0, 0.24, 4);
-  P.ell(JUL_GRAN.x, JUL_GRAN.base + 2, 52, 10, 0xfff0c0, 0.2, 4);
-  P.ell(JUL_BRASA.x + 16, JUL_BRASA.base + 8, 44, 10, 0xffb060, 0.22, 4); // brasans sken på golvet
+  for (const d of JUL_DOLLS) flatOval(P, d[1], d[2] + 1, 16, 5, 0xfff6e0, 0.12, 0.55, 0.22);
+  flatOval(P, JUL_GRAN.x, JUL_GRAN.base + 2, 52, 9, 0xfff0c0, 0.1, 0.55, 0.18);
+  flatOval(P, JUL_BRASA.x + 16, JUL_BRASA.base + 8, 44, 9, 0xffb060, 0.1, 0.55, 0.2); // brasans sken på golvet
+  // markskuggor (åt höger, ljuset uppifrån vänster): granen, stockarna, disken, borden och krukorna
+  floorShadow(P, JUL_GRAN.x - 26, JUL_GRAN.x + 32, JUL_GRAN.base + 1, 3.5);
+  for (const [bx, by] of JUL_BENCH) floorShadow(P, bx - 8, bx + 12, by + 1, 2);
+  floorShadow(P, JUL_DESK.x + 3, JUL_DESK.x + JUL_DESK.w + 3, JUL_DESK.y + JUL_DESK.h, 2.5);
+  for (const [tx, foot, tw] of PYNT_TABLES) floorShadow(P, tx + 2, tx + tw + 4, foot + 1, 2.5);
+  for (const [px, py] of JUL_PLANTS) floorShadow(P, px - 4, px + 9, py + 1, 2);
   for (const px of [JUL_X1, TORG_X1, PYNT_X1]) { P.rect(px - 1, WALL_Y, 2, H - WALL_Y, 0xd8b24a); P.vl(px - 1, WALL_Y, H - WALL_Y, 0xf0d890); }
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
