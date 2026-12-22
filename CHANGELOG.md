@@ -10,6 +10,13 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.200.0] – 2026-12-22 – Alla hjärtans dag, sportlov, djurutställning, barn och nya djur
+- Alla hjärtans dag med djuren (10–16 februari): hjärtpynt i staden och i Pet mode, ett hjärtuppdrag varje dag och ett hjärtgosedjur i present.
+- Sportlovet i Skidbacken (15 februari–14 mars): en sportlovsutmaning i backen och en sportlovsmössa i present.
+- Veckans djurutställning: djuren tävlar på skötsel och tricks, veckans topp 10 står på tavlan i utställningshallen och de bästa får en pokal i troféskåpet.
+- Barn i huset: adoptera ett barn i Familjecentralen (appen 👶 Familj). Barnet växer, går i Pixelskolan och har egna önskningar.
+- Tre särskilda djur i Pet mode: ponnyn Pärla, hyacintaran Kapten och blomstersköldpaddan Blomma.
+
 ## [0.199.0] – 2026-12-22 – Hela staden omritad
 - Hela staden har ritats om: ett 60-tal platser har fått samma fina pixelgrafik som Landet, med golv, väggar, ljus och skuggor.
 - Terrassen har fått utsikt över gamla stan längs ån, med en ångbåt, ljusslinga och glasräcke. På kvällen tänds fönstren.
