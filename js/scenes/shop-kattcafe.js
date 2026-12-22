@@ -17,7 +17,7 @@ import { play } from '../core/sound.js';
 import { fmt } from '../game.js';
 import { createWalker, selfDrawable, folkDrawables, createSpeech, WALK_SEQ } from './walkable.js';
 import { drawPet } from '../pets/sprites.js';
-import { KAFE, paintKafeBg, ritaKafeLiv, ritaAkvarium, ritaTunnel, ritaTalt, ritaHageBak, ritaHageFram, ritaGolvskylt } from '../tassbacken/kafe-inne.js';
+import { KAFE, paintKafeBg, ritaKafeLiv, ritaAkvarium, ritaTunnel, ritaTalt, ritaHageBak, ritaHageFram, ritaGolvskylt, ritaTrad, ritaDisk, ritaBord, ritaSoffa, ritaVaxt, ritaGolvlampa, ritaKorg, ritaGarn, ritaFonsterbank } from '../tassbacken/kafe-inne.js';
 import { $t } from '../core/i18n.js';
 
 const { W, H, WALL_Y, DOOR, TRAD, DISK, BORD, KORGAR, FONSTER, GANG, SOFFA, VAXT, LAMPA, HYLLA, UGN, HAGE, AKVARIUM, TUNNEL, TALT, HANGMATTA, SKYLT } = KAFE;
@@ -207,74 +207,19 @@ export function makeShopKattcafe(A) {
 
   // ---------- ritning av möblerna ----------
   const R = (ctx, c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  function drawTrad(ctx) {
-    const { x, y } = TRAD;
-    R(ctx, 'rgba(20,12,30,.25)', x - 16, y - 1, 32, 3);
-    R(ctx, '#c8b488', x - 14, y - 4, 28, 4); R(ctx, '#e0cc9c', x - 14, y - 4, 28, 1);                                   // foten (plysch)
-    for (let yy = y - 58; yy < y - 4; yy++) { R(ctx, (yy % 3) ? '#d8c49a' : '#b8a47a', x - 2, yy, 5, 1); if (yy % 6 === 0) R(ctx, '#f0e0b8', x - 2, yy, 1, 1); }   // sisalpelaren
-    for (const [px, py, w] of [[x - 16, y - 18, 16], [x + 2, y - 32, 16], [x - 12, y - 44, 18], [x - 2, y - 58, 20]]) { R(ctx, '#8a5a8a', px, py, w, 4); R(ctx, '#a87aa8', px, py, w, 1); R(ctx, '#6a3a6a', px, py + 3, w, 1); }
-    R(ctx, '#6a3a6a', x + 10, y - 56, 6, 10); R(ctx, '#8a5a8a', x + 10, y - 56, 6, 1); R(ctx, '#1a1014', x + 11, y - 53, 4, 6);   // kojan högst upp
-    R(ctx, '#f0c040', x + 14, y - 30, 1, 7); R(ctx, '#d8343c', x + 13, y - 23, 3, 3); R(ctx, '#3a7bd5', x + 14, y - 20, 1, 1);   // leksaken som dinglar
-    R(ctx, '#f06aa0', x - 8, y - 14, 1, 5); R(ctx, '#f0c030', x - 9, y - 9, 3, 2);
-  }
+  // (möblerna är cachade bilder i js/tassbacken/kafe-inne.js – här ritas bara det som rör sig ovanpå dem)
   function drawDisk(ctx) {
     drawPerson(ctx, DISK.x + 38, DISK.y + 12, KERSTIN, 'down', Math.sin(t * 1.6) > 0.93 ? 4 : 0);
+    ritaDisk(ctx);
     const d = DISK;
-    R(ctx, 'rgba(20,12,30,.25)', d.x, d.y + d.h - 1, d.w, 3);
-    R(ctx, '#8a5a30', d.x, d.y + 6, d.w, d.h - 6);
-    for (let x = d.x + 3; x < d.x + d.w - 2; x += 6) { R(ctx, '#6a4224', x, d.y + 11, 1, d.h - 15); R(ctx, '#9a6a3a', x + 1, d.y + 11, 1, d.h - 15); }
-    R(ctx, '#d8a070', d.x - 2, d.y + 6, d.w + 4, 2); R(ctx, '#b07a48', d.x - 2, d.y + 8, d.w + 4, 3); R(ctx, '#5a3a1e', d.x, d.y + d.h - 3, d.w, 3);
-    R(ctx, '#e0a030', d.x + d.w / 2 - 1, d.y + 16, 3, 2); R(ctx, '#e0a030', d.x + d.w / 2 - 2, d.y + 18, 5, 2); R(ctx, '#e0a030', d.x + d.w / 2 - 2, d.y + 14, 1, 1); R(ctx, '#e0a030', d.x + d.w / 2 + 2, d.y + 14, 1, 1);   // tassen på disken
-    // glasdisken med bakelser: prinsesstårta, chokladbollar, kanelbullar, kattkakor
-    R(ctx, 'rgba(200,232,248,.6)', d.x + 4, d.y - 4, 36, 11); R(ctx, '#f4f1ea', d.x + 4, d.y + 6, 36, 1); R(ctx, '#f4f1ea', d.x + 4, d.y - 5, 36, 1);
-    R(ctx, '#8ad89a', d.x + 7, d.y - 1, 6, 4); R(ctx, '#fff6e8', d.x + 8, d.y + 2, 4, 1); R(ctx, '#f06aa0', d.x + 9, d.y - 2, 2, 1);
-    for (let k = 0; k < 3; k++) { R(ctx, '#5a3420', d.x + 16 + k * 3, d.y + 1, 2, 2); R(ctx, '#f4f1ea', d.x + 17 + k * 3, d.y + 1, 1, 1); }
-    for (let k = 0; k < 2; k++) { R(ctx, k ? '#c8803a' : '#d89a4a', d.x + 27 + k * 6, d.y + 1, 5, 3); R(ctx, '#8a4a1e', d.x + 28 + k * 6, d.y + 2, 3, 1); }
-    R(ctx, '#e0a030', d.x + 26, d.y - 3, 4, 3); R(ctx, '#e0a030', d.x + 26, d.y - 4, 1, 1); R(ctx, '#e0a030', d.x + 29, d.y - 4, 1, 1);   // en kattkaka med öron
-    R(ctx, '#3a3a42', d.x + 48, d.y - 8, 16, 14); R(ctx, '#c8ccd4', d.x + 49, d.y - 7, 14, 2); R(ctx, '#8a8a94', d.x + 51, d.y - 2, 3, 2); R(ctx, '#8a8a94', d.x + 58, d.y - 2, 3, 2);   // espressomaskinen
-    R(ctx, '#f4f1ea', d.x + 51, d.y + 2, 3, 2); R(ctx, '#f4f1ea', d.x + 58, d.y + 2, 3, 2); R(ctx, '#e04848', d.x + 49, d.y - 4, 1, 1); R(ctx, '#46a35a', d.x + 62, d.y - 4, 1, 1);
     if (Math.floor(t * 2) % 3 === 0) { R(ctx, 'rgba(255,255,255,.5)', d.x + 52, d.y - 12 - (Math.floor(t * 4) % 3), 1, 2); R(ctx, 'rgba(255,255,255,.4)', d.x + 59, d.y - 11 - (Math.floor(t * 5) % 3), 1, 2); }
-    R(ctx, '#3a3a42', d.x + 68, d.y - 1, 10, 7); R(ctx, '#8ad8ff', d.x + 70, d.y, 6, 3); R(ctx, '#f0c030', d.x + 70, d.y + 4, 6, 1);   // kassan
-    R(ctx, '#d8e8f0', d.x + 80, d.y - 2, 5, 8); R(ctx, '#f0c030', d.x + 81, d.y + 3, 3, 2); R(ctx, '#8a5a30', d.x + 80, d.y - 3, 5, 1);   // dricksburken KATTMAT
   }
   function drawBord(ctx, B, i) {
-    R(ctx, 'rgba(20,12,30,.25)', B.x - 10, B.y - 1, 20, 3);
-    for (const s of [-1, 1]) { const cx = B.x + s * 15; R(ctx, '#8a5a30', cx - 4, B.y - 9, 8, 2); R(ctx, '#8a5a30', cx - 4, B.y - 7, 1, 7); R(ctx, '#8a5a30', cx + 3, B.y - 7, 1, 7); R(ctx, '#8a5a30', cx + (s < 0 ? -4 : 3), B.y - 16, 1, 8); R(ctx, '#d84a6a', cx - 3, B.y - 10, 7, 1); }
-    if (B.rund) { R(ctx, '#5a3a1e', B.x - 1, B.y - 10, 2, 10); R(ctx, '#5a3a1e', B.x - 5, B.y - 1, 10, 1); for (let j = 0; j < 5; j++) { const w = [8, 11, 12, 11, 8][j]; R(ctx, j === 0 ? '#ffffff' : '#f4f1ea', B.x - w, B.y - 16 + j, w * 2, 1); } R(ctx, '#e0a030', B.x - 11, B.y - 12, 22, 1); }
-    else { R(ctx, '#5a3a1e', B.x - 1, B.y - 10, 2, 10); R(ctx, '#5a3a1e', B.x - 5, B.y - 1, 10, 1); R(ctx, '#f4f1ea', B.x - 10, B.y - 14, 20, 4); R(ctx, '#e0a030', B.x - 10, B.y - 11, 20, 1); R(ctx, '#d84a6a', B.x - 10, B.y - 14, 20, 1); }
-    R(ctx, '#d8343c', B.x - 3, B.y - 17, 2, 3); R(ctx, '#46a35a', B.x - 2, B.y - 19, 1, 2); R(ctx, '#f4f1ea', B.x - 4, B.y - 16, 4, 1);   // en liten vas med en blomma
-    R(ctx, '#3a2a2a', B.x + 4, B.y - 17, 4, 3); R(ctx, '#f4f1ea', B.x + 5, B.y - 16, 2, 1);   // menyn på bordet
-    if (sitter === i && fika) { R(ctx, '#f4f1ea', B.x - 8, B.y - 16, 4, 3); R(ctx, fika.f.id === 'kaffe' ? '#5a3a28' : fika.f.id === 'choklad' ? '#7a4a2a' : '#d89a4a', B.x - 7, B.y - 16, 2, 1); if (Math.floor(t * 2) % 2) R(ctx, 'rgba(255,255,255,.5)', B.x - 6, B.y - 19, 1, 2); }
+    ritaBord(ctx, B);
+    if (sitter === i && fika) { R(ctx, '#f4f1ea', B.x - 8, B.y - 16, 4, 3); R(ctx, '#c8c4bc', B.x - 8, B.y - 14, 4, 1); R(ctx, fika.f.id === 'kaffe' ? '#5a3a28' : fika.f.id === 'choklad' ? '#7a4a2a' : '#d89a4a', B.x - 7, B.y - 16, 2, 1); if (Math.floor(t * 2) % 2) R(ctx, 'rgba(255,255,255,.5)', B.x - 6, B.y - 19, 1, 2); }
     const gast = GASTER.find((q) => q.sitter && Math.abs(q.x - B.x - 15) < 2 && Math.abs(q.y - B.y - 2) < 2);
-    if (gast) { R(ctx, '#f4f1ea', B.x + 2, B.y - 16, 4, 3); R(ctx, '#5a3a28', B.x + 3, B.y - 16, 2, 1); R(ctx, '#d89a4a', B.x + 7, B.y - 15, 3, 2); if (Math.floor(t * 2 + 1) % 2) R(ctx, 'rgba(255,255,255,.5)', B.x + 4, B.y - 19, 1, 2); }
+    if (gast) { R(ctx, '#f4f1ea', B.x + 2, B.y - 16, 4, 3); R(ctx, '#c8c4bc', B.x + 2, B.y - 14, 4, 1); R(ctx, '#5a3a28', B.x + 3, B.y - 16, 2, 1); R(ctx, '#d89a4a', B.x + 7, B.y - 15, 3, 2); R(ctx, '#f0c890', B.x + 7, B.y - 15, 3, 1); if (Math.floor(t * 2 + 1) % 2) R(ctx, 'rgba(255,255,255,.5)', B.x + 4, B.y - 19, 1, 2); }
   }
-  function drawSoffa(ctx) {
-    const { x, y } = SOFFA;
-    R(ctx, 'rgba(20,12,30,.25)', x - 2, y - 1, 68, 3);
-    R(ctx, '#8a3a4a', x, y - 22, 64, 12); R(ctx, '#a84a5a', x, y - 22, 64, 2); for (let i = 0; i < 4; i++) R(ctx, '#6a2a3a', x + 8 + i * 16, y - 18, 1, 1);
-    R(ctx, '#9a4252', x - 3, y - 16, 6, 14); R(ctx, '#9a4252', x + 61, y - 16, 6, 14); R(ctx, '#b85a6a', x - 3, y - 16, 6, 1); R(ctx, '#b85a6a', x + 61, y - 16, 6, 1);
-    R(ctx, '#b85a6a', x + 2, y - 11, 29, 7); R(ctx, '#b85a6a', x + 33, y - 11, 29, 7); R(ctx, '#c8707e', x + 2, y - 11, 29, 1); R(ctx, '#c8707e', x + 33, y - 11, 29, 1);
-    R(ctx, '#5a3a1e', x + 1, y - 3, 3, 3); R(ctx, '#5a3a1e', x + 60, y - 3, 3, 3);
-    R(ctx, '#f0c040', x + 6, y - 19, 8, 6); R(ctx, '#f8e080', x + 6, y - 19, 8, 1); R(ctx, '#62c8a0', x + 50, y - 19, 8, 6); R(ctx, '#8ae0c0', x + 50, y - 19, 8, 1);   // kuddarna
-    R(ctx, '#e8e4dc', x + 20, y - 20, 14, 5); for (let i = 0; i < 3; i++) R(ctx, '#d84a6a', x + 21 + i * 4, y - 19, 2, 3);   // filten
-  }
-  function drawVaxt(ctx, x, y) {
-    R(ctx, 'rgba(20,12,30,.25)', x - 7, y - 1, 14, 3);
-    R(ctx, '#c86a3a', x - 6, y - 10, 12, 10); R(ctx, '#e08a50', x - 6, y - 10, 12, 2); R(ctx, '#a8502a', x + 3, y - 8, 3, 8); R(ctx, '#f4f1ea', x - 4, y - 6, 2, 1);
-    for (let k = 0; k < 11; k++) { const a = -Math.PI / 2 + (k - 5) * 0.3, L = 12 + (k % 3) * 5; for (let s = 2; s < L; s++) R(ctx, s > L - 4 ? '#5aa848' : k % 2 ? '#2e7a3a' : '#3e8a42', Math.round(x + Math.cos(a) * s), Math.round(y - 10 + Math.sin(a) * s * 0.9), s > L - 5 ? 3 : 1, 2); }
-  }
-  function drawLampa(ctx, x, y) {
-    R(ctx, 'rgba(20,12,30,.25)', x - 5, y - 1, 10, 2);
-    R(ctx, '#3a3a42', x - 4, y - 2, 8, 2); R(ctx, '#3a3a42', x, y - 40, 1, 38); R(ctx, '#c8a040', x - 1, y - 22, 3, 1);
-    R(ctx, '#f4e4b8', x - 6, y - 50, 13, 10); R(ctx, '#e8d098', x - 6, y - 42, 13, 2); R(ctx, '#fff4d8', x - 6, y - 50, 13, 1); for (let i = 0; i < 3; i++) R(ctx, '#d8a060', x - 5 + i * 5, y - 46, 1, 3);
-    R(ctx, 'rgba(255,230,160,.18)', x - 12, y - 52, 25, 16);
-  }
-  function drawKorg(ctx, K) {
-    R(ctx, 'rgba(20,12,30,.22)', K.x - 10, K.y - 1, 20, 3);
-    R(ctx, '#b8894a', K.x - 10, K.y - 6, 20, 6); for (let x = K.x - 10; x < K.x + 10; x += 3) R(ctx, '#d8a96a', x, K.y - 6, 1, 6); R(ctx, '#8a5a30', K.x - 10, K.y - 1, 20, 1);
-    R(ctx, '#e8b8c8', K.x - 8, K.y - 7, 16, 2); R(ctx, '#f8d8e4', K.x - 8, K.y - 7, 16, 1);
-  }
-  function drawGarn(ctx) { const x = 300 + Math.round(Math.sin(t * 0.3) * 30), y = 196; R(ctx, '#d84a8a', x - 2, y - 4, 5, 4); R(ctx, '#f07ab8', x - 1, y - 4, 2, 1); R(ctx, '#d84a8a', x + 3, y - 1 + Math.round(Math.sin(t) * 1), 8, 1); }
   function drawSpo(ctx) {
     if (!spo) return;
     const m = spoMal && t - spoMal.t < 4 ? spoMal : null, hx = walker.px + (walker.dir === 'left' ? -5 : 5), hy = walker.py - 14;
@@ -318,18 +263,17 @@ export function makeShopKattcafe(A) {
       const focus = focusSpot();
       // katterna mot väggen: kattgången, bokhyllan, hängmattan i fönstret, fönsterbänken
       for (const k of katter) if (k.plats === 'gang' || k.plats === 'hylla' || k.plats === 'hangmatta') drawPet(ctx, k.x, k.y, k.pet, k.klapp > 0 ? 'love' : k.state === 'ga' ? 'walk' : k.state === 'sov' ? 'sleep' : 'sit', t, k.dir);
-      R(ctx, '#b07a48', FONSTER.x0 - 6, FONSTER.y, FONSTER.x1 - FONSTER.x0 + 12, 4); R(ctx, '#d8a070', FONSTER.x0 - 6, FONSTER.y, FONSTER.x1 - FONSTER.x0 + 12, 1); R(ctx, '#8a5a30', FONSTER.x0 - 4, FONSTER.y + 4, FONSTER.x1 - FONSTER.x0 + 8, 10);
-      for (let i = 0; i < 4; i++) R(ctx, i % 2 ? '#d84a6a' : '#f0c030', FONSTER.x0 + 4 + i * 28, FONSTER.y - 2, 10, 2);   // sittdynorna på fönsterbänken
+      ritaFonsterbank(ctx);   // fönsterbänken med sittdynorna
       for (const k of katter) if (k.plats === 'fonster') drawPet(ctx, k.x, k.y, k.pet, k.klapp > 0 ? 'love' : 'sleep', t, 'left');
       const sitDraw = sitter !== null ? { fy: BORD[sitter].y + 2, draw: () => drawPerson(ctx, walker.px, walker.py, A.avatar.look, 'right', fika && Math.floor(t * 1.6) % 3 === 1 ? 6 : 5) } : selfDrawable(A, walker, t);
       const list = [...folkDrawables(A, t), sitDraw];
-      list.push({ fy: TRAD.y, draw: () => drawTrad(ctx) });
+      list.push({ fy: TRAD.y, draw: () => ritaTrad(ctx) });
       for (const k of katter) if (k.plats === 'trad0' || k.plats === 'trad1') list.push({ fy: TRAD.y + 0.5, draw: () => drawPet(ctx, k.x, k.y, k.pet, anim(k), t, k.dir) });
       list.push({ fy: DISK.y + DISK.h, draw: () => drawDisk(ctx) });
       BORD.forEach((B, i) => list.push({ fy: B.y, draw: () => drawBord(ctx, B, i) }));
-      for (const K of KORGAR) list.push({ fy: K.y, draw: () => drawKorg(ctx, K) });
-      list.push({ fy: 196, draw: () => drawGarn(ctx) });
-      list.push({ fy: SOFFA.y, draw: () => drawSoffa(ctx) }, { fy: VAXT.y, draw: () => drawVaxt(ctx, VAXT.x, VAXT.y) }, { fy: LAMPA.y, draw: () => drawLampa(ctx, LAMPA.x, LAMPA.y) });
+      for (const K of KORGAR) list.push({ fy: K.y, draw: () => ritaKorg(ctx, K) });
+      list.push({ fy: 196, draw: () => ritaGarn(ctx, 300 + Math.round(Math.sin(t * 0.3) * 30), 196, t) });
+      list.push({ fy: SOFFA.y, draw: () => ritaSoffa(ctx) }, { fy: VAXT.y, draw: () => ritaVaxt(ctx, VAXT.x, VAXT.y) }, { fy: LAMPA.y, draw: () => ritaGolvlampa(ctx, LAMPA.x, LAMPA.y) });
       for (const k of katter) if (k.plats === 'soffa') list.push({ fy: SOFFA.y + 0.5, draw: () => drawPet(ctx, k.x, k.y, k.pet, anim(k), t, k.dir) });
       list.push({ fy: AKVARIUM.y, draw: () => ritaAkvarium(ctx, AKVARIUM, t) }, { fy: SKYLT.y, draw: () => ritaGolvskylt(ctx, SKYLT) });
       list.push({ fy: TUNNEL.y, draw: () => ritaTunnel(ctx, TUNNEL) });
