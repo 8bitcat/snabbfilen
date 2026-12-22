@@ -22,6 +22,7 @@ import { ravaraIcon, choppedBits, ravaraPal } from '../core/ravara-art.js';
 import { dishCanvas, dishFood, DW, DH, GARN, garnIcon, garnAt } from './kok.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
+import { makeKocken, JUBEL } from './kocken.js';   // 👩‍🍳 spelarens händer (bara bild)
 import { bjud, hemmaAttBjuda } from '../core/bjuda.js';   // 🍽️ bjud någon på maten (matlagningsrapporten s2)
 
 const FW = 384, FH = 216;
@@ -1218,6 +1219,7 @@ export function makeKoket(A) {
   const steps = (STEG[R.id] || STEG.fruktsallad).map((s) => ({ ...s, done: false }));
   if (!BG) BG = paintBg();
   let camY = 60, t = 0, cur = 0, hand = null, hover = null, finished = false, finT = 0, msgT = -9, msg = '', abortAsk = false;
+  const kocken = makeKocken(A.avatar?.look);
   let garn = '', garnEnd = Infinity, resultat = false;   // garneringen: valet, när resultatrutan öppnas, om den har öppnats
   const ingList = [...new Set(R.ing)];
   const ves = {};
@@ -1549,7 +1551,7 @@ export function makeKoket(A) {
     if (slackt) play('click');
     // rätten glänser och man får garnera tallriken (rapportförslag s5); resultatrutan kommer efter valet,
     // efter KLAR eller av sig själv efter GARN_WAIT sekunder (förut: 2,6 s efter sista steget)
-    garnEnd = t + GARN_WAIT;
+    garnEnd = t + JUBEL + GARN_WAIT;   // (först tummarna upp, sedan garneringsrutan)
   }
   function pickGarn(k) {
     if (!garnOpen() || garn || !GARN.includes(k)) return;
@@ -1646,11 +1648,25 @@ export function makeKoket(A) {
     const s = steps[cur], t0 = fx.stirT[v.id] ?? -9;
     return (s && s.t === 'vispa' && isVes(s, v.id)) || t - t0 < 0.5 ? { t0 } : null;
   }
-  const vopts = (v, o = {}) => ({ ...o, mixN: mixNOf(v.id), tool: toolOf(v) });
+  const vopts = (v, o = {}) => ({ ...o, mixN: mixNOf(v.id), tool: kockRor(v, toolOf(v)) });
+  // sleven/vispen: kocken håller i den (js/scenes/kocken.js) – utom när händerna är upptagna, då står den kvar i kärlet
+  function kockRor(v, tool) {
+    const pl = v.place === 'skal' ? 'bunken' : v.place?.startsWith('b') ? 'platta' + v.place.slice(1) : null, k = KIND[v.id], S = SHAPE[k];
+    if (!tool || !pl || hand || finished || !(v.items.length || v.water)) return tool;
+    const [x, y] = vesPos(v);
+    return kocken.ror(tool, x, y + depthOf(v, k) - 1, S.rx, S.ry, k === 'skal', pl) ? null : tool;
+  }
+  // kockens händer under pilen: det som aldrig får täckas är textraden, X, kortet, hyllan och det pilen pekar på
+  function kockBak(ctx, gt) {
+    const ty = topY(), r = gt && spots().find((x) => x.id === gt)?.r;
+    kocken.bak(ctx, { jubel: finished ? t - finT : -1, dolj: resultat || (finished && t - finT >= JUBEL),
+      skydd: [[112, ty - 2, 384, ty + 20], [CARD.x0, 0, CARD.x1 + 2, CARD.y1 + 2], [SHELF.x0, SHELF.y - 14, SHELF.x1, SHELF.y + 14], ...(r ? [[...r, gt]] : [])] });
+  }
   function draw(ctx) {
     ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(BG, 0, 0);
+    kocken.start(t, A.view?.safe);
     const gt = guideTargetSafe(), pulse = 0.5 + Math.sin(t * 6) * 0.5;
     // receptkortet (papperet ligger i bakgrunden, texten skrivs här)
     drawCard(ctx);
@@ -1690,14 +1706,19 @@ export function makeKoket(A) {
     if (board.ing) {
       if (board.chops !== fx.chops) { if (board.chops > fx.chops) fx.chopT = t; fx.chops = board.chops; }
       const cx = (BOARD.x0 + BOARD.x1) / 2 - 6, cy = (BOARD.y0 + BOARD.y1) / 2;
-      if (board.chops >= CHOPS) drawPile(ctx, board.ing, 14, 11, 4.5, cx, cy + 2);
+      if (board.chops >= CHOPS) {
+        const sist = !hand && t - fx.chopT < 0.3;                  // sista hugget syns innan kocken släpper kniven
+        if (sist) { ctx.drawImage(boardClean(), BOARD.x0, BOARD.y0); kocken.kniv(cx + 4, cy - 9, cy + 11, 16, t - fx.chopT < 0.12); }
+        drawPile(ctx, board.ing, 14, 11, 4.5, cx, cy + 2);
+      }
       else {
         ctx.drawImage(boardClean(), BOARD.x0, BOARD.y0);           // kniven ligger inte kvar på brädan – man håller den
         const big = bigIcon(board.ing), cuts = [[], [8, 16]][board.chops] || [], bx = cx - (big.width >> 1), by = cy + 11 - big.height;
         const edges = [0, ...cuts, big.width];
         for (let s = 0; s < edges.length - 1; s++) { const a = edges[s], w = edges[s + 1] - a; ctx.drawImage(big, a, 0, w, big.height, bx + a + s * 2 - cuts.length, by, w, big.height); }
         const down = t - fx.chopT < 0.12;
-        put(ctx, knifeArt(), bx + [12, 16][board.chops], down ? cy + 5 : cy - 9 - (Math.floor(t * 3) & 1));
+        if (hand) put(ctx, knifeArt(), bx + [12, 16][board.chops], down ? cy + 5 : cy - 9 - (Math.floor(t * 3) & 1));
+        else kocken.kniv(bx + [12, 16][board.chops], cy - 9, by + big.height, [12, 16][board.chops], down);
       }
     }
     // ingredienshyllan: råvarorna med en skugga på hyllan och en lapp (× portionerna, OK när de är använda)
@@ -1729,6 +1750,8 @@ export function makeKoket(A) {
       else if (p.k === 'conf') { const f = Math.floor(p.life * 12) & 1; r1(ctx, p.x, p.y, f ? 2 : 1, f ? 1 : 2, p.col); r1(ctx, p.x + (f ? 0 : 1), p.y + (f ? 1 : 0), 1, 1, mul(p.col, 0.6)); }
       else { r1(ctx, p.x, p.y, 2, 1, p.col); r1(ctx, p.x, p.y + 1, 2, 1, mul(p.col, 0.6)); }
     }
+    const bar = kocken.hall(hand, hover, gt && spots().find((x) => x.id === gt)?.r);   // var det man bär ritas
+    kockBak(ctx, gt);
     // guidepilen och hörnen runt målet (pulserar en pixel ut och in)
     if (gt) {
       const s = spots().find((x) => x.id === gt);
@@ -1746,16 +1769,17 @@ export function makeKoket(A) {
     }
     // det man håller i (med en skugga under), eller rutan «I HANDEN» när man inte pekar någonstans
     if (hand) {
-      const [hx, hy] = hover ? [hover.x, hover.y] : [350, 40];
+      const [hx, hy] = bar ? [Math.round(bar.x), Math.round(bar.y)] : [350, 40];
       if (!hover) { put(ctx, handPanelArt(), 328, 15); ctxText(ctx, SMALL, $t('I HANDEN'), 333, 18, '#e8b230'); }
       if (hand.type === 'ing') {
-        put(ctx, shadowArt(5), hx + 1, hy + 1);
+        if (!kocken.haller()) put(ctx, shadowArt(5), hx + 1, hy + 1);
         if (hand.hack) drawPile(ctx, hand.id, 6, 5, 2, hx, hy - 4);
         else { const ic = ravaraIcon(hand.id); ctx.drawImage(ic, hx - (ic.width >> 1), hy - 2 - ic.height); }
-      } else if (hand.type === 'ves') { const k = KIND[hand.id]; put(ctx, shadowArt(k === 'panna' || k === 'form' || k === 'tallrik' ? 12 : 9), hx + 2, hy - 8 + SHY[k]); drawVessel(ctx, ves[hand.id], hx, hy - 8, t, vopts(ves[hand.id])); }
-      else if (hand.type === 'bowl') { put(ctx, shadowArt(9), hx + 2, hy - 6 + SHY.skal); drawVessel(ctx, ves.skal, hx, hy - 6, t, vopts(ves.skal)); }
+      } else if (hand.type === 'ves') { const k = KIND[hand.id]; if (!kocken.haller()) put(ctx, shadowArt(k === 'panna' || k === 'form' || k === 'tallrik' ? 12 : 9), hx + 2, hy - 8 + SHY[k]); drawVessel(ctx, ves[hand.id], hx, hy - 8, t, vopts(ves[hand.id])); }
+      else if (hand.type === 'bowl') { if (!kocken.haller()) put(ctx, shadowArt(9), hx + 2, hy - 6 + SHY.skal); drawVessel(ctx, ves.skal, hx, hy - 6, t, vopts(ves.skal)); }
     }
-    if (garnOpen()) drawGarnPanel(ctx);
+    kocken.fram(ctx);   // fingrarna runt det man bär
+    if (garnOpen() && t - finT >= JUBEL) drawGarnPanel(ctx);
     // textraden högst upp: nästa steg (eller ett besked) i en mörk ruta med guldkant
     const line = topLine(), ty = topY();
     const w = Math.min(248, textW(SMALL, line) + 12), x0 = Math.round(116 + (250 - w) / 2);
@@ -1824,7 +1848,7 @@ export function makeKoket(A) {
     down(x, y) {
       hover = { x, y };
       const s = spotAt(x, y);   // (när rätten är klar finns bara garneringsknapparna)
-      if (finished) { s?.act(); return; }
+      if (finished) { if (t - finT >= JUBEL) s?.act(); return; }   // (rutan syns först efter tummarna upp)
       if (s) { s.act(); return; }
       if (hand?.type === 'ing') { hand = null; play('click'); }               // klick på bänken: lägg tillbaka
     },
