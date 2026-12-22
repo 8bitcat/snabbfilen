@@ -174,21 +174,44 @@ export function paintKyrkaInne() {
   for (const x of [12, 124, 259, 371]) { for (let k = 0; k < 9; k++) { blomma(P, x - 3 + ((k * 5) % 7), 26 + k, 30 + k, k % 3 === 0); lov(P, x - 4 + ((k * 3) % 9), 27 + k, 31); } P.vl(x - 1, 36, 9, 0xf8e8f0); P.vl(x + 2, 36, 12, 0xf0a8c0); P.px(x - 1, 45, 0xf8e8f0, 0.6); }   // buketter med band på pelarna
 
   // ---- golvet: koret i marmorrutor, långhuset i kalksten ----
+  // Platta toner per platta/ruta (ingen dither): fog, ljus kant uppe/vänster, skuggkant nere/höger, en liten glans
+  // i plattans övre hörn, enstaka sprickor och ett slitet, blankare stråk där ljuset från porten och koret faller.
+  const MLJ = MARM[3], MMO = mix(MARM[1], MARM[2], 0.6), MFOG = mix(MARM[1], MARM[0], 0.35);
   for (let y = WALL_Y; y < KOR_Y; y++) for (let x = 0; x < W; x++) {
-    const u = (x + (y - WALL_Y) * 2) >> 4, v = (x - (y - WALL_Y) * 2 + 800) >> 4, ljus = (u + v) & 1;
-    P.px(x, y, tone(MARM, (ljus ? 0.78 : 0.5) - (y - WALL_Y < 4 ? (4 - (y - WALL_Y)) * 0.07 : 0) + (hash(x >> 2, y >> 1, 4) - 0.5) * 0.06, x, y));
+    const dy = y - WALL_Y, A = x + dy * 2, B = x - dy * 2 + 800, u = A >> 4, v = B >> 4, a = A & 15, b = B & 15, ljus = (u + v) & 1;
+    let c = ljus ? MLJ : MMO;
+    if (a === 0 || b === 0) c = MFOG;
+    else if (a === 1 || b === 15) c = mix(c, MARM[4], ljus ? 0.7 : 0.4);                                                         // ljus kant mot ljuset
+    else if (a === 15 || b === 1) c = mix(c, MARM[1], 0.45);                                                                      // skuggkant
+    else if (ljus && hash(u, v, 4) < 0.45 && Math.abs(((a + b * 2 + ((hash(u, v, 5) * 12) | 0)) % 17) - 8) === 0) c = mix(c, MARM[1], 0.3);   // tunn ådring
+    if (x > 142 && x < 242 && dy > 6 && dy < 30 && Math.abs(x - 192 + (dy - 18) * 0.4) < (dy < 12 || dy > 24 ? 22 : 34)) c = mix(c, MARM[4], 0.28);   // blank spegling av korfönstret
+    P.px(x, y, dy < 4 ? mix(c, MARM[0], (4 - dy) * 0.12) : c);
   }
   P.hl(0, KOR_Y, W, MARM[4]); P.hl(0, KOR_Y + 1, W, MARM[1]); P.hl(0, KOR_Y + 2, W, STEN[0]); P.hl(0, KOR_Y + 3, W, KANT, 0.28);   // trappsteget
-  for (let y = KOR_Y + 3; y < H; y++) for (let x = 0; x < W; x++) {
-    const ry = ((y - KOR_Y) / 12) | 0, xo = x + (ry & 1) * 10, rx = (xo / 20) | 0;
-    const fog = (y - KOR_Y) % 12 === 3 || xo % 20 === 0;
-    P.px(x, y, fog ? tone(STEN, 0.32, x, y) : tone(STEN, 0.6 + (hash(rx, ry, 6) - 0.5) * 0.22 + (hash(x >> 1, y >> 1, 7) - 0.5) * 0.05 + ((y - KOR_Y) % 12 === 4 ? 0.1 : 0), x, y));
+  const Y0 = KOR_Y + 3, SFOG = mix(STEN[0], KANT, 0.25), BAS = [mix(STEN[2], STEN[3], 0.12), mix(STEN[2], STEN[3], 0.42), mix(STEN[2], STEN[3], 0.7)];
+  for (let y = Y0; y < H; y++) for (let x = 0; x < W; x++) {
+    const r = ((y - Y0) / 12) | 0, ly = (y - Y0) % 12, xo = x + (r & 1) * 10, rx = (xo / 20) | 0, lx = xo % 20;
+    if (ly === 0 || lx === 0) { P.px(x, y, SFOG); continue; }
+    const hv = hash(rx, r, 6);
+    let c = BAS[hv < 0.3 ? 0 : hv < 0.72 ? 1 : 2];
+    const d = Math.hypot((x - 192) / 170, (y - H) / 110);                                                                          // portens ljus och gångens slitna glans
+    if (d < 0.55) c = mix(c, STEN[4], 0.22); else if (d < 0.85) c = mix(c, STEN[4], 0.1);
+    if (ly === 1) c = mix(c, STEN[4], 0.5);
+    else if (lx === 1) c = mix(c, STEN[4], 0.3);
+    else if (ly === 11) c = mix(c, STEN[1], 0.55);
+    else if (lx === 19) c = mix(c, STEN[1], 0.4);
+    else if (ly === 2 && lx > 2 && lx < 6 && hv > 0.5) c = mix(c, STEN[4], 0.45);                                                   // glansen i hörnet
+    else if (hash(rx, r, 9) < 0.13) {                                                                                              // en spricka i var åttonde platta
+      const s0 = 5 + ((hash(rx, r, 10) * 9) | 0), cx = s0 + (((ly - 2) * 0.8) | 0) + (hash(rx * 7 + ly, r, 11) > 0.7 ? 1 : 0);
+      if (ly >= 2 && ly <= 8 && lx === cx) c = mix(c, STEN[0], 0.55); else if (ly >= 2 && ly <= 8 && lx === cx + 1) c = mix(c, STEN[4], 0.25);
+    }
+    P.px(x, y, c);
   }
   // sidoväggarnas skugga över golvets kanter
   for (let i = 0; i < 8; i++) { P.darken(i, WALL_Y, 1, H - WALL_Y, 0.62 + i * 0.045); P.darken(W - 1 - i, WALL_Y, 1, H - WALL_Y, 0.7 + i * 0.036); }
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.74 + i * 0.05);                                                      // väggens skugga på korgolvet
   // glasmålningarnas färgade ljus på korgolvet
-  for (const [lx, c] of [[150, 0x4a8af0], [166, 0xf0c030], [190, 0xe84a5a], [214, 0x3ab87a], [232, 0x8a5ae0]]) for (let j = 0; j < 14; j++) for (let i = 0; i < 12; i++) { const X = lx + i + j, Y = WALL_Y + 8 + j; if (bayer(X, Y) < 0.42 - Math.abs(i - 6) * 0.05) P.px(X, Y, c, 0.3); }
+  for (const [lx, c] of [[150, 0x4a8af0], [166, 0xf0c030], [190, 0xe84a5a], [214, 0x3ab87a], [232, 0x8a5ae0]]) for (let j = 0; j < 14; j++) for (let i = 1; i < 12; i++) { const X = lx + i + j, Y = WALL_Y + 8 + j; P.px(X, Y, c, Math.abs(i - 6) < 3 ? 0.2 : 0.1); }   // platta ljusfläckar
   // ---- mattan: korets matta och löparen ner till porten ----
   const matta = (x0, y0, x1, y1) => fyll(P, x0, y0, x1, y1, (X, Y) => {
     const e = Math.min(X - x0, x1 - X, Y - y0, y1 - Y);
@@ -210,7 +233,7 @@ export function paintKyrkaInne() {
     for (let i = 0; i < 4; i++) P.darken(b.x0 + 2, ry + 6 + i, b.x1 - b.x0, 1, 0.72 + i * 0.07);                                   // bänkens skugga på golvet
   }
   // porten: tröskel och dagsljuset som faller in nerifrån
-  for (let i = 0; i < 14; i++) for (let x = GANG.x0 - 18; x <= GANG.x1 + 18; x++) if (bayer(x, H - 1 - i) < 0.5 - i * 0.035 - Math.abs(x - 192) / 90) P.px(x, H - 1 - i, 0xfff4d0, 0.3);
+  for (let i = 0; i < 14; i++) { const hw = Math.round(45 - i * 3.2); P.hl(192 - hw, H - 1 - i, hw * 2 + 1, 0xfff4d0, i < 4 ? 0.2 : i < 9 ? 0.13 : 0.07); }   // i platta steg
   INNEc = P.flush();
   return INNEc;
 }
