@@ -1,0 +1,15 @@
+{
+ "Du kan inte receptet än. Läs det i receptboken vid spisen hemma – det tar en kvart.": "Bu tarifi henüz bilmiyorsun. Evdeki ocağın yanındaki yemek kitabından oku – on beş dakika sürer.",
+ "✓ Du har redan lagat den i dag. I morgon kan du få det extra igen.": "✓ Bugün zaten pişirdin. Yarın ekstrayı yine alabilirsin.",
+ "✓ Du kan receptet. Råvarorna finns i mataffären.": "✓ Bu tarifi biliyorsun. Malzemeler markette var.",
+ "⭐ VECKANS RECEPT": "⭐ HAFTANIN TARİFİ",
+ "Vecka {0} i Pixelcity": "Pixelcity'de {0}. hafta",
+ "Laga den vid spisen hemma den här veckan, så mättar den {0} % mer och gör dig lite gladare. Det gäller en gång om dagen.": "Bu hafta evde ocakta pişir; seni %{0} daha fazla doyurur ve biraz daha mutlu eder. Günde bir kez geçerli.",
+ "Veckans recept i Pixelposten: +{0} % mätthet och +{1} 😊, en gång om dagen.": "Pixelposten'de haftanın tarifi: +%{0} tokluk ve +{1} 😊, günde bir kez.",
+ "⭐ Veckans recept": "⭐ Haftanın tarifi",
+ "⭐ Laga den i dag: +{0} % mätthet och +{1} 😊 extra": "⭐ Bugün pişir: +%{0} tokluk ve +{1} 😊 ekstra",
+ "⭐ Dagens extra är redan använd – i morgon kan du få den igen": "⭐ Bugünün ekstrası kullanıldı – yarın yine alabilirsin",
+ "⭐ Veckans recept i Pixelposten: <b>{0}</b> (s. {1}).": "⭐ Pixelposten'de haftanın tarifi: <b>{0}</b> (s. {1}).",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet och +{1} 😊 extra!": "⭐ Pixelposten'den <b>haftanın tarifi</b>: +{0} tokluk ve +{1} 😊 ekstra!",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet extra!": "⭐ Pixelposten'den <b>haftanın tarifi</b>: +{0} tokluk ekstra!"
+}

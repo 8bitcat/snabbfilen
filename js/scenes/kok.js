@@ -15,7 +15,7 @@
 // Varma rätter har ånga. På duken faller en mjuk, dithrad slagskugga under kärlet.
 import { Pix, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
-import { RECEPT, ravaraOf, receptOf, kockStjarnor, KOCK_STEG, RECEPT_LAS_MIN, PORTIONER, portionOf, KOCK_TITLAR, KOCK_NIVA_P } from '../game.js';
+import { RECEPT, ravaraOf, receptOf, kockStjarnor, KOCK_STEG, RECEPT_LAS_MIN, PORTIONER, portionOf, KOCK_TITLAR, KOCK_NIVA_P, VECKO_BONUS } from '../game.js';
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 
@@ -810,6 +810,10 @@ function bindDishes(dlg) {
   });
 }
 const dishTag = (id, s = 3) => `<canvas class="kok-dish" data-dish="${id}" width="${DW * s}" height="${DH * s}"></canvas>`;
+// ⭐ veckans recept (Pixelposten, game.js veckansRecept): märket på rätten och vad bonusen ger i dag
+const VECKO_PROC = Math.round(VECKO_BONUS.fill * 100);
+const veckoMarke = () => `<span class="kok-vecka" title="${esc($t`Veckans recept i Pixelposten: +${VECKO_PROC} % mätthet och +${VECKO_BONUS.glad} 😊, en gång om dagen.`)}">${$t('⭐ Veckans recept')}</span>`;
+const veckoRad = (g, id) => `<div class="kok-vecka-rad">${g.veckoBonusKvar(id) ? $t`⭐ Laga den i dag: +${VECKO_PROC} % mätthet och +${VECKO_BONUS.glad} 😊 extra` : $t('⭐ Dagens extra är redan använd – i morgon kan du få den igen')}</div>`;
 
 export function openKok(A, tab = 'laga') {
   const g = A.game;
@@ -818,13 +822,14 @@ export function openKok(A, tab = 'laga') {
   if (tab === 'laga') {
     const N = portionOf(A.kokN || 1).n;
     const known = RECEPT.filter((r) => g.knowsRecipe(r.id));
-    known.sort((a, b) => g.missingFor(a.id, N).length - g.missingFor(b.id, N).length);
+    const vid = g.veckansRecept?.id;
+    known.sort((a, b) => g.missingFor(a.id, N).length - g.missingFor(b.id, N).length || (b.id === vid) - (a.id === vid));   // veckans recept först bland de lika lagningsbara
     const rows = known.map((r) => {
-      const miss = g.missingFor(r.id, N), n = g.kockat?.[r.id] | 0;
-      return `<div class="kok-row ${miss.length ? '' : 'ready'}">${dishTag(r.id, 2)}
-        <div class="kok-txt"><b>${r.icon} ${esc(r.name)}</b> <span class="kok-stars" title="${$t`Kockvana: ${n} portioner`}">${stars(n)}</span>
+      const miss = g.missingFor(r.id, N), n = g.kockat?.[r.id] | 0, vecka = r.id === vid;
+      return `<div class="kok-row ${miss.length ? '' : 'ready'}${vecka ? ' vecka' : ''}">${dishTag(r.id, 2)}
+        <div class="kok-txt">${vecka ? veckoMarke() : ''}<b>${r.icon} ${esc(r.name)}</b> <span class="kok-stars" title="${$t`Kockvana: ${n} portioner`}">${stars(n)}</span>
           <div class="kok-ings">${r.ing.map((x) => ingChip(g, x, N)).join('')}</div>
-          <small>${$t`${Math.round(r.min * portionOf(N).tid)} min · +${g.portionFill(r.id)} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}${N > 1 ? ` · ${$t`${N - 1} matlådor`}` : ''}</small></div>
+          <small>${$t`${Math.round(r.min * portionOf(N).tid)} min · +${g.portionFill(r.id)} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}${N > 1 ? ` · ${$t`${N - 1} matlådor`}` : ''}</small>${vecka ? veckoRad(g, r.id) : ''}</div>
         <button class="btn btn-small ${miss.length ? '' : 'btn-go'}" data-laga="${r.id}" ${miss.length ? 'disabled' : ''}>${$t('🍳 Laga')}</button></div>`;
     }).join('');
     const unknown = RECEPT.length - known.length;
@@ -832,16 +837,18 @@ export function openKok(A, tab = 'laga') {
     const chips = PORTIONER.map((p) => `<button class="lm-chip ${p.n === N ? 'on' : ''}" data-port="${p.n}">${p.icon} ${p.name}${p.n > 1 ? ` ×${p.n}` : ''}</button>`).join('');
     body = `<div class="kok-top">${tabs}<div class="kok-port">${chips}</div></div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
   } else {
+    const vid = g.veckansRecept?.id;
     const rows = RECEPT.map((r, i) => {
-      const kan = g.knowsRecipe(r.id), n = g.kockat?.[r.id] | 0;
-      return `<div class="kok-page ${kan ? 'kan' : ''}"><div class="kok-pic">${dishTag(r.id, 3)}<span class="kok-no">${$t`s. ${i + 1}`}</span></div>
-        <div class="kok-txt"><b>${r.icon} ${esc(r.name)}</b>${kan ? ` <span class="kok-stars">${stars(n)}</span>` : ''}
+      const kan = g.knowsRecipe(r.id), n = g.kockat?.[r.id] | 0, vecka = r.id === vid;
+      return `<div class="kok-page ${kan ? 'kan' : ''}${vecka ? ' vecka' : ''}"${vecka ? ' data-vecka' : ''}><div class="kok-pic">${dishTag(r.id, 3)}<span class="kok-no">${$t`s. ${i + 1}`}</span></div>
+        <div class="kok-txt">${vecka ? veckoMarke() : ''}<b>${r.icon} ${esc(r.name)}</b>${kan ? ` <span class="kok-stars">${stars(n)}</span>` : ''}
           <p>${esc(r.blurb)}</p>
           <div class="kok-ings">${r.ing.map((x) => ingChip(g, x)).join('')}</div>
           <small>${$t`${r.min} min vid spisen · +${r.fill} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}</small>
+          ${vecka ? veckoRad(g, r.id) : ''}
           ${kan ? `<div class="kok-kan">${$t('✓ Du kan den')}${n ? ` – ${n === 1 ? $t`lagad ${n} gång` : $t`lagad ${n} gånger`}` : ''}</div>` : `<button class="btn btn-small btn-gold" data-las="${r.id}">${$t`📖 Läs och lär dig (${RECEPT_LAS_MIN} min)`}</button>`}</div></div>`;
     }).join('');
-    body = `<div class="kok-top">${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}</p></div><div class="kok-book">${rows}</div>`;
+    body = `<div class="kok-top">${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}${vid ? ` ${$t`⭐ Veckans recept i Pixelposten: <b>${esc(receptOf(vid)?.name || '')}</b> (s. ${RECEPT.findIndex((r) => r.id === vid) + 1}).`}` : ''}</p></div><div class="kok-book">${rows}</div>`;
   }
   const dlg = openModal(tab === 'laga' ? $t('🍳 Laga mat') : $t('📖 Receptboken'), body, [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
   dlg.classList.add('dlg-kok');

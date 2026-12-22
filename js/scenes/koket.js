@@ -1503,6 +1503,7 @@ export function makeKoket(A) {
     const titel = KOCK_TITLAR[res.niva - 1];
     openModal($t`${R.icon} ${R.name} – smaklig måltid!`, `<div class="kok-res">${'<canvas class="kok-dish" data-dish="' + R.id + '" width="' + DW * 3 + '" height="' + DH * 3 + '"></canvas>'}
       <p style="font-size:var(--f2);margin-top:0">${$t`Du åt en portion: <b>+${res.fill} mätthet</b>${res.glad ? `, <b>+${res.glad} 😊</b>` : ''}${res.energi ? `, <b>+${res.energi} ⚡</b>` : ''}.`}</p>
+      ${res.vecka ? `<p class="kok-vecka-res">${res.vecka.glad ? $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet och +${res.vecka.glad} 😊 extra!` : $t`⭐ <b>Veckans recept</b> från Pixelposten: +${res.vecka.fill} mätthet extra!`}</p>` : ''}
       ${res.lador ? `<p style="font-size:var(--f2)">${$t`🍱 <b>${res.lador} matlådor</b> står i kylskåpet – värm och ät när du vill!`}</p>` : ''}
       ${res.overflow ? `<p style="font-size:var(--f2)" class="bad">${$t`Kylen var full – ${res.overflow} portioner fick inte plats.`}</p>` : ''}
       <p style="font-size:var(--f2)">👩‍🍳 ${res.betterNow ? `${$t`Du blir bättre på ${R.name.toLowerCase()}: ${'★'.repeat(res.stars)}!`} ` : ''}${res.nyNiva ? $t`<b>Ny kocknivå: ${titel}!</b>` : $t`Kocknivå: ${titel}`}</p></div>`,

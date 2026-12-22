@@ -599,7 +599,7 @@ html.desk-mobil .kok-note { font-size: var(--f1); line-height: 1.2; }   /* (ligg
 .kok-dish { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #faf2ea; border: 3px solid #fffdf6;
   box-shadow: 0 0 0 2px #4a3428, 4px 4px 0 2px rgba(58, 36, 24, .3); }
 .kok-txt { font-size: var(--f2); line-height: 1.1; min-width: 0; color: #2a1e1c; }
-.kok-txt > b:first-child { font-family: var(--head); font-weight: normal; color: #7a2216; letter-spacing: .3px; }
+.kok-txt > b:first-of-type { font-family: var(--head); font-weight: normal; color: #7a2216; letter-spacing: .3px; }
 .kok-txt p { font-size: var(--f1); margin: 5px 0; line-height: 1.25; color: #4a3a32; }
 .kok-txt small { display: block; font-size: var(--f1); color: #7a6a5c; margin-top: 5px; }
 .kok-stars { color: #d08a08; letter-spacing: 1px; text-shadow: 1px 1px 0 #6a4404; }
@@ -1193,6 +1193,28 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 .tidning .tn-ruta ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .tidning .tn-spalter { columns: 2 300px; column-gap: 18px; column-rule: 1px solid #b8b0a2; }
 .tidning article { break-inside: avoid; margin-bottom: 12px; }
+/* ⭐ veckans recept: en ruta i varje nummer (js/core/tidning.js receptRutan) */
+.tidning .tn-recept { display: block; margin: 0 0 12px; padding: 8px 10px 10px; background: #fff8ec; border: 3px double #1e1a24; box-shadow: 3px 3px 0 #d8c09a; }
+.tidning .tn-recept .tn-kicker { background: #c07a10; }
+.tidning .tn-vecka { font-size: var(--f1); color: #6a5a4a; }
+.tidning .tn-recept-rad { display: flex; gap: 12px; align-items: flex-start; margin-top: 6px; }
+.tidning .tn-recept-rad > div { min-width: 0; }
+.tidning .tn-recept h3 { margin: 0 0 4px; }
+.tidning .tn-recept p { margin: 4px 0; }
+.tidning img.tn-ratt { flex: none; width: 144px; height: 96px; image-rendering: pixelated; border: 2px solid #1e1a24; }
+.tidning .tn-ing { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--f1); }
+.tidning .tn-ing li { padding: 2px 5px; border: 2px solid #4a6a3a; background: #eaf6e0; }
+.tidning .tn-bonus { font-weight: bold; }
+.tidning .tn-lage { color: #2e7a3a; }
+.tidning .tn-lage.tn-las { color: #8a3a24; }
+@media (max-width: 480px) { .tidning .tn-recept-rad { flex-direction: column; align-items: center; } }
+/* ⭐ veckans recept på spisen och i receptboken (js/scenes/kok.js) och i rutan efter maten (koket.js) */
+.kok-vecka { display: inline-block; margin: 0 6px 3px 0; padding: 1px 6px; font-size: var(--f1); line-height: 1.2; color: #fff8ec; background: #c07a10; border: 2px solid #6a4404; box-shadow: 1px 1px 0 #6a4404; }
+.kok-page .kok-vecka { display: table; margin-bottom: 4px; }
+.kok-vecka-rad { font-size: var(--f1); color: #8a5a08; margin-top: 5px; font-weight: bold; }
+.kok-row.vecka { box-shadow: inset 6px 0 0 #e0a020, 3px 3px 0 var(--ink), 0 0 0 3px #e0a020; }
+.kok-page.vecka { background: rgba(255, 228, 150, .35); }
+.kok-vecka-res { font-size: var(--f2); color: #8a5a08; background: #fff4d0; border: 2px solid #c07a10; padding: 4px 8px; }
 .tidning .tn-spalter article + article { border-top: 1px solid #b8b0a2; padding-top: 8px; }
 .tidning figure { margin: 6px 0; }
 .tidning figure img { display: block; width: 100%; image-rendering: pixelated; border: 2px solid #1e1a24; }

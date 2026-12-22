@@ -1,0 +1,15 @@
+{
+ "Du kan inte receptet än. Läs det i receptboken vid spisen hemma – det tar en kvart.": "Du kennst das Rezept noch nicht. Lies es im Kochbuch am Herd zu Hause – das dauert eine Viertelstunde.",
+ "✓ Du har redan lagat den i dag. I morgon kan du få det extra igen.": "✓ Du hast es heute schon gekocht. Morgen bekommst du das Extra wieder.",
+ "✓ Du kan receptet. Råvarorna finns i mataffären.": "✓ Du kennst das Rezept. Die Zutaten gibt es im Supermarkt.",
+ "⭐ VECKANS RECEPT": "⭐ REZEPT DER WOCHE",
+ "Vecka {0} i Pixelcity": "Woche {0} in Pixelcity",
+ "Laga den vid spisen hemma den här veckan, så mättar den {0} % mer och gör dig lite gladare. Det gäller en gång om dagen.": "Koch es diese Woche zu Hause am Herd, dann macht es {0} % satter und dich ein bisschen fröhlicher. Das gilt einmal am Tag.",
+ "Veckans recept i Pixelposten: +{0} % mätthet och +{1} 😊, en gång om dagen.": "Rezept der Woche in der Pixelposten: +{0} % Sättigung und +{1} 😊, einmal am Tag.",
+ "⭐ Veckans recept": "⭐ Rezept der Woche",
+ "⭐ Laga den i dag: +{0} % mätthet och +{1} 😊 extra": "⭐ Koch es heute: +{0} % Sättigung und +{1} 😊 extra",
+ "⭐ Dagens extra är redan använd – i morgon kan du få den igen": "⭐ Das Extra für heute ist schon weg – morgen gibt es es wieder",
+ "⭐ Veckans recept i Pixelposten: <b>{0}</b> (s. {1}).": "⭐ Rezept der Woche in der Pixelposten: <b>{0}</b> (S. {1}).",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet och +{1} 😊 extra!": "⭐ <b>Rezept der Woche</b> aus der Pixelposten: +{0} Sättigung und +{1} 😊 extra!",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet extra!": "⭐ <b>Rezept der Woche</b> aus der Pixelposten: +{0} Sättigung extra!"
+}

@@ -1,0 +1,15 @@
+{
+ "Du kan inte receptet än. Läs det i receptboken vid spisen hemma – det tar en kvart.": "Bạn chưa biết công thức này. Hãy đọc trong sách nấu ăn cạnh bếp ở nhà – mất mười lăm phút.",
+ "✓ Du har redan lagat den i dag. I morgon kan du få det extra igen.": "✓ Hôm nay bạn đã nấu món này rồi. Ngày mai bạn lại được phần thêm.",
+ "✓ Du kan receptet. Råvarorna finns i mataffären.": "✓ Bạn đã biết công thức này. Nguyên liệu có ở siêu thị.",
+ "⭐ VECKANS RECEPT": "⭐ CÔNG THỨC CỦA TUẦN",
+ "Vecka {0} i Pixelcity": "Tuần {0} ở Pixelcity",
+ "Laga den vid spisen hemma den här veckan, så mättar den {0} % mer och gör dig lite gladare. Det gäller en gång om dagen.": "Nấu món này ở bếp nhà trong tuần này, bạn sẽ no hơn {0} % và vui hơn một chút. Mỗi ngày một lần.",
+ "Veckans recept i Pixelposten: +{0} % mätthet och +{1} 😊, en gång om dagen.": "Công thức của tuần trên Pixelposten: +{0} % no và +{1} 😊, mỗi ngày một lần.",
+ "⭐ Veckans recept": "⭐ Công thức của tuần",
+ "⭐ Laga den i dag: +{0} % mätthet och +{1} 😊 extra": "⭐ Nấu hôm nay: thêm +{0} % no và +{1} 😊",
+ "⭐ Dagens extra är redan använd – i morgon kan du få den igen": "⭐ Phần thêm hôm nay đã dùng rồi – ngày mai bạn lại được nhận",
+ "⭐ Veckans recept i Pixelposten: <b>{0}</b> (s. {1}).": "⭐ Công thức của tuần trên Pixelposten: <b>{0}</b> (tr. {1}).",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet och +{1} 😊 extra!": "⭐ <b>Công thức của tuần</b> từ Pixelposten: thêm +{0} no và +{1} 😊!",
+ "⭐ <b>Veckans recept</b> från Pixelposten: +{0} mätthet extra!": "⭐ <b>Công thức của tuần</b> từ Pixelposten: thêm +{0} no!"
+}

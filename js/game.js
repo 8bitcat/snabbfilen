@@ -95,6 +95,23 @@ export const RECEPT = [
   { id: 'tropisk', icon: '🍍', name: $t('Tropisk fruktskål'), ing: ['ananas', 'melon', 'kiwi', 'granat'], min: 15, fill: 40, glad: 4, energi: 3, blurb: $t('Ananas, melon, kiwi och granatäppelkärnor – som semester.') },
 ];
 export const KLASSIKER = ['fruktsallad', 'omelett', 'ostmacka'];
+// ⭐ VECKANS RECEPT (Pixelposten, kokrapporten s3): en rätt i veckan, som tidningen visar och som ger lite extra.
+//   • Veckan räknas i SPELETS EGEN KALENDER, inte i den riktiga ISO-veckan: dag 1–7 är vecka 1, dag 8–14 vecka 2
+//     osv. (måndag = dag 1, 8, 15 …), samma veckor som 📅 Veckan (js/core/week.js) och hyran på måndagsmorgonen.
+//     Rätten byts alltså när spelaren har levt en ny vecka i staden, och bonusen gäller en gång per SPELDAG.
+//   • Ordningen är en fast, blandad följd av alla recept (samma för alla spelare): en rätt kommer tillbaka först
+//     när alla andra har varit veckans recept. Vecka 1 är alltid en rätt man kan från början (KLASSIKER).
+//   • Lagar man veckans recept: +20 % mätthet och +1 😊, högst en gång om dagen (g.veckoReceptDag). Inga köp.
+export const VECKO_BONUS = { fill: 0.2, glad: 1 };
+export const spelVecka = (day) => Math.floor((Math.max(1, day | 0) - 1) / 7) + 1;
+const VECKO_ORDNING = (() => {
+  const ix = RECEPT.map((_, i) => i);
+  let s = 20261222;
+  for (let i = ix.length - 1; i > 0; i--) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [ix[i], ix[j]] = [ix[j], ix[i]]; }
+  const k = Math.max(0, ix.findIndex((i) => KLASSIKER.includes(RECEPT[i].id)));
+  return [...ix.slice(k), ...ix.slice(0, k)];
+})();
+export const veckansRecept = (day) => RECEPT[VECKO_ORDNING[(spelVecka(day) - 1) % VECKO_ORDNING.length]];
 export const RECEPT_LAS_MIN = 15;
 // Kockvanan per rätt: så många lagade portioner av den ger ★★ och ★★★ (+10 % / +20 % mätthet)
 export const KOCK_STEG = [5, 15];
@@ -778,6 +795,7 @@ export class Game {
     this.recept = [...KLASSIKER];         // recepten man kan (lärda ur receptboken)
     this.kockat = {};                     // lagade portioner per rätt (kockvanan, ★)
     this.kockPortioner = 0;               // alla lagade portioner (kocknivån)
+    this.veckoReceptDag = 0;              // ⭐ speldagen då veckans recept senast gav sin bonus (en gång om dagen)
     this.matlador = {};                   // matlådor i kylskåpet: recept-id -> antal (storkok/megakok)
     this.odling = {};                     // trädgårdarna per bostad: { beds: [null | { g, dag, v, vat, torr, vissen }], trad: { skord } }
     this.toys = {};                       // köpta leksaker (Leksakslådan): id -> antal
@@ -920,6 +938,7 @@ export class Game {
         if (Array.isArray(p.recept)) g.recept = [...new Set([...KLASSIKER, ...p.recept.filter((id) => typeof id === 'string')])];
         g.kockat = {}; for (const [k, v] of Object.entries(p.kockat && typeof p.kockat === 'object' ? p.kockat : {})) if ((v | 0) > 0) g.kockat[k] = Math.min(9999, v | 0);
         g.kockPortioner = Math.max(0, p.kockPortioner | 0);
+        g.veckoReceptDag = Math.max(0, p.veckoReceptDag | 0);
         g.matlador = {}; for (const [k, v] of Object.entries(p.matlador && typeof p.matlador === 'object' ? p.matlador : {})) if ((v | 0) > 0) g.matlador[k] = Math.min(MAX_MATLADOR, v | 0);
         // trädgårdarna: bäddar med okänd gröda (från en nyare version) följer med orörda
         g.odling = {};
@@ -1601,6 +1620,9 @@ export class Game {
     return Math.round(r.fill * (1 + 0.1 * (kockStjarnor(this.kockat[id]) - 1)) * (1 + 0.05 * (this.kockNiva - 1)));
   }
   matladorAntal() { return Object.values(this.matlador).reduce((a, b) => a + (b | 0), 0); }
+  // ⭐ veckans recept i spelets kalender, och om rätten id ger sin bonus om man lagar den nu (en gång om dagen)
+  get veckansRecept() { return veckansRecept(this.day); }
+  veckoBonusKvar(id) { return veckansRecept(this.day)?.id === id && (this.veckoReceptDag | 0) !== this.day; }
   // Laga rätten (köket, js/scenes/koket.js): råvarorna × n går åt, klockan går (längre för storkok),
   // en portion äts direkt (mätthet + lycka + ork), resten blir matlådor. Kockvanan per rätt och
   // kocknivån gör maten godare.
@@ -1614,15 +1636,19 @@ export class Game {
     this.kockat[id] = (this.kockat[id] | 0) + n;
     this.kockPortioner = (this.kockPortioner | 0) + n;
     const stars = kockStjarnor(this.kockat[id]), niva = this.kockNiva;
-    const fill = this.portionFill(id);
+    // ⭐ veckans recept: portionen man äter direkt mättar 20 % mer och ger +1 😊 (en gång om dagen, räknas på
+    // dagen då man började laga – innan klockan går)
+    const vecka = this.veckoBonusKvar(id);
+    if (vecka) this.veckoReceptDag = this.day;
+    const fill0 = this.portionFill(id), veckoFill = vecka ? Math.round(fill0 * VECKO_BONUS.fill) : 0, fill = fill0 + veckoFill;
     this.passTime(Math.round(r.min * portionOf(n).tid));
     this.hunger = clamp(this.hunger + fill);
     this.energy = clamp(this.energy + (r.energi | 0));
-    const glad = this.glad((r.glad | 0) + (stars - 1), '', 'mat', 10);
+    const glad0 = this.glad((r.glad | 0) + (stars - 1), '', 'mat', 10), veckoGlad = vecka ? this.glad(VECKO_BONUS.glad) : 0, glad = glad0 + veckoGlad;
     const room = Math.max(0, MAX_MATLADOR - this.matladorAntal()), lador = Math.min(n - 1, room);
     if (lador) this.matlador[id] = (this.matlador[id] | 0) + lador;
     this.save();
-    return { ok: true, recipe: r, n, fill, glad, energi: r.energi | 0, stars, betterNow: stars > starsBefore, niva, nyNiva: niva > nivaBefore, lador, overflow: n - 1 - lador };
+    return { ok: true, recipe: r, n, fill, glad, energi: r.energi | 0, stars, betterNow: stars > starsBefore, niva, nyNiva: niva > nivaBefore, lador, overflow: n - 1 - lador, vecka: vecka ? { fill: veckoFill, glad: veckoGlad } : null };
   }
   // en matlåda ur kylskåpet: värm och ät (10 minuter)
   eatMatlada(id) {

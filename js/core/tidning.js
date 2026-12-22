@@ -22,6 +22,10 @@
 //   • Nr 5 (Carl 2026-12-22: «ta med i tidningen att vi ritat om staden att någon har fixat till den»): förstasidan är
 //     mysteriet om vem som fixade till staden i natt (de 16 omritade platserna i 0.200.1), med före/efter från kattcaféet,
 //     borgmästarens tack och en gåta. Inga köp nämns.
+//   • ⭐ Veckans recept (kokrapporten s3) står i varje nummer: en ruta med rätten (bilden från receptboken), råvarorna
+//     och en rad om den. Rätten byts varje vecka i spelets kalender (game.js veckansRecept, dag 1–7 = vecka 1 …), så
+//     rutan visar spelarens egen vecka. Lagar man den vid spisen den veckan mättar den 20 % mer och ger +1 😊, en gång
+//     om dagen. Kan man inte receptet än står det att det finns i receptboken hemma. Inga köp, inga hjärtan.
 import { $t } from './i18n.js';
 import { openModal, modalOpen, esc } from './ui.js';
 import { ikonURL } from './pixikon.js';
@@ -32,6 +36,8 @@ import { drawPet } from '../pets/sprites.js';
 import { seededRng } from '../pets/sim.js';
 import { drawPerson, makeLook } from './people.js';
 import { openOnskemal } from './onskemal.js';   // 💌 knappen i önskemålsartikeln (Nr 3)
+import { veckansRecept, spelVecka, ravaraOf, VECKO_BONUS } from '../game.js';   // ⭐ veckans recept
+import { dishCanvas } from '../scenes/kok.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
 export const NUMMER = { id: '2026-12-22-5', nr: 5, datum: new Date(2026, 11, 22) };
@@ -182,6 +188,31 @@ function stadenSidan() {
     </article>`;
 }
 
+// ⭐ Veckans recept: en ruta i varje nummer (spelets vecka, game.js veckansRecept)
+function receptRutan() {
+  const g = A?.game, dag = g?.day || 1, r = veckansRecept(dag);
+  if (!r) return '';
+  let bildSrc = '';
+  try { bildSrc = dishCanvas(r.id).toDataURL(); } catch { /* ingen canvas */ }
+  const kan = !!g?.knowsRecipe?.(r.id), idag = !!g && !g.veckoBonusKvar(r.id);
+  const lage = !g ? '' : !kan ? $t('Du kan inte receptet än. Läs det i receptboken vid spisen hemma – det tar en kvart.')
+    : idag ? $t('✓ Du har redan lagat den i dag. I morgon kan du få det extra igen.')
+    : $t('✓ Du kan receptet. Råvarorna finns i mataffären.');
+  return `<aside class="tn-recept" data-art="recept" data-recept="${esc(r.id)}">
+      <div class="tn-kicker">${$t('⭐ VECKANS RECEPT')}</div> <span class="tn-vecka">${$t`Vecka ${spelVecka(dag)} i Pixelcity`}</span>
+      <div class="tn-recept-rad">
+        ${bildSrc ? `<img class="tn-ratt" src="${bildSrc}" alt="${esc(r.name)}">` : ''}
+        <div>
+          <h3>${r.icon} ${esc(r.name)}</h3>
+          <p>${esc(r.blurb)}</p>
+          <ul class="tn-ing">${r.ing.map((x) => { const v = ravaraOf(x); return `<li>${v?.icon || ''} ${esc(v?.name || x)}</li>`; }).join('')}</ul>
+        </div>
+      </div>
+      <p class="tn-bonus">${$t`Laga den vid spisen hemma den här veckan, så mättar den ${Math.round(VECKO_BONUS.fill * 100)} % mer och gör dig lite gladare. Det gäller en gång om dagen.`}</p>
+      ${lage ? `<p class="tn-lage${kan ? '' : ' tn-las'}">${lage}</p>` : ''}
+    </aside>`;
+}
+
 // 💕 Nr 4: Nanis önskan om dejter och bröllop är uppfylld
 function karleksSidan() {
   const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'nani')?.namn || 'Nani');
@@ -241,6 +272,7 @@ function html() {
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
     ${stadenSidan()}
+    ${receptRutan()}
     ${karleksSidan()}
     ${gardSidan()}
     ${djurkontrollen()}
