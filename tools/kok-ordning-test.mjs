@@ -34,7 +34,7 @@ const laga = async (id) => {
 };
 // följ pilen tills rätten är klar (som kok-test)
 const foljPilen = async () => { let n = 0; while (n++ < 300) { const s = await K('state'); if (s.finished) return true; if (!s.target) { await K('skip', 1); continue; } await K('click', s.target); await K('skip', 0.1); } return false; };
-const klart = async () => { await sleep(1800); await p.evaluate(() => { const b = [...document.querySelectorAll('#modal button')].find((x) => /Tack för maten/.test(x.textContent)); b?.click(); }); await sleep(300); };
+const klart = async () => { await K('click', 'garn:klar'); await sleep(600); await p.evaluate(() => { const b = [...document.querySelectorAll('#modal button')].find((x) => /Tack för maten/.test(x.textContent)); b?.click(); }); await sleep(300); };
 
 // ---- A. pastan före vattnet ----
 await laga('pastapomodoro');
