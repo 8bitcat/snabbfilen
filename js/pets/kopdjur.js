@@ -4,7 +4,7 @@
 //   • kopdjurIn(S, pmHem): körs av pmKopIn (js/pets/petmode-lager.js) hemma i Pet mode och i djuraffären. Varje ägt djur
 //     som inte finns bland djuren (p.kop = köpets id) flyttar in, med sina saker. Finns det redan händer ingenting – så
 //     ges det aldrig två gånger, inte heller vid Återställ köp. Har det försvunnit (ny telefon, tömd lagring) flyttar det
-//     in igen. Är hemmet fullt (PM_MAX) väntar djuret tills det finns plats.
+//     in igen. Köpta djur får plats utöver PM_MAX (PM_KOP_PLATS), så de flyttar alltid in.
 //   • Arterna och raserna står i sprite-data.js (kop: köpets id = syns inte i Djurhörnan, se utanKop) och målas av
 //     sma-djur.js. Sakerna (ponnystall, hoppbommar, morotshink, maskrosäng) står i saker-fler-h.js.
 //   • Araan lär sig ett nytt ord för varje bandnivå och säger dem när man klappar, gosar, leker och matar (araPrat).
@@ -47,8 +47,8 @@ export function kopdjurIn(S, pmHem, { agda = null, nu = Date.now(), stallUt = nu
   for (const id of L || []) {
     const K = KOPDJUR[id];
     if (!K || !finns(K) || S.djur.some((p) => p.kop === id)) continue;   // finns redan hemma: aldrig dubbelt
-    if (S.djur.length >= PM.PM_MAX) { sagtFullt.add(id); continue; }       // fullt: väntar tills det finns plats
-    const p = PM.nyttDjur(S, { species: K.species, breed: K.breed, sex: K.sex, namn: K.namn(), stage: 'ung', nu });   // (ett köpt djur kommer som ungdjur, inte som nyfödd unge)
+    if (S.djur.length >= PM.PM_MAX + PM.PM_KOP_PLATS) { sagtFullt.add(id); continue; }   // (köpta djur får plats utöver PM_MAX, se PM_KOP_PLATS)
+    const p = PM.nyttDjur(S, { species: K.species, breed: K.breed, sex: K.sex, namn: K.namn(), stage: 'ung', nu, kop: true });   // (ett köpt djur kommer som ungdjur, inte som nyfödd unge)
     if (!p) continue;
     p.kop = id;
     const fick = typeof pmHem === 'function' ? pmHem(p) : [];

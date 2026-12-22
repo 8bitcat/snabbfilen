@@ -235,6 +235,25 @@ async function bild(p, namn, id) {
   await ctx.close();
 }
 
+// ---- 10b: fullt hem (12 djur) – ett köpt djur flyttar ändå in (granskningen 22 dec) ----
+{
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`http://localhost:${PORT}/index.html?nomenu&world=kf${Date.now().toString(36)}`, { waitUntil: 'domcontentloaded' });
+  const r = await p.evaluate(async () => {
+    const PM = await import('/js/pets/petmode-sim.js'), L = await import('/js/pets/petmode-lager.js'), K = await import('/js/pets/kopdjur.js');
+    const S = PM.nyStore(Date.now());
+    for (let i = 0; i < PM.PM_MAX; i++) PM.nyttDjur(S, { species: 'katt', breed: 'vit', sex: 'hona', namn: 'K' + i, nu: Date.now() });
+    const ut = K.kopdjurIn(S, L.pmHem, { agda: ['djur-ponny', 'djur-ara', 'djur-skoldpadda'] });
+    const igen = PM.franText(PM.tillText ? PM.tillText(S) : JSON.stringify(S), Date.now());
+    return { fore: PM.PM_MAX, antal: S.djur.length, ut: ut.length, sparat: igen.djur.length, adopt: PM.adoptera(S, { species: 'katt', breed: 'vit', sex: 'hona', namn: 'X' }, 0) };
+  });
+  ok(r.ut === 3 && r.antal === r.fore + 3, `fullt hem med ${r.fore} djur: alla tre köpta flyttar ändå in (${r.antal} djur)`);
+  ok(r.sparat === r.antal, `alla ${r.antal} djur finns kvar efter att Pet mode sparats och lästs in igen (${r.sparat})`);
+  ok(r.adopt === null, 'fler vanliga djur går fortfarande inte att adoptera i ett fullt hem');
+  await ctx.close();
+}
+
 // ---- 11 ----
 ok(!errs.length, 'inga fel i sidan' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 5).join(' | ') : ''));
 await browser.close();

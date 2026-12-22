@@ -1026,7 +1026,7 @@ export class Game {
         g.tivoli = { band: Math.max(0, (p.tivoli && typeof p.tivoli === 'object' ? p.tivoli.band : 0) | 0), ...(p.tivoli?.ballong && typeof p.tivoli.ballong === 'object' ? { ballong: { dag: p.tivoli.ballong.dag | 0, f: Math.max(0, p.tivoli.ballong.f | 0) } } : {}) };   // (🎈 dagens ballong från Pixelberg)
         g.djurnet = rensaDjurnet(p.djurnet);
         g.meriter = (Array.isArray(p.meriter) ? p.meriter : []).filter((m) => m && typeof m.typ === 'string' && /^[a-z]{2,12}$/.test(m.typ)).slice(-150)
-          .map((m) => ({ typ: m.typ, plats: Math.max(1, Math.min(3, m.plats | 0)), klass: String(m.klass || '').slice(0, 12), vem: String(m.vem || '').slice(0, 20), dag: m.dag | 0, t: Number(m.t) || 0 }));
+          .map((m) => ({ typ: m.typ, plats: Math.max(1, Math.min(m.typ === 'vecka' ? 4 : 3, m.plats | 0)), klass: String(m.klass || '').slice(0, 12), vem: String(m.vem || '').slice(0, 20), dag: m.dag | 0, t: Number(m.t) || 0 }));
         { const Q = p.gym && typeof p.gym === 'object' ? p.gym : {}, pass = {};
           for (const [k, v] of Object.entries(Q.pass && typeof Q.pass === 'object' ? Q.pass : {})) if (/^[a-z]{2,12}$/.test(k)) pass[k] = Math.max(0, Math.min(99, v | 0));
           g.gym = { styrka: Math.max(0, Math.min(9999, Q.styrka | 0)), kondition: Math.max(0, Math.min(9999, Q.kondition | 0)), rytm: Math.max(0, Math.min(9999, Q.rytm | 0)), kort: (Q.kort | 0) || -1, dag: (Q.dag | 0) || -1, pass }; }

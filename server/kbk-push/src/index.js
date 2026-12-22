@@ -280,6 +280,7 @@ export function renSms(t) {
 }
 const STEXT = { sv: (n, t) => `💬 ${n}: ${t}` };
 // ISO-veckan (UTC) som "2026-W42"; forra = veckan innan
+export const veckaStart = (t = Date.now()) => { const d = new Date(t), dag = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag); };
 export function vecka(t = Date.now(), forra = false) {
   const d = new Date(t - (forra ? 7 * 864e5 : 0)), dag = (d.getUTCDay() + 6) % 7;
   const tor = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag + 3));
@@ -340,10 +341,18 @@ export function renUtst(d) {
 }
 // → [status, svar]
 export async function utstPoang(env, d, { nu = Date.now(), ip = '' } = {}) {
-  const jag = await vanAuth(env, { vid: d?.vid, hemlig: d?.hemlig });   // (inget namn skickas och inget sparas)
-  if (!jag) return [403, { ok: false, fel: 'fel nyckel' }];
   const r = renUtst(d);
   if (!r) return [400, { ok: false, fel: 'trasig poäng' }];
+  // en figur som servern inte känner: adressgränsen kollas innan något skrivs (vanAuth sparar annars vh: för varje nytt vid)
+  if (VID_RE.test(String(d?.vid || '')) && !(await env.KBK.get(`vh:${d.vid}`))) {
+    const ik = `utvh:${idag()}:${(await utHash('ip:' + (ip || 'okand')))}`, n = +(await env.KBK.get(ik)) || 0;
+    if (n >= UT_NYA) return [429, { ok: false, fel: 'för många i dag' }];
+    await env.KBK.put(ik, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+  }
+  const jag = await vanAuth(env, { vid: d?.vid, hemlig: d?.hemlig, nu });   // (inget namn skickas och inget sparas)
+  if (!jag) return [403, { ok: false, fel: 'fel nyckel' }];
+  // mot fusk med nya figurer: bara figurer som fanns innan veckan började kommer med i topplistan (de nya räknas från nästa vecka)
+  const ok = !jag.ny && (jag.t || 0) < veckaStart(nu);
   const v = vecka(nu), k = `ut:${v}:${jag.vid}`, h = await utHash(jag.vid);
   const gammal = (await env.KBK.getWithMetadata(k)).metadata;
   if (gammal && (gammal.p | 0) >= r.p) return [200, { ok: true, vecka: v, h, bast: gammal.p | 0, ny: false }];
@@ -354,20 +363,20 @@ export async function utstPoang(env, d, { nu = Date.now(), ip = '' } = {}) {
     if (n >= UT_NYA) return [429, { ok: false, fel: 'för många i dag' }];
     await env.KBK.put(ik, String(n + 1), { expirationTtl: 60 * 60 * 48 });
   }
-  await env.KBK.put(k, '1', { metadata: { p: r.p, s: r.show, sk: r.skotsel, tr: r.tricks, a: r.art, r: r.ras, h, t: nu, n: (gammal?.n | 0) + 1 }, expirationTtl: UT_TTL });
+  await env.KBK.put(k, '1', { metadata: { p: r.p, s: r.show, sk: r.skotsel, tr: r.tricks, a: r.art, r: r.ras, h, t: nu, n: (gammal?.n | 0) + 1, ...(ok ? {} : { x: 1 }) }, expirationTtl: UT_TTL });
   return [200, { ok: true, vecka: v, h, bast: r.p, ny: true }];
 }
 export async function utstTopp(env, v, h = '', nu = Date.now()) {
   const nuV = vecka(nu);
   v = v || nuV;
-  if (!VECKA_RE.test(v) || v > nuV) return [400, { ok: false, fel: 'okänd vecka' }];
+  if (!VECKA_RE.test(v) || v > nuV || v < vecka(nu - 6 * 7 * 864e5)) return [400, { ok: false, fel: 'okänd vecka' }];   // (spelet frågar bara om den här och förra veckan)
   const slut = v < nuV, ck = `utopp:${v}:${slut ? 'slut' : 'nu'}`;
   let c = await env.KBK.get(ck, 'json');
   if (!c) {
-    const alla = (await lista(env, `ut:${v}:`)).map((x) => x.metadata).filter((m) => m && (m.p | 0) > 0 && UTH_RE.test(String(m.h || '')))
+    const alla = (await lista(env, `ut:${v}:`)).map((x) => x.metadata).filter((m) => m && !m.x && (m.p | 0) > 0 && UTH_RE.test(String(m.h || '')))
       .sort((a, b) => b.p - a.p || (a.t || 0) - (b.t || 0));
     c = { antal: alla.length, topp: alla.slice(0, 10).map((m, i) => ({ plats: i + 1, h: m.h, a: m.a, r: m.r, p: m.p, s: m.s, sk: m.sk, tr: m.tr })), alla: alla.map((m) => [m.h, m.p]) };
-    await env.KBK.put(ck, JSON.stringify(c), { expirationTtl: slut ? UT_TTL : 300 });
+    await env.KBK.put(ck, JSON.stringify(c), { expirationTtl: slut && c.antal ? UT_TTL : 300 });   // (en tom lista sparas bara kort)
   }
   const i = UTH_RE.test(h) ? c.alla.findIndex((x) => x[0] === h) : -1;
   return [200, { ok: true, vecka: v, slut, antal: c.antal, topp: c.topp, ...(i >= 0 ? { min: { plats: i + 1, p: c.alla[i][1] } } : {}) }];
@@ -381,8 +390,8 @@ async function vanAuth(env, d) {
   const h = await sha(hem), namn = d.namn !== undefined ? namnRen(d.namn) : null;
   const rad = await env.KBK.get(`vh:${vid}`, 'json');
   if (rad && rad.h !== h) return null;
-  if (!rad || (namn && rad.n !== namn)) await env.KBK.put(`vh:${vid}`, JSON.stringify({ h, n: namn || rad?.n || '?' }));
-  return { vid, namn: namn || rad?.n || '?' };
+  if (!rad || (namn && rad.n !== namn)) await env.KBK.put(`vh:${vid}`, JSON.stringify({ h, n: namn || rad?.n || '?', t: rad ? rad.t : (+d.nu || Date.now()) }));   // (t = när figuren tog sitt vid; gamla rader saknar t)
+  return { vid, namn: namn || rad?.n || '?', t: rad ? (+rad.t || 0) : (+d.nu || Date.now()), ny: !rad };
 }
 async function lista(env, prefix) {
   const ut = []; let cursor;

@@ -23,6 +23,7 @@ import * as PM from '../pets/petmode-sim.js';
 import { SAKER, sakAv, sakBild, drawSak, drawSakHel, karInre, passar } from '../pets/petmode-saker.js';
 import { pmStore, pmSpara as pmSparaHem, pmKopIn, emo, hjarta, knapp, traff } from '../pets/petmode-lager.js';
 import { araPrat, kopLjud } from '../pets/kopdjur.js';   // 🦜 engångsköpta djur (apprapportens s8)
+import { husdjurAgda } from '../core/kop.js';   // (bara för att se om ett köpt djur väntar)
 import { visaStreak, visaJul, visaBesok, gavoText, pmNu } from '../pets/petmode-extra.js';
 import { hemSpara } from '../net/djurhem.js';
 import { fragaNotiser } from '../core/notiser.js';
@@ -298,7 +299,8 @@ const IKON = {
 export function makePetmode(A, opts = {}) {
   const MIN = pmStore(), BES = opts.besok?.hem ? opts.besok : null;
   // 🐴 ett köpt djur (js/pets/kopdjur.js) som inte bor hemma än flyttar in direkt – då börjar man hemma hos det
-  const forut = !MIN.djur.length && !BES ? pmKopIn(A.kopDjur?.() || []) : [];
+  let agda = []; try { agda = husdjurAgda(); } catch { /* webben */ }
+  const forut = !MIN.djur.length && !BES && agda.length ? pmKopIn(A.kopDjur?.() || []) : [];   // (utan köpt djur: kön lämnas åt affären, så kvittot för paketen visas där)
   // utan djur börjar man i affären (handlaren hälsar och pekar mot Djurhörnan)
   if (!MIN.djur.length) return { dockskap: true, update() { A.go('petaffar', { forsta: true }); }, draw() {} };
   // 🏠 PÅ BESÖK hos en vän (Carl 2026-12-02: "så man kan ta sitt djur till andras hus"): S är en kopia av vännens hem

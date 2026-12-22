@@ -21,6 +21,7 @@ export const PM_KEY = 'snabbfilen_petmode1';
 const DAG_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ONSK_TYPER = ['promenad', 'leksak', 'bad', 'onskan', 'mata'];   // 🐾 djurets dag (js/pets/djurdag.js)
 export const PM_MAX = 12;
+export const PM_KOP_PLATS = 3;   // 🐴 de engångsköpta djuren (js/pets/kopdjur.js) får alltid plats, också när hemmet har PM_MAX djur
 export const RUM_W = 768, GOLV_Y0 = 112, GOLV_Y1 = 204, SAKER_MAX = 220;   // rummet: två skärmar brett; golvet i y-led
 export const BAND_MAX = 2000;
 export const BAND_NIVAER = [0, 80, 300, 750, 1500];       // främling, bekant, kompis, bästis, själsfrände
@@ -75,8 +76,8 @@ export function dragAv(seed) {
 
 export function nyStore(nu = 0) { return { v: 1, hjartan: 30, djur: [], sedd: nu, nasta: 1, saker: {}, rum: [], nastaU: 1, sett: {} }; }
 
-export function nyttDjur(S, { species, breed, sex, namn, stage = 'unge', nu = 0, seed }) {
-  if (S.djur.length >= PM_MAX) return null;
+export function nyttDjur(S, { species, breed, sex, namn, stage = 'unge', nu = 0, seed, kop = false }) {
+  if (S.djur.length >= PM_MAX + (kop ? PM_KOP_PLATS : 0)) return null;   // (ett engångsköpt djur får alltid plats)
   const id = 'pm' + S.nasta++;
   const sd = seed ?? id + ':' + species + ':' + breed + ':' + nu;
   const p = {
@@ -244,7 +245,7 @@ export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => tr
     S.nastaU = Math.max(S.nastaU, +r.u + 1);
   }
   for (const r of S.rum) if (r.i && !S.rum.some((q) => q.u === r.i)) delete r.i;
-  for (const r of o.djur.slice(0, PM_MAX)) {
+  for (const r of o.djur.slice(0, PM_MAX + PM_KOP_PLATS)) {
     if (!r || typeof r !== 'object' || !finnsArt(r.species, r.breed)) continue;
     const sd = String(r.seed ?? r.id ?? '');
     const drag = Array.isArray(r.drag) && r.drag.length === 2 && r.drag.every((d) => DRAG[d]) ? r.drag : dragAv(sd);

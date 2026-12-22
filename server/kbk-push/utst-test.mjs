@@ -30,6 +30,8 @@ const get = async (path) => { const r = await req(path); return { status: r.stat
 const figur = (i) => ({ vid: (i + 100).toString(16).padStart(4, '0').repeat(4), hemlig: (i + 500).toString(16).padStart(4, '0').repeat(8) });
 const MIRA = figur(1), LEO = figur(2);
 const KATT = { show: 84, skotsel: 24, tricks: 18, art: 'katt', ras: 'siames' };
+// Mira och Leo fanns redan för en månad sedan (nya figurer kommer med i topplistan först veckan efter)
+for (const f of [MIRA, LEO]) await utstPoang(env, { ...f, ...KATT }, { ip: '5.5.5.5', nu: Date.now() - 30 * 864e5 });
 
 // ---------- en poäng ----------
 const v = vecka();
@@ -69,6 +71,10 @@ mm.md.n = 2;
 const env2 = { KBK: kv() };
 const post2 = async (d, ip = '9.9.9.9', t) => { const [status, s] = await utstPoang(env2, d, { ip, nu: t }); return { status, ...s }; };
 const t0 = Date.parse('2026-12-23T12:00:00Z'), vNu = vecka(t0), vForra = vecka(t0, true);
+// figurerna fanns innan veckorna i provet (mot fusk räknas bara figurer som fanns när veckan började)
+const reg = (f, ip) => post2({ ...f, ...KATT }, ip, t0 - 30 * 864e5);
+for (let i = 0; i < 14; i++) await reg(figur(20 + i), `10.0.0.${i}`);
+await reg(figur(90), '10.0.1.1');
 ok(vNu === '2026-W52' && vForra === '2026-W51', `veckorna: 23 dec = ${vNu}, veckan innan ${vForra}`);
 // 14 djur i vecka 51 (poängen 150, 145, … ) – nummer 3 och 4 har samma poäng, 3 kom dit först
 const deltagare = [];
@@ -113,5 +119,27 @@ ok((await get('/')).ok && (await get('/staty')).ok, 'de gamla adresserna / och /
 ok((await post('/onskemal/lista', {})).ok, '/onskemal/lista svarar som förut');
 ok((await post('/utst/okand', {})).status === 404, 'okänd /utst-adress → 404');
 
+
+// ---------- mot fusk med nya figurer och gamla veckor (granskningen 22 dec) ----------
+{
+  const env3 = { KBK: kv() };
+  const p3 = async (d, ip, nu) => { const [status, s] = await utstPoang(env3, d, { ip, nu }); return { status, ...s }; };
+  const ny = await p3({ ...figur(300), show: 100, skotsel: 30, tricks: 30, art: 'katt', ras: 'vit' }, '7.7.7.7', t0);
+  ok(ny.ok && env3.KBK.m.get(`ut:${vNu}:${figur(300).vid}`)?.md.x === 1, 'en figur som är ny den här veckan sparas men märks (x)');
+  const [, L3] = await utstTopp(env3, vNu, await utHash(figur(300).vid), t0);
+  ok(L3.antal === 0 && !L3.topp.length && !L3.min, 'den nya figuren kommer inte med i veckans topplista');
+  const nasta = await p3({ ...figur(300), show: 100, skotsel: 30, tricks: 30, art: 'katt', ras: 'vit' }, '7.7.7.7', t0 + 7 * 864e5);
+  const [, L4] = await utstTopp(env3, vecka(t0 + 7 * 864e5), '', t0 + 7 * 864e5);
+  ok(nasta.ok && L4.antal === 1, 'veckan efter räknas samma figur');
+  let sista = null; for (let i = 0; i < 31; i++) sista = await p3({ ...figur(400 + i), ...KATT }, '6.6.6.6', t0);
+  const vh = [...env3.KBK.m.keys()].filter((k) => /^vh:/.test(k) && k >= 'vh:' + figur(400).vid).length;
+  ok(sista.status === 429 && vh === 30, `nya figurer från samma adress: den 31:a → 429 innan vh: skrivs (${sista.status}, ${vh} vh)`);
+  const [st6] = await utstTopp(env3, vecka(t0 - 7 * 7 * 864e5), '', t0);
+  const [st5] = await utstTopp(env3, vecka(t0 - 5 * 7 * 864e5), '', t0);
+  ok(st6 === 400 && st5 === 200, `veckor äldre än sex bakåt → 400, fem bakåt går (${st6}, ${st5})`);
+  ok((await utstTopp(env3, '0001-W01', '', t0))[0] === 400, 'påhittade gamla veckor → 400 (inga KV-skrivningar)');
+  const [, tom] = await utstTopp(env3, vecka(t0 - 3 * 7 * 864e5), '', t0);
+  ok(tom.antal === 0 && env3.KBK.m.get(`utopp:${vecka(t0 - 3 * 7 * 864e5)}:slut`)?.ttl === 300, 'en tom slutlista sparas bara i fem minuter');
+}
 console.log(fails ? `\n✗ ${fails} FEL` : '\nALLT GRÖNT');
 process.exit(fails ? 1 : 0);
