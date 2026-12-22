@@ -94,8 +94,8 @@ export function openNyarsbordet(A) {
 export const NYAR_PLATS = { x: 918, y: 338 };   // på gången nordväst om fontänen, framför nyårsbordet (js/city/nyarsfest.js)
 export function nyarLank(A) {
   let varv = 0;
-  const iv = setInterval(() => {   // vänta tills spelaren står i rummet eller staden utan en ruta öppen (högst en minut)
-    if (++varv > 80) { clearInterval(iv); return; }
+  const iv = setInterval(() => {   // vänta tills spelaren har valt sin figur i huvudmenyn och står i rummet eller staden utan en ruta öppen (högst tio minuter)
+    if (++varv > 800) { clearInterval(iv); return; }
     if (!A?.game || A.attract || !/^(room|city)$/.test(A.sceneName || '') || document.querySelector('#modal:not(.hidden)')) return;
     clearInterval(iv);
     const fest = nyarOppet();

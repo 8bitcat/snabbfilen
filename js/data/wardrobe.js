@@ -115,7 +115,7 @@ export function checkWardrobe() {
     seen.add(it.id);
     if (!SLOTS.includes(it.slot)) out.push(`${where}: okänd slot '${it.slot}'`);
     if (!it.name) out.push(`${where}: saknar name`);
-    if (!it.free && !(it.price >= 60 && it.price <= 2500)) out.push(`${where}: pris ${it.price} utanför 60–2500`);
+    if (!it.free && !it.gava && !(it.price >= 60 && it.price <= 2500)) out.push(`${where}: pris ${it.price} utanför 60–2500`);
     if (!['tjej', 'kille', 'unisex'].includes(it.dept)) out.push(`${where}: okänd dept '${it.dept}'`);
     if (!it.look || typeof it.look !== 'object') { out.push(`${where}: saknar look`); continue; }
     for (const [f, v] of Object.entries(it.look)) {
