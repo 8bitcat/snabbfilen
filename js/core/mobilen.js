@@ -25,6 +25,7 @@
 import { $t } from './i18n.js';
 import { play } from './sound.js';
 import { ikonURL } from './pixikon.js';
+import { mobilRam } from './mobil-ram.js';   // 📱 ramen, kamerahålet, knapparna och skärmens tapet i pixlar (grafikgranskningen 21 dec)
 import { openMenu, isMenuOpen } from './menu.js';
 import { modalOpen } from './ui.js';
 import { clock } from '../game.js';
@@ -117,6 +118,7 @@ export function mountMobilen(app0) {
   panel = document.createElement('div');
   panel.id = 'mobilen'; panel.className = 'hidden';
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', $t('Mobilen'));
+  mobilRam(panel);
   panel.innerHTML = `<div class="mob-topp"><span class="mob-status"><span data-mob="klocka"></span><span data-mob="dag"></span></span><button type="button" class="mob-kugge" data-app="installningar" title="${$t('Inställningar')}"><img class="pix-ik" src="${ikonURL('kugge')}" alt=""><span>${$t('Inställningar')}</span></button></div>
     <div class="mob-skarm"><div class="mob-rull"><div class="mob-appar">${APPAR.filter((a) => a.id !== 'installningar' && !DOCKAN.includes(a.id)).map(appKnapp).join('')}</div><div class="mob-mer" aria-hidden="true">▼</div></div>
     <div class="mob-docka">${DOCKAN.map((id) => appKnapp(APPAR.find((a) => a.id === id))).join('')}</div></div>

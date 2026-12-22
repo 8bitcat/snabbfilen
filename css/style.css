@@ -730,9 +730,18 @@ html.desk-mobil #startguide .sg-tip, html.desk-mobil #startguide li { font-size:
 #hud-snabb .btn { font-size: var(--f2); min-width: 46px; min-height: 42px; padding: 2px 8px; box-shadow: 3px 3px 0 var(--ink); }
 #mobilen-skugga { position: fixed; inset: 0; z-index: 43; background: rgba(12,10,20,.35); }
 #mobilen { position: fixed; z-index: 44; right: calc(var(--mob-r) + var(--mob-k) + 10px); bottom: var(--mob-b); width: 286px; max-height: calc(100vh - 24px);
-  background: #2a2632; border: 4px solid #000; box-shadow: 5px 5px 0 #000, inset 3px 3px 0 #4a4452; padding: 8px 8px 6px; display: grid; gap: 5px; }
+  padding: 8px 8px 6px; display: grid; gap: 5px;
+  /* 📱 ramen i pixlar (js/core/mobil-ram.js): 9-delad bild, --mob-s skärmpixlar per bildpunkt; kanten ritas in över
+     utfyllnaden, så mått och kolumner är desamma som med den gamla svarta ramen. Skuggan följer de rundade hörnen. */
+  --mob-s: 2; background: #2a2632; background-clip: padding-box; border: 4px solid #121016;
+  border-image: var(--mob-ram, none) 8 fill / calc(8px * var(--mob-s)) stretch; image-rendering: pixelated; filter: drop-shadow(5px 5px 0 rgba(14, 12, 20, .62)); }
+/* kamerahålet mitt i överkanten och volymknapparna på vänster sida */
+#mobilen::before, #mobilen::after { content: ''; position: absolute; pointer-events: none; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+#mobilen::before { left: 50%; top: 4px; width: calc(4px * var(--mob-s)); height: calc(4px * var(--mob-s)); margin-left: calc(-2px * var(--mob-s)); background-image: var(--mob-kamera, none); }
+#mobilen::after { left: calc(-4px - 3px * var(--mob-s)); top: calc(30px * var(--mob-s)); width: calc(4px * var(--mob-s)); height: calc(21px * var(--mob-s)); background-image: var(--mob-knappar, none); }
 #mobilen .mob-topp { display: flex; justify-content: space-between; color: #c8c4cf; font: var(--f1) var(--font); padding: 0 2px; }
-#mobilen .mob-skarm { background: linear-gradient(#4a8de0, #a8d4ff 70%, #f1ebe0); border: 3px solid #000; overflow: auto; }
+/* skärmen: fyra platta himmelsband, moln och stadens siluett (js/core/mobil-ram.js) i stället för en mjuk gradient */
+#mobilen .mob-skarm { background: #3d7bd3; border: 3px solid #121016; overflow: auto; }
 #mobilen .mob-status { display: flex; justify-content: space-between; gap: 6px; padding: 2px 6px; background: rgba(23,21,26,.78); color: #fff; font: var(--f1) var(--font); white-space: nowrap; }
 #mobilen .mob-appar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; padding: 8px 4px 10px; }
 #mobilen .mob-app { display: grid; justify-items: center; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: var(--f1) var(--font); }
@@ -743,7 +752,7 @@ html.desk-mobil #startguide .sg-tip, html.desk-mobil #startguide li { font-size:
 #mobilen .mob-ruta .mob-badge { top: -8px; right: -10px; background: #e04848; }
 #mobilen .mob-ruta .mob-badge[data-badge="kompisar"], #mobilen .mob-ruta .mob-badge[data-badge="rost"] { background: var(--green2); }
 #mobilen .mob-namn { background: rgba(241,235,224,.88); padding: 0 3px; white-space: nowrap; }
-#mobilen .mob-hem { justify-self: center; width: 44px; height: 7px; background: #4a4452; border: 2px solid #000; }
+#mobilen .mob-hem { justify-self: center; width: 44px; height: 7px; background: #5a5468; border: 2px solid #121016; box-shadow: inset -2px -1px 0 #3b3646; }
 body.menu-open #hud-mobil, body.menu-open #hud-snabb, body.menu-open #mobilen, body.menu-open #mobilen-skugga { display: none !important; }
 /* det som förut stod nere till höger flyttar åt vänster om mobilen */
 #emotes { right: calc(var(--mob-r) + var(--mob-k) + 12px) !important; }
@@ -1036,6 +1045,17 @@ html.desk-mobil #menu .menu-set-bg .menu-settings { width: min(1040px, 100%); co
 html.desk-mobil .menu-row > span:first-child { white-space: nowrap; }
 html.desk-mobil .menu-settings .menu-set-head { column-span: all; }
 html.desk-mobil .menu-settings .menu-row { break-inside: avoid; }
+/* 🎨 huvudmenyns pixelikoner (js/core/menyikon.js, samma som mobilen) i stället för emoji – 16×16 punkter i hela
+   skärmpixlar: 32 px på datorn (2 per punkt), 40 px på telefonen (5 skärmpixlar per punkt) */
+#menu .meny-ik { display: inline-block; width: 32px; height: 32px; vertical-align: middle; margin: -6px 8px -4px 0; image-rendering: pixelated; }
+#menu .btn-small .meny-ik { margin: -6px 6px -6px 0; }
+#menu .menu-card-tools .meny-ik { margin: -2px 0; }
+#menu .menu-row .meny-ik, #menu .menu-set-head .meny-ik { margin: -4px 8px -4px 0; }
+html.desk-mobil #menu .meny-ik { width: 40px; height: 40px; }
+/* loggan PIXELCITY ritad i pixlar (4 skärmpixlar per punkt); namnet i texten står kvar för skärmläsare */
+.menu-title .menu-logga { display: inline-block; vertical-align: top; width: 276px; height: 40px; image-rendering: pixelated; }
+.menu-title .menu-namn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.menu-title { position: relative; text-shadow: none; }
 /* 📱 Mobilen (apprapporten 17 dec, Carls val 6): fem kolumner, en fast rad längst ner med Karta, Jobb, Hem och Butik,
    ⚙ Inställningar och klockan i toppen – och en tunn ▼ nertill om listan ändå inte ryms (iPad, större text) */
 #mobilen { width: 344px; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -1045,13 +1065,16 @@ html.desk-mobil .menu-settings .menu-row { break-inside: avoid; }
 #mobilen .mob-kugge .pix-ik { width: 24px; height: 24px; }
 #mobilen .mob-kugge:active { transform: translate(2px, 2px); box-shadow: none; }
 #mobilen .mob-skarm { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; min-height: 0; }
-#mobilen .mob-rull { position: relative; overflow: auto; min-height: 0; }
+#mobilen .mob-rull { position: relative; overflow: auto; min-height: 0;
+  background: #3d7bd3 var(--mob-tapet, none) left bottom / calc(96px * var(--mob-s)) calc(56px * var(--mob-s)) repeat-x; }
 #mobilen .mob-appar { grid-template-columns: repeat(5, 1fr); gap: 6px 2px; padding: 8px 2px 8px; }
 #mobilen .mob-mer { position: sticky; bottom: 0; height: 0; overflow: visible; text-align: center; color: #fff; font: var(--f1) var(--font); text-shadow: 1px 1px 0 #000; pointer-events: none; opacity: 0; transform: translateY(-1.1em); }
 #mobilen .mob-mer.syns { opacity: 1; }
-#mobilen .mob-docka { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 2px 5px; background: rgba(241,235,224,.55); border-top: 3px solid #000; }
+#mobilen .mob-docka { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 2px 5px; background: #d9cfbc; border-top: 3px solid #121016;
+  box-shadow: inset 0 calc(1px * var(--mob-s)) 0 #ebe4d6, inset 0 calc(-1px * var(--mob-s)) 0 #c4b9a4; }   /* (hyllan: platt, ljus kant överst, skugga nederst) */
 #mobilen .mob-docka:has(.mob-app[hidden]) { grid-template-columns: repeat(3, 1fr); }
-html.desk-mobil #mobilen { width: 640px; padding: 8px 10px 8px; gap: 6px; max-height: calc(100vh - 16px - env(safe-area-inset-bottom, 0px)); }
+html.desk-mobil #mobilen { width: 640px; padding: 8px 10px 8px; gap: 6px; max-height: calc(100vh - 16px - env(safe-area-inset-bottom, 0px)); --mob-s: 3; }
+html.desk-mobil #mobilen::before { top: 35px; width: 12px; height: 12px; margin-left: -6px; }   /* (mitt i statusraden, mellan klockan och ⚙) */
 html.desk-mobil #mobilen .mob-topp { min-height: 66px; }
 html.desk-mobil #mobilen .mob-kugge { min-height: 66px; padding: 4px 14px 4px 8px; font-size: var(--f15); }
 html.desk-mobil #mobilen .mob-kugge .pix-ik { width: 40px; height: 40px; }

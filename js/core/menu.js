@@ -22,6 +22,7 @@ import { openTidning, tidningOlast } from './tidning.js'; // 📰 Pixelposten �
 import { openOnskemal } from './onskemal.js'; // 💌 önskemålen: uppfyllda, kön och ett eget
 import { PETS_SAVE_KEY, petStoreFrys } from '../pets/sim.js'; // 🐾 djuren följer figuren
 import { borttappade, openBorttappade, skaFraga } from '../pets/aterfinna.js'; // 🐾 djur som försvann vid ett figurbyte
+import { mik, loggaURL, LOGGA_W, LOGGA_H } from './menyikon.js'; // 🎨 pixelikonerna i stället för emoji och loggan PIXELCITY (grafikgranskningen 21 dec)
 
 const SKIP = 'sf_menu_skip';
 const saveKeyOf = (id) => 'snabbfilen_save:' + id;
@@ -148,39 +149,39 @@ function render() {
       <span class="menu-face" data-face="${esc(a.id)}"></span>
       <span class="menu-card-txt"><b>${esc(a.name)}${isCur ? ` <i class="nu">${$t('spelar nu')}</i>` : ''}</b><small>${sum}</small></span>
       <span class="menu-card-tools">
-        <button class="btn btn-small" data-edit="${esc(a.id)}" title="${$t('Ändra utseende')}">✏️</button>
-        ${isCur ? `<button class="btn btn-small" data-restart="${esc(a.id)}" title="${$t('Börja om från början')}">🔄</button>` : ''}
-        <button class="btn btn-small" data-del="${esc(a.id)}" title="${$t('Ta bort')}">🗑</button>
+        <button class="btn btn-small" data-edit="${esc(a.id)}" title="${$t('Ändra utseende')}">${mik('penna')}</button>
+        ${isCur ? `<button class="btn btn-small" data-restart="${esc(a.id)}" title="${$t('Börja om från början')}">${mik('omstart')}</button>` : ''}
+        <button class="btn btn-small" data-del="${esc(a.id)}" title="${$t('Ta bort')}">${mik('soptunna')}</button>
       </span>
     </div>`;
   }).join('');
   root.innerHTML = `<div class="menu-panel ${paused ? 'paused' : ''}">
-    <div class="menu-title"><span>${APPEN ? 'PIXELCITY' : $t('SNABBFILEN')}</span><small>${paused ? $t('Paus') : APPEN ? $t('Familj & husdjur') : $t('Livet i Pixelstaden')}</small></div>
+    <div class="menu-title"><img class="menu-logga" src="${loggaURL()}" width="${LOGGA_W * 4}" height="${LOGGA_H * 4}" alt=""><span class="menu-namn">${APPEN ? 'PIXELCITY' : $t('SNABBFILEN')}</span><small>${paused ? $t('Paus') : APPEN ? $t('Familj & husdjur') : $t('Livet i Pixelstaden')}</small></div>
     <div class="menu-btns">
-      ${canContinue ? '' : `<button class="btn btn-go menu-main" data-new>${$t('🆕 Nytt spel')}</button>`}
+      ${canContinue ? '' : `<button class="btn btn-go menu-main" data-new>${mik('nytt', $t('🆕 Nytt spel'))}</button>`}
       <button class="btn menu-main menu-fortsatt ${canContinue ? 'btn-gold' : ''}" data-continue ${canContinue ? '' : 'disabled'}>${contLabel}</button>
       <div class="menu-par">
-        <button class="btn menu-main" data-petmode title="${$t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär')}">${$t('🐾 Pet mode')}</button>
-        <button class="btn menu-main" data-dockskap title="${$t('Möblera ett eget hus och lek fritt – hela katalogen, gratis')}">${$t('🧸 Dockskåpet')}</button>
-        ${canContinue ? `<button class="btn menu-main" data-new>${$t('🆕 Nytt spel')}</button>` : ''}
-        <button class="btn menu-main" data-settings>${$t('⚙ Inställningar')}</button>
+        <button class="btn menu-main" data-petmode title="${$t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär')}">${mik('petmode', $t('🐾 Pet mode'))}</button>
+        <button class="btn menu-main" data-dockskap title="${$t('Möblera ett eget hus och lek fritt – hela katalogen, gratis')}">${mik('dockskap', $t('🧸 Dockskåpet'))}</button>
+        ${canContinue ? `<button class="btn menu-main" data-new>${mik('nytt', $t('🆕 Nytt spel'))}</button>` : ''}
+        <button class="btn menu-main" data-settings>${mik('kugge', $t('⚙ Inställningar'))}</button>
       </div>
     </div>
     <div class="menu-set-bg ${showSettings ? '' : 'hidden'}" data-set-bg>
     <div class="menu-settings ${showSettings ? '' : 'hidden'}" role="dialog" aria-label="${$t('⚙ Inställningar')}">
-      <div class="menu-set-head"><b>${$t('⚙ Inställningar')}</b><button class="btn btn-small menu-set-x" data-set-x aria-label="${$t('Stäng')}">✕</button></div>
-      <div class="menu-row"><span>🌍 ${$t('Språk')}</span><select class="btn btn-small" id="menu-lang" data-lang>${LANGS.map((l) => `<option value="${l.id}" ${l.id === LANG ? 'selected' : ''}>${l.name}</option>`).join('')}</select></div>
-      <div class="menu-row"><span>🔊 ${$t('Ljud')}</span><button class="btn btn-small ${isMuted() ? '' : 'btn-go'}" data-sound>${isMuted() ? $t('AV') : $t('PÅ')}</button></div>
-      <div class="menu-row"><span>🎵 ${$t('Musik')}</span><button class="btn btn-small ${isMusicOn() ? 'btn-go' : ''}" data-music>${isMusicOn() ? $t('PÅ') : $t('AV')}</button></div>
-      ${document.getElementById('hud-zoom') ? `<div class="menu-row"><span>🔍 ${$t('Zoom')}</span><button class="btn btn-small" data-zoom>${{ nara: $t('NÄRA'), vid: $t('VID'), ram: $t('RAM') }[A?.zoomMode?.() || zoomNu()] || $t('VID')}</button></div>` : ''}
-      <div class="menu-row"><span>📊 ${$t('Mätare')}</span><button class="btn btn-small" data-hud>${hudMode() === 'pix' ? $t('PIXEL uppe till vänster') : $t('RAD överst')}</button></div>
-      ${opts.pause ? `<div class="menu-row"><span>🧭 ${$t('Startguiden')}</span><button class="btn btn-small ${guideOn() ? 'btn-go' : ''}" data-guide>${guideOn() ? $t('PÅ') : $t('Börja om')}</button></div>` : ''}
-      ${notiserFinns() ? `<div class="menu-row"><span>🔔 ${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
-      ${A?.game?.home ? `<div class="menu-row"><span>🐾 ${$t('Borttappade djur')}</span>${borttappade().length ? `<button class="btn btn-small btn-go" data-aterfinna>${$t`Hämta hem (${borttappade().reduce((n, x) => n + x.pets.length, 0)})`}</button>` : `<span>${$t('✓ Alla är hemma')}</span>`}</div>` : ''}
-      ${cur.name && cur.id ? `<div class="menu-row"><span>⚽ ${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
+      <div class="menu-set-head"><b>${mik('kugge', $t('⚙ Inställningar'))}</b><button class="btn btn-small menu-set-x" data-set-x aria-label="${$t('Stäng')}">✕</button></div>
+      <div class="menu-row"><span>${mik('sprak')}${$t('Språk')}</span><select class="btn btn-small" id="menu-lang" data-lang>${LANGS.map((l) => `<option value="${l.id}" ${l.id === LANG ? 'selected' : ''}>${l.name}</option>`).join('')}</select></div>
+      <div class="menu-row"><span>${mik('ljud')}${$t('Ljud')}</span><button class="btn btn-small ${isMuted() ? '' : 'btn-go'}" data-sound>${isMuted() ? $t('AV') : $t('PÅ')}</button></div>
+      <div class="menu-row"><span>${mik('musik')}${$t('Musik')}</span><button class="btn btn-small ${isMusicOn() ? 'btn-go' : ''}" data-music>${isMusicOn() ? $t('PÅ') : $t('AV')}</button></div>
+      ${document.getElementById('hud-zoom') ? `<div class="menu-row"><span>${mik('zoom')}${$t('Zoom')}</span><button class="btn btn-small" data-zoom>${{ nara: $t('NÄRA'), vid: $t('VID'), ram: $t('RAM') }[A?.zoomMode?.() || zoomNu()] || $t('VID')}</button></div>` : ''}
+      <div class="menu-row"><span>${mik('hud')}${$t('Mätare')}</span><button class="btn btn-small" data-hud>${hudMode() === 'pix' ? $t('PIXEL uppe till vänster') : $t('RAD överst')}</button></div>
+      ${opts.pause ? `<div class="menu-row"><span>${mik('kompass')}${$t('Startguiden')}</span><button class="btn btn-small ${guideOn() ? 'btn-go' : ''}" data-guide>${guideOn() ? $t('PÅ') : $t('Börja om')}</button></div>` : ''}
+      ${notiserFinns() ? `<div class="menu-row"><span>${mik('notis')}${$t('Notiser')}</span><span>${notiserPa() ? `<button class="btn btn-small" data-notisprov>${$t('Prova')}</button> ` : ''}<button class="btn btn-small ${notiserPa() ? 'btn-go' : ''}" data-notiser>${notiserPa() ? $t('PÅ') : $t('AV')}</button></span></div>` : ''}
+      ${A?.game?.home ? `<div class="menu-row"><span>${mik('djurnet')}${$t('Borttappade djur')}</span>${borttappade().length ? `<button class="btn btn-small btn-go" data-aterfinna>${$t`Hämta hem (${borttappade().reduce((n, x) => n + x.pets.length, 0)})`}</button>` : `<span>${$t('✓ Alla är hemma')}</span>`}</div>` : ''}
+      ${cur.name && cur.id ? `<div class="menu-row"><span>${mik('kbk')}${$t('KBK')}</span>${kbkNr(cur) ? `<span><b data-kbk-nu>${esc(kbkEtikett(kbkNr(cur)))}</b> <button class="btn btn-small" data-kbk-av>${$t('Ta bort')}</button></span>` : `<button class="btn btn-small" data-kbk>${$t('Jag spelar i KBK')}</button>`}</div>` : ''}
     </div>
     </div>
-    <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><span style="display:flex;gap:6px"><button class="btn btn-small menu-fler${tidningOlast() ? ' tn-ny' : ''}" data-tidning title="${$t('Pixelposten – stadens egen tidning. Läs om allt nytt!')}">📰 ${$t('Tidningen')}</button><button class="btn btn-small menu-fler" data-onskemal title="${$t('💌 Önskemål')}">${$t('💌 Önskemål')}</button><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${$t('🎮 Fler spel')}</button></span></div>
+    <div class="menu-sub"><span>${list.length ? $t('Vem spelar?') : $t('Inga figurer än – tryck på Nytt spel!')}</span><span style="display:flex;gap:6px"><button class="btn btn-small menu-fler${tidningOlast() ? ' tn-ny' : ''}" data-tidning title="${$t('Pixelposten – stadens egen tidning. Läs om allt nytt!')}">${mik('tidning', $t('Tidningen'))}</button><button class="btn btn-small menu-fler" data-onskemal title="${$t('💌 Önskemål')}">${mik('brev', $t('💌 Önskemål'))}</button><button class="btn btn-small menu-fler" data-flerspel title="${$t('🎮 Fler spel från 8bitcat')}">${mik('spel', $t('🎮 Fler spel'))}</button></span></div>
     <div class="menu-cards">${cards}</div>
     <div class="menu-foot"><button class="btn btn-small" data-news>v${esc(VERSION)} · ${$t('Nyheter')}</button>${paused ? `<span class="menu-hint">${$t('Esc stänger')}</span>` : ''}</div>
   </div>`;
