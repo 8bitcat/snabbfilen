@@ -43,7 +43,7 @@ const r1 = (c, x, y, w, h, col) => { c.fillStyle = typeof col === 'number' ? css
 // och träden med stadens träd (propKit). Tonramper mörk → ljus, ljuset uppifrån vänster, kontur i en mörk ton av
 // grannfärgen och en slagskugga under allt som står på marken.
 const { tone } = PENNOR;
-const { VIT, ZINK, JARN, STEN, TRA, BLAD, TAKR, SKIF, MASS, TERR, BLA, BLAP, RODT } = FARGER;
+const { VIT, ZINK, JARN, STEN, TRA, BLAD, TAKR, SKIF, MASS, TERR, BLA, BLAP, RODT, KOPP, PUTS } = FARGER;
 const MK = MARKPENNOR, DK = DEKOPENNOR, HP = HUSPENNOR;
 const TEG = [0x5e2a1a, 0x82391f, 0xa24a28, 0xbc6034, 0xd47c48];          // radhusets tegel
 const FOG = [0x8a7e6c, 0xaa9e88, 0xc6baa2];                               // murbruket
@@ -74,7 +74,7 @@ function paintBg(kind) {
   const efter = [];   // bilder som läggs på bakgrunden när pixlarna är klara: (ctx) => …
   if (kind === 'radhus' || kind === 'villa') paintGard(P, K, kind, efter);
   else if (kind === 'husvagn') paintTomt(P, K, efter);
-  else paintTerrass(P);
+  else { const Q = new Pix(FW, FH); paintTerrass(P, K, Q); TERRASS_FRAM = Q.flush(); }
   const cv = P.flush(), ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   for (const f of efter) f(ctx);
@@ -359,15 +359,398 @@ function paintTomt(P, K, efter) {
 }
 
 // ---------- takterrassen ----------
-function paintTerrass(P) {
-  for (let y = 0; y < GROUND; y++) for (let x = 0; x < FW; x++) P.px(x, y, tone(SKY5, 0.2 + (y / GROUND) * 0.7, x, y));
-  for (let y = GROUND; y < FH; y++) for (let x = 0; x < FW; x++) { const b = Math.floor((y - GROUND) / 7); P.px(x, y, ((y - GROUND) % 7 === 6) ? 0x6a4626 : mix(0xb07a46, 0x9a6a3c, hash(Math.floor((x + b * 23) / 40), b, 5) * 0.6)); }
-  // stadens tak bakom glasräcket
-  for (let x = 0, i = 0; x < FW; i++) { const w = 18 + hash(i, 1, 21) * 30, h = 18 + hash(i, 2, 21) * 40; for (let y = Math.round(GROUND - h); y < GROUND; y++) for (let xx = x; xx < x + w; xx++) P.px(xx, y, (y % 6 === 2 && xx % 5 === 2) ? 0xf8e0a0 : mix(0x6a7a8e, 0x8a9aac, hash(i, 3, 21))); x += w + 2; }
-  for (let y = GROUND - 30; y < GROUND; y++) for (let x = 0; x < FW; x++) P.px(x, y, 0xc8e8f8, 0.35);   // glaset
-  P.rect(0, GROUND - 32, FW, 2, 0xd8dce4); P.rect(0, GROUND - 1, FW, 2, 0x8a909a);
-  for (let x = 0; x < FW; x += 48) P.rect(x, GROUND - 32, 2, 32, 0xb8bcc6);
-  door_(P, DOOR.x0, 26, DOOR.x1 - DOOR.x0, GROUND - 26, 0x2a2a32, true, ZINK);
+// (omritad 2026-12-22, Carl: «snygga till utsikten från terassen, den är inte tillräckligt detaljerad».) Takvåningens
+// fasad med skjutdörren, träpanelen och ett golvfönster till vänster, glasräcket med stolpar i rostfritt, ett trädäck i
+// plankor med skarvar och skruvar, planteringslådor och ett olivträd. Utsikten över Pixelstaden i lager, längst bort
+// först: himlen med moln, stadssiluetten i dis med TV-tornet, Finanstornet i glas, gamla stans husrad vid ån med
+// trappgavlar och kopparspira, kajgatan, ån, vår kaj med lindar och grannhusens tak nedanför (plåt, koppar och en
+// takterrass med parasoll). Ljuset uppifrån vänster, en ramp per material. Bilden målas i två lager: bakgrunden
+// (himlen, staden, ån) och förgrunden (kajen, taken, räcket, fasaden, däcket). Mellan dem rör sig bilarna och bussen
+// på kajgatan, båten på ån och måsarna (terrassLiv). Fönstren, lyktorna och ljusslingan tänds på kvällen och tornens
+// flyglampor blinkar (terrassSken).
+const TR = { HZ: 38, KAJ: 46, GATA: 48, KAJ2: 58, RACKE: 60, FAS: 96 };
+const SKYB = [0x5294da, 0x6eaae4, 0x90c2ee, 0xb6d8f4, 0xdcedf8];
+const MOLN = [0xa4bad2, 0xc8d8e8, 0xe6eef6, 0xffffff];
+const DIS = [0x8aa0ba, 0x9cb2c8, 0xb0c2d6, 0xc6d4e2];                    // stan långt bort
+const GLT = [0x3e5a78, 0x587694, 0x7894b2, 0x9fbad2, 0xcadcea];         // glastornen
+const VATTEN = [0x234e7a, 0x2f6698, 0x4682b6, 0x6aa2d0, 0xb4dcf2];
+const DACK = [0x4e321e, 0x6c482a, 0x8a6038, 0xa87848, 0xc4945e];         // terrassens trädäck
+const OLIV = [0x34402a, 0x4e5c36, 0x6c7c48, 0x90a064, 0xb6c48c];
+const ANTR = [0x1e2226, 0x2c3238, 0x3c444c, 0x525c66, 0x6e7a84];         // planteringslådorna i antracit
+const HUSF = [                                                           // gamla stans fasader
+  [0x8a5a26, 0xb07838, 0xcc9448, 0xe2b064, 0xf2cc8a],
+  [0x6a2a1e, 0x8a3c2c, 0xa85038, 0xc46a4c, 0xdc8a6a],
+  [0x8e765a, 0xb89c78, 0xd2b892, 0xe8d2aa, 0xf6e6c6],
+  [0x9a6a66, 0xc08a84, 0xd8a69e, 0xecc4ba, 0xf8dcd2],
+  [0x8a867c, 0xb6b2a8, 0xd8d4ca, 0xefece3, 0xfffdf7],
+  [0x7a5410, 0xa87c20, 0xd0a238, 0xeec254, 0xf8de8c],
+];
+const TERRASS_LJUS = [];   // [x, y, w, h, färg] – tänds efter klockan (fönster, lyktor, ljusslingan)
+const TERRASS_LAMPOR = []; // [x, y] – tornens röda flyglampor
+const TERRASS_GLOD = [];  // [x, y, w, h] – glasen som lyser varmt inifrån på kvällen
+let TERRASS_FRAM = null, TERRASS_FRAM_D = null;   // förgrunden (genomskinlig där bakgrunden syns) och dess punkter
+// det man inte kan gå igenom på terrassen: planteringslådorna och olivträdet vid räcket
+const TERRASS_HINDER = [[98, GROUND, 148, GROUND + 12], [248, GROUND, 298, GROUND + 12], [352, GROUND, 382, GROUND + 15]];
+
+// ett moln med platt botten: puffar (dx, dy, r) runt (cx, by), ljust upptill till vänster och skuggat nertill
+function moln(P, cx, by, puffar) {
+  const top = Math.min(...puffar.map(([, dy, r]) => by + dy - r)), x0 = Math.min(...puffar.map(([dx, , r]) => cx + dx - r)), x1 = Math.max(...puffar.map(([dx, , r]) => cx + dx + r));
+  for (let y = top; y <= by; y++) for (let x = x0; x <= x1; x++) {
+    let inne = false, kant = 9;
+    for (const [dx, dy, r] of puffar) { const q = ((x - cx - dx) ** 2 + ((y - by - dy) * 1.5) ** 2) / (r * r); if (q <= 1) { inne = true; kant = Math.min(kant, q); } }
+    if (!inne) continue;
+    const u = (y - top) / Math.max(1, by - top), s = (x - x0) / Math.max(1, x1 - x0);
+    let v = 0.95 - u * 0.62 - s * 0.16;
+    if (y === by) v = 0.12;
+    P.px(x, y, tone(MOLN, v, x, y));
+  }
+}
+
+function paintTerrass(P, K, Q) {
+  const L = TERRASS_LJUS, { HZ, KAJ, GATA, KAJ2, RACKE, FAS } = TR;
+  L.length = 0; TERRASS_LAMPOR.length = 0;
+  const fonsterRuta = (x, y, seed) => { P.px(x, y, hash(x, y, seed) > 0.8 ? 0x8eb2d6 : 0x3a5274); if (hash(x, y, seed + 1) > 0.5) L.push([x, y, 1, 1, hash(x, y, seed + 2) > 0.85 ? 0xb8d0ff : 0xffd47a]); };
+
+  // 1. himlen: band från djupblått till ljust vid horisonten, och moln
+  for (let y = 0; y < KAJ; y++) for (let x = 0; x < FW; x++) P.px(x, y, tone(SKYB, 0.06 + Math.min(1, y / HZ) * 0.92, x, y));
+  moln(P, 140, 15, [[0, 0, 8], [9, -3, 7], [18, 0, 6], [-8, 1, 5], [26, 1, 4]]);
+  moln(P, 268, 8, [[0, 0, 5], [7, -2, 5], [13, 0, 4]]);
+  moln(P, 350, 22, [[0, 0, 6], [8, -2, 6], [15, 0, 4], [-6, 1, 3]]);
+  moln(P, 40, 7, [[0, 0, 4], [6, -1, 4], [11, 0, 3]]);
+
+  // 2. stan långt bort i dis: platta kroppar, ljus vänsterkant, skuggad högerkant, fönsterband och en och annan antenn
+  for (let x = FAS - 10, i = 0; x < FW; i++) {
+    const w = 5 + Math.floor(hash(i, 1, 901) * 10), h = 4 + Math.floor(hash(i, 2, 901) ** 1.4 * 15), top = HZ - h, bas = hash(i, 3, 901) > 0.5 ? 1 : 2;
+    for (let y = top; y < HZ + 4; y++) for (let xx = x; xx < x + w; xx++) {
+      let c = DIS[bas];
+      if (xx === x) c = DIS[3]; else if (xx === x + w - 1) c = DIS[0];
+      if (y === top) c = DIS[3];
+      else if ((y - top) % 3 === 2 && xx > x && xx < x + w - 1 && y < HZ + 2) c = DIS[bas - 1];
+      P.px(xx, y, c);
+    }
+    if (h > 12 && hash(i, 4, 901) > 0.5) P.vl(x + (w >> 1), top - 3, 3, DIS[0]);
+    x += w + (hash(i, 5, 901) > 0.75 ? 1 : 0);
+  }
+  // TV-tornet: smalt skaft som vidgas mot foten, korgen med fönsterbandet och masten med flyglampan
+  const TX = 334;
+  for (let y = 12; y < HZ + 2; y++) {
+    const half = y > HZ - 7 ? 2 + ((y - HZ + 7) >> 2) : 1;
+    for (let i = -half; i <= half; i++) P.px(TX + i, y, i === -half ? 0xd6e0ea : i === half ? 0x8296ac : 0xb0c0d0);
+  }
+  for (let y = 13; y <= 18; y++) { const half = y === 13 || y === 18 ? 4 : 5; for (let i = -half; i <= half; i++) P.px(TX + i, y, y === 13 ? 0xe2eaf2 : y === 16 ? 0x5a6e86 : i < -2 ? 0xd2dce6 : i > 2 ? 0x8a9eb4 : 0xb8c6d6); }
+  P.hl(TX - 3, 19, 7, 0x8296ac);
+  P.vl(TX, 3, 10, 0x9aaabc); P.px(TX - 1, 8, 0x9aaabc); P.px(TX + 1, 8, 0x9aaabc);
+  TERRASS_LAMPOR.push([TX, 2]);
+  // Finanstornet i glas: fronten i band med spröjs, sidan i skugga, en ljusreflex på snedden, trappad krona med spira
+  const FX = 204, FW2 = 13, FT = 9;
+  for (let y = FT; y < KAJ; y++) for (let x = FX; x < FX + FW2 + 3; x++) {
+    const sida = x >= FX + FW2, lx = x - FX, ly = y - FT;
+    let v = sida ? 0.18 : 0.5 + (lx === 0 ? 0.3 : 0) - ly * 0.004;
+    if (!sida && (((lx - ly * 0.7) % 17) + 17) % 17 < 3) v += 0.3;
+    let c = tone(GLT, v, x, y);
+    if (!sida && lx % 3 === 2) c = GLT[1];
+    if (ly % 3 === 0) c = sida ? GLT[0] : mix(c, GLT[0], 0.35);
+    P.px(x, y, c);
+    if (!sida && lx % 3 !== 2 && ly % 3 === 1 && hash(x, y, 905) > 0.55) L.push([x, y, 1, 1, 0xfff0c0]);
+  }
+  for (let j = 0; j < 4; j++) { const ins = 1 + j * 2; P.hl(FX + ins, FT - 1 - j, FW2 - ins * 2 + 2, j === 3 ? GLT[4] : j % 2 ? GLT[3] : GLT[2]); P.px(FX + FW2 - ins + 1, FT - 1 - j, GLT[0]); }
+  P.vl(FX + 6, FT - 11, 7, GLT[1]); P.px(FX + 5, FT - 6, GLT[1]);
+  TERRASS_LAMPOR.push([FX + 6, FT - 12]);
+  // tvillingtornet bredvid med snett tak
+  for (let y = 18; y < KAJ; y++) for (let x = 226; x < 238; x++) {
+    if (y < 18 + Math.floor((x - 226) / 2.4)) continue;
+    const sida = x >= 235, lx = x - 226, ly = y - 18;
+    let c = sida ? GLT[1] : lx === 0 ? GLT[3] : lx % 3 === 2 ? GLT[1] : (ly % 4 === 0 ? GLT[1] : GLT[2]);
+    if (!sida && (((lx + ly) % 13) + 13) % 13 < 2) c = GLT[3];
+    P.px(x, y, c);
+    if (!sida && lx % 3 !== 2 && ly % 4 === 2 && hash(x, y, 906) > 0.5) L.push([x, y, 1, 1, 0xfff0c0]);
+  }
+
+  // 3. gamla stans husrad vid ån: trappgavlar, sadeltak i plåt och koppar, kopparspiran, fönsterrader och portar
+  for (let x = FAS - 6, i = 0; x < FW;) {
+    const w = 9 + Math.floor(hash(i, 1, 911) * 9), h = 10 + Math.floor(hash(i, 2, 911) * 9), pal = HUSF[Math.floor(hash(i, 3, 911) * HUSF.length)];
+    const tak = hash(i, 4, 911), top = KAJ - h;
+    for (let y = top; y < KAJ; y++) for (let xx = x; xx < x + w; xx++) {
+      const lx = xx - x, ly = y - top;
+      let c = pal[lx === 0 ? 4 : lx === w - 1 ? 1 : 3];
+      if (ly === 0) c = pal[4];
+      if (ly === 1) c = pal[2];   // takfotens skugga
+      if (y >= KAJ - 3) c = lx === 0 ? pal[3] : pal[1];   // bottenvåningen i skugga
+      P.px(xx, y, c);
+    }
+    for (let wy = top + 3; wy < KAJ - 4; wy += 3) for (let wx = x + 2; wx < x + w - 2; wx += 3) fonsterRuta(wx, wy, 912 + i);
+    const port = x + 2 + Math.floor(hash(i, 5, 911) * (w - 5));
+    P.rect(port, KAJ - 3, 2, 3, mul(pal[0], 0.7)); P.px(port, KAJ - 3, pal[0]);
+    if (hash(i, 9, 911) > 0.6) { P.hl(x + 1, KAJ - 4, w - 2, [0xc83a32, 0x2a6a4a, 0x2a4a8a][i % 3]); P.hl(x + 1, KAJ - 3, w - 2, [0xf4f1ea, 0x4a8a6a, 0x4a6aaa][i % 3]); }   // markis
+    if (tak < 0.34) {
+      // trappgavel: tre steg mot mitten, en rund glugg
+      const mid = x + (w >> 1);
+      for (let s = 0; s < 3; s++) { const ins = 1 + s * Math.max(1, Math.floor(w / 7)); P.rect(x + ins, top - 2 - s * 2, w - ins * 2, 2, s === 2 ? pal[4] : pal[3]); P.px(x + ins, top - 2 - s * 2, pal[4]); P.px(x + w - ins - 1, top - 2 - s * 2, pal[1]); }
+      P.px(mid, top - 3, 0x3a5274);
+    } else {
+      // sadeltak: plåt (svart) eller koppar (ärggrönt), ljus nock, takkupa ibland
+      const TP = tak < 0.7 ? SKIF : KOPP;
+      for (let j = 0; j < 4; j++) for (let xx = x - 1 + j; xx <= x + w - j; xx++) P.px(xx, top - 1 - j, j === 3 ? TP[4] : (xx - x) % 2 ? TP[2] : TP[3]);
+      if (w > 12 && hash(i, 6, 911) > 0.4) { const kx = x + (w >> 1) - 1; P.rect(kx, top - 4, 3, 3, pal[3]); P.px(kx + 1, top - 3, 0x3a5274); P.hl(kx - 1, top - 5, 5, TP[4]); }
+    }
+    if (hash(i, 7, 911) > 0.55) { const sx = x + w - 4; P.rect(sx, top - 6, 2, 3, TEG[2]); P.px(sx, top - 6, TEG[4]); P.hl(sx - 1, top - 7, 4, STEN[2]); }   // skorsten
+    x += w; i++;
+  }
+  // kyrkan med kopparspiran och den gyllene klockan
+  const KX = 168;
+  for (let y = 22; y < KAJ; y++) for (let x = KX; x < KX + 8; x++) P.px(x, y, HUSF[2][x === KX ? 4 : x === KX + 7 ? 1 : y < 24 ? 4 : 3]);
+  for (let y = 30; y < KAJ - 3; y += 4) { P.rect(KX + 3, y, 2, 2, 0x3a3048); P.px(KX + 3, y, 0x5a5070); }
+  P.rect(KX + 3, 25, 2, 2, MASS[3]); P.px(KX + 3, 25, MASS[4]);
+  for (let j = 0; j < 14; j++) { const half = Math.max(0, 4 - Math.floor(j / 3)); for (let i = -half; i <= half + 1; i++) P.px(KX + 3 + i, 21 - j, i <= -half + 1 ? KOPP[4] : i >= half ? KOPP[1] : KOPP[2 + ((j & 1) && i < 0 ? 1 : 0)]); }
+  P.vl(KX + 4, 4, 4, MASS[3]); P.px(KX + 3, 5, MASS[3]); P.px(KX + 5, 5, MASS[3]);
+
+  // 4. kajgatan framför husen (bilarna kör här, se terrassLiv), kajkanten och ån med husens spegling och glitter
+  for (let x = FAS - 6; x < FW; x++) {
+    P.px(x, KAJ, STEN[1]); P.px(x, KAJ + 1, STEN[2]); P.px(x, GATA, (x % 9) < 4 ? STEN[3] : STEN[2]);
+    P.px(x, GATA + 1, STEN[4]); P.px(x, GATA + 2, STEN[2]); P.px(x, GATA + 3, STEN[0]);
+  }
+  for (let lx = FAS + 4; lx < FW; lx += 26) { P.vl(lx, KAJ - 6, 6, JARN[2]); P.rect(lx - 1, KAJ - 8, 3, 2, JARN[3]); P.px(lx, KAJ - 7, 0xf0e8c8); L.push([lx - 1, KAJ - 7, 3, 1, 0xfff0b0]); }
+  for (let y = GATA + 4; y < KAJ2; y++) for (let x = FAS - 6; x < FW; x++) {
+    const d = y - GATA - 4, sp = P.get(x, 2 * (GATA + 3) - y - 6);
+    let c = d < 3 ? mix(sp, VATTEN[1], 0.5 + d * 0.12) : VATTEN[d < 5 ? 2 : 1];
+    if (d === 0) c = mix(c, VATTEN[0], 0.4);
+    if ((((x * 3 + d * 11) % 23) + 23) % 23 < 2 && d > 1) c = VATTEN[3];
+    if (hash(x >> 1, y, 921) > 0.93) c = VATTEN[4];
+    P.px(x, y, c);
+  }
+  // en ångbåt förtöjd vid kajen: vitt skrov, svart vattenlinje, däckshus och skorsten
+  { const bx = 236, by = GATA + 6;
+    for (let x = bx; x < bx + 26; x++) { const fore = x > bx + 21 ? x - bx - 21 : 0; P.px(x, by, VIT[4]); P.px(x, by + 1, fore > 3 ? VATTEN[1] : VIT[3]); if (fore < 3) P.px(x, by + 2, JARN[2]); }
+    P.rect(bx + 4, by - 3, 14, 3, VIT[3]); P.hl(bx + 4, by - 3, 14, VIT[4]); P.hl(bx + 3, by - 4, 16, 0x8a3c2c);
+    for (let x = bx + 6; x < bx + 17; x += 2) { P.px(x, by - 2, 0x3a5274); L.push([x, by - 2, 1, 1, 0xffd47a]); }
+    P.rect(bx + 10, by - 8, 2, 4, JARN[1]); P.hl(bx + 10, by - 6, 2, 0xd8433a); P.px(bx + 10, by - 8, JARN[3]);
+    P.vl(bx + 2, by - 6, 6, TRA[1]); P.vl(bx + 23, by - 5, 5, TRA[1]); P.px(bx + 23, by - 5, 0xf0c020);
+    for (let x = bx; x < bx + 26; x++) P.px(x, by + 3, mix(VATTEN[0], VIT[2], 0.25));
+  }
+
+  // --- förgrunden: allt härifrån målas i ett eget lager ovanpå bilarna, båten och måsarna ---
+  P = Q; K.P = Q;
+  const nBak = L.length;
+  // 5. kajen på vår sida: kantsten, lindarna i rad och en gatlykta
+  for (let x = FAS - 6; x < FW; x++) { P.px(x, KAJ2, STEN[4]); P.px(x, KAJ2 + 1, STEN[2]); P.px(x, KAJ2 + 2, STEN[1]); for (let y = KAJ2 + 3; y < RACKE + 6; y++) P.px(x, y, STEN[1]); }
+  for (let k = 0; k < 6; k++) {
+    const tx = 118 + k * 50 + Math.round(hash(k, 1, 931) * 8), ty = KAJ2 - 4, rx = 7, ry = 5;
+    for (let y = ty; y < KAJ2 + 1; y++) { P.px(tx, y, TRA[2]); P.px(tx + 1, y, TRA[0]); }   // stammen
+    P.darken(tx - 3, KAJ2 + 1, 8, 1, 0.7);
+    for (let y = ty - ry * 2; y <= ty; y++) for (let x = tx - rx; x <= tx + rx; x++) {
+      const q = ((x - tx) / rx) ** 2 + ((y - ty + ry) / ry) ** 2 + (hash(x, y, 932) - 0.5) * 0.25;
+      if (q > 1) continue;
+      const lj = -(x - tx) / rx * 0.4 - (y - ty + ry) / ry * 0.45;
+      P.px(x, y, tone(BLAD, 0.5 + lj * 0.55 + (q > 0.75 ? -0.15 : 0), x, y));
+    }
+  }
+
+  // 6. grannhusens tak nedanför: svart falsad plåt, ärgad koppar med en takkupa och en takterrass med parasoll
+  const grannTak = (x0, x1, y0, TP, seed) => {
+    for (let y = y0; y < GROUND; y++) for (let x = x0; x < x1; x++) {
+      const lx = x - x0, ly = y - y0;
+      let v = 0.62 - ly * 0.012 + (hash(lx >> 2, 0, seed) - 0.5) * 0.06;
+      if (lx % 4 === 0) v += 0.22; else if (lx % 4 === 1) v -= 0.12;
+      if (ly === 0) v = 0.95; else if (ly === 1) v = 0.25;
+      P.px(x, y, tone(TP, v, x, y));
+    }
+  };
+  grannTak(FAS - 6, 192, RACKE + 1, SKIF, 941);
+  grannTak(196, 290, RACKE + 3, KOPP, 942);
+  for (let y = RACKE + 1; y < GROUND; y++) { P.rect(192, y, 4, 1, JARN[2]); P.px(192, y, JARN[3]); P.rect(290, y, 3, 1, JARN[2]); }   // ljusgårdarna mellan husen
+  // skorstenar i tegel med plåthuv
+  for (const [sx, sy, sw] of [[126, RACKE + 4, 6], [218, RACKE + 7, 5]]) {
+    for (let y = sy; y < sy + 12; y++) for (let x = sx; x < sx + sw; x++) { const r = (y - sy) % 3, o = ((y - sy) / 3 | 0) & 1 ? 1 : 0; P.px(x, y, r === 2 || (x - sx + o) % 3 === 2 ? FOG[0] : x === sx ? TEG[4] : x === sx + sw - 1 ? TEG[1] : TEG[3]); }
+    P.hl(sx - 1, sy - 1, sw + 2, ZINK[4]); P.hl(sx - 1, sy, sw + 2, ZINK[1]);
+  }
+  // takfönster och en takkupa
+  for (const tx of [150, 168]) { P.rect(tx, RACKE + 8, 9, 6, ZINK[3]); P.hl(tx, RACKE + 8, 9, ZINK[4]); P.rect(tx + 1, RACKE + 9, 7, 4, HP.GLD[2]); P.hl(tx + 1, RACKE + 9, 7, HP.GLD[4]); P.px(tx + 7, RACKE + 12, HP.GLD[1]); }
+  { const kx = 240, ky = RACKE + 4; P.rect(kx, ky, 14, 10, VIT[3]); P.vl(kx, ky, 10, VIT[4]); P.vl(kx + 13, ky, 10, VIT[1]); P.rect(kx + 3, ky + 3, 8, 6, HP.GLD[2]); P.hl(kx + 3, ky + 3, 8, HP.GLD[4]); P.vl(kx + 7, ky + 3, 6, VIT[3]); fonsterRuta(kx + 4, ky + 6, 950); for (let j = 0; j < 5; j++) P.hl(kx - 1 + j, ky - 1 - j, 16 - j * 2, j === 4 ? KOPP[4] : KOPP[2 + (j & 1)]); }
+  // takterrassen hos grannen: plank, däck, parasoll, två stolar, buxbom och en fläkt
+  for (let y = RACKE + 2; y < GROUND; y++) for (let x = 293; x < FW; x++) P.px(x, y, (y - RACKE) % 3 === 0 ? DACK[1] : tone(DACK, 0.62 - (y - RACKE) * 0.01, x, y));
+  P.hl(293, RACKE + 1, FW - 293, VIT[4]); P.hl(293, RACKE + 2, FW - 293, VIT[2]);
+  { const px = 322, py = RACKE + 1; for (let j = 0; j < 4; j++) for (let i = -10 + j * 2; i <= 10 - j * 2; i++) P.px(px + i, py - j, ((i + 20) >> 2) & 1 ? 0xf4f1ea : 0xd8433a); P.hl(px - 10, py + 1, 21, 0xa8302a); P.vl(px, py + 2, 12, ZINK[2]); P.px(px, py - 4, ZINK[3]); for (let i = -9; i <= 9; i++) P.darken(px + i, py + 13, 1, 1, 0.75); }
+  for (const cx of [312, 330]) { P.rect(cx, RACKE + 11, 5, 2, 0xf4f1ea); P.vl(cx + (cx < 320 ? 0 : 4), RACKE + 7, 4, 0xe4e0d8); P.px(cx, RACKE + 13, ZINK[1]); P.px(cx + 4, RACKE + 13, ZINK[1]); }
+  P.rect(316, RACKE + 10, 11, 1, TRA[3]); P.vl(321, RACKE + 11, 3, TRA[1]);   // bordet
+  for (const bx of [300, 346]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (x * x + y * y * 1.4 <= 16) P.px(bx + x, RACKE + 12 + y, y > 2 ? TERR[2] : tone(BLAD, 0.6 - x * 0.06 - y * 0.08, bx + x, y));
+  P.rect(360, RACKE + 6, 12, 9, ZINK[3]); P.vl(360, RACKE + 6, 9, ZINK[4]); P.vl(371, RACKE + 6, 9, ZINK[1]); for (let y = RACKE + 8; y < RACKE + 14; y += 2) P.hl(362, y, 8, ZINK[1]);
+
+  // 7. glasräcket: rostfria stolpar, glas med grön kant och reflexer, ledstång och bottenprofil
+  const stolpar = [];
+  for (let x = FAS + 2; x < FW - 4; x += 48) stolpar.push(x);
+  for (let y = RACKE + 3; y < GROUND - 3; y++) for (let x = FAS; x < FW; x++) {
+    const s = (((x - y * 0.6) % 31) + 31) % 31;
+    P.px(x, y, 0xd8eef4, 0.2);
+    if (s < 2 || s === 4) P.px(x, y, 0xffffff, 0.32);
+  }
+  for (const sx of stolpar) for (let y = RACKE + 3; y < GROUND - 3; y++) { P.px(sx + 3, y, 0x9cc8bc, 0.7); P.px(sx - 1, y, 0x9cc8bc, 0.7); }
+  P.hl(FAS, RACKE + 3, FW - FAS, 0xeef8fa, 0.5);
+  for (const sx of stolpar) for (let y = RACKE; y < GROUND; y++) { P.px(sx, y, ZINK[4]); P.px(sx + 1, y, ZINK[2]); P.px(sx + 2, y, ZINK[1]); }
+  P.hl(FAS, RACKE, FW - FAS, ZINK[4]); P.hl(FAS, RACKE + 1, FW - FAS, ZINK[3]); P.hl(FAS, RACKE + 2, FW - FAS, ZINK[1]);
+  P.hl(FAS, GROUND - 3, FW - FAS, ZINK[3]); P.hl(FAS, GROUND - 2, FW - FAS, ZINK[2]); P.hl(FAS, GROUND - 1, FW - FAS, JARN[3]);
+  // stolpen till ljusslingan längst till höger
+  for (let y = 12; y < GROUND; y++) { P.px(FW - 4, y, ZINK[4]); P.px(FW - 3, y, ZINK[2]); P.px(FW - 2, y, ZINK[0]); }
+  P.hl(FW - 5, 11, 5, ZINK[3]);
+
+  // 8. takvåningens fasad: attika i zink, puts, träpanel kring skjutdörren, golvfönstret och vägglyktan
+  for (let y = 12; y < GROUND; y++) for (let x = 0; x < FAS; x++) {
+    let v = 0.68 + (hash(x >> 3, y >> 2, 951) - 0.5) * 0.06;
+    if (x >= FAS - 2) v = x === FAS - 1 ? 0.2 : 0.4;
+    P.px(x, y, tone(PUTS, v, x, y));
+  }
+  for (let y = 15; y < GROUND - 4; y++) for (let x = 28; x <= 70; x++) {   // träpanelen: stående ribbor med springor
+    const r = (x - 28) % 4;
+    P.px(x, y, r === 3 ? TRA[0] : tone(TRA, (r === 0 ? 0.78 : r === 1 ? 0.58 : 0.46) - (y - 15) * 0.002 + (hash((x - 28) >> 2, 0, 952) - 0.5) * 0.08, x, y));
+  }
+  P.hl(0, 12, FAS, ZINK[4]); P.hl(0, 13, FAS, ZINK[3]); P.hl(0, 14, FAS, ZINK[1]); P.px(FAS - 1, 13, ZINK[1]);
+  HP.skugga(P, 0, FAS - 1, 15, 3);
+  for (let y = GROUND - 4; y < GROUND; y++) for (let x = 0; x < FAS; x++) P.px(x, y, tone(STEN, y === GROUND - 4 ? 0.85 : 0.45 - (y - GROUND + 3) * 0.08, x, y));
+  door_(P, DOOR.x0, 26, DOOR.x1 - DOOR.x0, GROUND - 26, 0x30343a, true, ZINK);
+  HP.fonster(K, 76, 22, 16, 52, { sp: [1, 3], ram: ZINK, gardin: 0xeae4d4, krona: false, glas });
+  // spaljén med murgröna till vänster om dörren
+  for (let y = 20; y < GROUND - 5; y++) for (let x = 4; x <= 24; x++) if ((x - 4) % 5 === 0 || (y - 20) % 6 === 0) P.px(x, y, (x - 4) % 5 === 0 ? TRA[2] : TRA[3]);
+  for (let k = 0; k < 70; k++) {
+    const lx = 3 + Math.round(hash(k, 1, 955) * 22), ly = GROUND - 6 - Math.round(hash(k, 2, 955) ** 0.7 * 54);
+    if (lx > 12 && lx < 22 && ly > 32 && ly < 42) continue;   // lyktan
+    P.px(lx, ly, BLAD[2]); P.px(lx + 1, ly, BLAD[3]); P.px(lx, ly - 1, BLAD[4]); P.px(lx + 1, ly + 1, BLAD[1]);
+  }
+  HP.vagglykta(P, 18, 36, false, K.M);
+  L.push([17, 39, 3, 2, 0xffe0a0]);
+  // takvåningens eget ljus inifrån (skjutdörrens glas och golvfönstret) på kvällen
+  TERRASS_GLOD.length = 0;
+  TERRASS_GLOD.push([DOOR.x0 + 4, 31, DOOR.x1 - DOOR.x0 - 8, GROUND - 26 - 14], [78, 24, 12, 48]);
+
+  // 9. ljusslingan: en sladd i båge från fasadens hörn till stolpen, glödlampor var tionde punkt
+  for (let x = FAS - 1; x <= FW - 3; x++) {
+    const u = (x - FAS + 1) / (FW - 2 - FAS), y = Math.round(16 + u * -4 + Math.sin(u * Math.PI) * 10);
+    P.px(x, y, JARN[3]);
+    if ((x - FAS + 5) % 10 === 0) { P.px(x, y + 1, JARN[1]); P.px(x, y + 2, 0xf4ecd0); P.px(x, y + 3, 0xd8cca8); L.push([x, y + 2, 1, 2, 0xffe6a0]); }
+  }
+
+  // 10. trädäcket: plankor i platta toner (ljus överkant, mörk underkant, springa), förskjutna skarvar med ljus
+  // ändträkant, skruvpar vid skarvarna och en och annan ådring – lugnt, utan brus
+  const PH = 6;
+  for (let y = GROUND; y < FH; y++) {
+    const b = Math.floor((y - GROUND) / PH), r = (y - GROUND) % PH, off = Math.floor(hash(b, 1, 961) * 96);
+    for (let x = 0; x < FW; x++) {
+      const seg = Math.floor((x + off) / 96), sx = (x + off) % 96, mork = hash(seg, b, 962) > 0.62;
+      let c = DACK[mork ? 2 : 3];
+      if (r === PH - 1 || sx === 0) c = DACK[0];
+      else if (r === 0) c = DACK[mork ? 3 : 4];
+      else if (r === PH - 2) c = DACK[mork ? 1 : 2];
+      else if (sx === 1) c = DACK[4];
+      else if (r === 2 && hash(seg, b, 963) > 0.6 && sx > 24 + hash(seg, b, 964) * 20 && sx < 54 + hash(seg, b, 965) * 30) c = DACK[mork ? 1 : 2];   // ådringen
+      else if ((r === 1 || r === 3) && (sx === 4 || sx === 92)) c = DACK[1];   // skruvarna
+      P.px(x, y, c);
+    }
+  }
+  for (let y = GROUND; y < GROUND + 4; y++) P.darken(0, y, FW, 1, [0.62, 0.74, 0.86, 0.94][y - GROUND]);   // räckets och fasadens skugga
+  // dörrmattan
+  for (let y = GROUND + 3; y < GROUND + 9; y++) for (let x = DOOR.x0 - 4; x < DOOR.x1 + 4; x++) P.px(x, y, y === GROUND + 3 ? ANTR[3] : y === GROUND + 8 ? ANTR[0] : (x + y) % 4 === 0 ? ANTR[2] : ANTR[1]);
+  for (let x = DOOR.x0 - 4; x < DOOR.x1 + 4; x++) P.darken(x, GROUND + 9, 1, 1, 0.8);
+  PENNOR.kruka(P, DOOR.x0 - 13, GROUND + 6, 0xe04848); PENNOR.kruka(P, DOOR.x1 + 8, GROUND + 6, 0xf0c030);
+
+  // 11. planteringslådorna vid räcket (prydnadsgräs och lavendel, buxbomsklot) och olivträdet i hörnet
+  const lada = (x0, x1, fyll) => {
+    for (let y = GROUND - 1; y <= GROUND + 10; y++) for (let x = x0; x <= x1; x++) {
+      if (y === GROUND - 1) { P.px(x, y, ANTR[4]); continue; }
+      P.px(x, y, tone(ANTR, (x === x0 ? 0.85 : x === x1 ? 0.15 : 0.5) - (y - GROUND) * 0.02 + (y === GROUND ? 0.2 : 0), x, y));
+    }
+    for (let x = x0 - 1; x <= x1 + 2; x++) { P.darken(x, GROUND + 11, 1, 1, 0.66); if (bayer(x, 0) < 0.5) P.darken(x, GROUND + 12, 1, 1, 0.82); }
+    fyll(x0, x1);
+  };
+  lada(100, 146, (x0, x1) => {
+    for (let x = x0 + 1; x < x1; x++) {   // prydnadsgräset i tuvor, ljusare toppar mot ljuset
+      const tuva = Math.sin((x - x0) / 3.2) * 0.5 + 0.5, h = 6 + Math.round(tuva * 10 + hash(x, 1, 971) * 3);
+      for (let j = 0; j < h; j++) { const X = x + Math.round((j / h) ** 2 * (x % 3 - 1) * 3); P.px(X, GROUND - 1 - j, j === h - 1 ? 0xd8d0a0 : tone(BLAD, 0.35 + j / h * 0.5, X, j)); }
+    }
+    for (let k = 0; k < 6; k++) { const lx = x0 + 4 + k * 8; for (let j = 0; j < 7; j++) P.px(lx, GROUND - 2 - j, j > 3 ? (j & 1 ? 0x9a7ad8 : 0x7a5abe) : BLAD[2]); }
+  });
+  lada(250, 296, (x0, x1) => {
+    for (let k = 0; k < 4; k++) {   // klippta buxbomsklot
+      const cx = x0 + 7 + k * 11, cy = GROUND - 5;
+      for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const q = (x * x + y * y) / 26; if (q > 1) continue; P.px(cx + x, cy + y, tone(BLAD, 0.62 - x * 0.06 - y * 0.07 + (hash(cx + x, cy + y, 972) - 0.5) * 0.16, cx + x, cy + y)); }
+    }
+  });
+  // olivträdet: kruka i antracit, en vriden stam och en silvergrön krona som når upp över räcket
+  { const ox = 366, oy = GROUND + 14;
+    for (let y = oy - 12; y < oy; y++) for (let x = ox - 12; x <= ox + 12; x++) P.px(x, y, tone(ANTR, (x === ox - 12 ? 0.85 : x === ox + 12 ? 0.15 : 0.5) + (y === oy - 12 ? 0.35 : 0), x, y));
+    for (let x = ox - 13; x <= ox + 13; x++) { P.darken(x, oy, 1, 1, 0.66); P.darken(x, oy + 1, 1, 1, 0.84); }
+    for (let y = oy - 13; y > 44; y--) { const sx = ox + Math.round(Math.sin(y / 6) * 2); P.px(sx, y, TRA[1]); P.px(sx + 1, y, TRA[0]); if (y < 62 && y % 7 === 0) P.line(sx, y, sx + (y % 14 ? -6 : 6), y - 5, TRA[1]); }
+    for (const [cx, cy, rx, ry] of [[358, 50, 10, 6], [374, 46, 9, 6], [366, 38, 9, 5], [352, 42, 6, 4], [378, 56, 6, 4]])
+      for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+        const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y, 973) - 0.5) * 0.45;
+        if (q > 1) continue;
+        P.px(x, y, tone(OLIV, 0.55 - (x - cx) / rx * 0.22 - (y - cy) / ry * 0.3 + (hash(x >> 1, y, 974) > 0.8 ? 0.25 : 0), x, y));
+      }
+    for (let k = 0; k < 7; k++) P.px(350 + hash(k, 1, 975) * 30, 38 + hash(k, 2, 975) * 20, 0x3a2a4a);   // oliverna
+  }
+  // bakgrundens ljus som förgrunden täcker (fasaden, olivträdet, taken) ska inte lysa igenom på kvällen
+  const bak = L.splice(0, nBak).filter(([x, y]) => Q.d[((y * FW + x) << 2) + 3] === 0);
+  L.unshift(...bak);
+  TERRASS_FRAM_D = Q.d;
+}
+// det som rör sig i utsikten, mellan bakgrunden och förgrunden: bilarna och bussen på kajgatan (två körfält),
+// motorbåten på ån och måsarna. FORDON ger läget så att kvällsljuset kan tända deras lyktor på samma ställe.
+const FORDON = [   // [fart (punkter/s, minus = åt vänster), start, längd, färg, buss]
+  [11, 0.1, 5, 0xd8433a, 0], [-9, 0.35, 5, 0xf4f1ea, 0], [13, 0.62, 5, 0x3a7bd5, 0], [-7, 0.8, 11, 0xf0c020, 1], [8, 0.9, 5, 0x2a2e36, 0], [-12, 0.12, 5, 0x46a35a, 0],
+];
+function fordonLage(f, t) {
+  const [v, s0, len] = f, span = FW - TR.FAS + 24, u = ((s0 * span + t * Math.abs(v)) % span + span) % span;
+  return { x: Math.round(v > 0 ? TR.FAS - 12 + u : FW + 12 - u - len), y: TR.GATA + (v > 0 ? 1 : 0), dir: v > 0 ? 1 : -1 };
+}
+const batLage = (t) => ({ x: Math.round(TR.FAS - 20 + ((t * 5 + 140) % (FW - TR.FAS + 40))), y: TR.KAJ2 - 2 });
+function terrassLiv(ctx, t) {
+  for (const f of FORDON) {
+    const { x, y, dir } = fordonLage(f, t), [, , len, col, buss] = f, lj = mix(col, 0xffffff, 0.35), mo = mul(col, 0.7);
+    if (buss) {
+      r1(ctx, x, y - 3, len, 3, col); r1(ctx, x, y - 3, len, 1, lj); r1(ctx, x, y, len, 1, mo);
+      for (let i = 1; i < len - 1; i += 2) r1(ctx, x + i, y - 2, 1, 1, 0x3a5274);
+    } else {
+      r1(ctx, x, y - 1, len, 2, col); r1(ctx, x, y, len, 1, mo); r1(ctx, x + 1, y - 2, len - 2, 1, lj);
+      r1(ctx, x + (dir > 0 ? len - 2 : 1), y - 2, 1, 1, 0x8eb2d6);
+    }
+    r1(ctx, x + 1, y + 1, 1, 1, 0x1e2226); r1(ctx, x + len - 2, y + 1, 1, 1, 0x1e2226);
+  }
+  // motorbåten med en vit plym av skum bakom sig
+  const b = batLage(t);
+  r1(ctx, b.x, b.y, 8, 1, 0xfffdf7); r1(ctx, b.x + 1, b.y + 1, 6, 1, 0xb6b2a8); r1(ctx, b.x + 2, b.y - 1, 3, 1, 0x3a5274); r1(ctx, b.x + 2, b.y - 2, 2, 1, 0xd8d4ca);
+  for (let i = 1; i < 9; i++) if ((i + Math.floor(t * 6)) % 3) r1(ctx, b.x - i, b.y + 1 - (i > 4 ? 0 : 0), 1, 1, i < 4 ? 0xf4f8fa : 0x9cc4e2);
+  // måsarna
+  for (let k = 0; k < 3; k++) {
+    const x = Math.round(TR.FAS + 10 + ((t * (6 + k * 2) + k * 97) % (FW - TR.FAS))), y = 18 + k * 6 + Math.round(Math.sin(t * 0.7 + k) * 3);
+    if (x > FW - 6) continue;
+    const upp = Math.floor(t * 4 + k) % 2, c = 0x3a4250;
+    r1(ctx, x, y, 1, 1, c); r1(ctx, x - 1, y - upp, 1, 1, c); r1(ctx, x + 1, y - upp, 1, 1, c); r1(ctx, x - 2, y - 1 + upp, 1, 1, c); r1(ctx, x + 2, y - 1 + upp, 1, 1, c);
+  }
+}
+// takvåningens glas lyser varmt inifrån på kvällen (ritas före figuren, så att den går framför dörren)
+function terrassGlod(ctx, dusk) {
+  if (!(dusk > 0)) return;
+  ctx.globalAlpha = dusk * 0.6;
+  for (const [x, y, w, h] of TERRASS_GLOD) { r1(ctx, x, y, w, h, 0xffcf7a); r1(ctx, x, y + h - (h >> 2), w, h >> 2, 0xffe2a8); }
+  ctx.globalAlpha = 1;
+}
+// syns punkten genom förgrunden? (lyktorna i utsikten ska inte lysa genom fasaden eller olivträdet)
+const fri = (x, y) => { const d = TERRASS_FRAM_D; return !d || x < 0 || y < 0 || x >= FW || y >= FH || d[((y * FW + x) << 2) + 3] === 0; };
+// kvällen (efter mörkläggningen): tända fönster, lyktor och ljusslingan, billyktor och båtens lanternor, flyglamporna
+function terrassSken(ctx, t, dusk) {
+  if (dusk > 0) {
+    ctx.globalAlpha = Math.min(1, dusk * 1.2);
+    for (const [x, y, w, h, c] of TERRASS_LJUS) r1(ctx, x, y, w, h, c);
+    ctx.globalAlpha = dusk * 0.28;
+    for (const [x, y, w, h, c] of TERRASS_LJUS) if (w > 1 || h > 1) r1(ctx, x - 1, y - 1, w + 2, h + 2, c);
+    ctx.globalAlpha = dusk;
+    const lykta = (x, y, c) => { if (fri(x, y)) r1(ctx, x, y, 1, 1, c); };
+    for (const f of FORDON) {
+      const { x, y, dir } = fordonLage(f, t), len = f[2];
+      lykta(dir > 0 ? x + len - 1 : x, y - 1, 0xfff6c0); lykta(dir > 0 ? x : x + len - 1, y - 1, 0xff3a2a);
+    }
+    const b = batLage(t);
+    lykta(b.x + 7, b.y - 1, 0x6aff7a); lykta(b.x + 3, b.y - 3, 0xfff6c0);
+    ctx.globalAlpha = 1;
+  }
+  if ((t % 1.6) < 0.55) for (const [x, y] of TERRASS_LAMPOR) { r1(ctx, x, y, 1, 1, 0xff4a3a); if (dusk > 0) { ctx.globalAlpha = 0.3 * dusk + 0.1; r1(ctx, x - 1, y - 1, 3, 3, 0xff4a3a); ctx.globalAlpha = 1; } }
 }
 
 // ================= bänken, kannan och bäddarna (bilder målade en gång) =================
@@ -493,6 +876,7 @@ export function makeTradgard(A) {
   const obst = beds.map(([x, y]) => [x - 1, y - BH - 4, x + BW + 1, y + 1]);
   obst.push([BENCH.x0, BENCH.y - 10, BENCH.x1, BENCH.y]);
   if (T.trad) obst.push([TREE.x - 5, TREE.y - 6, TREE.x + 6, TREE.y + 1]);
+  if (kind === 'takvaning') obst.push(...TERRASS_HINDER);
   walker.setObstacles(obst); walker.snapFree();
   walker.speed = 70;
   let t = 0, hover = null, watering = 0;
@@ -542,6 +926,7 @@ export function makeTradgard(A) {
       ctx.drawImage(BG.get(kind), 0, 0);
       // kvällsljus (gult → blått) efter klockan
       const h = (g.min / 60) % 24, dusk = h >= 19 ? Math.min(1, (h - 19) / 3) : h < 6 ? 1 : 0;
+      if (kind === 'takvaning') { terrassLiv(ctx, t); ctx.drawImage(TERRASS_FRAM, 0, 0); terrassGlod(ctx, dusk); }
       const items = [];
       beds.forEach(([x, y], i) => items.push({ fy: y, draw: () => drawBed(ctx, kind, x, y, gd().beds[i], stateOf(i), t) }));
       if (T.trad) items.push({ fy: TREE.y, draw: () => drawTree(ctx, g.treeReady()) });
@@ -553,6 +938,7 @@ export function makeTradgard(A) {
       items.sort((a, b) => a.fy - b.fy).forEach((d) => d.draw(ctx));
       for (const d of drops) r1(ctx, d.x, d.y, 1, 2, 0x8ac8ff);
       if (dusk > 0) { ctx.fillStyle = `rgba(20,24,60,${(0.45 * dusk).toFixed(2)})`; ctx.fillRect(0, 0, FW, FH); }
+      if (kind === 'takvaning') terrassSken(ctx, t, dusk);
       // namnet på platsen
       const name = $t(T.namn).toUpperCase(); r1(ctx, 4, 4, textW(SMALL, name) + 10, 11, 'rgba(20,18,26,.85)'); ctxText(ctx, SMALL, name, 9, 7, '#8edc4c');
       label(ctx);
