@@ -362,3 +362,271 @@ export function dorrmatta(P, cx, WALL_Y, typ, night) {
   P.box(x0 - 1, y0 - 1, w + 2, h + 2, kont(M[1]));
   P.darken(x0, y0 + h + 1, w + 1, 1, 0.84);
 }
+
+// ================================================================ LILLA RUMMET
+// Golvet: gamla bräder (7 px höga) målade i en ljus ton. I gångstråken från dörrarna har färgen nötts bort längs
+// ådringen så att det bara träet syns, fogarna är mörka, spikhuvudena sitter parvis vid skarvarna, en bräda har
+// spruckit och en är utbytt mot en omålad.
+export function rumGolv(def, RIGHT, bathX) {
+  const H = 7, L = 46;
+  const M = ramp(mix(def.floorA, 0x8a7a5c, 0.16)), TR = ramp(mix(def.floorA, 0xb88a52, 0.4)), NY = ramp(0xc8a878);
+  // gångstråken: från ytterdörren ner i rummet och bort mot badrumsdörren (avstånd till två sträckor)
+  const seg = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - ax - dx * t, (py - ay - dy * t) * 1.3);
+  };
+  const bx2 = bathX ?? RIGHT - 30;
+  return (x, fy) => {
+    const r = Math.floor(fy / H), ly = fy - r * H;
+    const off = Math.floor(hash(r, 3, 81) * L);
+    const bi = Math.floor((x + off) / L), lx = x + off - bi * L;
+    const hv = hash(bi, r, 82);
+    if (ly === H - 1) return M[0];                                            // fogen mellan bräderna
+    if (lx === 0) return M[1];                                                // skarven
+    const utbytt = hv > 0.965;
+    const T = utbytt ? NY : M;
+    let base = hv < 0.12 ? 1 : hv < 0.34 ? 2 : 3;                            // några bräder är smutsigare
+    // färgen nött bort längs ådringen (i bitar om 4 px längs brädan, aldrig enstaka pixlar)
+    const d = Math.min(seg(x, fy, 45, 2, 56, 40), seg(x, fy, 56, 16, bx2, 6));
+    const kant = 9 + (hash(x >> 2, r, 83) - 0.5) * 8;
+    const bart = !utbytt && d < kant;
+    const C = bart ? TR : T;
+    if (ly === 0) return C[4];                                                // ljus överkant (ljuset uppifrån)
+    if (ly === H - 2) return C[2];
+    if (lx === 2 && (ly === 1 || ly === 4)) return C[1];                     // spikhuvudena vid skarven
+    if (hv > 0.94 && hv <= 0.965 && ly === 2 + ((lx >> 3) & 1) && lx > 10 && lx < 34) return C[0];   // sprickan
+    if (ly === 3 && hash(bi * 13 + (lx >> 3), r, 84) > 0.74) return C[Math.max(0, base - 1)];   // ådring
+    if (ly === 2 && hash(bi * 7 + (lx >> 2), r, 92) > 0.965) return C[0];       // klackmärken
+    return C[base];
+  };
+}
+
+// Väggen: gammal tapet (ränder och små blad) i väggens ramp, sotigare upptill och smutsigare nertill i platta
+// band, våder om 27 px där en skarv har släppt, en taklist i gips, bröstpanel med flagnande färg och fotlist.
+export function rumVagg(P, RIGHT, wall, wallDk, WALL_Y, night) {
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  const W = ramp(wall), PAN = WALL_Y - 19;
+  const band = (y) => (y < 16 ? 0.9 : y < 46 ? 1 : 0.94);
+  const BL = D(0x6a7448), RA = mix(W[3], W[1], 0.5);
+  const PL = ramp(D(0xd8d0bc));                       // gipset (taklisten)
+  const PN = ramp(wallDk), FA = ramp(mix(wallDk, 0x9a8a6a, 0.5));   // bröstpanelen och träet under färgen
+  fyll(P, 4, 5, RIGHT, WALL_Y, (x, y) => {
+    if (y === 5) return kont(PL[2]);
+    if (y < 10) return [PL[1], PL[4], PL[3], PL[1]][y - 6];                  // taklisten i gips
+    if (y === 10) return W[1];
+    if (y < PAN - 3) {
+      const k = x % 16, f = band(y);
+      let c = W[3];
+      if (k === 0 || k === 2) c = RA;                                         // två smala ränder
+      else if (k >= 7 && k <= 9) {                                            // bladrankan mellan ränderna
+        const v = (y + (Math.floor(x / 16) & 1 ? 4 : 0)) % 8;
+        if ((v === 2 && k === 8) || (v === 3 && (k === 7 || k === 9)) || (v === 4 && k === 8)) c = mix(W[3], BL, 0.45);
+        else if (v === 5 && k === 8) c = mix(W[3], BL, 0.25);
+      }
+      if (x % 27 === 0) c = W[1]; else if (x % 27 === 1) c = mix(W[3], CREAM, 0.2);   // våderna
+      return f === 1 ? c : mul(c, f);
+    }
+    if (y < PAN) return [W[2], PN[4], PN[2]][y - (PAN - 3)];                  // bröstlisten
+    if (y >= WALL_Y - 5) return [PN[4], PN[3], PN[2], PN[1], PN[0]][y - (WALL_Y - 5)];   // fotlisten
+    // bröstpanelen: fyllningar om 24 px, ljus kant uppe/vänster inne i fyllningen och mörk nere/höger
+    const bx = (x - 4) % 24, by = y - PAN;
+    let c = PN[3];
+    if (bx < 3 || by < 2 || by >= 12) c = by === 0 ? PN[4] : PN[3];
+    else if (bx === 3 || by === 2) c = PN[1];
+    else if (bx === 23 || by === 11) c = PN[4];
+    else c = PN[2];
+    // färgen har flagnat i fläckar: träet syns (en bit per panel)
+    const pi = Math.floor((x - 4) / 24), fx = 5 + Math.floor(hash(pi, 1, 85) * 12), fyy = 3 + Math.floor(hash(pi, 2, 85) * 6);
+    if (hash(pi, 3, 85) > 0.35 && x - 4 - pi * 24 >= fx && x - 4 - pi * 24 < fx + 4 + (by & 1) && by >= fyy && by < fyy + 3) c = by === fyy ? FA[4] : FA[3];
+    return c;
+  });
+  // skarven som har släppt: en mörk glipa och den ljusa tapetkanten
+  const sx = 27 * 4;
+  for (let y = 20; y < 44; y++) { P.px(sx, y, W[0]); P.px(sx + 1, y, y < 32 ? mix(W[3], CREAM, 0.45) : W[1]); }
+}
+
+// Det som gör rummet slitet: sprickor, fuktfläckar i två toner, en tapetflik som hänger ner (gipset syns bakom), en
+// riven bit där den gamla gröna tapeten under syns, spindelväv i hörnen, glödlampan, ett eluttag med en sladd,
+// strömbrytaren, musfläcken vid fotlisten och repor och en fläck på golvet.
+export function rumDetaljer(P, o) {
+  const { RIGHT, wall, wallDk, lit, hasExit, windows, subDoors, night, WALL_Y, FH, DOOR } = o;
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  const W = ramp(wall);
+  const crackDk = W[0], crackLt = mix(W[3], CREAM, 0.25);
+  const crack = (x, y, len, seed, drift = 0) => {
+    for (let i = 0; i < len; i++) {
+      const h = hash(i, seed, 31);
+      x += h < 0.3 ? -1 : h > 0.72 ? 1 : 0;
+      x += drift && i % 3 === 0 ? drift : 0;
+      y += hash(i, seed, 32) > 0.25 ? 1 : 0;
+      if (y >= WALL_Y - 22 || x < 5 || x > RIGHT - 5) break;
+      P.px(x, y, crackDk); P.px(x + 1, y, crackLt);
+      if (h > 0.9 && i > 3) { P.px(x - 1, y + 1, crackDk); P.px(x - 2, y + 2, crackDk); }
+    }
+  };
+  crack(RIGHT - 60, 11, 30, 1); crack(RIGHT - 58, 22, 10, 5, 1);
+  crack(12, 11, 22, 2);
+  if (hasExit) crack(DOOR.x1 + 6, 11, 16, 4);
+  // fuktfläckar
+  const tak = (x, y) => y > 10 && y < WALL_Y - 22 && x > 4 && x < RIGHT - 4;
+  flack(P, RIGHT - 30, 16, 14, 7, 41, D(0x5a4a28), 0.2, tak); flack(P, RIGHT - 24, 40, 8, 11, 42, D(0x5a4a28), 0.16, tak);
+  flack(P, 70, 60, 8, 4, 43, D(0x5a4a28), 0.16, tak);
+  // den gamla tapeten under: en riven bit (grön med gräddvita prickar), den rivna kanten är ljus
+  const gx = 128, gy = 50, G = ramp(D(0x5e7a5a));
+  for (let y = gy; y < gy + 12; y++) for (let x = gx; x < gx + 16; x++) {
+    const r = Math.abs(x - gx - 8) / 8 + Math.abs(y - gy - 6) / 6 + (hash(x >> 1, y >> 1, 86) - 0.5) * 0.5;
+    if (r > 1.1) continue;
+    P.px(x, y, r > 0.9 ? mix(CREAM, W[3], 0.3) : (x + y * 2) % 6 === 0 ? G[4] : G[3]);
+  }
+  // tapetflik i övre högra hörnet som hänger ner: gipset syns bakom, fliken har en ljus baksida
+  const fx0 = RIGHT - 22, fy0 = 11, GI = ramp(D(0xc8c0ac));
+  for (let i = 0; i < 11; i++) for (let x = fx0 + i; x < RIGHT - 5; x++) P.px(x, fy0 + i, x === fx0 + i ? GI[1] : GI[3]);
+  for (let i = 0; i < 10; i++) {
+    const y = fy0 + 11 + i, x0 = fx0 + i, x1 = fx0 + 11 + Math.max(0, 5 - i);
+    for (let x = x0; x <= x1 && x < RIGHT - 5; x++) P.px(x, y, x === x0 || i === 9 ? D(0x8a7a58) : x === x1 ? D(0xc8bc9c) : D(0xe6dcc0));
+    P.darken(Math.min(x1 + 1, RIGHT - 6), y + 1, 1, 1, 0.8);
+  }
+  // spindelväv i övre hörnen
+  webb(P, 5, 11, 1, 18, wall, RIGHT); webb(P, RIGHT - 5, 11, -1, 15, wall, RIGHT);
+  // glödlampan på sladd – bredvid fönstret och dörrarna, inte framför dem
+  const clear = (x) => x > 12 && x < RIGHT - 12 && !windows.some(([a, b]) => x + 5 > a - 4 && x - 5 < b + 4) && !(hasExit && x + 5 > DOOR.x0 - 3 && x - 5 < DOOR.x1 + 3)
+    && !subDoors.some((sd) => x + 5 > sd.x0 - 3 && x - 5 < sd.x1 + 3);
+  glodlampa(P, [Math.round(RIGHT * 0.5) + 8, 70, RIGHT - 40, 20].find(clear) ?? Math.round(RIGHT * 0.5), 24, lit, night, WALL_Y);
+  // eluttaget med en tejpad sladd, strömbrytaren vid dörren
+  const ux = 66, uy = WALL_Y - 14, U = ramp(D(0xe0d8c0));
+  P.rect(ux, uy, 6, 6, U[3]); P.hl(ux, uy, 6, U[4]); P.vl(ux, uy, 6, U[4]); P.hl(ux, uy + 5, 6, U[1]); P.vl(ux + 5, uy, 6, U[1]);
+  P.px(ux + 2, uy + 2, U[0]); P.px(ux + 3, uy + 3, U[0]);
+  for (let i = 0; i < 9; i++) P.px(ux + 3 + (i >> 2), uy + 6 + i, D(0x2a2420));
+  P.rect(ux + 3, uy + 8, 3, 2, D(0x3a3a40)); P.px(ux + 3, uy + 8, D(0x5a5a62));    // eltejpen
+  if (hasExit) { const sx = DOOR.x1 + 6; P.rect(sx, 46, 5, 7, U[3]); P.hl(sx, 46, 5, U[4]); P.vl(sx + 4, 46, 7, U[1]); P.hl(sx, 52, 5, U[1]); P.rect(sx + 1, 48, 2, 3, U[2]); P.px(sx + 1, 48, U[4]); flack(P, sx + 2, 50, 5, 6, 87, D(0x3a3226), 0.08); }
+  // musfläcken vid fotlisten (ett hål med en mörk kant och smulor)
+  P.rect(9, WALL_Y - 5, 5, 5, D(0x1a1418)); P.hl(10, WALL_Y - 6, 3, D(0x1a1418)); P.px(9, WALL_Y - 6, mix(D(0x1a1418), wallDk, 0.5)); P.px(13, WALL_Y - 6, mix(D(0x1a1418), wallDk, 0.5));
+  P.px(15, WALL_Y, D(0xd8c8a0)); P.px(17, WALL_Y + 1, D(0xd8c8a0)); P.px(11, WALL_Y + 1, D(0xc8b890));
+  // repor i golvet och en gammal fläck
+  const scratch = mul(o.floorA, 0.7);
+  for (let i = 0; i < 9; i++) {
+    const sx = 14 + ((hash(i, 3, 51) * (RIGHT - 40)) | 0), sy = WALL_Y + 12 + ((hash(i, 7, 52) * (FH - WALL_Y - 24)) | 0);
+    const len = 4 + ((hash(i, 9, 53) * 8) | 0), dx = hash(i, 11, 54) > 0.5 ? 1 : -1;
+    for (let j = 0; j < len; j++) P.px(sx + j * dx, sy + (j >> 2), scratch, 0.6);
+  }
+  flack(P, RIGHT - 32, FH - 21, 14, 8, 55, D(0x4a3a24), 0.22);
+}
+// spindelväv i ett hörn: strålar och hängande bågar i väggens ljusaste ton (dirX = 1 åt höger, -1 åt vänster)
+export function webb(P, cx, cy, dirX, r, wall, RIGHT) {
+  const col = mix(wall, CREAM, 0.6), dim = mix(wall, CREAM, 0.35);
+  for (const a of [0, 0.3, 0.62, 0.95, 1.27, 1.57]) for (let d = 1; d < r; d++) {
+    const x = Math.round(cx + Math.cos(a) * d * dirX), y = Math.round(cy + Math.sin(a) * d);
+    if (y >= cy && x > 4 && x < RIGHT - 4) P.px(x, y, d > r * 0.7 ? dim : col);
+  }
+  for (const rr of [5, 9, 13, 17]) {
+    if (rr >= r) break;
+    for (let a = 0; a <= 1.57; a += 0.07) {
+      const x = Math.round(cx + Math.cos(a) * rr * dirX), y = Math.round(cy + Math.sin(a) * rr + Math.sin(a * 2) * 1.5);
+      if (y >= cy && x > 4 && x < RIGHT - 4) P.px(x, y, dim);
+    }
+  }
+}
+// naken glödlampa på sladd från taket: sockeln, glaset med högdager och glödtråd (lit = tänd, sken i två steg)
+export function glodlampa(P, bx, by, lit, night, WALL_Y) {
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  if (lit) { sken(P, bx, by + 1, 30, 18, 0xffe9a0, 0.16); sken(P, bx, by, 10, 8, 0xfff6c8, 0.3); sken(P, bx, WALL_Y + 14, 34, 9, 0xfff3d0, 0.09); }
+  for (let y = 5; y < by - 5; y++) P.px(bx, y, D(0x2a2420));
+  P.px(bx + 1, 8, D(0x4a4440));                                                 // en fluga på sladden
+  const S = [D(0x2a2622), D(0x4a4540), D(0x6a6560)];
+  P.rect(bx - 1, by - 5, 3, 3, S[1]); P.px(bx - 1, by - 5, S[2]); P.vl(bx + 1, by - 5, 3, S[0]);
+  const G = lit ? [0xd8b050, 0xf4d878, 0xfff0b0, 0xfffcf0] : [D(0xa8a08a), D(0xccc4ac), D(0xe4dec8), D(0xfaf6ea)];
+  spr(P, bx - 2, by - 2, ['.121.', '12221', '12321', '12221', '.111.'], [null, G[0], G[1], G[2]]);
+  P.px(bx - 1, by - 1, G[3]);
+  P.px(bx, by, lit ? 0xfff8e0 : D(0x8a7a5a)); P.px(bx + 1, by, lit ? 0xfff8e0 : D(0x8a7a5a));   // glödtråden
+  P.px(bx, by + 3, G[0]);
+}
+// utsikten från Lilla rummet: en bit himmel ovanför bakgårdshusets tegelvägg med ett fönster, ett stuprör och en
+// antenn på taket (platta toner; på kvällen lyser fönstret mittemot)
+export function rumUtsikt(P, x0, x1, y0, y1, night) {
+  const H = y1 - y0, tak = y0 + Math.round(H * 0.36);
+  const SKY = night ? [0x141a3a, 0x1c2246, 0x262c52] : [0x8ec8e4, 0xa8d6ea, 0xc4e4f0];
+  const TG = night ? [0x3a2420, 0x48302a, 0x563a30, 0x644636] : [0x7a3a26, 0x96482e, 0xae5a38, 0xc07048];
+  const FOG = night ? 0x4a4440 : 0xb8a894;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    let c;
+    if (y < tak - 2) {
+      const t = (y - y0) / (tak - y0);
+      c = SKY[t < 0.4 ? 0 : t < 0.75 ? 1 : 2];
+      if (!night && y >= y0 + 3 && y <= y0 + 5 && x > x0 + 14 && x < x0 + 30 && !(y === y0 + 3 && (x < x0 + 18 || x > x0 + 26))) c = y === y0 + 5 ? 0xe0eef4 : 0xfaf8f0;   // ett moln
+      if (night && hash(x, y, 88) > 0.975) c = 0xe8ecff;
+    } else if (y < tak) c = night ? 0x3a3e46 : [0x6a7078, 0x9aa2aa][y - (tak - 2)];   // plåten på takfoten
+    else {
+      const r = Math.floor((y - tak) / 3), ly = (y - tak) % 3, o = r & 1 ? 3 : 0, bx = Math.floor((x - x0 + o) / 7), lx = (x - x0 + o) % 7;
+      if (ly === 2 || lx === 6) c = FOG;
+      else { const k = hash(bx, r, 89); c = TG[k < 0.2 ? 0 : k < 0.6 ? 1 : k < 0.92 ? 2 : 3]; if (ly === 0 && k > 0.5) c = TG[3]; }
+      if (y === tak) c = night ? 0x1a1418 : 0x3a2a24;                         // skuggan under takfoten
+    }
+    P.px(x, y, c);
+  }
+  // fönstret mittemot (vitmålad karm, lyser varmt på kvällen) och stupröret
+  const fx = x0 + Math.round((x1 - x0) * 0.58), fy = tak + 5, fw = 9, fh = Math.min(10, y1 - fy - 2);
+  if (fh > 4) {
+    P.rect(fx - 1, fy - 1, fw + 2, fh + 2, night ? 0x8a8478 : 0xe8e2d4);
+    P.rect(fx, fy, fw, fh, night ? 0xf0c070 : 0x3a4a5a); P.vl(fx + (fw >> 1), fy, fh, night ? 0xb08a4a : 0xd8d2c4);
+    if (!night) { P.px(fx + 1, fy + 1, 0x8aa8c0); P.px(fx + 2, fy + 1, 0x6a88a0); }
+    P.hl(fx - 2, fy + fh + 1, fw + 4, night ? 0x6a645a : 0xc8c0b0);
+  }
+  const px = x0 + 6;
+  for (let y = tak - 2; y < y1; y++) { P.px(px, y, night ? 0x4a5058 : 0x8a929a); P.px(px + 1, y, night ? 0x2e3238 : 0x5a6068); }
+  P.hl(px - 1, tak + 9, 4, night ? 0x3a3e44 : 0x6a7078);
+  // antennen på taket
+  const ax = x0 + Math.round((x1 - x0) * 0.28), A = night ? 0x2a2e38 : 0x4a4e58;
+  P.vl(ax, y0 + 2, tak - y0 - 3, A); P.hl(ax - 4, y0 + 4, 9, A); P.hl(ax - 3, y0 + 7, 7, A); P.hl(ax - 2, y0 + 10, 5, A);
+}
+// det klassiska fönstret i startbostäderna, ovanpå utsikten: målad karm (3 px, ljus uppe/vänster, mörk nere/höger),
+// spröjs med skugga, en fönsterbänk med kant och skugga. typ 'rum': flagnande färg, en spricka i rutan och smuts;
+// 'etta': flottiga strimmor.
+export function klassiskRuta(P, wx0, wx1, wy0, wy1, wall, night, typ) {
+  const D = (c) => (night ? mul(c, 0.8) : c);
+  const ww = wx1 - wx0, wh = wy1 - wy0;
+  const K = ramp(D(typ === 'rum' ? 0xd8d0bc : 0xe2ddcc));
+  // smuts och strimmor på glaset (platta, genomskinliga)
+  if (typ === 'rum') {
+    for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) {
+      const d = (y - wy0) / wh;
+      if (d > 0.7 && hash(x >> 2, 0, 90) > 0.3) P.px(x, y, 0x9a9070, d > 0.85 ? 0.3 : 0.18);   // smuts nertill
+    }
+    P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8);   // sprickan
+    P.line(wx0 + 5, wy0 + 2, wx0 + 12, wy0 + 12, 0x5a6470, 0.4);
+  } else {
+    for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) {
+      const s = ((x - wx0) * 2 + (y - wy0)) % 23;
+      if (s < 3 && hash(Math.floor(((x - wx0) * 2 + (y - wy0)) / 23), 0, 91) > 0.4) P.px(x, y, 0xb8b09a, 0.22);   // flottiga strimmor
+    }
+  }
+  // karmen
+  for (let y = wy0 - 3; y < wy1 + 3; y++) for (let x = wx0 - 3; x < wx1 + 3; x++) {
+    if (x >= wx0 && x < wx1 && y >= wy0 && y < wy1) continue;
+    const top = y < wy0, lft = x < wx0, bot = y >= wy1, rgt = x >= wx1;
+    let c = K[3];
+    if ((top && y === wy0 - 3) || (lft && x === wx0 - 3)) c = K[4];
+    else if ((bot && y === wy1 + 2) || (rgt && x === wx1 + 2)) c = K[1];
+    else if (y === wy0 - 1 || x === wx0 - 1) c = K[1];
+    P.px(x, y, c);
+  }
+  P.box(wx0 - 4, wy0 - 4, ww + 8, wh + 8, kont(wall));
+  // spröjsen
+  const my = (wy0 + wy1) >> 1, mx = (wx0 + wx1) >> 1;
+  P.hl(wx0, my, ww, K[3]); P.hl(wx0, my + 1, ww, K[1]); P.vl(mx, wy0, wh, K[3]); P.vl(mx + 1, wy0, wh, K[1]);
+  // fönsterbänken
+  const by = wy1 + 3, bx0 = wx0 - 6, bw = ww + 12;
+  P.hl(bx0, by, bw, K[4]); P.hl(bx0, by + 1, bw, K[3]); P.hl(bx0, by + 2, bw, K[1]); P.hl(bx0, by + 3, bw, kont(K[1]));
+  P.hl(bx0 + 1, by + 4, bw, mul(wall, 0.82));
+  if (typ === 'rum') { // färgen har flagnat på karmen och bänken
+    for (const [fx, fy] of [[wx0 - 2, wy0 + 6], [wx0 - 2, wy0 + 7], [wx1 + 1, wy0 + 15], [wx0 + 9, by + 1], [wx0 + 10, by + 1], [wx1 - 4, wy0 - 2]]) P.px(fx, fy, D(0x8a7a5c));
+    // en gammal filt som gardin, spikad i karmen till höger och halvt nerriven
+    const C = ramp(D(0x6a5a7a)), gx1 = wx1 + 9;
+    for (let y = wy0 - 4; y < wy1 + 1; y++) {
+      const w = y < wy0 + 4 ? 9 : Math.max(2, 9 - Math.round((y - wy0 - 4) * 0.35));
+      for (let i = 0; i < w; i++) P.px(gx1 - 1 - i, y, i === 0 ? C[1] : i === w - 1 ? C[4] : (i + (y >> 2)) % 4 === 0 ? C[2] : C[3]);
+      P.px(gx1 - 1 - w, y, kont(C[2])); P.darken(gx1, y + 1, 1, 1, 0.82);
+    }
+    P.px(gx1 - 2, wy0 - 3, D(0x9aa0a8)); P.px(gx1 - 8, wy0 - 3, D(0x9aa0a8));     // spikarna
+    P.hl(gx1 - 9, wy0 - 4, 9, C[4]);
+  }
+}

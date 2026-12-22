@@ -64,7 +64,7 @@ import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 först
 import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
 import { paintTrapphus } from './hem-trapphus.js'; // Förortsettans trapphus på våning 7
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
-import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
+import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, rumGolv, rumVagg, rumDetaljer, rumUtsikt, klassiskRuta, glodlampa, webb, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
 // ställer ut prylar efter: korgar/lådor/bur/klösträd har ett eget (itemSolid), skålar,
@@ -2300,9 +2300,9 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   // de finare hemmen (js/scenes/hem-inne.js): eget golv, tapet, lister, gardiner och lampor per rum
   const stil = !bath && !worn && !shabby && !roomDef.bath && roomDef.stil ? hemStil(roomDef.stil) : null;
   // startbostäderna (js/scenes/hem-start.js): egna golv, väggar, fönster, detaljer och dörrar
-  const start = worn === 'husvagn'; // (fler startbostäder flyttas hit en i taget)
-  const vg = worn === 'husvagn' ? vagnGolv(roomDef) : null;
-  const doorTyp = (exit) => (worn === 'husvagn' ? 'vagn' : null);
+  const start = worn === 'husvagn' || (shabby && !roomDef.bath); // (Förortsettan flyttas hit härnäst)
+  const vg = worn === 'husvagn' ? vagnGolv(roomDef) : shabby && !roomDef.bath ? rumGolv(roomDef, RIGHT, subDoors[0] ? subDoors[0].x0 + 15 : null) : null;
+  const doorTyp = (exit) => (worn === 'husvagn' ? 'vagn' : shabby && !roomDef.bath ? 'rum' : null);
   const cache = {};
   // night: false = dag, true = kväll med lamporna tända, 'dark' = natt med släckta lampor (sömnen)
   return (night) => {
@@ -2347,6 +2347,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     else if (stil) panTop = paintHemVagg(P, stil, wall, wallDk, !!night, WALL_Y, FW);
     else if (worn === 'husvagn') vagnVagg(P, RIGHT, wall, wallDk, anchor, !roomDef.bath, WALL_Y, !!night);
     else if (worn === 'hoghus') paintEttaWall(P, RIGHT, wall, wallDk, anchor);
+    else if (shabby) rumVagg(P, RIGHT, wall, wallDk, WALL_Y, !!night);
     else for (let y = 5; y < WALL_Y; y++) for (let x = 4; x < FW - 4; x++) {
       let c = mix(mul(wall, 0.8), wall, Math.min(1, (y - 5) / 20) + (bayer(x, y) - 0.5) * 0.12);
       if (x % 27 === 0) c = mul(c, 0.9); else if (x % 27 === 1) c = mix(c, 0xffffff, 0.05);
@@ -2361,7 +2362,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
       if (y >= WALL_Y - 2) c = mul(wallDk, 0.55);
       P.px(x, y, c);
     }
-    if (!worn && !bath && !stil) {
+    if (!worn && !bath && !stil && !start) {
       P.hl(4, 5, FW - 8, mul(wall, 0.6));
       P.hl(4, WALL_Y - 2, FW - 8, mix(wallDk, 0xffffff, 0.25));
     }
@@ -2380,10 +2381,12 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         P.box(wx0 - 4, wy0 - 4, ww + 8, wh + 8, mul(wall, 0.55));
       } else if (style !== 'caravan') P.box(wx0 - 2, wy0 - 2, ww + 4, wh + 4, style === 'steel' ? 0x14161c : mul(wall, 0.5));
       P.clip(wx0, wy0, wx1, wy1);
-      paintView(P, view, wx0, wx1, wy0, wy1, night, shabby);
+      if (shabby && view === 'sky') rumUtsikt(P, wx0, wx1, wy0, wy1, night); // Lilla rummet: bakgårdshuset
+      else paintView(P, view, wx0, wx1, wy0, wy1, night, shabby);
       if (worn === 'hoghus' && !roomDef.bath) for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) if (hash(x >> 1, y >> 2, 25) > 0.93) P.px(x, y, 0xb8b09a, 0.25); // flottiga rutor
       P.clip();
-      if (style === 'classic') {
+      if (style === 'classic' && shabby && !roomDef.bath) klassiskRuta(P, wx0, wx1, wy0, wy1, wall, !!night, 'rum');
+      else if (style === 'classic') {
         const mc = worn === 'hoghus' ? 0xe2ddcc : 0xf0ece0;
         P.rect(wx0, (wy0 + wy1 >> 1), ww, 1, mc);
         P.rect((wx0 + wx1 >> 1), wy0, 1, wh, mc);
@@ -2397,7 +2400,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
         for (let i = 0; i < ww; i += 1) { const y = wy0 + 2 + ((i * 0.6) | 0); if (y < wy1 - 2 && (i % 37) < 5) P.px(wx0 + i, y, 0xffffff, 0.18); }
         P.hl(wx0 - 2, wy1 + 2, ww + 4, 0x14161c);
       } else vagnRuta(P, wx0, wx1, wy0, wy1, wall, !!night); // husvagnen: gummilist, aluminiumram och brunt akrylglas
-      if (shabby) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8); } // spricka i rutan
+      if (shabby && roomDef.bath) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0xe8f0f8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 19, 0xe8f0f8); } // spricka i rutan
       if (!night && !stil && !start) for (let y = WALL_Y; y < WALL_Y + 30; y++) {
         const s = (y - WALL_Y) * 0.5, fade = 1 - (y - WALL_Y) / 30;
         for (let x = Math.round(wx0 + s); x < wx1 + s; x++) if (bayer(x, y) < fade * 0.85) P.px(x, y, 0xfff6dc, 0.1);
@@ -2424,7 +2427,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
       }
     }
 
-    if (shabby && !roomDef.bath) paintShabby(P, RIGHT, wall, wallDk, lit, hasExit, roomDef, subDoors);
+    if (shabby && !roomDef.bath) rumDetaljer(P, { RIGHT, wall, wallDk, lit, hasExit, windows: roomDef.windows, subDoors, night: !!night, WALL_Y, FH, DOOR, floorA: roomDef.floorA });
 
     // dörrarna: ut (bara rum 0) + delrumsdörrar – sist på väggen, så att sprickor, fläckar
     // och flagnande tapet aldrig hamnar ovanpå en dörr eller dess skylt
@@ -3077,68 +3080,7 @@ function ceilingSpots(P, RIGHT, lit) {
   }
 }
 
-// ---------- Lilla rummets förfall ----------
-// Sprickor, fuktfläckar, flagnande tapet, spindelväv i hörnen, en naken glödlampa
-// (lit = tänd på kvällen) och slitet golv. Allt deterministiskt ur hash().
-function paintShabby(P, RIGHT, wall, wallDk, lit, hasExit, roomDef, subDoors = []) {
-  const crackDk = mul(wall, 0.42), crackLt = mix(wall, 0xffffff, 0.18);
-  // sprickor: taggiga linjer nedåt från taklisten och ut från fönstret
-  const crack = (x, y, len, seed, drift = 0) => {
-    for (let i = 0; i < len; i++) {
-      const h = hash(i, seed, 31);
-      x += h < 0.3 ? -1 : h > 0.72 ? 1 : 0;
-      x += drift && i % 3 === 0 ? drift : 0;
-      y += hash(i, seed, 32) > 0.25 ? 1 : 0;
-      if (y >= WALL_Y - 3 || x < 5 || x > RIGHT - 5) break;
-      P.px(x, y, crackDk); P.px(x + 1, y, crackLt, 0.7);
-      if (h > 0.9 && i > 3) { P.px(x - 1, y + 1, crackDk); P.px(x - 2, y + 2, crackDk, 0.7); } // förgrening
-    }
-  };
-  crack(RIGHT - 60, 6, 34, 1); crack(RIGHT - 58, 20, 10, 5, 1);
-  crack(12, 6, 26, 2, -0);
-  crack(122, 30, 22, 3, 1);
-  if (hasExit) crack(DOOR.x1 + 6, 6, 18, 4);
-  // fuktfläckar: gulbruna, ditherade blaffor
-  const stain = (cx, cy, rx, ry, seed) => {
-    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-      const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (hash(x, y, seed) - 0.5) * 0.35;
-      if (d >= 1 || y < 6 || y >= WALL_Y - 3 || x < 5 || x >= RIGHT - 4) continue;
-      const a = d > 0.75 ? (bayer(x, y) < 1 - (d - 0.75) * 4 ? 0.35 : 0) : 0.35 + (1 - d) * 0.25;
-      if (a) P.px(x, y, 0x5a4a28, a);
-      if (d > 0.85 && d < 0.98 && bayer(x, y) > 0.5) P.px(x, y, 0x3e3220, 0.4); // mörk kant
-    }
-  };
-  stain(RIGHT - 30, 14, 14, 8, 41); stain(RIGHT - 24, 40, 9, 12, 42); stain(70, 62, 8, 5, 43);
-  // flagnande tapet: en flik i övre högra hörnet som hänger ner (baksidan gulvit, väggen bakom mörk)
-  const fx0 = RIGHT - 22, fy0 = 6;
-  for (let i = 0; i < 12; i++) {
-    for (let x = fx0 + i; x < RIGHT - 5; x++) { const y = fy0 + i; if (y < WALL_Y - 3) P.px(x, y, mul(wallDk, 0.55)); } // bar vägg
-  }
-  for (let i = 0; i < 11; i++) { // fliken
-    const y = fy0 + 12 + i, x0 = fx0 + i, x1 = fx0 + 12 + Math.max(0, 6 - i);
-    for (let x = x0; x <= x1 && x < RIGHT - 5; x++) if (y < WALL_Y - 3) P.px(x, y, x === x0 || x === x1 || i === 10 ? 0x8a7a58 : 0xe6dcc0);
-  }
-  // spindelväv i övre hörnen
-  paintWeb(P, 5, 5, 1, 20, wall, RIGHT); paintWeb(P, RIGHT - 5, 5, -1, 16, wall, RIGHT);
-  // naken glödlampa på sladd från taket – bredvid fönstret och dörrarna, inte framför dem
-  const clear = (x) => x > 12 && x < RIGHT - 12 && !roomDef.windows.some(([a, b]) => x + 5 > a - 4 && x - 5 < b + 4) && !(hasExit && x + 5 > DOOR.x0 - 3 && x - 5 < DOOR.x1 + 3)
-    && !subDoors.some((sd) => x + 5 > sd.x0 - 3 && x - 5 < sd.x1 + 3);
-  bareBulb(P, [Math.round(RIGHT * 0.5) + 8, 70, RIGHT - 40, 20].find(clear) ?? Math.round(RIGHT * 0.5), 24, lit);
-  // golvet: repor och en gammal fläck vid dörren
-  const scratch = 0x6a5a40;
-  for (let i = 0; i < 9; i++) {
-    const sx = 14 + ((hash(i, 3, 51) * (RIGHT - 40)) | 0), sy = WALL_Y + 12 + ((hash(i, 7, 52) * (FH - WALL_Y - 24)) | 0);
-    const len = 4 + ((hash(i, 9, 53) * 8) | 0), dx = hash(i, 11, 54) > 0.5 ? 1 : -1;
-    for (let j = 0; j < len; j++) P.px(sx + j * dx, sy + (j >> 1), scratch, 0.5);
-  }
-  for (let y = FH - 30; y < FH - 12; y++) for (let x = RIGHT - 46; x < RIGHT - 18; x++) {
-    const d = Math.hypot((x - (RIGHT - 32)) / 14, (y - (FH - 21)) / 9) + (hash(x, y, 55) - 0.5) * 0.3;
-    if (d < 1 && bayer(x, y) < 1.1 - d) P.px(x, y, 0x4a3a24, 0.28);
-  }
-  // musfläck vid golvlisten
-  for (let x = 8; x < 20; x++) P.px(x, WALL_Y, 0x2a2018, 0.5);
-  P.rect(9, WALL_Y - 5, 5, 5, 0x1a1418); P.px(11, WALL_Y - 6, 0x1a1418); P.px(10, WALL_Y - 6, 0x1a1418);
-}
+// (Lilla rummets golv, vägg, fönster och förfall målas i js/scenes/hem-start.js)
 // Spindeln: sitter i väven uppe till höger och firar sig ibland ner på en tråd,
 // hänger och gungar lite och klättrar upp igen. Ritas varje bildruta (period 19 s).
 function drawSpider(ctx, RIGHT, t) {
