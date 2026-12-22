@@ -60,6 +60,7 @@ import { myAction, folkAction, drawActing, actionByEmote } from '../core/drakt.j
 import { $t, $n } from '../core/i18n.js';
 import { relMark } from './walkable.js';   // 💕 hjärtat/ringen vid namnskylten (js/core/relation.js)
 import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 första dagen: handen pekar på UT
+import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
 
 // Husdjursprylens fotavtryck på golvet – samma mått som lagret (js/pets/layer.js footprint)
@@ -2540,42 +2541,8 @@ function cloudsIn(P, x0, x1, y0, y1, seed) {
     }
   }
 }
-function viewTomt(P, x0, x1, y0, y1, night) {
-  const H = y1 - y0, hz = y0 + Math.round(H * 0.6);
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    let c;
-    if (y < hz) c = skyPx(x, y, (y - y0) / (hz - y0), night, 11);
-    else { // grus och ogräs
-      c = mix(night ? 0x2e2c30 : 0x9a917c, night ? 0x242228 : 0x847a66, hash(x >> 1, y, 12));
-      if (hash(x, y >> 1, 13) > 0.86) c = night ? 0x1e2a22 : [0x5a8a3a, 0x6a9a44, 0x4a7a32][(x + y) % 3];
-    }
-    P.px(x, y, c);
-  }
-  if (!night) cloudsIn(P, x0, x1, y0, hz - 14, 14);
-  // förortens höghus långt bort
-  for (let bx = Math.floor(x0 / 30) * 30 - 30; bx < x1; bx += 30) {
-    const w = 18 + Math.round(hash(bx, 1, 15) * 8), h = 9 + Math.round(hash(bx, 2, 15) * 8), l = bx + Math.round(hash(bx, 3, 15) * 6);
-    for (let y = hz - h; y < hz; y++) for (let x = l; x < l + w; x++) {
-      let c = night ? 0x262a36 : mix(0xa4a8ac, 0xb8bcc0, hash(x >> 2, y, 16) * 0.5);
-      if (x === l + w - 1) c = mul(c, 0.85);
-      if ((x - l) % 3 === 1 && (y - (hz - h)) % 3 === 1 && y < hz - 1) c = night ? (hash(x, y, 17) > 0.6 ? 0xf0c878 : 0x1a1c26) : 0x7a8c9c;
-      P.px(x, y, c);
-    }
-  }
-  // gatlyktan på tomten (orange natriumljus på kvällen)
-  const lx = 110;
-  P.vl(lx, hz - 16, 20, night ? 0x2a2c30 : 0x5a5e62); P.hl(lx - 4, hz - 16, 5, night ? 0x2a2c30 : 0x5a5e62);
-  P.rect(lx - 6, hz - 15, 3, 2, night ? 0xffc060 : 0x8a8e92);
-  if (night) P.ell(lx - 5, hz - 11, 12, 9, 0xff9a40, 0.28, 4);
-  // nätstängslet på stolpar
-  const ft = hz - 7, fb = hz + 4;
-  for (let y = ft; y <= fb; y++) for (let x = x0; x < x1; x++) if (((x + y) & 3) === 0 || ((x - y) & 3) === 0) P.px(x, y, night ? 0x4a4e56 : 0x6e7278, 0.7);
-  P.hl(x0, ft, x1 - x0, night ? 0x3a3e46 : 0x5a5e64);
-  for (let x = Math.floor(x0 / 20) * 20; x < x1; x += 20) P.vl(x, ft - 1, fb - ft + 3, night ? 0x3a3e46 : 0x55595e);
-  // ett gammalt däck i gruset
-  const tx = 94, ty = y1 - 5;
-  for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 6; x <= tx + 6; x++) { const e = ((x - tx) / 6) ** 2 + ((y - ty) / 3) ** 2; if (e <= 1 && e > 0.3) P.px(x, y, e > 0.75 ? 0x16161a : 0x2a2a30); }
-}
+// husvagnens tomt: samma förort som gårdsplätten utanför gaveln (js/scenes/hem-gard.js)
+function viewTomt(P, x0, x1, y0, y1, night) { paintTomtUtsikt(P, x0, x1, y0, y1, night); }
 // Höghuset mittemot Förortsettan: rutnät av betongelement med ett fönster i varje
 // (samma rutor används av grannarna som rör sig, se drawWindowLife)
 const BET = { cw: 18, ch: 13 };
@@ -3209,104 +3176,10 @@ function ettaFixtures(P, RIGHT, wins, wy0, wy1, lit, hasExit, wall, wallDk) {
   P.rect(ox, WALL_Y - 13, 5, 5, 0xe8e2cc); P.box(ox, WALL_Y - 13, 5, 5, 0xa8a088); P.px(ox + 1, WALL_Y - 11, 0x3a3228); P.px(ox + 3, WALL_Y - 11, 0x3a3228);
 }
 // ---------- husvagnens gårdsplätt ----------
-// Utanför gaveln (Carls mobilfyllningsregel: hela 384×216 används): himlen och
-// förortens skivhus bortom nätstängslet, grusplätten med tvättlina, klotgrill,
-// campingstol, gasoltub, stödben vid vagnen, trampstenar och ett gammalt däck
-// med blommor i. På kvällen lyser natriumlyktan vid stängslet orange.
-function paintGard(P, x0, night) {
-  const hz = 98;
-  const sh = (c) => (night ? mul(c, 0.62) : c);
-  // himlen och marken
-  for (let y = 5; y < FH; y++) for (let x = x0; x < FW; x++) {
-    if (y < hz) { P.px(x, y, skyPx(x, y, (y - 5) / (hz - 5), night, 91)); continue; }
-    let c = mix(night ? 0x33312e : 0x9a917c, night ? 0x282624 : 0x847a66, hash(x >> 1, y, 92));
-    if (hash(x, y >> 1, 93) > 0.88) c = night ? 0x203024 : [0x5a8a3a, 0x6a9a44, 0x4a7a32][(x + y) % 3]; // ogräs
-    if (hash(x >> 2, y >> 2, 94) > 0.94) c = mul(c, 0.86); // gamla oljefläckar
-    P.px(x, y, c);
-  }
-  if (!night) cloudsIn(P, x0 + 2, FW - 4, 10, hz - 26, 95);
-  // förortens skivhus bortom stängslet
-  for (let bx = x0 - 10; bx < FW; bx += 44) {
-    const w = 26 + Math.round(hash(bx, 1, 96) * 12), h = 14 + Math.round(hash(bx, 2, 96) * 12), l = bx + Math.round(hash(bx, 3, 96) * 8);
-    for (let y = hz - h; y < hz; y++) for (let x = Math.max(x0, l); x < Math.min(FW, l + w); x++) {
-      let c = night ? 0x262a36 : mix(0xa4a8ac, 0xb8bcc0, hash(x >> 2, y, 97) * 0.5);
-      if (x === l + w - 1) c = mul(c, 0.85);
-      if (y === hz - h) c = night ? mul(c, 0.8) : mix(c, 0xffffff, 0.25);
-      if ((x - l) % 4 === 1 && (y - (hz - h)) % 4 === 1 && y < hz - 1) c = night ? (hash(x, y, 98) > 0.55 ? 0xf0c878 : 0x1a1c26) : 0x7a8c9c;
-      P.px(x, y, c);
-    }
-  }
-  // nätstängslet på stolpar
-  const ft = hz - 13, fb = hz + 2;
-  for (let y = ft; y <= fb; y++) for (let x = x0; x < FW; x++) if (((x + y) & 3) === 0 || ((x - y) & 3) === 0) P.px(x, y, night ? 0x4a4e56 : 0x767a80, 0.7);
-  P.hl(x0, ft, FW - x0, night ? 0x3a3e46 : 0x5a5e64);
-  for (let x = x0 + 8; x < FW; x += 26) { P.vl(x, ft - 2, fb - ft + 5, night ? 0x3a3e46 : 0x55595e); P.px(x, ft - 3, night ? 0x2e3238 : 0x45494e); }
-  // natriumlyktan vid stängslet
-  const lx = FW - 30;
-  P.vl(lx, hz - 34, 36, night ? 0x2a2c30 : 0x5a5e62); P.hl(lx - 6, hz - 34, 7, night ? 0x2a2c30 : 0x5a5e62);
-  P.rect(lx - 8, hz - 33, 4, 3, night ? 0xffc060 : 0x8a8e92);
-  if (night) { P.ell(lx - 6, hz - 27, 20, 14, 0xff9a40, 0.3, 4); P.ell(lx - 6, hz + 8, 30, 10, 0xff9a40, 0.12, 4); }
-  // vagnens stödben och rostrand nere vid gaveln
-  for (const [sx, sy] of [[x0 + 4, FH - 34], [x0 + 4, FH - 8]]) {
-    P.line(x0, sy - 6, sx + 6, sy + 4, sh(0x8a8e94)); P.rect(sx + 5, sy + 4, 4, 2, sh(0x5a5e64)); P.rect(sx + 4, sy + 6, 6, 1, sh(0x3a3e44));
-  }
-  caravanRust(P, x0 + 1, 108, 16, 9);
-  // gasoltuben vid vagnen
-  const gx = x0 + 14, gy = 156;
-  P.rect(gx, gy - 12, 9, 12, sh(0x2f6fae)); P.vl(gx + 1, gy - 11, 10, sh(0x5a9ade)); P.vl(gx + 7, gy - 11, 10, sh(0x1e4a78));
-  P.hl(gx + 1, gy - 13, 7, sh(0x2f6fae)); P.rect(gx + 3, gy - 16, 3, 3, sh(0x8a8e94)); P.px(gx + 2, gy - 15, sh(0xb8bcc2));
-  P.ell(gx + 4, gy + 1, 6, 2, 0x140c1c, 0.3, 3);
-  // trampstenar från gaveln ut till grillen
-  for (const [px, py] of [[x0 + 22, 190], [x0 + 36, 181], [x0 + 50, 190], [x0 + 43, 202]]) {
-    P.ell(px, py, 6, 3, sh(0xa8a296), 1, 2); P.ell(px - 1, py - 1, 4, 2, sh(0xbcb6aa), 1, 2);
-  }
-  // tvättlinan: två stolpar, en handduk och strumpor på tork
-  const p1 = x0 + 66, p2 = x0 + 124, py = 148;
-  P.vl(p1, py - 34, 34, sh(0x6a4a2c)); P.vl(p1 + 1, py - 34, 34, sh(0x8a5e38)); P.hl(p1 - 3, py - 34, 7, sh(0x6a4a2c));
-  P.vl(p2, py - 30, 30, sh(0x6a4a2c)); P.vl(p2 + 1, py - 30, 30, sh(0x8a5e38)); P.hl(p2 - 3, py - 30, 7, sh(0x6a4a2c));
-  for (let x = p1 + 2; x < p2; x++) { const t = (x - p1) / (p2 - p1); P.px(x, Math.round(py - 33 + Math.sin(t * Math.PI) * 3 + t * 3), sh(0xd8d4c8), 0.9); }
-  for (let i = 0; i < 12; i++) for (let j = 0; j < 14; j++) { // handduken
-    const x = p1 + 12 + i, y = Math.round(py - 32 + Math.sin(((x - p1) / (p2 - p1)) * Math.PI) * 3 + (x - p1) / (p2 - p1) * 3) + 1 + j;
-    P.px(x, y, sh(((j >> 2) & 1) ? 0xd9433b : 0xf0e8d8));
-  }
-  for (const sx of [p1 + 34, p1 + 42]) for (let j = 0; j < 6; j++) { // strumporna
-    const y0 = Math.round(py - 32 + Math.sin(((sx - p1) / (p2 - p1)) * Math.PI) * 3 + (sx - p1) / (p2 - p1) * 3) + 1;
-    P.px(sx, y0 + j, sh(j > 3 ? 0xd9433b : 0xf0c020)); P.px(sx + 1, y0 + j, sh(j > 3 ? 0xa82a24 : 0xc89a10), j > 1 ? 1 : 0);
-  }
-  // klotgrillen på tre ben
-  const bx = x0 + 58, by = 184;
-  P.ell(bx, by + 1, 9, 2.5, 0x140c1c, 0.35, 3);
-  for (const [dx, dy] of [[-6, 0], [6, 0], [0, 1]]) P.line(bx + dx * 0.4, by - 7, bx + dx, by + dy, sh(0x3a3a40));
-  for (let y = -14; y <= -6; y++) for (let x = -8; x <= 8; x++) {
-    const e = (x / 8.5) ** 2 + ((y + 10) / 4.5) ** 2;
-    if (e > 1) continue;
-    let c = e > 0.75 ? 0x1e1e24 : 0x2e2e36;
-    if (x + y < -16) c = 0x4a4a54;
-    P.px(bx + x, by + y, sh(c));
-  }
-  P.hl(bx - 8, by - 10, 17, sh(0x16161a));
-  P.rect(bx - 1, by - 17, 3, 2, sh(0x4a4a54)); P.px(bx, by - 18, sh(0x6a6a74)); // locket och knoppen
-  P.rect(bx + 9, by - 12, 3, 1, sh(0x8a6a3a)); // sidohandtaget
-  if (night) P.ell(bx, by - 8, 5, 2, 0xff6a2a, 0.4, 3);
-  // campingstolen (randig duk, sedd snett framifrån)
-  const cx = x0 + 94, cy = 188;
-  P.ell(cx + 1, cy + 1, 8, 2.5, 0x140c1c, 0.3, 3);
-  P.line(cx - 6, cy, cx - 2, cy - 10, sh(0x8a8e94)); P.line(cx + 6, cy, cx + 2, cy - 10, sh(0x8a8e94));
-  P.line(cx - 5, cy, cx + 3, cy - 9, sh(0x6a6e74)); P.line(cx + 5, cy, cx - 3, cy - 9, sh(0x6a6e74));
-  for (let j = 0; j < 5; j++) P.hl(cx - 5, cy - 10 - j, 10, sh((j & 1) ? 0xf0e8d8 : 0x3a7bd5)); // sitsen
-  for (let j = 0; j < 9; j++) P.hl(cx - 4, cy - 24 + j, 9, sh(((j >> 1) & 1) ? 0xf0e8d8 : 0x3a7bd5)); // ryggen
-  P.vl(cx - 5, cy - 24, 10, sh(0x8a8e94)); P.vl(cx + 5, cy - 24, 10, sh(0x8a8e94));
-  // däcket med blommor i
-  const tx = FW - 26, ty = FH - 12;
-  for (let y = ty - 4; y <= ty + 3; y++) for (let x = tx - 8; x <= tx + 8; x++) {
-    const e = ((x - tx) / 8) ** 2 + ((y - ty) / 4) ** 2;
-    if (e <= 1 && e > 0.32) P.px(x, y, sh(e > 0.72 ? 0x16161a : 0x2a2a30));
-  }
-  for (const [dx, c] of [[-3, 0xd9433b], [0, 0xf0c020], [3, 0xf28bb3]]) {
-    P.px(tx + dx, ty - 2, sh(c)); P.px(tx + dx, ty - 1, sh(0x2e6a2e));
-  }
-  if (night) { P.rect(x0, 5, FW - x0, FH - 5, 0x0a0f2a, 0.12); }
-}
+// Utanför gaveln (Carls mobilfyllningsregel: hela 384×216 används): förortens skivhus bortom nätstängslet,
+// grusplätten med tvättlina, klotgrill, campingstol, gasoltub och däck med blommor; natriumlyktan lyser orange
+// på kvällen. Ritas i js/scenes/hem-gard.js i stadens stil.
+function paintGard(P, x0, night) { paintHemGard(P, x0, night); }
 
 // ---------- Förortsettans trapphus ----------
 // Utanför lägenhetsväggen: trapphuset på våning 7 – grönmålad bröstning, terrazzo,
