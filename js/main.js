@@ -1130,12 +1130,12 @@ function boot() {
 // som läser A.view.safe – där står beskärningen still (annars följer två kameror samtidigt).
 // Flyttas i hela device-pixlar – bilden förblir skarp.
 const OWN_CAM_Y = new Set(['jobbvard', 'jobbincheck', 'jobbverkstad']);
-const followsY = (n) => n === 'room' || n === 'visit' || n === 'bling' || (n.startsWith('jobb') && !OWN_CAM_Y.has(n));   // (bling: ateljébordet längst ner i BLING BLING)
+const followsY = (n) => n === 'koket' || n === 'room' || n === 'visit' || n === 'bling' || (n.startsWith('jobb') && !OWN_CAM_Y.has(n));   // (bling: ateljébordet längst ner i BLING BLING)
 function followCrop(dt) {
   const c = A.view.crop; if (!c) return;
   const extra = Math.max(0, c.ch - c.ah);
   const cap = WIDE[A.sceneName] || A.scene?.viewMax || null;
-  const y = extra > 0.5 && A.scene && followsY(A.sceneName) && (!cap || cap.h <= DESIGN_H) ? A.scene.worldY : null;
+  const y = extra > 0.5 && A.scene && followsY(A.sceneName) && (!cap || cap.h <= DESIGN_H) ? (A.scene.camY ?? A.scene.worldY) : null;   // (köket: camY följer pilen)
   let f = 0.7;
   if (Number.isFinite(y)) {
     const vis = c.rows * c.ah / c.ch; // synliga rader
