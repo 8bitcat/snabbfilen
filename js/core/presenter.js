@@ -27,7 +27,7 @@ import { openModal, closeModal, toast, esc, modalOpen } from './ui.js';
 import { play } from './sound.js';
 import { saveAvatar } from './avatar.js';
 import { WARDROBE, itemById, lookForItem } from '../data/wardrobe.js';
-import { FOOD, KATALOG, katalogOf, fmt } from '../game.js';
+import { FOOD, KATALOG, katalogOf, fmt, receptOf, MAX_MATLADOR } from '../game.js';
 import { PET_ITEMS } from '../pets/items.js';
 import { petStore } from '../pets/sim.js';
 import { HANDELSER } from './notiser.js';   // (dagar med en egen händelse får ingen presentnotis)
@@ -179,13 +179,15 @@ export function rulla(G, typ, x = null) {
   return [g || pengar(40, 150)];
 }
 // en gåva som går att ge (tvättar också vänskapspresenternas gåvor)
+// 🍱 en matlåda från en vän (js/core/bjuda.js): gåvan är { slag: 'mat', id: <recept-id> } – receptet, eller null
+const lada = (g) => (g?.slag === 'mat' && !FOOD.find((f) => f.id === g.id) ? receptOf(g.id) : null);
 function giltig(g) {
   if (!g || typeof g !== 'object') return false;
   if (g.slag === 'pengar') return Number.isFinite(+g.n) && +g.n > 0 && +g.n <= 5000;
   if (g.slag === 'plagg') return !!itemById(g.id);
   if (g.slag === 'mobel') return !!katalogOf(g.k);
   if (g.slag === 'djur') return !!PET_ITEMS[g.k];
-  if (g.slag === 'mat') return !!FOOD.find((f) => f.id === g.id) && +g.n > 0 && +g.n <= 10;
+  if (g.slag === 'mat') return (!!FOOD.find((f) => f.id === g.id) || !!lada(g)) && +g.n > 0 && +g.n <= 10;   // (🍱 eller en matlåda: receptets id)
   if (g.slag === 'kort') return !!kortById(g.id);
   if (g.slag === 'kortpaket') return Array.isArray(g.ids) && g.ids.length > 0 && g.ids.length <= 5 && g.ids.every((id) => kortById(id));
   return false;
@@ -196,6 +198,7 @@ function ge(A, g) {
   else if (g.slag === 'plagg') { if (!G.ownsWardrobe(g.id)) G.wardrobe.push(g.id); }
   else if (g.slag === 'mobel') G.storage.push({ k: g.k, v: g.v | 0 });
   else if (g.slag === 'djur') { try { petStore().buyItem(g.k); } catch { /* ok */ } }
+  else if (lada(g)) { G.matlador ||= {}; G.matlador[g.id] = Math.min(MAX_MATLADOR, (G.matlador[g.id] | 0) + (g.n | 0)); }
   else if (g.slag === 'mat') G.fridge[g.id] = (G.fridge[g.id] || 0) + (g.n | 0);
   else if (g.slag === 'kort' || g.slag === 'kortpaket') {
     const klara = laggTill(G, g.slag === 'kort' ? [g.id] : g.ids);
@@ -207,6 +210,7 @@ function gavaNamn(g) {
   if (g.slag === 'plagg') return String(itemById(g.id)?.name || '').replace(/­/g, '');
   if (g.slag === 'mobel') return katalogOf(g.k)?.name || '';
   if (g.slag === 'djur') return PET_ITEMS[g.k]?.namn || '';
+  if (lada(g)) return $t`Matlåda: ${lada(g).name}`;
   if (g.slag === 'mat') return `${g.n > 1 ? g.n + ' × ' : ''}${FOOD.find((f) => f.id === g.id)?.name || ''}`;
   if (g.slag === 'kort') return $t`Pixelkort: ${kortById(g.id)?.namn || ''}`;
   if (g.slag === 'kortpaket') return $t`Kortpaket: ${g.ids.map((id) => kortById(id)?.namn || '').join(', ')}`;
@@ -271,10 +275,11 @@ async function gavaBild(A, g) {
       for (const [i, id] of ids.entries()) x.drawImage(await kortBild(id), i * 34, 0);
       return stor(c, ids.length > 1 ? 2 : 3);
     }
+    if (lada(g)) { const { dishCanvas, DW, DH } = await import('../scenes/kok.js'); const c = document.createElement('canvas'); c.width = DW; c.height = DH; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(dishCanvas(g.id), 0, 0, DW, DH, 0, 0, DW, DH); return stor(c, 2); }
     if (g.slag === 'djur') { const { drawItemIcon } = await import('../pets/items.js'); const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; drawItemIcon(x, g.k, 2, 2, 1); return stor(c, 2); }
   } catch { /* faller tillbaka på symbolen */ }
   const span = document.createElement('span'); span.className = 'pr-emoji';
-  span.textContent = g.slag === 'mat' ? FOOD.find((f) => f.id === g.id)?.icon || '🍽️' : g.slag === 'mobel' ? katalogOf(g.k)?.icon || '🛋️' : g.slag === 'djur' ? '🐾' : '🎁';
+  span.textContent = lada(g) ? lada(g).icon : g.slag === 'mat' ? FOOD.find((f) => f.id === g.id)?.icon || '🍽️' : g.slag === 'mobel' ? katalogOf(g.k)?.icon || '🛋️' : g.slag === 'djur' ? '🐾' : '🎁';
   return span;
 }
 

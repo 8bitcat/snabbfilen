@@ -779,6 +779,7 @@ export class Game {
     this.kockat = {};                     // lagade portioner per rätt (kockvanan, ★)
     this.kockPortioner = 0;               // alla lagade portioner (kocknivån)
     this.matlador = {};                   // matlådor i kylskåpet: recept-id -> antal (storkok/megakok)
+    this.bjudTips = 0;                    // 🍽️ hur många gånger tipset «tryck igen för att bjuda» visats i staden (js/core/bjuda.js)
     this.odling = {};                     // trädgårdarna per bostad: { beds: [null | { g, dag, v, vat, torr, vissen }], trad: { skord } }
     this.toys = {};                       // köpta leksaker (Leksakslådan): id -> antal
     this.edu = {};                        // Pixelhögskolan: kurs-id -> { lect, day, tenta, tentaDay, klar }
@@ -921,6 +922,7 @@ export class Game {
         g.kockat = {}; for (const [k, v] of Object.entries(p.kockat && typeof p.kockat === 'object' ? p.kockat : {})) if ((v | 0) > 0) g.kockat[k] = Math.min(9999, v | 0);
         g.kockPortioner = Math.max(0, p.kockPortioner | 0);
         g.matlador = {}; for (const [k, v] of Object.entries(p.matlador && typeof p.matlador === 'object' ? p.matlador : {})) if ((v | 0) > 0) g.matlador[k] = Math.min(MAX_MATLADOR, v | 0);
+        g.bjudTips = Math.max(0, Math.min(99, p.bjudTips | 0));
         // trädgårdarna: bäddar med okänd gröda (från en nyare version) följer med orörda
         g.odling = {};
         for (const [home, gd] of Object.entries(p.odling && typeof p.odling === 'object' ? p.odling : {})) {
