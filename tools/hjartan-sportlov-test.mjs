@@ -38,9 +38,9 @@ async function oppna({ q, ctx: co = {}, save = SAVE, djur = false }) {
     localStorage.clear(); localStorage.setItem('snabbfilen_tips_hus', '1'); localStorage.setItem('snabbfilen_startguide_erbjuden', '1');
     localStorage.setItem('snabbfilen_avatar', JSON.stringify({ id: 'a', name: 'Alva', look: { skin: '#eec3a0', hair: '#d9a95c', style: 'long', shirt: '#c65fa0', pants: '#2d3a5c' }, color: '#ff5dc8' }));
     if (s) localStorage.setItem('snabbfilen_save1', JSON.stringify(s));
-    if (djur) localStorage.setItem('snabbfilen_petmode', JSON.stringify({ v: 1, hjartan: 100, sedd: Date.now(), nasta: 3, nastaU: 1, saker: {}, rum: [], sett: { intro: 1, radd: 1, morr: 1, ihop: 1, prom: 1 },
-      djur: [{ id: 'pm1', namn: 'Sigge', species: 'katt', breed: 'rodkatt', sex: 'hane', stage: 'vuxen', seed: 's1', behov: { matt: 70, vatten: 70, energi: 80, lek: 60, karlek: 40 }, band: 10, x: 190, y: 160 },
-        { id: 'pm2', namn: 'Bella', species: 'hund', breed: 'corgi', sex: 'hona', stage: 'vuxen', seed: 's2', behov: { matt: 70, vatten: 70, energi: 80, lek: 60, karlek: 40 }, band: 10, x: 250, y: 170 }] }));
+    if (djur) localStorage.setItem('snabbfilen_petmode1', JSON.stringify({ v: 1, hjartan: 100, sedd: Date.now(), nasta: 3, nastaU: 1, saker: {}, rum: [], sett: { intro: 1, radd: 1, morr: 1, ihop: 1, prom: 1 },
+      djur: [{ id: 'pm1', namn: 'Sigge', species: 'katt', breed: 'rodkatt', sex: 'hane', stage: 'vuxen', seed: 's1', fodd: 0, drag: ['kelig', 'nyfiken'], omsorg: 0, senast: {}, behov: { matt: 70, vatten: 70, energi: 80, lek: 60, karlek: 40 }, band: 10, x: 190, y: 160 },
+        { id: 'pm2', namn: 'Bella', species: 'hund', breed: 'corgi', sex: 'hona', stage: 'vuxen', seed: 's2', fodd: 0, drag: ['kelig', 'nyfiken'], omsorg: 0, senast: {}, behov: { matt: 70, vatten: 70, energi: 80, lek: 60, karlek: 40 }, band: 10, x: 250, y: 170 }] }));
   }, [save, djur]);
   await p.goto(URL0(q), { waitUntil: 'domcontentloaded', timeout: 90000 });
   await p.waitForFunction(() => !!window.SF?.game || window.SF?.sceneName === 'menu', null, { timeout: 60000 });
