@@ -4,7 +4,7 @@
 import { Pix, SMALL, BIG, textW, text, mix, mul, hash, bayer } from '../../core/floor-pix.js';
 import { $t } from '../../core/i18n.js';
 import {
-  H, WALL_Y, W1, W2, MID0, MID1, DOOR, DESK, GOND, HATS, COLS, ROW_Y, MOD_X, MOD_W, RACK_W, STAIR, STAIRS1, STAIRS2, STAIRS2UP, JULHALL_X0,
+  H, WALL_Y, W1, W2, MID0, MID1, DOOR, DESK, GOND, HATS, COLS, ROW_Y, MOD_X, MOD_W, RACK_W, RACK_SLOTS, PLANTS1, PLANTS2, SPORT_RACK, STAIR, STAIRS1, STAIRS2, STAIRS2UP, JULHALL_X0,
   KUNGS_X1, LAG_X0, PHOTO, SHOEWALL, PITCH, DEPT, CLEATS, SPORT_MOD_X, KUNGS_POS, TEAM_POS,
 } from './data.js';
 
@@ -18,43 +18,85 @@ export function glowText(P, F, s, x, y, c, glow, scale = 1) {
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) text(P, F, s, x + dx, y + dy, glow, 0.35, scale);
   text(P, F, s, x, y, c, 1, scale);
 }
+// ramp ur en färg: [fog/mörkast, skugga, yta, ljus kant, glans] – varma ljus, blålila skuggor
+const RAMPS = new Map();
+export function rampOf(c) {
+  let r = RAMPS.get(c);
+  if (!r) { r = [mix(mul(c, 0.66), 0x2a1f3a, 0.12), mix(mul(c, 0.86), 0x2a1f3a, 0.06), c, mix(c, 0xfff6e8, 0.3), mix(c, 0xffffff, 0.62)]; RAMPS.set(c, r); }
+  return r;
+}
+// platt oval i två toner (kärna och kant) – ljuspölar och sken utan dither
+export function flatOval(P, cx, cy, rx, ry, c, a, core = 0.6, ca = a * 1.6) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const e = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (e < 1) P.px(x, y, c, e < core ? ca : a);
+  }
+}
+// markskugga i golvet (multipliceras, så fogarna syns igenom): rak mitt, rundade ändar,
+// mörkare kärna och ljusare kant. Ljuset kommer uppifrån vänster – lägg den en bit åt höger.
+export function floorShadow(P, x0, x1, cy, ry = 2.5, kf = 0.74, ef = 0.87) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
+    const v = Math.abs(y + 0.5 - cy) / ry;
+    if (v >= 1) continue;
+    const inset = Math.round(ry * (1 - Math.sqrt(1 - v * v)));
+    for (let x = x0 + inset; x <= x1 - inset; x++) P.darken(x, y, 1, 1, v > 0.5 || x - x0 - inset < 2 || x1 - inset - x < 2 ? ef : kf);
+  }
+}
+// trägolv: plankor i förband, en ton per planka, ljus fas upptill, mörk fog nedtill och i
+// ändarna, ådring som korta streck – inget brus per pixel
 export function plank(x, y, base, seed, ph = 7, L = 36) {
+  const R = rampOf(base);
   const row = ((y - WALL_Y) / ph) | 0, yy = (y - WALL_Y) % ph;
   const off = (hash(row, 1, seed) * L) | 0;
   const px = x + off, pi = (px / L) | 0, pin = px % L;
-  let c = mul(base, 0.93 + hash(pi, row, seed) * 0.12);
-  if (yy === ph - 1) c = mul(c, 0.8);
-  else if (pin === 0) c = mul(c, 0.84);
-  else if (yy === 0) c = mix(c, 0xffffff, 0.1);
-  else if (hash(px >> 3, y, seed + 1) > 0.9) c = mul(c, 0.96);
-  return c;
+  if (yy === ph - 1 || pin === 0) return R[0];                          // fogen
+  const h = hash(pi, row, seed);
+  const body = h < 0.4 ? R[2] : h < 0.78 ? mix(R[2], R[3], 0.32) : mix(R[2], R[1], 0.4);
+  if (yy === 0) return mix(body, R[4], 0.4);                             // ljus fas
+  if (pin === 1) return mix(body, R[3], 0.45);
+  if (pin === L - 1 || yy === ph - 2) return mix(body, R[1], 0.4);      // plankans skuggade kant
+  const g = (pin + yy * 7 + ((h * 40) | 0)) % 19;
+  if (yy === 2 && g < 5) return mix(body, R[1], 0.38);                   // ådringen
+  if (yy === ph - 3 && g >= 10 && g < 13) return mix(body, R[1], 0.28);
+  return body;
 }
+// matta i plana toner: kant med ljus ovankant och skuggad nederkant, rombmönster med en prick
+// i varje romb, frans upptill och nedtill och en skugga mot golvet nedtill och till höger
 export function rug(P, x0, y0, w, h, base, border, dots, seed) {
+  const B = rampOf(border), M = rampOf(base);
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
     const ex = Math.min(x - x0, x0 + w - 1 - x), ey = Math.min(y - y0, y0 + h - 1 - y), e = Math.min(ex, ey);
     let c = base;
-    if (e < 3) c = border;
+    if (e < 3) c = y === y0 || x === x0 ? B[3] : y === y0 + h - 1 || x === x0 + w - 1 ? B[1] : border;
     else if (e === 3) c = mix(border, 0xffffff, 0.3);
     else if (e === 6) c = mix(base, border, 0.5);
-    else if ((x + y) % 12 === 0 || (x - y + 1200) % 12 === 0) c = mix(base, dots, 0.45);
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.06 + (hash(x >> 1, y >> 1, seed) - 0.5) * 0.04);
+    else {
+      const u = (x - x0 + 6) % 12, v = (y - y0) % 12;
+      if ((x + y) % 12 === 0 || (x - y + 1200) % 12 === 0) c = mix(base, dots, 0.45);
+      else if ((u === 0 && v === 6) || (u === 6 && v === 0)) c = mix(base, dots, 0.75);
+      else if (y > y0 + h - 9) c = mix(base, M[1], 0.35);                  // framkanten i lite skugga
+    }
     P.px(x, y, c);
   }
   for (let x = x0 + 2; x < x0 + w - 2; x += 2) { P.px(x, y0 - 1, mix(border, 0xffffff, 0.4)); P.px(x, y0 + h, mix(border, 0xffffff, 0.4)); }
+  P.hl(x0 + 2, y0 + h + 1, w - 2, 0x1a1420, 0.2); P.vl(x0 + w, y0 + 1, h, 0x1a1420, 0.2);
 }
 // konstgräs med klippränder och vita linjer (lines = [[x0, y0, x1, y1], …])
 function turf(P, x0, y0, w, h, seed, lines = []) {
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
     const band = (((x - x0) / 12) | 0) % 2;
     let c = band ? 0x3f9a4a : 0x46a652;
-    const r = hash(x, y, seed);
-    if (r > 0.86) c = mix(c, 0x6fc070, 0.5); else if (r < 0.1) c = mul(c, 0.88);
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.05);
+    // grästuvor: ett litet strå (ljus topp, mörk fot) på en egen plats i varje ruta 6×4
+    const gx = ((x - x0) / 6) | 0, gy = ((y - y0) / 4) | 0, lx = (x - x0) % 6, ly = (y - y0) % 4;
+    const bx = (hash(gx, gy, seed) * 5) | 0, by = (hash(gx, gy, seed + 1) * 3) | 0;
+    if (lx === bx && ly === by) c = mix(c, 0x8ad888, 0.5);
+    else if (lx === bx && ly === by + 1) c = mul(c, 0.84);
     P.px(x, y, c);
   }
   for (const [a, b, c, d] of lines) P.line(a, b, c, d, 0xf2f6ee, 0.85);
-  // kant (gummilist)
-  P.box(x0 - 1, y0 - 1, w + 2, h + 2, 0x24502c);
+  // kant (gummilist) med ljus ovankant och skugga mot golvet
+  P.box(x0 - 1, y0 - 1, w + 2, h + 2, 0x24502c); P.hl(x0, y0 - 1, w, 0x3a7a46);
+  P.hl(x0, y0 + h + 1, w + 1, 0x1a1420, 0.22); P.vl(x0 + w + 1, y0, h + 1, 0x1a1420, 0.18);
 }
 export function sign(P, cx, y, lbl, board, trim, fg, F = SMALL) {
   const tw = textW(F, lbl), w = tw + 8, h = F === BIG ? 11 : 9, x0 = Math.round(cx - w / 2);
@@ -67,7 +109,7 @@ function deptSign(P, key, cx, y) {
   const th = DEPT[key];
   const dots = /[ÅÄÖÁÀÂÃÉÈÊËÍÌÎÏÑŃÓÒÔÕŚŹŻÚÙÛÜŸÝ]/.test(th.name) ? 3 : 0; // prickarna/ringen över versalen behöver luft
   const tw = textW(BIG, th.name, 2), w = tw + 30, x0 = Math.round(cx - w / 2), h = 22 + dots;
-  P.ell(cx, y + h / 2, w * 0.7, h, th.glow, 0.2, 5);
+  flatOval(P, cx, y + h / 2, w * 0.7, h, th.glow, 0.1, 0.72, 0.18);
   P.rect(x0, y, w, h, th.board);
   P.box(x0, y, w, h, mul(th.trim, 0.6));
   P.box(x0 + 1, y + 1, w - 2, h - 2, th.trim);
@@ -109,12 +151,14 @@ function mirror(P, x, frame) {
   const y = 20, w = 20, h = WALL_Y - 22;
   P.rect(x, y, w, h, frame); P.box(x, y, w, h, mul(frame, 0.6));
   for (let yy = y + 2; yy < y + h - 2; yy++) for (let xx = x + 2; xx < x + w - 2; xx++) {
-    let c = mix(0xd4e8f0, 0x9cbccc, (yy - y) / h);
+    const t = (yy - y) / h;
+    let c = t < 0.34 ? 0xd4e8f0 : t < 0.67 ? 0xb8d2de : 0x9cbccc;
     const d = (xx - x) + (yy - y) * 0.6;
     if (d % 22 < 2 || d % 22 > 20.5) c = mix(c, 0xffffff, 0.5);
     P.px(xx, yy, c);
   }
-  P.hl(x + 1, y + 1, w - 2, mix(frame, 0xffffff, 0.4));
+  P.hl(x + 1, y + 1, w - 2, mix(frame, 0xffffff, 0.4)); P.vl(x + 1, y + 2, h - 3, mix(frame, 0xffffff, 0.25));
+  P.vl(x + w, y + 2, h - 1, 0x1a1420, 0.2);                                  // skugga på väggen
 }
 export function pillar(P, px) {
   P.rect(px - 5, 0, 10, WALL_Y, 0xdcd4c8);
@@ -123,23 +167,41 @@ export function pillar(P, px) {
   P.rect(px - 6, 3, 12, 3, 0xc9bfae); P.rect(px - 6, WALL_Y - 4, 12, 4, 0xa89e8c);
 }
 export function spots(P, x0, x1, skip = []) {
+  // taklisten: skena i tak + en ljus list och skugga på väggen under
   P.rect(x0, 0, x1 - x0, 3, 0x2a2430); P.hl(x0, 2, x1 - x0, 0x4a4450);
+  P.hl(x0, 3, x1 - x0, 0xffffff, 0.22); P.hl(x0, 4, x1 - x0, 0x1a1420, 0.14);
   for (let x = x0 + 20; x < x1; x += 44) {
     if (skip.some(([a, b]) => x > a && x < b)) continue;
-    P.ell(x, 20, 16, 26, 0xfff4dc, 0.22, 5);
-    P.rect(x - 2, 3, 5, 3, 0x1d1822); P.hl(x - 1, 5, 3, 0xfff6c8);
+    // ljuskäglan på väggen: en smal ljus kärna i en bredare kägla, plana toner
+    for (let y = 6; y < 44; y++) {
+      const hw = 3 + ((y - 6) * 0.32) | 0;
+      P.hl(x - hw, y, hw * 2 + 1, 0xfff4dc, y < 34 ? 0.12 : 0.06);
+      if (y < 26) P.hl(x - (hw >> 1), y, (hw >> 1) * 2 + 1, 0xfff8e8, 0.1);
+    }
+    P.rect(x - 2, 3, 5, 3, 0x1d1822); P.hl(x - 1, 5, 3, 0xfff6c8); P.px(x - 2, 3, 0x4a4450);
   }
 }
 // bröstpanel längst ner på väggen, zon för zon: [x0, x1, bas, list]
+// (överlist i tre toner, fält med ljus kant uppe/vänster och skugga nere/höger, sockel)
 export function wainscot(P, zones) {
-  for (const [x0, x1, base, trim] of zones) for (let x = x0; x < x1; x++) for (let y = WALL_Y - 12; y < WALL_Y; y++) {
-    let c = base;
-    if (y === WALL_Y - 12) c = trim;
-    else if (y === WALL_Y - 11) c = mix(trim, 0xffffff, 0.35);
-    else if (y >= WALL_Y - 2) c = mul(trim, 0.7);
-    else if (x % 24 === 0) c = mul(base, 0.88);
-    else if (x % 24 === 1) c = mix(base, 0xffffff, 0.25);
-    P.px(x, y, c);
+  for (const [x0, x1, base, trim] of zones) {
+    const B = rampOf(base), T = rampOf(trim);
+    for (let x = x0; x < x1; x++) for (let y = WALL_Y - 13; y < WALL_Y; y++) {
+      const r = y - (WALL_Y - 13), u = x % 24;
+      let c = base;
+      if (r === 0) c = 0x1a1420;                                   // skuggan under överlisten
+      else if (r === 1) c = T[3];
+      else if (r === 2) c = trim;
+      else if (r === 3) c = T[1];
+      else if (r >= 11) c = r === 11 ? T[1] : T[0];                // sockeln
+      else if (u === 0) c = B[1];
+      else if (u === 1) c = B[3];
+      else if (u >= 4 && u <= 21 && r >= 5 && r <= 9) {             // fältet
+        c = r === 5 || u === 4 ? B[1] : r === 9 || u === 21 ? B[3] : base;
+      }
+      if (r === 0) { P.px(x, y, c, 0.2); continue; }
+      P.px(x, y, c);
+    }
   }
 }
 // Väggmodul: panel med skylt och en klädstång (plaggen hänger levande från stången vid y = 40)
@@ -160,28 +222,77 @@ export function wallModule(P, x0, key, lbl) {
   P.rect(x0 + 1, MOD_RAIL - 2, 2, 4, 0x8a8e9a); P.rect(x0 + w - 3, MOD_RAIL - 2, 2, 4, 0x8a8e9a);
 }
 
+// stenblock på väggen (travertin, betong): förband, ljus kant uppe/vänster, skuggad nederkant,
+// en ton per block – inget brus
+export function blockWall(P, x0, x1, y0, y1, c, bw = 48, bh = 22) {
+  const R = rampOf(c);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const row = ((y - y0) / bh) | 0, ly = (y - y0) % bh, off = row % 2 ? bw >> 1 : 0;
+    const col = ((x - x0 + off) / bw) | 0, lx = (x - x0 + off) % bw;
+    let k = hash(col, row, 57) > 0.6 ? mix(c, R[1], 0.25) : c;
+    if (ly === 0 || lx === 0) k = R[0];
+    else if (ly === 1 || lx === 1) k = R[3];
+    else if (ly === bh - 1 || lx === bw - 1) k = R[1];
+    else if (((lx * 3 + ly * 5 + col * 7) % 23) === 0) k = mix(k, R[1], 0.5);    // travertinens porer i ett jämnt mönster
+    P.px(x, y, k);
+  }
+}
+// liggande panel (rader på rh px): ljus överkant, skuggad underkant, mörk not, skarvar i förband
+export function panelWall(P, x0, x1, y0, y1, c, rh = 6, L = 48) {
+  const R = rampOf(c);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const r = (y - y0) % rh, row = ((y - y0) / rh) | 0, lx = (x + (row % 3) * 17) % L;
+    let k = r === rh - 1 ? R[0] : r === 0 ? R[3] : r === rh - 2 ? R[1] : hash(((x + (row % 3) * 17) / L) | 0, row, 59) > 0.65 ? mix(c, R[1], 0.25) : c;
+    if (lx === 0 && r < rh - 1) k = R[0]; else if (lx === 1 && r < rh - 1) k = mix(k, R[3], 0.5);
+    P.px(x, y, k);
+  }
+}
+// golvplattor i plana toner: två färger i schack, fog, ljus kant, skuggad kant, glans i hörnet
+// och en liten romb i varannan fogkorsning (ins = färgen, null = ingen)
+export function tileFloor(P, x0, x1, y0, y1, cA, cB, T = 16, ins = null, seed = 17) {
+  const A = rampOf(cA), B = rampOf(cB);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const tx = ((x - x0) / T) | 0, ty = ((y - y0) / T) | 0, lx = (x - x0) % T, ly = (y - y0) % T;
+    const R = (tx + ty) & 1 ? B : A, h = hash(tx, ty, seed);
+    let c = h > 0.82 ? mix(R[2], R[1], 0.18) : R[2];
+    if (lx === 0 || ly === 0) c = R[0];
+    else if (lx === 1 || ly === 1) c = R[3];
+    else if (lx === T - 1 || ly === T - 1) c = R[1];
+    else if (h < 0.5 && lx <= 7 && ly <= 7 && (lx + ly === 7 || (lx + ly === 8 && lx > 2 && ly > 2))) c = R[4];
+    P.px(x, y, c);
+  }
+  if (ins !== null) {
+    const I = rampOf(ins);
+    for (let y = y0 + T; y < y1; y += T) for (let x = x0 + T; x < x1; x += T) {
+      if ((((x - x0) / T + (y - y0) / T) | 0) % 2) continue;
+      P.px(x, y - 2, I[3]); P.hl(x - 1, y - 1, 3, I[3]); P.hl(x - 2, y, 2, I[2]); P.px(x, y, I[4]); P.hl(x + 1, y, 2, I[1]); P.hl(x - 1, y + 1, 3, I[1]); P.px(x, y + 2, I[0]);
+    }
+  }
+}
+
 // ================= plan 1: MODE =================
 export function paintFloor1() {
   const W = W1, P = new Pix(W, H);
   const HEART = ['.#.#.', '#####', '.###.', '..#..'];
-  // tjejer: rosa randig tapet med hjärtan
+  // tjejer: rosa randig tapet (bred rand, smal rand, ljus kant på varje rand) med präglade hjärtan
   for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < MID0; x++) {
-    let c = ((x / 8) | 0) % 2 ? 0xeeb6d2 : 0xe3a0c4;
-    P.px(x, y, mix(c, 0xffffff, (bayer(x, y) - 0.5) * 0.05));
-  }
-  for (let y = 8; y < 54; y += 12) for (let x = 2; x < MID0 - 6; x += 16) {
-    const ox = x + (((y / 12) | 0) % 2 ? 8 : 0) + 1;
-    HEART.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') P.px(ox + i, y + j, 0xfff0f7, 0.55); });
-  }
-  // killar: blå panelvägg
-  for (let y = 0; y < WALL_Y; y++) for (let x = MID1; x < W; x++) {
-    const r = y % 6;
-    let c = r === 5 ? 0x1f3350 : r === 0 ? 0x4a70a2 : 0x3a5f8f;
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.06 + (hash((x / 48) | 0, (y / 6) | 0, 3) - 0.5) * 0.06);
+    const u = x % 16;
+    let c = u < 8 ? 0xeeb6d2 : 0xe3a0c4;
+    if (u === 0) c = 0xf6cce0; else if (u === 7) c = 0xe6a8c8; else if (u === 8) c = 0xeaaccc; else if (u === 15) c = 0xd892b8;
+    if (u === 12) c = 0xf0c0d8;                                            // den smala ljusa randen
+    if (y < 12) c = mul(c, y < 6 ? 0.92 : 0.96);                           // taklistens skugga i två steg
     P.px(x, y, c);
   }
-  // mitten: varm puts
-  for (let y = 0; y < WALL_Y; y++) for (let x = MID0; x < MID1; x++) P.px(x, y, mix(0xefe5d2, 0xe4d8c0, hash(x >> 1, y >> 1, 9) * 0.35 + (bayer(x, y) - 0.5) * 0.15));
+  for (let y = 12; y < 54; y += 12) for (let x = 2; x < MID0 - 6; x += 16) {
+    const ox = x + (((y / 12) | 0) % 2 ? 8 : 0) + 1;
+    HEART.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') { P.px(ox + i + 1, y + j + 1, 0xb85a8c, 0.3); P.px(ox + i, y + j, j === 0 || i === 0 ? 0xfff8fb : 0xfbe3ef); } });
+  }
+  // killar: blå panelvägg (liggande paneler med not och skarvar i förband)
+  panelWall(P, MID1, W, 0, WALL_Y, 0x3a5f8f, 6, 48);
+  for (let y = 0; y < 12; y++) P.darken(MID1, y, W - MID1, 1, y < 6 ? 0.88 : 0.94);
+  // mitten: travertin i stora block
+  blockWall(P, MID0, MID1, 0, WALL_Y, 0xece1cc, 48, 22);
+  for (let y = 0; y < 12; y++) P.darken(MID0, y, MID1 - MID0, 1, y < 6 ? 0.9 : 0.95);
   wainscot(P, [[0, MID0, 0xf8eef3, 0xd98fb4], [MID0, MID1, 0xb98a5e, 0x8a6440], [MID1, W, 0x2f6b58, 0x4f9c82]]);
   const [s0, s1] = STAIRS1.slab;
   spots(P, 0, W, [[DOOR.x0 - 16, DOOR.x1 + 16], [s0 - 30, s1 + 10]]);
@@ -229,28 +340,27 @@ export function paintFloor1() {
 
   // ===== golv =====
   for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
-    let c;
-    if (x < MID0) c = plank(x, y, 0xe2bcc6, 11);
-    else if (x >= MID1) c = plank(x, y, 0x98a6b8, 23);
-    else {
-      const tx = ((x - MID0) / 16) | 0, ty = ((y - WALL_Y) / 16) | 0;
-      c = (tx + ty) % 2 ? 0xeee6d8 : 0xe0d5c2;
-      c = mix(c, 0xd0c4ae, hash(x >> 2, y >> 2, 17) * 0.25);
-      if ((x - MID0) % 16 === 0 || (y - WALL_Y) % 16 === 0) c = 0xc9bca4;
-      if (hash(x, y, 4) > 0.985) c = mul(c, 0.94);
-    }
-    P.px(x, y, c);
+    if (x >= MID0 && x < MID1) continue;
+    P.px(x, y, x < MID0 ? plank(x, y, 0xe2bcc6, 11, 8, 96) : plank(x, y, 0x98a6b8, 23, 8, 96));
   }
+  // mitthallen: kalkstensplattor med små guldromber i fogkorsningarna
+  tileFloor(P, MID0, MID1, WALL_Y, H, 0xeee6d8, 0xe0d5c2, 16, 0xd8b24a, 17);
   rug(P, 10, 88, 276, 108, 0xc9a0dc, 0xf28bb3, 0xfbe3ef, 31);
   rug(P, W - 286, 88, 276, 108, 0x34507a, 0x3fc4ff, 0x7fb8e8, 37);
-  for (const px of [MID0, MID1]) { P.rect(px - 1, WALL_Y, 2, H - WALL_Y, 0xd8b24a); P.vl(px - 1, WALL_Y, H - WALL_Y, 0xf0d890); }
+  for (const px of [MID0, MID1]) { P.rect(px - 1, WALL_Y, 2, H - WALL_Y, 0xd8b24a); P.vl(px - 1, WALL_Y, H - WALL_Y, 0xf0d890); P.vl(px + 1, WALL_Y, H - WALL_Y, 0x1a1420, 0.14); }
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.8 + i * 0.04);
-  // ljuspölar under dockorna och framför hyllorna
-  for (const dx of COLS) for (const y of ROW_Y) { P.ell(dx, y + 1, 18, 7, 0xfff6e0, 0.28, 4); P.ell(W - dx, y + 1, 18, 7, 0xfff6e0, 0.28, 4); }
-  P.ell(GOND.x + GOND.w / 2, GOND.y + GOND.h, 64, 10, 0xfff6e0, 0.2, 4);
-  P.ell(HATS.x + HATS.w / 2, HATS.y + HATS.h, 60, 9, 0xfff6e0, 0.2, 4);
+  // ljuspölar under dockorna och framför hyllorna (plana toner)
+  for (const dx of COLS) for (const y of ROW_Y) { flatOval(P, dx, y + 1, 18, 6, 0xfff6e0, 0.12, 0.55, 0.22); flatOval(P, W - dx, y + 1, 18, 6, 0xfff6e0, 0.12, 0.55, 0.22); }
+  flatOval(P, GOND.x + GOND.w / 2, GOND.y + GOND.h + 2, 64, 8, 0xfff6e0, 0.1, 0.55, 0.16);
+  flatOval(P, HATS.x + HATS.w / 2, HATS.y + HATS.h + 2, 60, 8, 0xfff6e0, 0.1, 0.55, 0.16);
+  // markskuggor (ljuset uppifrån vänster: lite åt höger) under hyllorna, disken, ställningarna och krukorna
+  floorShadow(P, GOND.x + 3, GOND.x + GOND.w + 3, GOND.y + GOND.h, 2.5);
+  floorShadow(P, HATS.x + 3, HATS.x + HATS.w + 3, HATS.y + HATS.h, 2.5);
+  floorShadow(P, DESK.x + 3, DESK.x + DESK.w + 3, DESK.y + DESK.h, 2.5);
+  for (const [x0, base] of RACK_SLOTS) for (const rx of [x0, W - x0 - RACK_W]) floorShadow(P, rx + 3, rx + RACK_W + 4, base + 1, 2.5);
+  for (const [px, py] of PLANTS1) floorShadow(P, px - 4, px + 9, py + 1, 2);
   // trappans skugga på golvet
-  P.ell(STAIRS1.lx + 70, STAIRS1.ly + 5, 80, 5, 0x1a1426, 0.18, 4);
+  floorShadow(P, STAIRS1.lx - 6, STAIRS1.lx + 150, STAIRS1.ly + 5, 4, 0.82, 0.9);
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
 }
@@ -268,12 +378,13 @@ export function paintSlab(P, x0, x1, yBot, jul = false) {
   const yTop = yBot - 10;
   // plan 2 (eller julvåningen) skymtar: tak, en hängande banderoll bakom räcket
   for (let y = 0; y < yTop; y++) for (let x = x0; x < x1; x++) {
-    let c = jul ? mix(0x2a4a34, 0x3a5e44, y / yTop) : mix(0x4a4658, 0x6a6478, y / yTop);
+    const t = y / yTop;
+    let c = jul ? (t < 0.34 ? 0x2a4a34 : t < 0.67 ? 0x32543c : 0x3a5e44) : (t < 0.34 ? 0x4a4658 : t < 0.67 ? 0x5a5568 : 0x6a6478);
     if (y < 3) c = 0x2a2430;
-    P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.08));
+    P.px(x, y, c);
   }
   // lampor i plan 2:s tak
-  for (let x = x0 + 16; x < x1 - 8; x += 36) { P.rect(x - 3, 3, 7, 2, 0x1d1822); P.hl(x - 2, 4, 5, 0xfff6c8); P.ell(x, 10, 12, 10, 0xfff4dc, 0.18, 4); }
+  for (let x = x0 + 16; x < x1 - 8; x += 36) { P.rect(x - 3, 3, 7, 2, 0x1d1822); P.hl(x - 2, 4, 5, 0xfff6c8); flatOval(P, x, 10, 12, 8, 0xfff4dc, 0.08, 0.55, 0.16); }
   // banderoll SPORT & FOTBOLL – eller GOD JUL med en girlang och ljus
   const lbl = jul ? $t('GOD JUL') : $t('SPORT + FOTBOLL');
   const bw = textW(SMALL, lbl) + 22, bx = Math.round((x0 + x1) / 2 - bw / 2);
@@ -291,7 +402,7 @@ export function paintSlab(P, x0, x1, yBot, jul = false) {
   for (let x = x0 + 4; x < x1; x += 20) P.vl(x, yTop - 11, 11, 0x9aa0a8);
   // bjälken (vit med guldlist) + skylt
   for (let y = yTop; y < yBot; y++) for (let x = x0; x < x1; x++) {
-    let c = y === yTop ? 0xfbf8f0 : y === yBot - 1 ? 0x6a6660 : mix(0xefe9dc, 0xd6cfc0, (y - yTop) / 10);
+    let c = y === yTop ? 0xfbf8f0 : y === yBot - 1 ? 0x6a6660 : y < yTop + 4 ? 0xefe9dc : y < yTop + 7 ? 0xe2dccd : 0xd6cfc0;
     if (y === yTop + 2 || y === yTop + 8) c = 0xd8b24a;
     P.px(x, y, c);
   }
@@ -300,7 +411,7 @@ export function paintSlab(P, x0, x1, yBot, jul = false) {
   text(P, SMALL, t2, x0 + 8, yTop + 3, 0x6d4a10);
   arrowUp(P, x0 + 8 + textW(SMALL, t2) + 5, yTop + 5, 0xd9434b);
   // skugga på väggen under bjälken
-  for (let y = yBot; y < yBot + 8; y++) for (let x = x0; x < x1; x++) if (bayer(x, y) < 1 - (y - yBot) / 8) P.px(x, y, 0x1a1426, 0.28);
+  P.rect(x0, yBot, x1 - x0, 3, 0x1a1426, 0.26); P.rect(x0, yBot + 3, x1 - x0, 4, 0x1a1426, 0.12);
 }
 // pilar 5×5 (mitt i cx, cy)
 const ARROW_UP = ['..#..', '.###.', '#.#.#', '..#..', '..#..'];
@@ -415,7 +526,7 @@ export function pitFrontImg(w) {
 export function paintPit(P, x0, x1, yb, yl) {
   for (let y = yb; y < yl; y++) for (let x = x0; x < x1; x++) {
     const t = (y - yb) / (yl - yb);
-    let c = mix(0xdccfb8, 0x4a3e44, Math.min(1, t * 1.2));
+    let c = mix(0xdccfb8, 0x4a3e44, Math.min(1, Math.floor(t * 1.2 * 5) / 5));
     if (((x - x0) % 24) === 0) c = mul(c, 0.9);
     // nedre trapploppet: steg som sjunker åt vänster, längre ner i schaktet
     const u = x1 - x, st = yb + 9 + Math.floor(u / 6) * 2;
@@ -425,7 +536,7 @@ export function paintPit(P, x0, x1, yb, yl) {
     }
     // ledstången på schaktets vägg
     if (y === yb + 5 + Math.floor(u / 6) * 2 - 6 && y > yb + 2) c = 0xd8b24a;
-    if (t > 0.78) c = mix(c, hash(x >> 3, y >> 2, 77) > 0.5 ? 0xd9b0bc : 0xc8a0ae, 0.4); // plan 1:s rosa golv därnere
+    if (t > 0.78) c = mix(c, (y - yb) % 4 === 0 ? 0xb890a0 : 0xd9b0bc, 0.4); // plan 1:s rosa golv därnere
     if (y < yb + 2) c = y === yb ? 0xfbf8f0 : 0x7a6a58;
     P.px(x, y, c);
   }
@@ -439,25 +550,18 @@ export function paintPit(P, x0, x1, yb, yl) {
 // ================= plan 2: SPORT & FOTBOLL =================
 export function paintFloor2() {
   const W = W2, P = new Pix(W, H);
-  // Kungsladugård: vinröd vägg med tunna ljusa ränder
+  // Kungsladugård: vinröd vägg med tunna ljusa ränder (ljus rand, skugga bredvid) och taklistens skugga
   for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < KUNGS_X1; x++) {
-    let c = x % 10 === 0 ? 0x86283a : 0x6e1a28;
-    if (x % 10 === 1) c = 0x5e1622;
-    P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.08));
-  }
-  // trapphallen: ljus betong
-  for (let y = 0; y < WALL_Y; y++) for (let x = KUNGS_X1; x < LAG_X0; x++) {
-    let c = mix(0xd8d4cc, 0xc8c2b8, hash(x >> 2, y >> 2, 51) * 0.5 + (bayer(x, y) - 0.5) * 0.2);
-    if ((y % 22) === 21 || ((x - KUNGS_X1) % 44) === 43) c = mul(c, 0.9);
+    const u = x % 10;
+    let c = u === 0 ? 0x8e2c3e : u === 1 ? 0x5a1420 : u >= 8 ? 0x661826 : 0x6e1a28;
+    if (y < 12) c = mul(c, y < 6 ? 0.88 : 0.94);
     P.px(x, y, c);
   }
+  // trapphallen: betongblock
+  blockWall(P, KUNGS_X1, LAG_X0, 0, WALL_Y, 0xd4d0c8, 44, 22);
   // kända lag: läktarmålning (publik, strålkastare) ovanför en grön list
   paintStadium(P, LAG_X0, SPORT_MOD_X[0] - 6);
-  for (let y = 0; y < WALL_Y; y++) for (let x = SPORT_MOD_X[0] - 6; x < W; x++) {
-    const r = y % 6;
-    let c = r === 5 ? 0x22262e : r === 0 ? 0x4a505c : 0x3a3f4a;
-    P.px(x, y, mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.06));
-  }
+  panelWall(P, SPORT_MOD_X[0] - 6, W, 0, WALL_Y, 0x3a3f4a, 6, 40);
   wainscot(P, [[0, KUNGS_X1, 0xf4ece6, 0xd9434b], [KUNGS_X1, LAG_X0, 0x5a5a64, 0x3a3a44], [LAG_X0, W, 0x2e6b40, 0x6fd08a]]);
   spots(P, 0, W, [[STAIRS2.pit[0] - 10, STAIRS2.pit[1] + 10]]);
   for (const px of [KUNGS_X1, LAG_X0]) pillar(P, px);
@@ -487,12 +591,16 @@ export function paintFloor2() {
   // ===== golv =====
   for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
     let c;
-    if (x < KUNGS_X1) c = mix(0x5a5a64, 0x50505a, hash(x >> 1, y >> 1, 61) * 0.6 + (bayer(x, y) - 0.5) * 0.2); // gummigolv
-    else if (x < LAG_X0) {
-      c = mix(0x6f8fa8, 0x668aa2, hash(x >> 1, y >> 1, 63) * 0.5 + (bayer(x, y) - 0.5) * 0.15);
+    if (x < KUNGS_X1) {                                                  // gummigolv i stora plattor
+      const lx = x % 32, ly = (y - WALL_Y) % 32;
+      c = lx === 0 || ly === 0 ? 0x44444e : lx === 1 || ly === 1 ? 0x62626c : lx === 31 || ly === 31 ? 0x4e4e58 : 0x56565f;
+      if (lx > 2 && ly > 2 && (lx + ly) % 8 === 0 && lx % 4 === 2) c = 0x5e5e68;   // gummits noppor
+    } else if (x < LAG_X0) {                                             // trapphallens sportgolv: plana banor med skarv och glans
+      const lx = (x - KUNGS_X1) % 56;
+      c = lx === 0 ? 0x5a7a92 : lx === 1 ? 0x82a2ba : lx === 55 ? 0x648aa2 : 0x6f8fa8;
       if (y === 196 || (x === 700 && y > 150)) c = 0xf0f0e8;
     } else {
-      c = plank(x, y, 0xe0b878, 71, 6, 48); // sporthallens lönngolv
+      c = plank(x, y, 0xe0b878, 71, 6, 96); // sporthallens lönngolv
       if (y === 196 || y === 90 || (x === 1060 && y > 90)) c = x % 4 < 3 ? 0x3a7bd5 : c;
     }
     P.px(x, y, c);
@@ -510,10 +618,17 @@ export function paintFloor2() {
   const [p0, p1, pb, pl] = STAIRS2.pit;
   paintPit(P, p0, p1, pb, pl);
   paintJulHall(P, JULHALL_X0, W);
-  // skugga längs väggen + ljuspölar
+  // skugga längs väggen + ljuspölar (plana toner) + markskuggor
   for (let i = 0; i < 5; i++) P.darken(0, WALL_Y + i, W, 1, 0.8 + i * 0.04);
-  for (const p of KUNGS_POS) P.ell(p.x, p.y + 1, 16, 6, 0xfff6e0, 0.2, 4);
-  for (const p of TEAM_POS) P.ell(p.x, p.y + 1, 16, 6, 0xfff6e0, 0.24, 4);
+  for (const p of KUNGS_POS) flatOval(P, p.x, p.y + 1, 16, 5, 0xfff6e0, 0.1, 0.55, 0.18);
+  for (const p of TEAM_POS) flatOval(P, p.x, p.y + 1, 16, 5, 0xfff6e0, 0.12, 0.55, 0.22);
+  floorShadow(P, SPORT_RACK[0] + 3, SPORT_RACK[0] + RACK_W + 4, SPORT_RACK[1] + 1, 2.5);
+  // sportgolvet och lönngolvet är blanka: takspottarnas glans som en strimma i tre steg
+  for (let x = KUNGS_X1 + 20; x < W; x += 44) {
+    if (x > STAIRS2.pit[0] - 10 && x < STAIRS2.pit[1] + 10) continue;
+    for (const [y0, y1, a] of [[WALL_Y + 6, WALL_Y + 16, 0.18], [WALL_Y + 16, WALL_Y + 26, 0.11], [WALL_Y + 26, WALL_Y + 34, 0.06]]) { P.rect(x - 3, y0, 7, y1 - y0, 0xfff8e8, a); P.rect(x - 1, y0, 3, y1 - y0, 0xffffff, a); }
+  }
+  for (const [px, py] of PLANTS2) floorShadow(P, px - 4, px + 9, py + 1, 2);
   for (const px of [KUNGS_X1, LAG_X0, JULHALL_X0]) { P.rect(px - 1, WALL_Y, 2, H - WALL_Y, 0xd8b24a); P.vl(px - 1, WALL_Y, H - WALL_Y, 0xf0d890); }
   P.box(0, 0, W, H, 0x0e0d12);
   return P.flush();
@@ -521,12 +636,7 @@ export function paintFloor2() {
 // Trapphallen upp till julvåningen (plan 2, x0–x1): mörkgrön vägg med guldstjärnor, en girlang
 // längs taket, takkanten med plan 3 som skymtar, en röd löpare fram till trappan och två små granar
 export function paintJulHall(P, x0, x1) {
-  const STAR = ['..#..', '.###.', '#####', '.#.#.'];
-  for (let y = 0; y < WALL_Y; y++) for (let x = x0; x < x1; x++) P.px(x, y, mix(0x1e4a2e, 0x173d26, hash(x >> 2, y >> 2, 91) * 0.5 + (bayer(x, y) - 0.5) * 0.2));
-  for (let y = 10; y < 56; y += 14) for (let x = x0 + 6; x < x1 - 6; x += 18) {
-    const ox = x + (((y / 14) | 0) % 2 ? 9 : 0);
-    STAR.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') P.px(ox + i, y + j, 0xe8c25a, 0.55); });
-  }
+  greenStarWall(P, x0, x1, 10, 56, 14, 18, 0.9);
   wainscot(P, [[x0, x1, 0x6a3a22, 0xc9a24a]]);
   pillar(P, x0);
   const [s0, s1] = STAIRS2UP.slab;
@@ -535,9 +645,12 @@ export function paintJulHall(P, x0, x1) {
   for (let x = x0 + 6; x < s0 - 2; x++) { const yy = 6 + Math.round(Math.abs(Math.sin((x - x0) / 8)) * 3); P.px(x, yy, 0x1e5a32); P.px(x, yy + 1, 0x2f8f46); P.px(x, yy + 2, 0x1e5a32, 0.6); }
   // golvet: mörkt trä med en röd löpare fram till trappan
   for (let y = WALL_Y; y < H; y++) for (let x = x0; x < x1; x++) {
-    let c = plank(x, y, 0x8a5a3a, 93, 6, 40);
+    let c = plank(x, y, 0x8a5a3a, 93, 6, 80);
     const inRun = x >= STAIRS2UP.lx - 24 && x < STAIRS2UP.lx + 4 && y > STAIRS2UP.ly;
-    if (inRun) c = (x === STAIRS2UP.lx - 24 || x === STAIRS2UP.lx + 3) ? 0xe8c25a : mix(0xb02a30, 0x8a1e26, hash(x >> 1, y >> 1, 95) * 0.6);
+    if (inRun) {                                                        // löparen: guldkant, röd med ljus rand
+      const u = x - (STAIRS2UP.lx - 24);
+      c = u === 0 || u === 27 ? 0xe8c25a : u === 1 ? 0xc8383e : u === 26 ? 0x6a141a : u === 3 || u === 24 ? 0xd8a040 : (y - WALL_Y) % 12 === 0 ? 0x8a1e26 : 0xa8262e;
+    }
     P.px(x, y, c);
   }
   // två små granar i krukor framme vid kanten
@@ -548,6 +661,19 @@ export function paintJulHall(P, x0, x1) {
   }
 }
 
+// mörkgrön vägg med präglade guldstjärnor (julhallen på plan 2 och julpyntet på plan 3)
+export function greenStarWall(P, x0, x1, ys, ye, dy, dx, a) {
+  const STAR = ['..#..', '.###.', '#####', '.#.#.'];
+  for (let y = 0; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
+    let c = (x - x0) % 24 === 0 ? 0x245636 : (x - x0) % 24 === 1 ? 0x143420 : 0x1e4a2e;   // tapetvåderna
+    if (y < 12) c = mul(c, y < 6 ? 0.86 : 0.93);
+    P.px(x, y, c);
+  }
+  for (let y = ys; y < ye; y += dy) for (let x = x0 + 6; x < x1 - 6; x += dx) {
+    const ox = x + (((y / dy) | 0) % 2 ? dx >> 1 : 0);
+    STAR.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') { P.px(ox + i + 1, y + j + 1, 0x0a1a10, 0.35 * a); P.px(ox + i, y + j, j === 0 || (j === 2 && i < 2) ? 0xf4dc8a : 0xd8b04a, a); } });
+  }
+}
 // Läktarmålningen: tre bänkrader publik i lagfärger, strålkastare och en grön planlist
 function paintStadium(P, x0, x1) {
   for (let y = 0; y < WALL_Y; y++) for (let x = x0; x < x1; x++) {
@@ -573,7 +699,7 @@ function paintStadium(P, x0, x1) {
     P.vl(lx, 4, 10, 0x8a8e9a);
     P.rect(lx - 6, 1, 13, 5, 0x2a2a34);
     for (let i = 0; i < 4; i++) P.rect(lx - 5 + i * 3, 2, 2, 3, 0xfff6c8);
-    P.ell(lx, 6, 22, 12, 0xfff6dc, 0.14, 4);
+    flatOval(P, lx, 6, 22, 11, 0xfff6dc, 0.07, 0.55, 0.14);
   }
 }
 
