@@ -9,6 +9,7 @@
 //   pixelcity://nyar                🎆 Nyårsfesten (js/core/nyar.js) – till torget i stadsparken 28 dec–2 jan, annars bara staden
 //   pixelcity://hjartan             💕 Alla hjärtans dag med djuren (js/core/hjartan.js) – Pet mode, 10–16 feb med rutan för hjärtuppdraget
 //   pixelcity://sportlov            ⛷️ Sportlovet (js/skidbacken/sportlov.js) – till Skidbacken 15 feb–14 mars, annars bara staden
+//   pixelcity://kockduell           🏆 Kockduellen (js/core/kockduell.js) – hem till spisrutans flik Kockduellen (varje dag 23 dec–24 jan, sedan fre–sön), annars bara hem
 // Capacitors App-tillägg (@capacitor/app): 'appUrlOpen' när appen redan kör, getLaunchUrl() när länken startade den.
 // På webben fungerar samma sak med ?lank=dockskap/rymd i adressen (och testerna använder djuplankOppna direkt).
 const plugin = () => { try { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins?.App || null : null; } catch { return null; } };
@@ -37,6 +38,11 @@ export function djuplankOppna(A, url) {
   if (m && m[1].toLowerCase() === 'sportlov' && A) {   // ⛷️ App Store-händelsen "Sportlovet i Skidbacken"
     try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
     import('../skidbacken/sportlov.js').then((x) => x.sportlovLank(A)).catch(() => {});
+    return true;
+  }
+  if (m && m[1].toLowerCase() === 'kockduell' && A) {   // 🏆 Kockduellen
+    try { import('./menu.js').then((x) => { if (A.game && !A.attract) x.close?.(); }).catch(() => {}); } catch { /* ok */ }
+    import('./kockduell.js').then((x) => x.kdLank(A)).catch(() => {});
     return true;
   }
   if (m && m[1].toLowerCase() === 'tomtelandet' && A) {

@@ -20,10 +20,11 @@ import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { receptOf, ravaraOf, portionOf, KOCK_TITLAR } from '../game.js';
 import { ravaraIcon, choppedBits, ravaraPal } from '../core/ravara-art.js';
 import { dishCanvas, dishFood, DW, DH, GARN, garnIcon, garnAt } from './kok.js';
-import { play } from '../core/sound.js';
+import { play as snd } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 import { makeKocken, JUBEL } from './kocken.js';   // 👩‍🍳 spelarens händer (bara bild)
 import { bjud, hemmaAttBjuda } from '../core/bjuda.js';   // 🍽️ bjud någon på maten (matlagningsrapporten s2)
+import { FEL_S, total, tidText, motstandare, duellResultat, kdAktiv, kdDag } from '../core/kockduell.js';   // 🏆 Kockduellen (rapportförslag s4)
 
 const FW = 384, FH = 216;
 
@@ -81,6 +82,15 @@ const KOK = { pasta: 7, ris: 8, potatis: 8, havre: 4, mjolk: 2, morot: 6, lok: 4
 const STEKT = { bacon: 5, kyckling: 6, kottfars: 6, lok: 3, champ: 4, paprika: 3, morot: 4, aubergine: 4, agg: 4, mjol: 4, mjolk: 3, krossade: 3, bonor: 3, smor: 0, tomat: 1, ost: 1, potatis: 6 };
 const UGN = { fisk: 7, kyckling: 8, potatis: 8, mjol: 7, applG: 6, tortilla: 4, krossade: 4, ost: 3, champ: 4 };
 const RAW = new Set(['skal', 'mixer', 'tallrik']);   // här lagas inget (blanda, mixa, lägga upp)
+// 🏆 Kockduellens mål i sekunder (js/core/kockduell.js): trycken som behövs (KLICK_S sekunder styck) och den längsta
+// tiden något måste stå på värmen. Ett lugnt barn som följer pilen ska klara ★★★ (prövat i tools/kockduell-test.mjs).
+const KLICK = { vatten: 2, stall: 1.5, varme: 1, i: 2, hacka: 1 + 2, vanta: 0, avrinn: 2, hall: 2, ugn: 2, mixa: 1, upp: 2 }, KLICK_S = 1.8;
+export function duellPar(id) {
+  const st = STEG[id] || STEG.fruktsallad;
+  const klick = st.reduce((a, x) => a + (x.t === 'vispa' ? x.n : KLICK[x.t] ?? 1), 0);
+  const tider = st.filter((x) => x.t === 'i').map((x) => (x.v === 'form' ? UGN[x.ing] : x.v === 'gryta' ? (KOK[x.ing] ?? STEKT[x.ing]) : x.v === 'panna' ? STEKT[x.ing] : 0) || 0);
+  return Math.round(klick * KLICK_S + Math.max(0, ...tider) + (tider.some((x) => x > 0) ? 3 : 0) + 4);
+}
 
 // ================= namnen i texterna =================
 const BEST = { pasta: $t('PASTAN'), ris: $t('RISET'), potatis: $t('POTATISEN'), havre: $t('HAVREGRYNEN'), mjolk: $t('MJÖLKEN'), morot: $t('MOROTEN'), lok: $t('LÖKEN'), rodlok: $t('RÖDLÖKEN'),
@@ -1221,6 +1231,11 @@ export function makeKoket(A) {
   let camY = 60, t = 0, cur = 0, hand = null, hover = null, finished = false, finT = 0, msgT = -9, msg = '', abortAsk = false;
   const kocken = makeKocken(A.avatar?.look);
   let garn = '', garnEnd = Infinity, resultat = false;   // garneringen: valet, när resultatrutan öppnas, om den har öppnats
+  // 🏆 Kockduellen: 3-2-1 (D.go sekunder), sedan går klockan; varje fel räknas (FEL_S sekunder extra)
+  const D = plan.duell && kdAktiv() ? { go: 3, fel: 0, mot: motstandare(g, R.id), dag: kdDag(), slutT: null, felT: -9 } : null;
+  const play = (n) => { if (n === 'fel' && D && !finished) { D.fel++; D.felT = t; } return snd(n); };
+  const duellSek = () => (D ? Math.max(0, (D.slutT ?? t) - D.go) : 0);
+  const nedrakning = () => !!D && t < D.go;
   const ingList = [...new Set(R.ing)];
   const ves = {};
   for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) ves[id] = { id, place: 'rack', water: false, heat: 0, items: [], stirs: 0, n: N };
@@ -1459,6 +1474,7 @@ export function makeKoket(A) {
   function spots() {
     if (finished) return garnSpots();
     const L = [];
+    if (nedrakning()) { L.push({ id: 'avbryt', r: [361, Math.max(0, topY() - 2), 384, topY() + 18], act: () => askAbort() }); return L; }   // (3-2-1: bara X)
     L.push({ id: 'avbryt', r: [361, Math.max(0, topY() - 2), 384, topY() + 18], act: () => askAbort() });   // (22×20 = 44×40 pt på telefonen)
     ingList.forEach((ing, i) => { const x = SHELF.x0 + 10 + i * 24; L.push({ id: 'ing:' + ing, r: [x - 4, SHELF.y - 18, x + 16, SHELF.y + 4], act: () => (hand?.type === 'ing' && hand.id === ing && !hand.hack ? (hand = null) : !hand ? takeIng(ing) : null) }); });
     for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) {
@@ -1542,6 +1558,7 @@ export function makeKoket(A) {
   // ---------- slutet ----------
   function finish() {
     finished = true; finT = t;
+    if (D) D.slutT = t;   // 🏆 klockan stannar när sista steget är gjort (garneringen räknas inte)
     ves.tallrik.dish = R.id;
     play('fanfare');
     for (let k = 0; k < 40; k++) particles.push({ x: PLATE.x, y: PLATE.y - 10, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 60, life: 1.2 + Math.random(), col: [0xffd23f, 0xff6a8a, 0x6fe08a, 0x8ad8ff, 0xb08af0][k % 5], grav: 1, k: 'conf' });
@@ -1562,6 +1579,7 @@ export function makeKoket(A) {
   }
   function skipGarn() { if (!garnOpen() || garn) return; garnEnd = t + 0.05; play('click'); }
   function result() {
+    if (D) { duellResultat(A, { r: R.id, sek: duellSek(), fel: D.fel, garn, mot: D.mot, dag: D.dag, dishCanvas, DW, DH, slut: () => A.go('room') }); return; }
     const res = g.cook(R.id, N);
     if (!res.ok) { toast(res.msg || $t('Något gick fel i köket.'), 'bad'); A.go('room'); return; }
     const gGlad = garn ? g.garnera(R.id, garn) : 0;
@@ -1594,6 +1612,10 @@ export function makeKoket(A) {
   }
   function askAbort() {
     if (finished) return;
+    if (D) { openModal($t('🏆 Sluta duellen?'), `<p style="font-size:var(--f2)">${$t('Tiden sparas inte om du slutar nu. Du kan starta igen när du vill.')}</p>`, [
+      { label: $t('Laga vidare'), cls: 'btn-go', onClick: closeModal },
+      { label: $t('Sluta'), onClick: () => { closeModal(); A.go('room'); } },
+    ]); return; }
     openModal($t('🍳 Sluta laga mat?'), `<p style="font-size:var(--f2)">${$t('Råvarorna ligger kvar i kylskåpet – inget går åt om du slutar nu.')}</p>`, [
       { label: $t('Laga vidare'), cls: 'btn-go', onClick: closeModal },
       { label: $t('Sluta'), onClick: () => { closeModal(); A.go('room'); } },
@@ -1790,6 +1812,40 @@ export function makeKoket(A) {
     ctxText(ctx, SMALL, line, x0 + 6, ty + 3, t - msgT < 2.2 && !finished ? '#ff9a7a' : '#ffd23f');
     // avbryt-knappen
     put(ctx, xBtnArt(), 366, ty);
+    if (D) drawDuell(ctx, ty);
+  }
+  // 🏆 Kockduellen: klockan i en mörk ruta med guldkant på väggen under hyllan till höger (alltid i det synliga och
+  // aldrig över något man trycker på), och 3-2-1 mitt på spisen innan klockan går. Varje fel blinkar «+3» i rött.
+  function drawDuell(ctx, ty) {
+    if (nedrakning()) drawNedrakning(ctx);
+    if (garnOpen()) return;   // (garneringsrutan ligger här då, och textraden visar sluttiden)
+    const w = 54, h = 26, x0 = 329, y0 = Math.max(71, ty + 20), mot = D.mot, inre = w - 7;
+    const kapa = (s, max) => { let k = s; while (k.length > 3 && textW(SMALL, k) > max) k = k.slice(0, -2) + '.'; return k; };
+    r1(ctx, x0 + 1, y0, w - 2, h, 0x0e0c12); r1(ctx, x0, y0 + 1, w, h - 2, 0x0e0c12);
+    r1(ctx, x0 + 1, y0 + 1, w - 2, h - 3, 0x1c1824); r1(ctx, x0 + 2, y0 + 1, w - 4, 1, 0x3a3448);
+    r1(ctx, x0 + 1, y0 + h - 3, w - 2, 1, 0xe8b230); r1(ctx, x0 + 1, y0 + h - 2, w - 2, 1, 0x9a6a14);
+    const min = total(duellSek(), D.fel), mt = tidText(mot.s);
+    // klockikonen: en liten urtavla med visare (5×5)
+    const cx = x0 + 6, cy = y0 + 5;
+    r1(ctx, cx - 1, cy - 2, 3, 5, 0xfff8ec); r1(ctx, cx - 2, cy - 1, 5, 3, 0xfff8ec); r1(ctx, cx, cy - 1, 1, 2, 0x7a1e2e); r1(ctx, cx + 1, cy, 1, 1, 0x7a1e2e);
+    ctxText(ctx, SMALL, tidText(min), x0 + 12, y0 + 3, finished ? '#6fe08a' : '#ffd23f');
+    if (D.fel) { const f = '+' + D.fel * FEL_S; ctxText(ctx, SMALL, f, x0 + w - 3 - textW(SMALL, f), y0 + 3, t - D.felT < 0.8 && Math.floor(t * 8) % 2 ? '#fff8ec' : '#ff7a6a'); }
+    ctxText(ctx, SMALL, kapa(String(mot.namn || '').toUpperCase(), inre), x0 + 4, y0 + 9, '#c8c0dc');
+    ctxText(ctx, SMALL, kapa(mot.slag === 'spoke' ? $t('SPÖKTID') : $t('TID'), inre - textW(SMALL, mt) - 3), x0 + 4, y0 + 16, '#a8a0c0');
+    ctxText(ctx, SMALL, mt, x0 + w - 3 - textW(SMALL, mt), y0 + 16, min <= mot.s ? '#6fe08a' : '#ff9a7a');
+  }
+  const SIFFROR = { 1: ['.1.', '11.', '.1.', '.1.', '111'], 2: ['111', '..1', '111', '1..', '111'], 3: ['111', '..1', '.11', '..1', '111'] };
+  function drawNedrakning(ctx) {
+    const kvar = Math.ceil(D.go - t), B = 4, cx = 192, cy = 120;
+    // mörk platta med guldkant och siffran i block om 4×4 spelpixlar (samma pixelstorlek, bara större siffra)
+    const pw = 44, ph = 40, px = cx - pw / 2, py = cy - ph / 2;
+    r1(ctx, px + 1, py, pw - 2, ph, 0x0e0c12); r1(ctx, px, py + 1, pw, ph - 2, 0x0e0c12);
+    r1(ctx, px + 1, py + 1, pw - 2, ph - 3, 0x1c1824); r1(ctx, px + 1, py + ph - 3, pw - 2, 1, 0xe8b230); r1(ctx, px + 1, py + ph - 2, pw - 2, 1, 0x9a6a14);
+    const S = SIFFROR[kvar] || SIFFROR[1], sx = cx - (3 * B) / 2, sy = py + 5;
+    S.forEach((rad, y) => [...rad].forEach((c, x) => { if (c === '1') { r1(ctx, sx + x * B + 1, sy + y * B + 1, B, B, 0x9a6a14); } }));
+    S.forEach((rad, y) => [...rad].forEach((c, x) => { if (c === '1') { r1(ctx, sx + x * B, sy + y * B, B, B, 0xffd23f); r1(ctx, sx + x * B, sy + y * B, B, 1, 0xfff2b0); } }));
+    const txt = $t('REDO?');
+    ctxText(ctx, SMALL, txt, cx - (textW(SMALL, txt) >> 1), py + ph - 10, '#fff8ec');
   }
   // garneringsrutan: mörk ruta med guldkant (som textraden), frågan, fyra knappar med garneringen målad
   // i dubbel storlek (omritad, inte förstorad) och KLAR; en guldlist under som krymper tills rutan går vidare
@@ -1819,7 +1875,7 @@ export function makeKoket(A) {
   }
   function topLine() {
     const st = steps[cur];
-    let line = finished ? $t('SMAKLIG MÅLTID!') : t - msgT < 2.2 ? msg : st ? `${cur + 1}/${steps.length}: ${stepText(st, ves[bind[st.v]] || ves[st.v])}` : '';
+    let line = nedrakning() ? $t('KOCKDUELLEN BÖRJAR …') : finished ? (D ? $t`KLAR PÅ ${tidText(total(duellSek(), D.fel))}!` : $t('SMAKLIG MÅLTID!')) : t - msgT < 2.2 ? msg : st ? `${cur + 1}/${steps.length}: ${stepText(st, ves[bind[st.v]] || ves[st.v])}` : '';
     if (st?.t === 'vanta' && !finished && t - msgT >= 2.2) { const v = ves[bind[st.v]] || ves[st.v]; const wait = v?.items.find((it) => it.prog < 1), smet = v?.items.some((it) => it.ing === 'mjol'); line = `${cur + 1}/${steps.length}: ${smet && KARL[KIND[v.id]] ? $t`VÄNTA TILLS ${KARL[KIND[v.id]]} ÄR KLAR` : KIND[v?.id] === 'form' ? (wait ? $t`VÄNTA - ${best(wait.ing)} ÄR I UGNEN` : $t('VÄNTA - ÄR I UGNEN')) : (wait ? $t`VÄNTA - ${best(wait.ing)} LAGAS` : $t('VÄNTA - LAGAS'))}${v && !v.heated ? ` (${$t('VÄRME PÅ?')})` : ''}`; }
     return line;
   }
@@ -1827,7 +1883,7 @@ export function makeKoket(A) {
     const { x0, x1, y0 } = CARD;
     const name = R.name.toUpperCase();
     ctxText(ctx, SMALL, name.length > 24 ? name.slice(0, 23) + '.' : name, x0 + 4, y0 + 6, '#7a1e2e');
-    ctxText(ctx, SMALL, `${N > 1 ? portionOf(N).name.toUpperCase() + ' X' + N : $t('1 PORTION')}`, x0 + 4, y0 + 13, '#9a7a5a');
+    ctxText(ctx, SMALL, D ? $t('KOCKDUELL') : `${N > 1 ? portionOf(N).name.toUpperCase() + ' X' + N : $t('1 PORTION')}`, x0 + 4, y0 + 13, D ? '#c07a10' : '#9a7a5a');
     const first = Math.max(0, Math.min(cur - 3, steps.length - 9));
     steps.slice(first, first + 9).forEach((s, k) => {
       const i = first + k, y = y0 + 22 + k * 8, now = i === cur, ct = cardText(s), txt = ct.length + 2 > 26 ? ct.slice(0, 23) + '.' : ct;
@@ -1850,6 +1906,7 @@ export function makeKoket(A) {
       const s = spotAt(x, y);   // (när rätten är klar finns bara garneringsknapparna)
       if (finished) { if (t - finT >= JUBEL) s?.act(); return; }   // (rutan syns först efter tummarna upp)
       if (s) { s.act(); return; }
+      if (nedrakning()) return;
       if (hand?.type === 'ing') { hand = null; play('click'); }               // klick på bänken: lägg tillbaka
     },
     move(x, y) { hover = { x, y }; },
@@ -1859,7 +1916,8 @@ export function makeKoket(A) {
       state: () => ({ cur, n: steps.length, step: steps[cur] ? { ...steps[cur] } : null, finished, hand: hand ? { ...hand } : null, bind: { ...bind },
         ves: Object.fromEntries(Object.entries(ves).map(([k, v]) => [k, { place: v.place, water: !!v.water, heat: v.heat, items: v.items.map((it) => ({ ...it })), stirs: v.stirs }])),
         burners: burners.map((b) => ({ ...b })), board: { ...board }, target: guideTargetSafe(), recipe: R.id, portions: N,
-        garn: { open: garnOpen() && !garn, val: garn, knappar: garnSpots().map((x) => x.id) } }),   // garneringen: klicka garn:<sort> eller garn:klar
+        garn: { open: garnOpen() && !garn, val: garn, knappar: garnSpots().map((x) => x.id) },   // garneringen: klicka garn:<sort> eller garn:klar
+        duell: D ? { go: D.go, nedrakning: nedrakning(), sek: duellSek(), fel: D.fel, total: total(duellSek(), D.fel), mot: { ...D.mot } } : null }),   // 🏆 Kockduellen
       click: (id) => { const s = spots().find((x) => x.id === id); if (!s) return false; s.act(); return true; },
       spot: (id) => { const s = spots().find((x) => x.id === id); return s ? { x: Math.round((s.r[0] + s.r[2]) / 2), y: Math.round((s.r[1] + s.r[3]) / 2) } : null; },
       rect: (id) => spots().find((x) => x.id === id)?.r || null,      // klickytan [x0, y0, x1, y1] (apprapporten om matlagningen)

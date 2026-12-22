@@ -18,6 +18,8 @@ import { vanSmsSkicka, vanSmsHamta, vanSmsOnNytt } from '../net/vanpush.js';
 import { tvatta, isBlockedKey, loggaSay, openAnmal } from '../net/skydd.js';
 import { worldInfo } from '../net/world.js';
 import { openVannerApp } from './vannerapp.js';
+import { utanMarkning } from './kockduell-spar.js';   // 🏆 Kockduellens märkning visas inte
+const visa = (t) => utanMarkning(tvatta(t));
 
 const NYCKEL = 'snabbfilen_sms', MAX = 120, SPARA = 60;
 const lsGet = () => { try { const v = JSON.parse(localStorage.getItem(NYCKEL) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
@@ -31,7 +33,7 @@ function tid(ms) {
   const d = new Date(ms), kl = d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? kl : `${d.toLocaleDateString(LANG, { day: 'numeric', month: 'numeric' })} ${kl}`;
 }
-const bubbla = (m) => `<div class="sms-b ${m.ut ? 'ut' : 'in'}"><span>${esc(tvatta(m.text))}</span><small>${esc(tid(m.t))}</small></div>`;
+const bubbla = (m) => `<div class="sms-b ${m.ut ? 'ut' : 'in'}"><span>${esc(visa(m.text))}</span><small>${esc(tid(m.t))}</small></div>`;
 
 let A = null, oppen = null, snabbKoll = null;   // oppen = vännens vid när ett samtal visas
 const tradEl = () => (oppen && modalOpen() ? document.querySelector(`#modal .sms-trad[data-vid="${oppen}"]`) : null);
@@ -72,7 +74,7 @@ vanSmsOnNytt((A0, lista) => {
   if (nya.length) play('sms');
   if (nya.length && !tradEl() && modalOpen() && document.querySelector('#modal .sms-rad')) openSmsApp(A0);   // (listan är öppen: nya siffror)
   const andra = nya.filter((n) => !n.syns);
-  if (andra.length === 1) toast(`💬 ${andra[0].v.namn}: ${tvatta(andra[0].m.text)}`, 'good');
+  if (andra.length === 1) toast(`💬 ${andra[0].v.namn}: ${visa(andra[0].m.text)}`, 'good');
   else if (andra.length) toast($t`💬 Du har fått ${andra.length} nya SMS – läs dem i mobilen 📱`, 'good');
   return true;
 });
@@ -87,7 +89,7 @@ export function openSmsApp(A0) {
   const rad = (v, i) => {
     const m = sist(v), ol = s[v.vid]?.olast | 0;
     return `<div class="prow sms-rad" data-ssam="${i}"><span data-sface="${i}"></span>
-      <span class="nm">${esc(v.namn)}<br><small class="sp">${m ? esc((m.ut ? $t('Du: ') : '') + tvatta(m.text)) : esc($t('Inga SMS än – säg hej!'))}</small></span>
+      <span class="nm">${esc(v.namn)}<br><small class="sp">${m ? esc((m.ut ? $t('Du: ') : '') + visa(m.text)) : esc($t('Inga SMS än – säg hej!'))}</small></span>
       <span class="pbtns">${ol ? `<span class="sms-olast">${ol}</span>` : ''}<button class="btn btn-small btn-go">${$t('💬 Skriv')}</button></span></div>`;
   };
   const dlg = openModal($t('💬 SMS'), lista.length
