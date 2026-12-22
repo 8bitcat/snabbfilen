@@ -918,14 +918,18 @@ export function makeKoket(A) {
       else if (hand.type === 'bowl') { ctx.globalAlpha = 0.85; drawVessel(ctx, ves.skal, hx, hy - 6, t); ctx.globalAlpha = 1; }
     }
     // textraden högst upp: nästa steg (eller ett besked)
-    const st = steps[cur];
-    let line = finished ? $t('SMAKLIG MÅLTID!') : t - msgT < 2.2 ? msg : st ? `${cur + 1}/${steps.length}: ${stepText(st, ves[bind[st.v]] || ves[st.v])}` : '';
-    if (st?.t === 'vanta' && !finished && t - msgT >= 2.2) { const v = ves[bind[st.v]] || ves[st.v]; const wait = v?.items.find((it) => it.prog < 1); line = `${cur + 1}/${steps.length}: ${KIND[v?.id] === 'form' ? (wait ? $t`VÄNTA - ${best(wait.ing)} ÄR I UGNEN` : $t('VÄNTA - ÄR I UGNEN')) : (wait ? $t`VÄNTA - ${best(wait.ing)} LAGAS` : $t('VÄNTA - LAGAS'))}${v?.heat < 1 ? ` (${$t('VÄRME PÅ?')})` : ''}`; }
+    const line = topLine();
     const w = Math.min(248, textW(SMALL, line) + 12), x0 = Math.round(116 + (250 - w) / 2);
     r1(ctx, x0, 2, w, 12, 'rgba(20,18,26,.9)'); r1(ctx, x0, 13, w, 1, '#e8b230');
     ctxText(ctx, SMALL, line, x0 + 6, 5, t - msgT < 2.2 && !finished ? '#ff9a7a' : '#ffd23f');
     // avbryt-knappen
     r1(ctx, 366, 2, 15, 13, 0x5a1a1a); ctxText(ctx, SMALL, 'X', 371, 5, '#ffffff');
+  }
+  function topLine() {
+    const st = steps[cur];
+    let line = finished ? $t('SMAKLIG MÅLTID!') : t - msgT < 2.2 ? msg : st ? `${cur + 1}/${steps.length}: ${stepText(st, ves[bind[st.v]] || ves[st.v])}` : '';
+    if (st?.t === 'vanta' && !finished && t - msgT >= 2.2) { const v = ves[bind[st.v]] || ves[st.v]; const wait = v?.items.find((it) => it.prog < 1); line = `${cur + 1}/${steps.length}: ${KIND[v?.id] === 'form' ? (wait ? $t`VÄNTA - ${best(wait.ing)} ÄR I UGNEN` : $t('VÄNTA - ÄR I UGNEN')) : (wait ? $t`VÄNTA - ${best(wait.ing)} LAGAS` : $t('VÄNTA - LAGAS'))}${v?.heat < 1 ? ` (${$t('VÄRME PÅ?')})` : ''}`; }
+    return line;
   }
   function drawCard(ctx) {
     const { x0, x1, y0, y1 } = CARD;
@@ -964,6 +968,8 @@ export function makeKoket(A) {
         burners: burners.map((b) => ({ ...b })), board: { ...board }, target: guideTargetSafe(), recipe: R.id, portions: N }),
       click: (id) => { const s = spots().find((x) => x.id === id); if (!s) return false; s.act(); return true; },
       spot: (id) => { const s = spots().find((x) => x.id === id); return s ? { x: Math.round((s.r[0] + s.r[2]) / 2), y: Math.round((s.r[1] + s.r[3]) / 2) } : null; },
+      rect: (id) => spots().find((x) => x.id === id)?.r || null,      // klickytan [x0, y0, x1, y1] (apprapporten om matlagningen)
+      line: () => topLine(),                                          // textraden högst upp
       skip: (sec) => { for (let k = 0; k < sec * 20; k++) update(0.05); },
     },
   };
