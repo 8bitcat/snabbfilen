@@ -1014,6 +1014,7 @@ function boot() {
     startPresenter(A); // 🎁 dagens present (och morgonnotiserna i appen)
     startJulkalender(A); // 🎄 julkalendern: dagens lucka (december) och länken pixelcity://julkalender
     import('./city/fest.js').then((m) => { setExtraNotiser(m.festNotiser, 'fest'); planera().catch(() => {}); }).catch(() => {});   // 🎉 lördagsfestens notis kl. 17.45
+    import('./pets/utstvecka.js').then((m) => setTimeout(() => m.utstVeckaStart(A), 6000)).catch(() => {});   // 🏆 veckans djurutställning: förra veckans pokal
     visningUppdatera(A.game); // 🖼️ hyllan/tavlan/krokarna visar figurens egna designer
     setTimeout(() => { kbkPushInne(A); kbkPushRegistrera(A); vanPushStart(A); allaPushRegistrera(); }, 4000); // ⚽ KBK-laget och 💛 vännerna får en notis, telefonen registreras
     if (firstRun) {

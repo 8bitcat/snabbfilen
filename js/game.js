@@ -2108,7 +2108,7 @@ export class Game {
   // troféskåpet gratis. → true om skåpet gavs nu.
   merit(typ, plats, { klass = '', vem = '' } = {}) {
     if (!Array.isArray(this.meriter)) this.meriter = [];
-    this.meriter.push({ typ, plats: Math.max(1, Math.min(3, plats | 0)), klass: String(klass).slice(0, 12), vem: String(vem).slice(0, 20), dag: this.day | 0, t: Date.now() });
+    this.meriter.push({ typ, plats: Math.max(1, Math.min(typ === 'vecka' ? 4 : 3, plats | 0)), klass: String(klass).slice(0, 12), vem: String(vem).slice(0, 20), dag: this.day | 0, t: Date.now() });
     while (this.meriter.length > 150) this.meriter.shift();
     const har = (this.storage || []).some((s) => s.k === 'trofeskap') || Object.values(this.deco || {}).some((l) => Array.isArray(l) && l.some((d) => d.k === 'trofeskap'));
     if (!har) { this.storage.push({ k: 'trofeskap', v: 0 }); setTimeout(() => toast($t('🏆 Din första merit! Du har fått ett troféskåp – ställ ut det hemma med 🛋️ Möblera.'), 'good wrap'), 2500); }

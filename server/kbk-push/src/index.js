@@ -71,6 +71,18 @@
 //   POST /djur/salda   {vid, hemlig}                         → { ok, salda: [{ id, kopare, kvid, pris, namn, t }] }
 //   POST /djur/kvittera {vid, hemlig, ids}
 // Djurets namn tvättas här (inga styrtecken, högst 16 tecken) och spelet filtrerar fula ord när det visas.
+//
+// 🏆 VECKANS DJURUTSTÄLLNING (apprapporten s6, js/pets/utstvecka.js): djuren tävlar i utställningshallen i Tassbacken,
+// och spelarens bästa veckopoäng (tävlingen + skötsel + tricks) skickas hit. En topplista per ISO-vecka (UTC), och när
+// veckan är slut får de tio bästa en veckopokal i spelet. Inga namn och ingen fri text: bara art, ras, poängen och ett
+// kort id (sha256 av "utst:" + vid, 12 hex) så att spelet känner igen sig själv och sina vänner.
+//   POST /utst/poang {vid, hemlig, show, skotsel, tricks, art, ras} → { ok, vecka, h, bast, ny }
+//        show 10–100, skotsel 0–30, tricks 0–30 (heltal) – annars 400. En post per figur och vecka: bara ett bättre
+//        resultat skrivs, högst UT_MAX förbättringar i veckan och inte tätare än UT_PAUS_S (429), högst UT_NYA nya
+//        deltagare om dagen från samma adress (429).
+//   GET  /utst/topp?vecka=2026-W52[&h=<12 hex>] → { ok, vecka, slut, antal, topp: [{ plats, h, a, r, p, s, sk, tr }], min? }
+// KV: ut:<vecka>:<vid> = '1' med metadata { p, s, sk, tr, a, r, h, t, n } (45 dagar), utopp:<vecka>:nu|slut = uträknad
+// lista (5 min under veckan, 45 dagar när den är slut), utip:<dag>:<adress-hash> = nya deltagare i dag.
 // Hemligheten APNS_KEY (Apples .p8) ligger bara i Cloudflare. Vanliga variabler: APNS_KEY_ID, TEAM_ID, TOPIC,
 // APNS_HOST (bara för test – annars Apples riktiga adress).
 import { kontrolleraKop, APPLE_ROT_G3 } from './apple-jws.js';
@@ -313,6 +325,53 @@ export async function staty(env, t = Date.now()) {
   if (!nu) { const b = await etta(env, nv); nu = b ? { namn: b.namn, n: b.n } : { tom: true }; await env.KBK.put(`vstatynu:${nv}`, JSON.stringify(nu), { expirationTtl: 600 }); }
   return { forra: forra.tom ? null : forra, nu: nu.tom ? null : nu };
 }
+// ---------- 🏆 veckans djurutställning ----------
+const UT_MAX = 40, UT_PAUS_S = 20, UT_NYA = 30, UT_TTL = 60 * 60 * 24 * 45, VECKA_RE = /^\d{4}-W\d{2}$/, UTH_RE = /^[0-9a-f]{12}$/;
+export async function utHash(vid) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('utst:' + vid)));
+  return [...d.slice(0, 6)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// poängen som servern godtar: heltal inom gränserna, känd art och ras (null = trasigt)
+export function renUtst(d) {
+  const heltal = (v, a, b) => { const n = typeof v === 'number' ? v : NaN; return Number.isInteger(n) && n >= a && n <= b ? n : null; };
+  const show = heltal(d?.show, 10, 100), skotsel = heltal(d?.skotsel, 0, 30), tricks = heltal(d?.tricks, 0, 30);
+  if (show === null || skotsel === null || tricks === null || !ARTER.has(d.art) || !RAS_RE.test(String(d.ras || ''))) return null;
+  return { show, skotsel, tricks, p: show + skotsel + tricks, art: d.art, ras: String(d.ras) };
+}
+// → [status, svar]
+export async function utstPoang(env, d, { nu = Date.now(), ip = '' } = {}) {
+  const jag = await vanAuth(env, { vid: d?.vid, hemlig: d?.hemlig });   // (inget namn skickas och inget sparas)
+  if (!jag) return [403, { ok: false, fel: 'fel nyckel' }];
+  const r = renUtst(d);
+  if (!r) return [400, { ok: false, fel: 'trasig poäng' }];
+  const v = vecka(nu), k = `ut:${v}:${jag.vid}`, h = await utHash(jag.vid);
+  const gammal = (await env.KBK.getWithMetadata(k)).metadata;
+  if (gammal && (gammal.p | 0) >= r.p) return [200, { ok: true, vecka: v, h, bast: gammal.p | 0, ny: false }];
+  if (gammal && nu - (+gammal.t || 0) < UT_PAUS_S * 1000) return [429, { ok: false, fel: 'för tätt' }];
+  if (gammal && (gammal.n | 0) >= UT_MAX) return [429, { ok: false, fel: 'för många i veckan' }];
+  if (!gammal) {   // en ny deltagare: högst UT_NYA om dagen från samma adress
+    const ik = `utip:${idag()}:${(await utHash('ip:' + (ip || 'okand')))}`, n = +(await env.KBK.get(ik)) || 0;
+    if (n >= UT_NYA) return [429, { ok: false, fel: 'för många i dag' }];
+    await env.KBK.put(ik, String(n + 1), { expirationTtl: 60 * 60 * 48 });
+  }
+  await env.KBK.put(k, '1', { metadata: { p: r.p, s: r.show, sk: r.skotsel, tr: r.tricks, a: r.art, r: r.ras, h, t: nu, n: (gammal?.n | 0) + 1 }, expirationTtl: UT_TTL });
+  return [200, { ok: true, vecka: v, h, bast: r.p, ny: true }];
+}
+export async function utstTopp(env, v, h = '', nu = Date.now()) {
+  const nuV = vecka(nu);
+  v = v || nuV;
+  if (!VECKA_RE.test(v) || v > nuV) return [400, { ok: false, fel: 'okänd vecka' }];
+  const slut = v < nuV, ck = `utopp:${v}:${slut ? 'slut' : 'nu'}`;
+  let c = await env.KBK.get(ck, 'json');
+  if (!c) {
+    const alla = (await lista(env, `ut:${v}:`)).map((x) => x.metadata).filter((m) => m && (m.p | 0) > 0 && UTH_RE.test(String(m.h || '')))
+      .sort((a, b) => b.p - a.p || (a.t || 0) - (b.t || 0));
+    c = { antal: alla.length, topp: alla.slice(0, 10).map((m, i) => ({ plats: i + 1, h: m.h, a: m.a, r: m.r, p: m.p, s: m.s, sk: m.sk, tr: m.tr })), alla: alla.map((m) => [m.h, m.p]) };
+    await env.KBK.put(ck, JSON.stringify(c), { expirationTtl: slut ? UT_TTL : 300 });
+  }
+  const i = UTH_RE.test(h) ? c.alla.findIndex((x) => x[0] === h) : -1;
+  return [200, { ok: true, vecka: v, slut, antal: c.antal, topp: c.topp, ...(i >= 0 ? { min: { plats: i + 1, p: c.alla[i][1] } } : {}) }];
+}
 const namnRen = (v) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16) || '?';
 const sha = async (t) => b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))));
 // vid + hemlig stämmer? Första gången tar figuren sitt vid (sparar hemlighetens sha256). Namnet uppdateras när det ändrats.
@@ -544,11 +603,13 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/staty') return svar({ ok: true, ...(await staty(env)) });
+    if (req.method === 'GET' && url.pathname === '/utst/topp') { const [st, s] = await utstTopp(env, url.searchParams.get('vecka') || '', url.searchParams.get('h') || ''); return svar(s, st); }
     if (req.method === 'GET' && url.pathname === '/') return svar({ ok: true, telefoner: (await allaTelefoner(env)).length, vantelefoner: (await lista(env, 'vp:')).length });
     if (req.method !== 'POST') return svar({ ok: false, fel: 'bara POST' }, 405);
     let d = {};
     try { d = await req.json(); } catch { return svar({ ok: false, fel: 'trasig JSON' }, 400); }
     if (url.pathname.startsWith('/onskemal/')) return onskemal(url.pathname.slice(10), d, env);
+    if (url.pathname === '/utst/poang') { const [st, s] = await utstPoang(env, d, { ip: req.headers.get('cf-connecting-ip') || '' }); return svar(s, st); }
 
     if (url.pathname === '/registrera') {
       const p = spelare(d.nr, d.namn);

@@ -34,11 +34,13 @@ export const MERIT = {
   mysterium10: { icon: '🐰', namn: $t('Mästerdetektiv – Kaninen som skulle flyga'), form: 'medalj' },
   fiske: { icon: '🎣', namn: $t('Fiskemästare – alla arter på Solön'), form: 'pokal' },
   uppfodare: { icon: '🐾', namn: $t('Uppfödare – fem djur sålda på djurNET'), form: 'stjarna' },
+  vecka: { icon: '📅', namn: $t('Veckans djurutställning'), form: 'pokal' },   // 🏆 plats 1–3, och 4 = topp 10 (js/pets/utstvecka.js)
 };
 const MEDALJ = ['🥇', '🥈', '🥉'];
 const klassNamn = (m) => (m.typ === 'hopp' ? HOPPKLASSER.find((k) => k.id === m.klass)?.namn
   : m.typ === 'kort' ? SERIER.find((s) => s.id === m.klass)?.namn
-    : m.typ === 'bis' ? MERIT[m.klass]?.namn : '') || '';
+    : m.typ === 'bis' ? MERIT[m.klass]?.namn
+      : m.typ === 'vecka' ? $t`vecka ${+String(m.klass).slice(6) || ''}` : '') || '';
 
 export function openMeriter(A) {
   const lista = (Array.isArray(A.game?.meriter) ? A.game.meriter : []).slice().reverse();
