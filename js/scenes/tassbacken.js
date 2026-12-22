@@ -377,6 +377,7 @@ export function makeTassbacken(A) {
       spot: (id) => { const s = spots().find((q) => q.id === id); return s ? { x: Math.round((s.r[0] + s.r[2]) / 2 - cam.x), y: Math.round((s.r[1] + s.r[3]) / 2 - cam.y) } : null; },
       act: (id) => { const s = spots().find((q) => q.id === id); if (!s) return false; s.act(); return true; },
       pets: () => pets?._debug?.followers?.() || [],
+      koppel: () => pets?._debug?.koppel?.() || null,   // 🦮 Pet mode-djuret i koppel (tools/koppel-test.mjs)
       djur: () => allaDjur().map((d) => ({ sort: d.sort, x: Math.round(d.x), y: Math.round(d.y) })),
       prat: () => talk.text(),
       fade: () => fade.phase,

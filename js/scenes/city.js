@@ -994,6 +994,7 @@ export function makeCity(A) {
       tjuv: () => tjuv?._debug || null,   // 🚨 tjuvjakten (tools/tjuvjakt-test.mjs)
       lordag: () => S.fest?._debug || null, // 🎉 lördagsfesten och 🗽 statyn (tools/lordag-test.mjs)
       pets: () => (pets ? pets._debug.followers() : []), // husdjuren på promenad (tools/pets-walk-test.mjs)
+      koppel: () => pets?._debug?.koppel?.() || null,   // 🦮 Pet mode-djuret i koppel (tools/koppel-test.mjs)
       // 🧭/🚕 (tools/karta-taxi-test.mjs)
       guide: () => { const b = guideB(); if (!b) return null; const wp = (guidePath || []).find(([x, y]) => Math.hypot(x - walker.px, y - walker.py) > 14); return { id: b.id, path: (guidePath || []).length, next: wp || null, rects: guideRects.map((q) => ({ kind: q.kind, r: [...q.r] })) }; },
       taxi: () => (taxi ? { dest: taxi.dest.id, kr: taxi.kr, min: taxi.min, curb: { ...taxi.curb }, road: taxi.road, lane: taxi.lane, wait: taxi.wait, car: S.traffic.taxi?.() || null } : null),

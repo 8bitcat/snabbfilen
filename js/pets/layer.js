@@ -1648,7 +1648,7 @@ function itemCanvas(k, scale, state = {}) {
 // ======================================================================
 //  Följaren – djuret går med dig ute i staden
 // ======================================================================
-export function createPetFollower(A, pet, { store = null } = {}) {
+export function createPetFollower(A, pet, { store = null, koppel = null, fas = null, namn = '' } = {}) {   // (🦮 Pet mode-djuret: koppel, fas, namn – js/pets/koppel.js)
   const S = store || petStore();
   const sp = SPD[pet.species] || SPD.katt;
   const tune = () => { // farten efter storlek och stadium (räknas om om djuret växer på promenaden)
@@ -1664,7 +1664,8 @@ export function createPetFollower(A, pet, { store = null } = {}) {
   const LEASH = 20;
   let t = 0, ox = null, oy = null, hvx = 0, hvy = 1, ownerMoving = false, still = 0, sniff = null;
   let outT = 0, business = null, drops = [], ownerDir = 'down';
-  const leashed = pet.species === 'hund';
+  const leashed = koppel ?? pet.species === 'hund';
+  const fas0 = () => (fas ?? ((pet.seed || 0) % 7));
 
   const F = {
     get x() { return a.x; }, get y() { return a.y; }, pet,
@@ -1743,11 +1744,17 @@ export function createPetFollower(A, pet, { store = null } = {}) {
       const draw = (ctx) => {
         for (const q of drops) { ctx.globalAlpha = q.t > 20 ? (25 - q.t) / 5 : 1; drawPoop(ctx, q.x, q.y, t); ctx.globalAlpha = 1; }
         const anim = a.moving ? (a.running ? 'run' : 'walk') : a.pose || 'idle';
-        drawPet(ctx, X, Y, pet, anim, a.moving ? a.phase : t + ((pet.seed || 0) % 7), a.dir);
+        drawPet(ctx, X, Y, pet, anim, a.moving ? a.phase : t + fas0(), a.dir);
         if (leashed && ox != null) {
           const n = petNeck(pet, anim, a.phase, a.dir) || { x: 0, y: -8 };
           const hx = Math.round(ox + (ownerDir === 'right' ? 1 : ownerDir === 'left' ? -2 : -6)), hy = Math.round(oy - 14);
           leash(ctx, hx, hy, X + n.x, Y + n.y);
+        }
+        // namnet ovanför djuret de första sekunderna och när man står still (🦮 Pet mode-djuret)
+        if (namn && (t < 4 || still > 1.2)) {
+          const nm = String(namn).toUpperCase().slice(0, 12), nw = textW(SMALL, nm), top = Y + petBox(pet, anim, a.dir).y0 - 10;
+          ctx.fillStyle = 'rgba(23,21,26,.75)'; ctx.fillRect(X - (nw >> 1) - 2, top, nw + 4, 8);
+          ctxText(ctx, SMALL, nm, X - (nw >> 1), top + 1, '#ffd23f');
         }
       };
       return { x: X, y: Y, fy: Y, draw };

@@ -51,7 +51,8 @@ import { FRAMES } from '../data/frames.js';
 import { visningStart, VISNING } from '../core/visning.js';
 import { tintSprite, spriteBaseColor, isHex } from '../core/recolor.js';
 import { createPetLayer } from '../pets/layer.js';
-import { djursynSkicka, djursynDrawables } from '../net/djursyn.js';
+import { djursynSkicka, djursynDrawables, djursynKoppel } from '../net/djursyn.js';
+import { koppelDjur, koppelFoljare, koppelGang, koppelHej } from '../pets/koppel.js';   // 🦮 Pet mode-djuret följer med på besök (förslag s4)
 import { petStore } from '../pets/sim.js';
 import { itemBox, itemSolid, PET_ITEMS } from '../pets/items.js';
 import { openWeek } from '../core/week.js';
@@ -1235,6 +1236,11 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     rebuild();
     [px, py] = nearestFree(px, py);
   }
+  // ---------- 🦮 på besök: djuret från Pet mode följer med i koppel (js/pets/koppel.js) ----------
+  // Värden och de andra gästerna ser det över jobbkanalen (djursynKoppel), som de andras djur hemma.
+  let kop = null;
+  // (inte i bostadsbyråns förhandsbilder, renderHomePreview, som också går vägen via ett besök)
+  if (visit && A.sceneName !== '__visning') { try { const pd = koppelDjur(); if (pd) { kop = koppelFoljare(A, pd); koppelHej(pd); } } catch (e) { console.error('koppeldjuret på besöket:', e); kop = null; } }
   // ---------- 🎉 festen (js/core/fest.js): gästerna, pyntet och skräpet ----------
   // (på besök: bara pyntet, om värden har fest – gästerna finns hos värden)
   const festRoom = createFestRoom(A, { sub, home, right: RIGHT, wallY: WALL_Y, bottom: FH - 4, visit: !!visit,
@@ -1339,6 +1345,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       partition: RIGHT,
       // husdjurslagret (null vid besök) och figurens läge/väg – för tools/pets-home-test.mjs
       layer: () => L,
+      koppel: () => (kop ? { id: kop.pet.id, namn: kop.pet.namn, x: kop.x, y: kop.y, anim: kop.anim } : null),   // 🦮 (tools/koppel-test.mjs)
       me: () => ({ x: px, y: py, dir, walking: path.length > 0 }),
       walkable: (x, y) => walkable(x, y),
     },
@@ -1361,6 +1368,9 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       festRoom.update(dt);
       L?.update(dt); // djuren: rörelser, behov och simuleringen mot spelklockan
       if (L && isActive()) djursynSkicka(A, sub, L);   // 🐾 sambon och gästerna ser mina djur (js/net/djursyn.js)
+      if (kop && isActive()) {   // 🦮 mitt Pet mode-djur på besöket
+        try { kop.update(dt, px, py, (x, y) => walkable(x, y)); if (path.length) koppelGang(A, kop.pet, dt); djursynKoppel(A, sub, kop); } catch (e) { console.error('koppeldjuret på besöket:', e); kop = null; }
+      }
       if (visit && !A.visitTarget) A.go('city');
     },
 
@@ -1481,6 +1491,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       const mine = worldMyEmote();
       // husdjuren, deras prylar och olyckor (plus mätare/bubblor/spöken med fy ≥ 10000 överst)
       if (L) for (const d of L.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });
+      if (kop?.x != null && isActive()) { const d = kop.drawable(); drawables.push({ fy: d.fy, draw: () => d.draw(ctx) }); }   // 🦮
       for (const d of djursynDrawables(A, sub, t)) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🐾 de andras djur här
       for (const d of festRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // festgästerna, festbordet, skräpet
       if (!sleeper && isActive()) drawables.push({ fy: py, draw: () => {
