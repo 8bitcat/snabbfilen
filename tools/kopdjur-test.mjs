@@ -173,7 +173,7 @@ async function bild(p, namn, id) {
   ok(!!aid && (await dbg(p, `S.djur.find((q) => q.id === '${aid}').namn`)) === 'Kapten' && (await dbg(p, "S.rum.some((r) => r.id === 'fagelbur')")), 'Kapten flyttade in, med en fågelbur');
   let ord = null;
   for (let i = 0; i < 12 && !ord; i++) { await dbg(p, `(d.valj('${aid}'), S.djur.find((q) => q.id === '${aid}').senast = {}, d.gor('klappa'))`); await sleep(120); ord = await dbg(p, `d.rt('${aid}').bub?.txt || null`); }
-  ok(!!ord && /HEJ/.test(ord), `Kapten säger ett ord när man klappar honom («${ord}»)`);
+  ok(!!ord && /HALLÅ/.test(ord), `Kapten säger ett ord när man klappar honom («${ord}»)`);
   await bild(p, 'petmode-ara', aid);
   ok((await kopDjur(p)).length === 2, 'två köpta djur hemma (ponnyn och araan)');
 

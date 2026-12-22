@@ -63,7 +63,7 @@ export const kopdjurVantar = () => { try { return husdjurAgda().filter((id) => s
 // ---------------------------------------------------------------- 🦜 araan som lär sig ord
 // ett nytt ord för varje bandnivå (främling, bekant, kompis, bästis, själsfrände) – två på de högsta
 const ORD = () => [
-  [$t('HEJ HEJ!')],
+  [$t('HALLÅ HALLÅ!')],
   [$t('GOD MORGON!')],
   [$t('MER FRÖN!'), $t('TITTUT!')],
   [$t('DU ÄR BÄST!'), $t('HURRA HURRA!')],
