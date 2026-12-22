@@ -7,9 +7,12 @@
 // Råvarorna, recepten och matlagningen räknas i game.js (RAVAROR, RECEPT, cook, learnRecipe);
 // råvarorna köps i mataffären (shop-mat.js). Spisen och boken är startmöbler (room.js KOK).
 //
-// Bilderna: målade pixel för pixel i spelets recept (floor-pix Pix) – rätten på en tallrik/i en
-// skål sedd snett uppifrån, ljuset uppifrån vänster, 4–5 toner med Bayer-dither, en mörk kontur
-// runt allt och en mjuk slagskugga på den rutiga duken.
+// Bilderna (omritade 2026-12-22, Carl: «rita om allt i köket»): målade pixel för pixel enligt
+// docs/PIXELGRAFIK.md – rätten i sitt eget kärl (tallrik, djup skål, glas, träbricka, wokpanna,
+// pajform) sedd snett uppifrån, ljuset uppifrån vänster, rampar med 5 toner och Bayer-dither,
+// varma högdagrar och blålila skuggor. Varje lager mat får en färgad kontur (sel-out) mot det
+// under och en liten skugga nedåt höger; hela rätten en mörk, färgad kontur (aldrig svart).
+// Varma rätter har ånga. På duken faller en mjuk, dithrad slagskugga under kärlet.
 import { Pix, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { RECEPT, ravaraOf, receptOf, kockStjarnor, KOCK_STEG, RECEPT_LAS_MIN, PORTIONER, portionOf, KOCK_TITLAR, KOCK_NIVA_P } from '../game.js';
@@ -17,197 +20,767 @@ import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 
 export const DW = 48, DH = 32;
-const OUT = 0x2a1e24;
+const PURP = 0x2a1f3a, WARM = 0xfff4e0, INK = 0x3a2c34;
 
 // ================= målarverktyg =================
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const tone = (pal, v, x, y) => {
-  const t = Math.max(0, Math.min(0.999, v)) * (pal.length - 1), i = Math.floor(t);
+  const t = clamp(v, 0, 0.999) * (pal.length - 1), i = Math.floor(t);
   return pal[Math.min(pal.length - 1, i + (t - i > bayer(x, y) ? 1 : 0))];
 };
-// en skuggad klump (ellips) – ljuset uppifrån vänster
-function blob(P, cx, cy, rx, ry, pal, seed = 0, rough = 0.12, top = 0.62) {
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, d = nx * nx + ny * ny;
+// en ramp med 5 toner ur en basfärg: skuggorna mot blålila, ljuset mot varmt vitt (PIXELGRAFIK §3)
+const R5 = (c) => [mix(mul(c, 0.42), PURP, 0.35), mix(mul(c, 0.7), PURP, 0.14), c, mix(mul(c, 1.14), WARM, 0.2), mix(mul(c, 1.3), WARM, 0.55)];
+// ljuset: uppifrån vänster och lite framifrån (normaliserad riktning)
+const LX = -0.52, LY = -0.62, LZ = 0.59;
+function lit(nx, ny, flat = 1) {
+  const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * flat, l = Math.hypot(nx, ny, nz) || 1;
+  return (LX * nx + LY * ny + LZ * nz) / l;
+}
+const wob = (a, s) => Math.sin(a * 3 + s * 1.7) * 0.5 + Math.sin(a * 5 + s * 0.9) * 0.3 + Math.sin(a * 7 - s * 2.3) * 0.2;
+// mjukt brus (värdebrus) för fläckiga ytor: ost, guacamole, smul, gröt
+function vnoise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+// en upplyst klump (ellips): ljus uppe till vänster, mörk kant nere till höger, en glansprick
+function lump(P, cx, cy, rx, ry, pal, o = {}) {
+  const { seed = 0, rough = 0.08, flat = 1, spec = 0.95, rim = true, wobble = 0, lift = 0, gain = 0.8 } = o;
+  const R = 1 + Math.abs(wobble);
+  for (let y = Math.floor(cy - ry * R); y <= Math.ceil(cy + ry * R); y++) for (let x = Math.floor(cx - rx * R); x <= Math.ceil(cx + rx * R); x++) {
+    let nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry;
+    if (wobble) { const k = 1 + wob(Math.atan2(ny, nx), seed) * wobble; nx /= k; ny /= k; }
+    const d = nx * nx + ny * ny;
     if (d > 1) continue;
-    P.px(x, y, tone(pal, top - nx * 0.22 - ny * 0.3 - d * 0.18 + (hash(x, y, seed) - 0.5) * rough, x, y));
+    const l = lit(nx, ny, flat);
+    let v = 0.14 + gain * Math.max(0, l) + lift + (hash(x, y, seed) - 0.5) * rough;
+    if (rim && Math.sqrt(d) > 1 - 1.1 / Math.min(rx, ry) && l < 0.3) v = Math.min(v, 0.12);
+    if (spec && l > spec) v = 1;
+    P.px(x, y, tone(pal, v, x, y));
   }
 }
-// små bitar utströdda inom en ellips: [pal, antal, storlek]
-function pieces(P, cx, cy, rx, ry, kinds, seed) {
-  let k = 0;
-  for (const [pal, n, s] of kinds) for (let i = 0; i < n; i++, k++) {
-    const a = hash(k, 1, seed) * Math.PI * 2, r = Math.sqrt(hash(k, 2, seed)) * 0.85;
-    const x = Math.round(cx + Math.cos(a) * rx * r), y = Math.round(cy + Math.sin(a) * ry * r);
-    if (s <= 1) { P.px(x, y, pal[2]); continue; }
-    blob(P, x, y, s * 0.6, s * 0.5, pal, seed + k, 0.05);
+// en liten sprite: rader med tecken, map = { tecken: färg } ('.' = genomskinligt)
+function spr(P, x, y, rows, map, flip = false) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    const ch = rows[j][flip ? rows[j].length - 1 - i : i];
+    if (ch !== '.' && map[ch] !== undefined) P.px(x + i, y + j, map[ch]);
   }
 }
-// tallriken: vit med kant och lite blå rand, (cx, cy) mitten, rx × ry
-function plate(P, cx, cy, rx, ry, rim = 0x6a8ac8) {
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+const pm = (pal, k = '') => Object.fromEntries(pal.map((c, i) => [k ? k[i] : String(i), c]));
+// en fylld triangel med ljus från vänster (chips, tårtbitar)
+function tri(P, pts, pal, seed, v0 = 0.6) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const side = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  const sg = Math.sign(side(pts[0], pts[1], pts[2][0], pts[2][1]));
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
+    const px = x + 0.5, py = y + 0.5;
+    if (sg * side(pts[0], pts[1], px, py) < 0 || sg * side(pts[1], pts[2], px, py) < 0 || sg * side(pts[2], pts[0], px, py) < 0) continue;
+    P.px(x, y, tone(pal, v0 - (x - xs[0]) * 0.02 - (y - ys[0]) * 0.02 + (hash(x, y, seed) - 0.5) * 0.3, x, y));
+  }
+}
+// ett lager ovanpå: målas för sig, får en färgad kontur mot det under (mörk nere/höger, ljusare
+// uppe/vänster) och en liten skugga nedåt höger – så går varje bit att läsa även i 1×
+function layer(P, fn, o = {}) {
+  const { contour = true, shade = 0.3 } = o;
+  const F = new Pix(DW, DH);
+  fn(F);
+  const fa = (x, y) => (x < 0 || y < 0 || x >= DW || y >= DH ? 0 : F.d[(y * DW + x) * 4 + 3]);
+  const pa = (x, y) => (x < 0 || y < 0 || x >= DW || y >= DH ? 0 : P.d[(y * DW + x) * 4 + 3]);
+  const ops = [];
+  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+    if (fa(x, y) || !pa(x, y)) continue;
+    let c = -1, dark = false;
+    if (fa(x - 1, y) > 128) { c = F.get(x - 1, y); dark = true; } else if (fa(x, y - 1) > 128) { c = F.get(x, y - 1); dark = true; } else if (fa(x + 1, y) > 128) c = F.get(x + 1, y); else if (fa(x, y + 1) > 128) c = F.get(x, y + 1);
+    if (c >= 0 && contour === 'soft') { if (dark) ops.push([x, y, mix(mul(c, 0.66), PURP, 0.12), 1]); }   // mjuk kontur: bara skuggsidan, för små bitar
+    else if (c >= 0 && contour) ops.push([x, y, dark ? mix(mul(c, 0.46), PURP, 0.3) : mix(mul(c, 0.68), P.get(x, y), 0.4), 1]);
+    else if (shade && (fa(x - 1, y - 1) > 128 || fa(x - 2, y - 1) > 128 || fa(x - 1, y - 2) > 128)) ops.push([x, y, PURP, shade]);
+  }
+  for (const [x, y, c, a] of ops) P.px(x, y, c, a);
+  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { const a = fa(x, y); if (a) P.px(x, y, F.get(x, y), a / 255); }
+}
+// den yttre konturen runt hela rätten: en mörk, färgad ton av grannpixeln (sel-out, aldrig svart)
+function outline(P) {
+  const a = (x, y) => (x < 0 || y < 0 || x >= DW || y >= DH ? 0 : P.d[(y * DW + x) * 4 + 3]);
+  const ops = [];
+  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+    if (a(x, y)) continue;
+    let c = -1, dark = false;
+    if (a(x - 1, y) > 128) { c = P.get(x - 1, y); dark = true; } else if (a(x, y - 1) > 128) { c = P.get(x, y - 1); dark = true; } else if (a(x + 1, y) > 128) c = P.get(x + 1, y); else if (a(x, y + 1) > 128) c = P.get(x, y + 1);
+    if (c >= 0) ops.push([x, y, dark ? mix(mul(c, 0.34), PURP, 0.5) : mix(mul(c, 0.46), PURP, 0.4)]);
+  }
+  for (const [x, y, c] of ops) P.px(x, y, c);
+}
+// ånga: tunna slingor som tunnas ut uppåt med dither (målas efter konturen)
+function steam(P, x0, y0, h, seed) {
+  for (let i = 0; i < h; i++) {
+    const f = 1 - i / h, y = y0 - i, x = Math.round(x0 + Math.sin(i * 0.62 + seed) * 1.3);
+    if (bayer(x, y) > f + 0.25) continue;
+    P.px(x, y, 0xfffaf2, 0.4 + f * 0.4);
+    if (f > 0.55 && bayer(x + 1, y) < f - 0.3) P.px(x + 1, y, 0xfffaf2, 0.3);
+  }
+}
+
+// ================= kärlen =================
+let FEET = [];   // skuggfötterna för rätten som målas: [cx, cy, rx, ry] på duken
+const PLATE = [0x6e7090, 0xa2a6bc, 0xcacede, 0xe8eaf2, 0xfffaf0];
+// tallriken: vit med blå rand, kant som reser sig, en grop i mitten och tjocklek under
+function plate(P, cx = 24, cy = 20, rx = 20, ry = 9, o = {}) {
+  const { pal = PLATE, line = 0x4a72c0, well = 0.62 } = o;
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
     const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, d = nx * nx + ny * ny;
-    if (d > 1) continue;
-    let c = d > 0.72 ? (ny > 0.2 ? 0xd8dae4 : 0xf8f8fc) : d > 0.6 ? rim : tone([0xc8ccd8, 0xdcdee8, 0xeef0f6, 0xfafbff], 0.7 - nx * 0.15 - ny * 0.2, x, y);
-    if (d > 0.93) c = ny > 0 ? 0xa8acbc : 0xe4e6ee;
+    const uy = (y + 0.5 - cy - 1.6) / (ry - 0.2), ux = (x + 0.5 - cx) / (rx - 0.8);
+    if (d > 1) { if (ux * ux + uy * uy <= 1) P.px(x, y, tone(pal, 0.3 - ux * 0.25, x, y)); continue; }   // undersidan
+    const s = Math.sqrt(d);
+    let c;
+    if (s > Math.sqrt(well)) {   // kanten
+      let v = 0.72 - nx * 0.26 - ny * 0.36;
+      if (s > 0.94) v = ny > -0.15 ? 0.32 - nx * 0.1 : 0.98;
+      c = tone(pal, v, x, y);
+      if (line && s > 0.8 && s < 0.875) c = ny > 0.35 ? mul(line, 0.78) : nx < -0.3 && ny < 0 ? mix(line, WARM, 0.3) : line;
+    } else {                     // gropen
+      let v = 0.76 - nx * 0.1 - ny * 0.12;
+      if (s > Math.sqrt(well) - 0.09) v += nx * 0.5 + ny < 0 ? -0.24 : 0.12;
+      c = tone(pal, v, x, y);
+    }
     P.px(x, y, c);
   }
+  FEET.push([cx + 2, cy + 2.5, rx + 1, ry + 0.8]);
 }
-// skålen: öppningen (rx × ry) vid cy, kroppen ner till cy + depth; inuti fylls med fill-paletten
-function bowl(P, cx, cy, rx, ry, depth, body = [0x3a5a9a, 0x5a7ac0, 0x7a9ad8, 0xa8c0ec, 0xd8e4ff], fill = null, seed = 0) {
-  for (let y = Math.floor(cy); y <= Math.ceil(cy + depth + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-    const nx = (x + 0.5 - cx) / rx, k = (y - cy) / (depth + ry);
-    const half = Math.sqrt(Math.max(0, 1 - nx * nx));
-    if (y > cy + half * (depth + ry * 0.3)) continue;
-    P.px(x, y, tone(body, 0.65 - nx * 0.3 - k * 0.25, x, y));
+// en djup skål: kroppen under kanten, kanten, insidan; returnerar ytan där maten ligger
+function bowl(P, cx, cy, rx, ry, depth, glaze, o = {}) {
+  const { inner = glaze, rimW = 0.82, foot = true, band = null, fluted = false, gloss = true, lift = 0 } = o;
+  if (foot) for (let y = Math.floor(cy + depth - 2); y <= Math.ceil(cy + depth + 1.6); y++) for (let x = Math.floor(cx - rx * 0.5); x <= Math.ceil(cx + rx * 0.5); x++) {
+    const nx = (x + 0.5 - cx) / (rx * 0.48), ny = (y + 0.5 - cy - depth) / 1.6;
+    if (nx * nx + ny * ny <= 1) P.px(x, y, tone(glaze, 0.3 - nx * 0.2, x, y));
   }
-  // öppningen: kant + insida/fyllning
+  for (let y = Math.floor(cy); y <= Math.ceil(cy + depth); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / depth;
+    if (nx * nx + ny * ny > 1) continue;
+    let v = 0.12 + lift + (0.82 - lift) * Math.max(0, lit(nx, ny * 0.75 - 0.05, 0.85));
+    if (ny > 0.72) v += 0.1;   // ljus som studsar upp från bordet
+    let pal = glaze;
+    if (band && ny > band[0] && ny < band[1]) pal = band[2];
+    if (gloss && nx > -0.7 && nx < -0.52 && ny > 0.12 && ny < 0.58) v = 1;   // glasyrens blänk
+    P.px(x, y, tone(pal, v, x, y));
+  }
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
     const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, d = nx * nx + ny * ny;
     if (d > 1) continue;
-    if (d > 0.74) { P.px(x, y, ny < 0 ? body[4] : body[3]); continue; }
-    P.px(x, y, fill ? tone(fill, 0.62 - nx * 0.2 - ny * 0.25 + (hash(x, y, seed) - 0.5) * 0.12, x, y) : body[1]);
+    const s = Math.sqrt(d);
+    if (s > rimW) {   // kanten ovanifrån
+      let v = ny < 0 ? 0.9 - nx * 0.2 : 0.74 - nx * 0.3;
+      if (fluted && Math.sin(Math.atan2(ny, nx) * 16) > 0.2) v -= 0.28;
+      if (nx < -0.4 && ny < -0.2) v = 1;
+      P.px(x, y, tone(glaze, v, x, y));
+    } else P.px(x, y, tone(inner, 0.34 + nx * 0.3 - ny * 0.06, x, y));   // insidan: höger innervägg får ljuset
+  }
+  FEET.push([cx + 2, cy + depth + 0.5, rx * 0.86, ry * 0.85]);
+  const sry = ry * rimW * 0.76;
+  return { x: cx, y: cy + ry * rimW - sry - 0.3, rx: rx * rimW * 0.97, ry: sry };
+}
+// ytan i en skål (soppa, gröt, chili): fylld ellips med en ljus rand längst bak
+function surface(P, S, pal, o = {}) {
+  const { seed = 0, rough = 0.1, base = 0.56, tex = null } = o;
+  for (let y = Math.floor(S.y - S.ry); y <= Math.ceil(S.y + S.ry); y++) for (let x = Math.floor(S.x - S.rx); x <= Math.ceil(S.x + S.rx); x++) {
+    const nx = (x + 0.5 - S.x) / S.rx, ny = (y + 0.5 - S.y) / S.ry, d = nx * nx + ny * ny;
+    if (d > 1) continue;
+    let v = base - nx * 0.14 - ny * 0.1 + (hash(x, y, seed) - 0.5) * rough + (tex ? tex(x, y) : 0);
+    if (ny < 0 && Math.sqrt(d) > 0.84) v = Math.max(v, 0.82);   // menisken mot bakre kanten
+    P.px(x, y, tone(pal, v, x, y));
   }
 }
-// mörk kontur runt allt som är målat (genomskinliga grannar till målade pixlar)
-function outline(P, col = OUT) {
-  const { w, h, d } = P, a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
-  const out = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!a(x, y) && (a(x - 1, y) > 128 || a(x + 1, y) > 128 || a(x, y - 1) > 128 || a(x, y + 1) > 128)) out.push([x, y]);
-  for (const [x, y] of out) P.px(x, y, col, 0.8);
+// rund träbricka med tjocklek (pizzan)
+const TRA = R5(0xb07840);
+function board(P, cx, cy, rx, ry) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, d = nx * nx + ny * ny;
+    if (d > 1) { const uy = (y + 0.5 - cy - 2) / ry; if (nx * nx + uy * uy <= 1) P.px(x, y, tone(TRA, 0.2 - nx * 0.15, x, y)); continue; }
+    const grain = Math.sin((y + Math.sin(x * 0.21 + y * 0.1) * 1.3) * 1.9) * 0.08 + (hash(x >> 2, y, 71) - 0.5) * 0.1;
+    let v = 0.58 - nx * 0.14 - ny * 0.16 + grain;
+    if (Math.sqrt(d) > 0.93) v = ny < 0 ? 0.88 : 0.3;
+    P.px(x, y, tone(TRA, v, x, y));
+  }
+  FEET.push([cx + 2, cy + 3, rx + 0.5, ry + 0.5]);
 }
 
 // ================= paletterna =================
 const C = {
-  pasta: [0x8a6a20, 0xc8a040, 0xe8c868, 0xf8e098, 0xfff4c8],
-  tomat: [0x5a0e0a, 0x9a1e14, 0xd03a26, 0xf06a4a, 0xff9a80],
-  farssas: [0x3e140a, 0x6e2814, 0x9a4024, 0xbe5e36, 0xe08a5a],
-  ost: [0xa88a20, 0xe0c040, 0xf8e070, 0xfff0a0, 0xfffbe0],
-  agg: [0x8a6a10, 0xd8a820, 0xf4cc40, 0xffe27a, 0xfff6c0],
-  potatis: [0x7a5a2a, 0xb08850, 0xd8b878, 0xf0d8a0, 0xfff4d8],
-  kottbulle: [0x34160a, 0x5a2a14, 0x86421f, 0xac6232, 0xd08e58],
-  kyckling: [0x6a3a14, 0xa86a30, 0xd8a058, 0xf0c888, 0xfff0c8],
-  ris: [0xb0aea4, 0xd8d6cc, 0xeeece4, 0xf8f6f0, 0xffffff],
-  fisk: [0x9a8a78, 0xcab8a4, 0xece0d0, 0xfaf2e6, 0xffffff],
-  skorpa: [0x7a4a14, 0xb8782a, 0xe0a848, 0xf4cc78, 0xfff0b8],
-  tortilla: [0x9a7434, 0xd0a860, 0xecd094, 0xf8e6bc, 0xfff8e8],
-  avokado: [0x2e4a14, 0x4e7a22, 0x7cac3e, 0xaad474, 0xd8f0aa],
-  gron: [0x1e4a14, 0x3a7a22, 0x6aae36, 0xa8dc68, 0xe0f8b0],
-  paprikaR: [0x5a0a0a, 0xa01818, 0xe03a2a, 0xff7a5a, 0xffb8a0],
-  paprikaG: [0x1e4a10, 0x2e7a1a, 0x4ea82a, 0x8ad058, 0xc8f098],
-  morot: [0x7a2a06, 0xc0500e, 0xf07a1e, 0xffaa50, 0xffe0b0],
-  citron: [0x8a7008, 0xd0b014, 0xf6e44c, 0xfff8a0, 0xffffe8],
-  champ: [0x5a4a38, 0x8a7a64, 0xbeb09a, 0xe0d6c4, 0xfaf4ea],
-  bonor: [0x3a120a, 0x6a2414, 0x94401e, 0xb8623a, 0xd88a5e],
-  bacon: [0x6a1a1a, 0xa83030, 0xd85a50, 0xf09088, 0xffd0c8],
-  bar: [0x1e1438, 0x3a2a6a, 0x5a4a9a, 0x8a7ac8, 0xc0b8f0],
-  hallon: [0x5a0a1e, 0x9a1430, 0xd0284a, 0xf0607a, 0xffa8b8],
-  aubergine: [0x14081e, 0x2a1238, 0x4a2260, 0x6a3a88, 0xa070c0],
-  appel: [0x4a080e, 0x8e1620, 0xd02c30, 0xff7a68, 0xffc8b8],
-  applG: [0x2a5010, 0x4a8a1e, 0x80c040, 0xc4ec80, 0xf0ffd0],
-  banan: [0x7a5a10, 0xc8a030, 0xf0d860, 0xfff0a0, 0xfffce0],
-  apels: [0x7a3406, 0xc8620e, 0xf49a2c, 0xffc870, 0xfff0c8],
-  ananas: [0x7a5a08, 0xb88a14, 0xe8c030, 0xf8dc70, 0xfff4c0],
-  melon: [0x6a7a10, 0xa0b028, 0xd0dc58, 0xe8f090, 0xfaffd8],
-  kiwi: [0x2e4a0a, 0x4e7a14, 0x7ab02a, 0xa8d45a, 0xd8f0a0],
-  granat: [0x4a0812, 0x86101e, 0xc02838, 0xe8606a, 0xffb0b0],
-  soppa: [0x8a5a1a, 0xc08a38, 0xe0b058, 0xf4cc80, 0xfff0c0],
-  grot: [0x9a8a6a, 0xc4b494, 0xe2d6bc, 0xf2ead6, 0xfffaf0],
-  smoothie: [0x5a1a4a, 0x8a2e6e, 0xc04a98, 0xe07ab8, 0xf4b0d8],
-  brod: [0x5a3410, 0x8a5420, 0xb87a38, 0xd8a060, 0xf0c890],
-  smula: [0x7a4a14, 0xb07830, 0xd8a458, 0xf0c888, 0xfff0d0],
-  chili: [0x3a0a06, 0x6a160c, 0x9a2814, 0xc0442a, 0xe07050],
-  kram: [0xb09a68, 0xd8c498, 0xece0c0, 0xf8f0dc, 0xfffcf2],
-  pannkaka: [0xb88a3a, 0xe0b868, 0xf4d898, 0xfcecc4, 0xfffbec],
+  pasta: R5(0xe8c262), carb: R5(0xf2d888), tomat: R5(0xd8301c), ragu: R5(0x983218), mince: R5(0x6e2a16),
+  basil: R5(0x3a9a2c), dill: R5(0x4aa040), ost: R5(0xf6d04a), parm: [0xc8a860, 0xe8d090, 0xf8eab8, 0xfff6dc, 0xfffcf2],
+  agg: R5(0xf4c63a), gula: R5(0xf8a010), stekt: R5(0xc07a2a),
+  bulle: R5(0x9c5428), potatis: R5(0xecc870), lingon: R5(0xc8162a), gradd: R5(0xc89860),
+  kyckling: R5(0xd8963e), skinn: R5(0xc87028), ris: [0x9c98ae, 0xcac6d0, 0xe8e6e4, 0xf8f6f0, 0xfffffa],
+  fisk: [0xb0a090, 0xd8ccbc, 0xf0e8dc, 0xfaf6ee, 0xfffffa], fiskyta: R5(0xe0b070),
+  citron: R5(0xf2d428), pith: [0xd8d0a8, 0xf0ead0, 0xfaf6e6, 0xfffcf2, 0xffffff],
+  paprikaR: R5(0xe0261a), paprikaG: R5(0x3e9a24), paprikaY: R5(0xf0bc1c), morot: R5(0xf0781a),
+  aubergin: R5(0x50246a), aubKott: R5(0xe8dcae), bonaR: R5(0x7a1a20), bonaV: R5(0xeadcc0),
+  chili: R5(0x8e2a14), bchili: R5(0xc03a1e), kram: [0xb8b0b0, 0xdcd6d2, 0xf4efe8, 0xfffcf6, 0xffffff],
+  champ: R5(0xc08848), champK: R5(0xf0e2bc), risotto: R5(0xecd086),
+  guac: R5(0x76a634), rodlok: R5(0xb83c7c), lime: R5(0x58a62c), chips: R5(0xe8b44a),
+  smula: R5(0xd8a04c), appel: R5(0xd2222a), applK: R5(0xf4e2a4), applG: R5(0x7ab83a), vanilj: R5(0xf6d468),
+  banan: R5(0xf6e8a4), apels: R5(0xf88c1a), kiwi: R5(0x6ea82a), granat: R5(0xc8143a), ananas: R5(0xf6cc3a),
+  melon: R5(0xf8a458), melonG: R5(0xc4dc78), hallon: R5(0xd02048), bla: R5(0x3a3a8a), mynta: R5(0x3aa648),
+  grot: R5(0xe2cea0), kanel: 0x8a4a22, soppa: R5(0xf0c868), krutong: R5(0xd8963a),
+  pann: R5(0xf2cc7e), pannS: R5(0xc8862e), gradde: [0xc8c0c8, 0xe4dee2, 0xf6f2f0, 0xfffcf8, 0xffffff], sylt: R5(0xc81c34),
+  limpa: R5(0x8a5230), skorpa: R5(0x5e3218), smor: R5(0xf8e08a), tortilla: R5(0xecd090), taco: R5(0xeab44a),
+  sallad: R5(0x6ac03a), bacon: R5(0xc4463e), smoothie: R5(0xb84a8e), pizzakant: R5(0xdc9c48), pizzaost: R5(0xf8dc78),
+  wokin: [0x1c1a24, 0x2c2a36, 0x403e4c, 0x5c5a6a, 0x8a8898],
 };
-
-// ================= rätterna =================
-// var och en ritar på ett genomskinligt lager (DW × DH) – konturen och duken läggs på efteråt
-const spagetti = (P, cx, cy, rx, ry, seed) => { // ett bo av spagetti: slingor i två toner
-  blob(P, cx, cy, rx, ry, C.pasta, seed, 0.1);
-  for (let k = 0; k < 26; k++) {
-    const a = hash(k, 1, seed) * Math.PI * 2, r = 0.25 + hash(k, 2, seed) * 0.7;
-    const x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
-    for (let s = 0; s < 4; s++) P.px(Math.round(x + s * Math.cos(a + 1.6)), Math.round(y + s * 0.5 * Math.sin(a + 1.6)), s & 1 ? C.pasta[1] : C.pasta[3]);
+const PEPPAR = 0x3a2c30;
+// små sprites
+const S_BASIL = ['..34', '.233', '1221', '.11.'];
+const S_SVAMP = ['.bccb.', 'bffffb', '.fddf.', '..fe..'];
+const S_BACON = [['rRw', 'Rwr'], ['Rwr', 'rRw'], ['wRr', 'rRw']];
+const S_BONA = ['.34', '122', '11.'];
+const S_KUB = ['344', '233', '122'];
+const svamp = (P, x, y, f) => spr(P, x, y, S_SVAMP, { a: C.champ[1], b: C.champ[2], c: C.champ[3], d: C.champK[1], e: C.champK[2], f: C.champK[4] }, f);
+const basil = (P, x, y, f) => spr(P, x, y, S_BASIL, pm(C.basil), f);
+const bacon = (P, x, y, k) => spr(P, x, y, S_BACON[k % 3], { r: C.bacon[2], R: C.bacon[3], w: 0xfff0e4 });
+const bona = (P, x, y, pal, f) => spr(P, x, y, S_BONA, pm(pal), f);
+const kub = (P, x, y, pal) => spr(P, x, y, S_KUB, pm(pal));
+const sprinkle = (P, cx, cy, rx, ry, cols, n, seed) => { for (let k = 0; k < n; k++) { const a = hash(k, 5, seed) * 6.283, r = Math.sqrt(hash(k, 6, seed)); P.px(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), cols[k % cols.length]); } };
+// spridda punkter i en ellips, sorterade bakifrån och fram (så de främre bitarna hamnar överst)
+function spots(cx, cy, rx, ry, n, seed, dome = 0) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const a = hash(k, 1, seed) * 6.283, r = Math.sqrt((k + 0.5) / n) * 0.9 + (hash(k, 2, seed) - 0.5) * 0.12;
+    const ex = Math.cos(a + k * 2.4) * r, ey = Math.sin(a + k * 2.4) * r;
+    out.push([cx + ex * rx, cy + ey * ry - (1 - r * r) * dome, k]);
   }
-};
-const strossel = (P, cx, cy, rx, ry, col, n, seed) => { for (let k = 0; k < n; k++) { const a = hash(k, 5, seed) * Math.PI * 2, r = Math.sqrt(hash(k, 6, seed)); P.px(Math.round(cx + Math.cos(a) * rx * r), Math.round(cy + Math.sin(a) * ry * r), col); } };
-const DISHES = {
-  fruktsallad: (P) => { bowl(P, 24, 15, 15, 6, 8, undefined, C.apels, 11); pieces(P, 24, 14, 12, 4.4, [[C.appel, 5, 3], [C.banan, 5, 3], [C.apels, 4, 3], [C.kiwi, 3, 3]], 12); },
-  omelett: (P) => { plate(P, 24, 19, 19, 9); blob(P, 24, 18, 13, 6, C.agg, 21, 0.1); for (let x = 13; x < 36; x++) P.px(x, 18 + Math.round(Math.sin(x * 0.7)), C.agg[4]); pieces(P, 24, 17, 10, 4, [[C.tomat, 4, 2], [C.ost, 6, 1]], 22); P.px(30, 16, C.gron[3]); P.px(31, 16, C.gron[2]); },
-  ostmacka: (P) => { plate(P, 24, 20, 19, 9); for (const [dx, dy] of [[-7, 0], [6, 1]]) { blob(P, 24 + dx, 17 + dy, 8, 6, C.brod, 31 + dx, 0.08, 0.5); blob(P, 24 + dx, 16 + dy, 6.6, 4.6, C.ost, 33 + dx, 0.05); pieces(P, 24 + dx, 16 + dy, 5, 3, [[C.paprikaR, 2, 2], [C.paprikaG, 2, 2]], 34 + dx); } },
-  pannkakor: (P) => { // en trave tunna pannkakor – en mörk stekkant mellan varje
-    plate(P, 24, 21, 19, 9);
-    for (let i = 0; i < 5; i++) { const cy = 20 - i * 2, rx = 14 - i * 0.5; blob(P, 24, cy, rx, 5, C.pannkaka, 41 + i, 0.1, 0.62); for (let x = Math.ceil(24 - rx + 1); x < 24 + rx - 1; x++) { const nx = (x + 0.5 - 24) / rx, y = Math.round(cy + 5 * Math.sqrt(Math.max(0, 1 - nx * nx))) - 1; P.px(x, y, C.pannkaka[0]); } }
-    for (let k = 0; k < 7; k++) { const a = hash(k, 1, 44) * 6.28; P.px(Math.round(24 + Math.cos(a) * 6), Math.round(11 + Math.sin(a) * 2), C.skorpa[1], 0.5); }
-    pieces(P, 24, 11, 8, 2.6, [[C.hallon, 5, 2], [C.bar, 6, 2]], 43); P.px(27, 9, 0xffffff); P.px(28, 9, 0xfff0f8);
-  },
-  grot: (P) => { bowl(P, 24, 15, 15, 6, 8, [0x8a5a3a, 0xb07a52, 0xd09a6a, 0xe8c094, 0xfae0c0], C.grot, 51); pieces(P, 24, 14, 10, 3.8, [[C.appel, 4, 2], [C.applG, 3, 2]], 52); strossel(P, 24, 14, 9, 3, 0xa86a3a, 6, 53); },
-  smoothie: (P) => { // ett högt glas med sugrör och en bärgarnityr
-    for (let y = 6; y < 28; y++) for (let x = 17; x < 31; x++) { const nx = (x - 23.5) / 7; const glass = x === 17 || x === 30; if (y < 8) { P.px(x, y, 0xd8eaf4, 0.7); continue; } P.px(x, y, glass ? 0xbcd8e8 : tone(C.smoothie, 0.66 - nx * 0.3 - (y - 8) / 50, x, y)); }
-    for (let x = 17; x < 31; x++) P.px(x, 8, C.smoothie[4]);
-    for (let k = 0; k < 9; k++) P.px(27 - Math.round(k * 0.3), 1 + k, k & 1 ? 0xe85a8a : 0xffffff); // sugröret
-    blob(P, 19, 7, 2.2, 2, C.hallon, 61, 0.05); P.vl(20, 9, 18, 0xffffff, 0.35);
-  },
-  pastapomodoro: (P) => { plate(P, 24, 20, 19, 9); spagetti(P, 24, 18, 13, 6, 71); blob(P, 24, 15.5, 7, 3.4, C.tomat, 72, 0.1); strossel(P, 24, 15, 6, 2.6, C.ost[4], 8, 73); P.px(26, 13, C.gron[3]); P.px(27, 13, C.gron[2]); P.px(26, 12, C.gron[3]); },
-  kottfarssas: (P) => { plate(P, 24, 20, 19, 9); spagetti(P, 24, 18, 13, 6, 81); blob(P, 24, 15.5, 8, 3.8, C.farssas, 82, 0.2); pieces(P, 24, 15, 6, 2.6, [[C.kottbulle, 7, 1]], 83); strossel(P, 24, 15, 6, 2.4, C.ost[4], 7, 84); },
-  carbonara: (P) => { plate(P, 24, 20, 19, 9); spagetti(P, 24, 18, 13, 6, 91); blob(P, 24, 16.5, 10, 4.4, C.kram, 92, 0.08, 0.66); pieces(P, 24, 16, 9, 3.6, [[C.bacon, 8, 2]], 93); blob(P, 24, 15, 2.2, 1.6, C.agg, 94, 0.02, 0.7); strossel(P, 24, 16, 8, 3, 0x2a2a2a, 6, 95); },
-  potatissoppa: (P) => { bowl(P, 24, 15, 15, 6, 8, [0xa86a2a, 0xd08c3a, 0xeeb058, 0xf8d088, 0xfff0c8], C.soppa, 101); pieces(P, 24, 14, 10, 3.6, [[C.morot, 3, 2], [C.potatis, 3, 2]], 102); strossel(P, 24, 14, 8, 3, C.gron[2], 5, 103); P.hl(19, 12, 4, 0xfff8e0); },
-  tacos: (P) => { plate(P, 24, 21, 19, 8); for (const dx of [-8, 8]) { // två tacoskal: halvmånar med fyllning
-    const cx = 24 + dx;
-    for (let y = 9; y < 23; y++) for (let x = cx - 8; x <= cx + 8; x++) { const nx = (x - cx) / 8, ny = (y - 23) / 14; if (nx * nx + ny * ny > 1) continue; P.px(x, y, tone(C.tortilla, 0.66 - nx * 0.2 + (hash(x, y, 111) - 0.5) * 0.2, x, y)); }
-    pieces(P, cx, 12, 6, 2.6, [[C.farssas, 5, 2], [C.gron, 3, 2], [C.tomat, 3, 2], [C.ost, 4, 1]], 112 + dx);
-  } },
-  kottbullar: (P) => { plate(P, 24, 20, 19, 9); for (let i = 0; i < 6; i++) blob(P, 14 + (i % 3) * 5, 16 + (i >> 1 & 1) * 3 + (i > 2 ? 2 : 0), 2.6, 2.3, C.kottbulle, 121 + i, 0.08); for (let i = 0; i < 3; i++) blob(P, 30 + i * 3, 18 + (i & 1) * 2, 3.2, 2.6, C.potatis, 124 + i, 0.06, 0.66); blob(P, 23, 23, 3, 1.4, C.hallon, 127, 0.05); P.px(31, 15, C.gron[3]); P.px(32, 15, C.gron[2]); },
-  chili: (P) => { bowl(P, 24, 15, 15, 6, 8, [0x5a3a2a, 0x8a5a40, 0xb07a5a, 0xd09a78, 0xecc4a8], C.chili, 131); pieces(P, 24, 14, 11, 4, [[C.bonor, 9, 2], [C.farssas, 6, 1]], 132); blob(P, 27, 12.5, 3.2, 1.6, C.kram, 133, 0.02, 0.85); P.px(26, 11, C.gron[3]); P.px(27, 11, C.gron[2]); },
-  bonchili: (P) => { bowl(P, 24, 15, 15, 6, 8, [0x2a4a3a, 0x3a6a52, 0x5a8a6a, 0x7aac8a, 0xa8d4b4], C.chili, 141); pieces(P, 24, 14, 11, 4, [[C.bonor, 12, 2], [C.paprikaG, 3, 2], [C.paprikaR, 2, 2]], 142); },
-  kycklingris: (P) => { plate(P, 24, 20, 19, 9); blob(P, 17, 19, 8, 4.6, C.ris, 151, 0.18, 0.7); strossel(P, 17, 19, 6, 3, C.ris[1], 10, 152); for (let i = 0; i < 4; i++) blob(P, 27 + (i % 2) * 5, 16 + (i >> 1) * 4, 3.4, 2.2, C.kyckling, 153 + i, 0.1); pieces(P, 30, 18, 6, 3, [[C.paprikaR, 3, 2], [C.paprikaG, 2, 2]], 157); },
-  ugnskyckling: (P) => { plate(P, 24, 20, 19, 9); blob(P, 19, 16, 8, 5, C.kyckling, 161, 0.15, 0.55); P.hl(15, 14, 5, C.kyckling[4]); blob(P, 24, 15, 2, 1.4, C.skorpa, 162, 0.1); for (let i = 0; i < 4; i++) { const x = 29 + (i % 2) * 5, y = 17 + (i >> 1) * 4; blob(P, x, y, 3.4, 2, C.skorpa, 163 + i, 0.1, 0.6); } blob(P, 12, 21, 2.6, 2, C.citron, 167, 0.05, 0.7); P.px(12, 21, C.citron[4]); P.px(16, 12, C.gron[2]); P.px(17, 12, C.gron[3]); },
-  kycklingwrap: (P) => { // två wraphalvor: rullen bakåt snett, snittytan med fyllningen mot oss
-    plate(P, 24, 21, 19, 8);
-    for (const [cx, cy, s] of [[16, 18, 1], [32, 19, -1]]) {
-      for (let k = 7; k >= 0; k--) blob(P, cx + s * k * 0.9, cy - k * 0.7, 5, 4.6, C.tortilla, cx + k, 0.1, 0.42 + k * 0.02);
-      blob(P, cx, cy, 5, 4.6, C.tortilla, cx + 9, 0.06, 0.7);
-      blob(P, cx, cy, 3.8, 3.4, C.kyckling, cx + 1, 0.15, 0.55);
-      pieces(P, cx, cy, 3, 2.6, [[C.tomat, 3, 1], [C.gron, 4, 1], [C.ost, 2, 1], [C.paprikaR, 1, 1]], cx + 2);
-      for (let a = 0; a < 26; a++) P.px(Math.round(cx + Math.cos(a / 4.1) * (1.4 + a * 0.1)), Math.round(cy + Math.sin(a / 4.1) * (1.2 + a * 0.09)), C.tortilla[3], 0.6);
-    }
-  },
-  hempizza: (P) => { // en hel pizza på träbricka, en bit utdragen
-    blob(P, 24, 18, 20, 9.6, [0x6a3a14, 0x8a5420, 0xa86e30, 0xc88a48, 0xe0aa68], 171, 0.1, 0.5);
-    blob(P, 24, 17, 17, 8, C.skorpa, 172, 0.1, 0.6); blob(P, 24, 17, 14.6, 6.6, C.tomat, 173, 0.14, 0.5);
-    for (let k = 0; k < 40; k++) { const a = hash(k, 1, 174) * 6.28, r = Math.sqrt(hash(k, 2, 174)); blob(P, 24 + Math.cos(a) * 12 * r, 17 + Math.sin(a) * 5.4 * r, 1.6, 1.1, C.ost, 175 + k, 0.05); }
-    pieces(P, 24, 17, 12, 5, [[C.champ, 7, 3], [C.gron, 4, 1]], 176);
-    for (const a of [0.5, 2.6, 4.4]) for (let r = 0; r < 14; r++) P.px(Math.round(24 + Math.cos(a) * r), Math.round(17 + Math.sin(a) * r * 0.46), C.tomat[0], 0.5);
-  },
-  fiskpotatis: (P) => { plate(P, 24, 20, 19, 9); blob(P, 19, 17.5, 9, 4.4, C.fisk, 181, 0.08, 0.6); blob(P, 18.5, 16.2, 7.6, 2.8, C.skorpa, 188, 0.25, 0.62); for (let x = 12; x < 27; x += 3) P.px(x, 15 + (x & 1), C.skorpa[4]); for (let i = 0; i < 3; i++) blob(P, 30 + i * 3, 18 + (i & 1) * 2, 3, 2.4, C.potatis, 182 + i, 0.06, 0.68); blob(P, 23, 22, 3, 1.8, C.citron, 186, 0.05, 0.7); P.px(23, 22, C.citron[4]); strossel(P, 31, 17, 4, 2, C.gron[2], 5, 187); },
-  svamprisotto: (P) => { bowl(P, 24, 15, 15, 6, 7, [0x5a5a5a, 0x8a8a8a, 0xb4b4b4, 0xd8d8d8, 0xf4f4f4], C.kram, 191); strossel(P, 24, 14, 11, 4, C.kram[1], 18, 192); pieces(P, 24, 14, 10, 3.6, [[C.champ, 7, 3]], 193); strossel(P, 24, 14, 9, 3, C.gron[2], 5, 194); },
-  wok: (P) => { bowl(P, 24, 15, 16, 6, 6, [0x1a1a1e, 0x2e2e34, 0x46464e, 0x62626c, 0x8a8a96], C.ris, 201); pieces(P, 24, 14, 12, 4, [[C.paprikaR, 4, 2], [C.paprikaG, 3, 2], [C.morot, 4, 2], [C.aubergine, 3, 2]], 202); P.hl(39, 11, 6, 0x2e2e34); P.hl(40, 10, 5, 0x46464e); },
-  guacamole: (P) => { bowl(P, 20, 14, 11, 5, 7, [0x8a4a1a, 0xb06a30, 0xd08a48, 0xe8b070, 0xf8d8a8], C.avokado, 211); pieces(P, 20, 13, 7, 2.6, [[C.tomat, 3, 1], [C.gron, 2, 1]], 212); for (let i = 0; i < 6; i++) { const x = 31 + (i % 3) * 5, y = 16 + Math.floor(i / 3) * 5; for (let j = 0; j < 5; j++) P.hl(x - j / 2, y + j, j + 1, tone(C.tortilla, 0.7 - j * 0.08, x, y + j)); } },
-  appelkaka: (P) => { // i en rund form, en klick vaniljsås
-    blob(P, 24, 18, 18, 8.4, [0xd8d0c8, 0xe8e2da, 0xf4f0ea, 0xfaf8f4, 0xffffff], 221, 0.04, 0.6);
-    blob(P, 24, 17, 15, 6.6, C.smula, 222, 0.3, 0.6);
-    pieces(P, 24, 17, 12, 5, [[C.applG, 5, 2], [C.smula, 8, 2]], 223);
-    blob(P, 30, 15, 4, 2, [0xd8b040, 0xf0cc58, 0xf8e080, 0xfff0b0, 0xfffbe0], 224, 0.03, 0.7);
-  },
-  tropisk: (P) => { bowl(P, 24, 15, 15, 6, 8, [0x2a7a6a, 0x3a9a88, 0x5abaa8, 0x8ad8c8, 0xc0f0e8], C.melon, 231); pieces(P, 24, 14, 12, 4.4, [[C.ananas, 5, 3], [C.melon, 4, 3], [C.kiwi, 4, 3], [C.granat, 6, 1]], 232); for (let k = 0; k < 4; k++) P.px(33 + k, 9 - k, C.gron[k & 1 ? 2 : 3]); },
-  _: (P) => { plate(P, 24, 20, 19, 9); blob(P, 24, 17, 11, 5, C.potatis, 999); },
-};
-// den rutiga duken (röd/vit) bakom rätten
-function cloth(P) {
-  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
-    const a = ((x >> 2) + (y >> 2)) & 1, bx = (x >> 2) & 1, by = (y >> 2) & 1;
-    const c = bx && by ? 0xc8484a : bx || by ? 0xe8a0a0 : 0xfaf2ea;
-    P.px(x, y, mul(c, 0.94 + hash(x, y, 7) * 0.06 + (a ? 0 : 0.02)));
+  return out.sort((p, q) => p[1] - q[1]);
+}
+// ett spagettibo: en kulle där trådarna ligger i en tvinnad spiral – ljus ovansida, mörk skåra under
+function nest(P, cx, cy, rx, ry, pal, seed, h = 3) {
+  const my = cy - h * 0.45, mry = ry + h * 0.45;
+  for (let y = Math.floor(my - mry); y <= Math.ceil(my + mry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
+    const a0 = Math.atan2((y + 0.5 - my) / mry, (x + 0.5 - cx) / rx), k = 1 + wob(a0, seed) * 0.05;
+    const nx = (x + 0.5 - cx) / rx / k, ny = (y + 0.5 - my) / mry / k, d = nx * nx + ny * ny;
+    if (d > 1) continue;
+    const r = Math.sqrt(d), a = Math.atan2(ny, nx);
+    const l = lit(nx, ny, 0.9);
+    const ph = r * 4.2 + a / 6.283 + Math.sin(a * 3 + seed) * 0.12 + (hash(x >> 1, y, seed) - 0.5) * 0.1;
+    const f = ph - Math.floor(ph);
+    let c;
+    if (f < 0.22) c = l > 0.25 ? pal[1] : mix(pal[1], pal[0], 0.55);              // skåran mellan trådarna
+    else if (f < 0.5) c = l > 0.5 ? pal[4] : l > 0.1 ? pal[3] : pal[2];         // trådens blanka ovansida
+    else c = tone(pal, 0.3 + 0.6 * Math.max(0, l), x, y);
+    P.px(x, y, c);
   }
 }
-const DISH = new Map(), FOOD = new Map();
+// en kapsel (klubba, filé, strimla): tjocklek r0 → r1 längs linjen, sedd snett uppifrån (sy)
+function capsule(P, x0, y0, r0, x1, y1, r1, pal, o = {}) {
+  const { seed = 0, sy = 0.72, spec = 0.93, rough = 0.08, flat = 1, gain = 0.8, lift = 0, rim = true } = o;
+  const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1, R = Math.max(r0, r1);
+  for (let y = Math.floor(Math.min(y0, y1) - R); y <= Math.ceil(Math.max(y0, y1) + R); y++) for (let x = Math.floor(Math.min(x0, x1) - R); x <= Math.ceil(Math.max(x0, x1) + R); x++) {
+    const px = x + 0.5, py = y + 0.5, t = clamp(((px - x0) * dx + (py - y0) * dy) / L2, 0, 1), r = r0 + (r1 - r0) * t;
+    const ex = (px - x0 - dx * t) / r, ey = (py - y0 - dy * t) / (r * sy), d = ex * ex + ey * ey;
+    if (d > 1) continue;
+    const l = lit(ex, ey, flat);
+    let v = 0.14 + gain * Math.max(0, l) + lift + (hash(x, y, seed) - 0.5) * rough;
+    if (rim && Math.sqrt(d) > 1 - 1 / Math.max(1.2, r * sy) && l < 0.3) v = Math.min(v, 0.12);
+    if (spec && l > spec) v = 1;
+    P.px(x, y, tone(pal, v, x, y));
+  }
+}
+// ris: en vit kulle med korn (korta streck med ljus ovansida)
+function rice(P, cx, cy, rx, ry, seed) {   // en vit kulle av korn: 3×2-korn i förskjutna rader, skåror emellan
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, d = nx * nx + ny * ny;
+    if (d > 1) continue;
+    const l = lit(nx, ny, 0.9), v = 0.3 + 0.62 * Math.max(0, l);
+    const row = y >> 1, gx = (x + (row & 1 ? 2 : 0) + Math.floor(hash(row, 0, seed) * 3)) % 3;
+    const gap = (y & 1) && gx === 2;
+    P.px(x, y, gap ? (l > 0.3 ? C.ris[0] : mix(C.ris[0], PURP, 0.3)) : tone(C.ris, gx === 0 && !(y & 1) ? v + 0.2 : v, x, y));
+  }
+}
+// citronskiva (ovanifrån): skal, vit hinna, fruktkött med klyftor
+function slice(P, cx, cy, rx, ry, rind, pith, flesh, o = {}) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, s = Math.hypot(nx, ny);
+    if (s > 1) continue;
+    let c;
+    if (s > 0.8) c = tone(rind, 0.6 - nx * 0.3 - ny * 0.3, x, y);
+    else if (s > 0.62) c = pith[3];
+    else if (o.seeds && s > 0.25 && s < 0.5 && (x + y * 2) % 3 === 0) c = o.seeds;
+    else if (o.core && s < 0.22) c = o.core;
+    else c = tone(flesh, 0.62 - nx * 0.2 - ny * 0.2 + ((Math.round(Math.atan2(ny, nx) * 1.9) & 1) ? 0.12 : -0.05), x, y);
+    P.px(x, y, c);
+  }
+}
+const lemonSlice = (P, cx, cy, rx = 3.2, ry = 2.2) => slice(P, cx, cy, rx, ry, C.citron, C.pith, C.citron);
+const kiwiSlice = (P, cx, cy, rx = 2.6, ry = 1.9) => slice(P, cx, cy, rx, ry, R5(0x7a5a2a), [0, 0, 0, C.kiwi[3]], C.kiwi, { seeds: 0x2a2018, core: C.kiwi[4] });
+
+// ================= rätterna =================
+// var och en målar på ett genomskinligt lager (DW × DH): kärlet, sedan maten i lager.
+// Returnerar ångans startpunkter [[x, y, höjd], …] för varma rätter.
+const DISHES = {
+  fruktsallad(P) {   // vit skål med röd rand, äppelklyftor, bananskivor och apelsinbitar
+    const S = bowl(P, 24, 15, 16, 5.6, 12, PLATE, { inner: PLATE, band: [0.16, 0.42, R5(0xd8343a)], lift: 0.2 });
+    surface(P, S, C.apels, { base: 0.62, seed: 11 });
+    const bit = (F, X, Y, k) => {
+      if (k % 3 === 0) spr(F, X - 3, Y - 2, ['.RRRr.', 'RRrrrr', 'ffffee', '.feed.'], { R: C.appel[3], r: C.appel[2], f: C.applK[4], e: C.applK[2], d: C.applK[1] }, k & 1);   // äppelklyfta: rött skal
+      else if (k % 3 === 1) spr(F, X - 2, Y - 2, ['.bbb.', 'bBBBb', 'bBdBb', '.bbc.'], { b: C.banan[2], B: C.banan[4], d: 0xb89a58, c: C.banan[1] });   // bananskiva
+      else spr(F, X - 3, Y - 2, ['.oooo.', 'oOOOOo', 'ooOoo.', '.rrr..'], { o: C.apels[2], O: C.apels[3], r: C.apels[1] }, k & 1);   // apelsinbit
+    };
+    for (const [x, y, k] of spots(24, 13.4, 11.5, 3.2, 12, 12, 3.2)) layer(P, (F) => bit(F, Math.round(x), Math.round(y), k), { shade: 0.2 });
+    layer(P, (F) => spr(F, 25, 6, ['..34', '.232', '122.', '.1..'], pm(C.mynta)));
+  },
+  omelett(P) {   // en fyllig, gyllene omelett (vikt till en mandelform) med ost som rinner ut ur skarven
+    plate(P);
+    const cx = 22.5, cy = 18.6, ang = -0.13, ca = Math.cos(ang), sa = Math.sin(ang), Lh = 14.5, Wd = 6.2;
+    layer(P, (F) => {
+      for (let y = 8; y < 30; y++) for (let x = 4; x < 42; x++) {
+        const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / 0.78, u = (dx * ca + dy * sa) / Lh, w = -dx * sa + dy * ca;
+        if (Math.abs(u) >= 1) continue;
+        const W = Wd * Math.pow(1 - u * u, 0.55);
+        if (Math.abs(w) > W) continue;
+        const na = u * 0.5, nw = w / W, nx = na * ca - nw * sa * 0.9, ny = na * sa + nw * ca * 0.9;
+        let v = 0.14 + 0.84 * Math.max(0, lit(nx, ny, 1.15)) + (hash(x, y, 21) - 0.5) * 0.08;
+        let c = tone(C.agg, v, x, y);
+        if (nw > 0.15 && vnoise(x * 0.7, y * 0.9, 22) > 0.64) c = tone(C.stekt, v + 0.2, x, y);   // stekytan
+        if (Math.abs(nw + 0.3) < 0.16 && Math.abs(u) < 0.8) c = u > 0.1 ? C.ost[4] : C.agg[1];   // skarven – osten tittar ut till höger
+        F.px(x, y, c);
+      }
+      for (const [x, y, h] of [[30, 17, 3], [33, 17, 2], [27, 18, 2]]) for (let j = 0; j < h; j++) { F.px(x, y + j, j === h - 1 ? C.ost[2] : C.ost[4]); F.px(x + 1, y + j, C.ost[3]); }   // osten rinner
+    });
+    layer(P, (F) => {   // körsbärstomater och gräslök
+      for (const [x, y] of [[37, 22], [33, 24], [9, 21]]) { lump(F, x, y, 2.6, 2.2, C.tomat, { seed: x, spec: 0.86 }); F.px(x, y - 2, C.basil[3]); F.px(x + 1, y - 2, C.basil[2]); }
+    });
+    layer(P, (F) => { for (const [x, y] of [[14, 17], [18, 16], [22, 15], [17, 20], [21, 19], [25, 17], [13, 20], [24, 21]]) { F.px(x, y, C.basil[3]); F.px(x + 1, y, C.basil[1]); } }, { contour: false, shade: 0 });
+    return [[17, 11, 9], [27, 10, 8]];
+  },
+  ostmacka(P) {   // två tjocka skivor limpa på en skärbräda: smör, ost och paprika
+    const B = R5(0xc89058);
+    for (let y = 13; y <= 29; y++) for (let x = 5; x <= 43; x++) {   // skärbrädan: ovansida + framkant
+      const corner = (x < 7 || x > 41) && (y < 15 || y > 25);
+      if (corner && ((x - (x < 7 ? 7 : 41)) ** 2 + (y - (y < 15 ? 15 : 25)) ** 2 > 4)) continue;
+      const front = y > 26;
+      const v = front ? 0.28 - (x - 24) * 0.006 : 0.6 - (x - 24) * 0.008 - (y - 19) * 0.02 + Math.sin(y * 2.1 + Math.sin(x * 0.2) * 1.4) * 0.07 + (y === 13 ? 0.3 : 0);
+      P.px(x, y, tone(B, v, x, y));
+    }
+    FEET.push([26, 28, 21, 3.4]);
+    const macka = (ox, oy, seed) => {
+      const sh = (y) => (y - oy) * 0.35;   // skivan ligger lite snett
+      layer(P, (F) => {   // brödskivan: skorpa runtom, limpans mjuka inkråm, tjocklek framtill
+        for (let y = oy; y < oy + 11; y++) for (let x = ox; x < ox + 16; x++) {
+          const lx = x - ox - sh(y), ly = y - oy;
+          if (lx < 0 || lx >= 13 || ((lx < 1 || lx > 11.5) && (ly < 1 || ly > 8.5))) continue;
+          const edge = lx < 1.2 || lx > 11.6 || ly < 1 || ly > 8;
+          F.px(x, y, ly > 8.5 ? tone(C.skorpa, 0.42 - lx * 0.02, x, y) : edge ? tone(C.skorpa, (ly < 1 || lx < 1.2 ? 0.9 : 0.5) - lx * 0.02, x, y) : tone(C.limpa, 0.74 - lx * 0.02 - ly * 0.03 + (hash(x, y, seed) - 0.5) * 0.35, x, y));
+        }
+      });
+      layer(P, (F) => {   // osten: en stor skiva som hänger över kanten fram, ett par hål
+        for (let y = oy + 1; y < oy + 10; y++) for (let x = ox; x < ox + 16; x++) {
+          const lx = x - ox - sh(y) - 1, ly = y - oy - 1;
+          if (lx < 0 || lx >= 11 || ly < 0 || ly > (lx > 3 && lx < 8 ? 8 : 7)) continue;
+          F.px(x, y, ly > (lx > 3 && lx < 8 ? 7 : 6) ? C.ost[1] : tone(C.ost, 0.78 - lx * 0.025 - ly * 0.035 + (lx < 1 || ly < 1 ? 0.25 : 0), x, y));
+        }
+        F.px(ox + 6, oy + 3, C.ost[1]); F.px(ox + 7, oy + 3, C.ost[2]); F.px(ox + 10, oy + 6, C.ost[1]);
+      }, { shade: 0.45 });
+      layer(P, (F) => {   // paprikaringar: en röd och en grön
+        spr(F, ox + 3, oy + 2, ['.344.', '3...2', '.221.'], pm(C.paprikaR));
+        spr(F, ox + 8, oy + 5, ['.34.', '3..2', '.12.'], pm(C.paprikaG));
+      });
+    };
+    macka(6, 11, 31); macka(22, 15, 33);
+  },
+  pannkakor(P) {   // en trave tunna pannkakor, vispgrädde, hallon och blåbär, sylt som rinner
+    plate(P);
+    layer(P, (F) => {
+      for (let i = 0; i < 7; i++) {
+        const cy = 22 - i * 1.6, rx = 13.6 - (i & 1) * 0.4, ox = 24 + (i & 1 ? 0.5 : 0);
+        for (let y = Math.floor(cy - 5.4); y <= Math.ceil(cy + 5.4); y++) for (let x = Math.floor(ox - rx - 1); x <= Math.ceil(ox + rx + 1); x++) {
+          const nx = (x + 0.5 - ox) / rx, ny = (y + 0.5 - cy) / 5.2, a = Math.atan2(ny, nx), k = 1 + wob(a, i * 3) * 0.025, d = (nx * nx + ny * ny) / (k * k);
+          if (d > 1) continue;
+          const edge = Math.sqrt(d) > 0.86 && ny > -0.2;
+          const top = i === 6;
+          const v = edge ? 0.25 - nx * 0.1 : top ? 0.66 - nx * 0.12 - ny * 0.15 : 0.5;
+          F.px(x, y, top && vnoise(x * 0.6, y, 41) > 0.68 ? tone(C.pannS, 0.6, x, y) : tone(edge ? C.pannS : C.pann, v, x, y));
+        }
+      }
+    });
+    layer(P, (F) => {   // grädde och sylt
+      lump(F, 23, 11, 5.5, 2.6, C.gradde, { seed: 42, spec: 0.85, wobble: 0.12 });
+      lump(F, 22, 9, 3, 1.6, C.gradde, { seed: 43, spec: 0.8 });
+      for (const [x, h] of [[31, 6], [33, 4], [15, 3]]) for (let j = 0; j < h; j++) { F.px(x, 13 + j, j === h - 1 ? C.sylt[1] : C.sylt[2]); if (j < 2) F.px(x + 1, 13 + j, C.sylt[3]); }
+      lump(F, 31, 13, 3, 1.4, C.sylt, { seed: 44, spec: 0.8 });
+    });
+    layer(P, (F) => {
+      for (const [x, y] of [[19, 11], [27, 10], [25, 13], [16, 13]]) lump(F, x, y, 1.9, 1.6, C.hallon, { seed: x, spec: 0.85 });
+      for (const [x, y] of [[22, 13], [29, 12], [20, 9], [17, 11]]) { F.px(x, y, C.bla[2]); F.px(x + 1, y, C.bla[1]); F.px(x, y - 1, C.bla[3]); F.px(x + 1, y + 1, C.bla[0]); F.px(x, y + 1, C.bla[1]); }
+      spr(F, 24, 6, ['.34', '23.'], pm(C.mynta));
+    });
+    return [[11, 13, 8]];
+  },
+  grot(P) {   // blå skål, krämig gröt, rivet äpple, kanel och en äppelklyfta – skeden i
+    const S = bowl(P, 23, 15, 16, 5.6, 12, R5(0x4a74c0), { inner: R5(0xeae6f0) });
+    surface(P, S, C.grot, { seed: 51, tex: (x, y) => (vnoise(x * 0.7, y * 1.2, 52) - 0.5) * 0.5 });
+    layer(P, (F) => {
+      for (let k = 0; k < 14; k++) { const x = Math.round(25 + (hash(k, 1, 53) - 0.5) * 9), y = Math.round(14 + (hash(k, 2, 53) - 0.5) * 4); F.px(x, y, C.applK[k & 1 ? 3 : 2]); F.px(x + 1, y, C.applK[1]); }   // rivet äpple
+      spr(F, 15, 12, ['.RRr', 'Rfff', '.ffe'], { R: C.appel[2], r: C.appel[1], f: C.applK[3], e: C.applK[1] });
+      spr(F, 19, 14, ['RRr.', 'fffe'], { R: C.appel[3], r: C.appel[1], f: C.applK[3], e: C.applK[1] });
+    });
+    sprinkle(P, 25, 14.5, 6, 2.4, [C.kanel, mix(C.kanel, PURP, 0.3)], 11, 54);
+    layer(P, (F) => {   // skeden: skaft snett upp åt höger
+      for (let i = 0; i < 13; i++) { const x = 30 + i, y = Math.round(14 - i * 0.75); F.px(x, y, i < 9 ? 0xb4b8c8 : 0xc8ccd8); F.px(x, y + 1, 0x6a6e86); F.px(x, y - 1, i > 2 ? 0xf0f2f8 : 0xdadeea); }
+    });
+    return [[18, 10, 9]];
+  },
+  smoothie(P) {   // ett högt glas: lila bärsmoothie, skum, sugrör, hallon och bananskiva på kanten
+    const cx = 22.5, top = 6, bot = 28;
+    const hw = (y) => 7 - (y - top) * 0.07;
+    for (let y = top; y <= bot + 1; y++) for (let x = Math.floor(cx - 8); x <= Math.ceil(cx + 8); x++) {
+      const w = hw(y), dx = x + 0.5 - cx;
+      if (Math.abs(dx) > w) continue;
+      if (y > bot - 1 && (dx / w) ** 2 + ((y - bot + 1) / 2) ** 2 > 1) continue;
+      const nx = dx / w;
+      let c;
+      if (Math.abs(dx) > w - 1) c = nx < 0 ? 0xeef8fc : 0x8eaec4;                                  // glasets kant
+      else if (y >= bot - 2) c = tone([0x9ab8cc, 0xbcd6e4, 0xd8ecf4, 0xeef8fc, 0xffffff], 0.6 - nx * 0.4, x, y);   // tjock glasbotten
+      else if (y > top + 3) c = tone(C.smoothie, 0.62 - nx * 0.34 + (y - top) * 0.004 + (hash(x, y, 61) - 0.5) * 0.08, x, y);
+      else c = 0xe4f2f8;
+      P.px(x, y, c);
+      if (y > top + 3 && y < bot - 2 && (Math.round(dx + w) === 2 || (Math.round(dx + w) === 3 && y < top + 12))) P.px(x, y, 0xffffff, 0.6);   // blänket
+      if (y > top + 5 && y < bot - 4 && Math.round(w - dx) === 2) P.px(x, y, 0xffffff, 0.25);
+    }
+    for (let x = Math.floor(cx - 7); x <= Math.ceil(cx + 7); x++) {   // skummet överst och glaskanten
+      const nx = (x + 0.5 - cx) / 6.9; if (Math.abs(nx) > 1) continue;
+      const e = Math.sqrt(1 - nx * nx) * 1.5;
+      P.px(x, Math.round(top + 3 - e), C.smoothie[4]); P.px(x, Math.round(top + 3 + e * 0.6), C.smoothie[3]); P.px(x, Math.round(top + 3), C.smoothie[4]);
+      P.px(x, Math.round(top - e * 0.7 + 1), 0xf4fbff);
+    }
+    for (let k = 0; k < 13; k++) { const x = 25 + Math.round(k * 0.55), y = top + 4 - k; P.px(x, y, (k >> 1) & 1 ? 0xf0507a : 0xfff6f4); P.px(x + 1, y, (k >> 1) & 1 ? 0xb02a58 : 0xd8c8d0); }   // sugröret
+    layer(P, (F) => {
+      lump(F, 17, top + 1, 2.4, 2.2, C.hallon, { seed: 63, spec: 0.85 }); F.px(16, top + 2, C.hallon[4]); F.px(18, top + 2, C.hallon[1]);
+      spr(F, 15, top - 3, ['.34', '232'], pm(C.mynta));
+      spr(F, 27, top - 1, ['.ee.', 'eBBe', 'ebbe', '.dd.'], { e: C.banan[2], B: C.banan[4], b: C.banan[3], d: C.banan[1] });
+    });
+    layer(P, (F) => {   // bär på duken bredvid glaset
+      for (const [x, y] of [[35, 26], [38, 27], [33, 28]]) { lump(F, x, y, 1.8, 1.6, C.bla, { seed: x, spec: 0.8 }); }
+      lump(F, 40, 25, 2, 1.8, C.hallon, { seed: 64, spec: 0.85 });
+    });
+    FEET.push([cx + 2, bot + 1.5, 8.5, 2.2]);
+  },
+  pastapomodoro(P) {   // spagetti med blank, klarröd tomatsås, riven ost och ett basilikablad
+    plate(P);
+    layer(P, (F) => nest(F, 24, 20, 13, 5.8, C.pasta, 71, 3));
+    layer(P, (F) => {
+      lump(F, 24, 15.5, 8, 3.5, C.tomat, { seed: 72, wobble: 0.16, spec: 0.86, flat: 1.2, lift: 0.22, gain: 0.66, rim: false });
+      sprinkle(F, 24, 15.5, 5.5, 2.2, [C.tomat[3], 0xf0d0a0], 6, 76);   // tomatbitar och lök
+    });
+    layer(P, (F) => { sprinkle(F, 24, 15, 6, 2.6, C.parm.slice(2), 12, 73); basil(F, 25, 11); spr(F, 21, 12, ['.3', '21'], pm(C.basil)); });
+    return [[16, 11, 9], [32, 12, 8]];
+  },
+  potatissoppa(P) {   // röd skål, len gul soppa med en gräddsnurra, gräslök och krutonger
+    const S = bowl(P, 24, 15, 16, 5.6, 12, R5(0xc23a2a), { inner: R5(0xf0e2d0) });
+    surface(P, S, C.soppa, { seed: 101, rough: 0.03, base: 0.6 });
+    for (let i = 0; i < 56; i++) { const a = 3 + i * 0.16, r = 0.5 + a * 0.5, x = Math.round(23 + Math.cos(a) * r * 1.7), y = Math.round(15 + Math.sin(a) * r * 0.5); P.px(x, y, Math.sin(a) < 0 ? C.kram[4] : C.kram[3]); }   // gräddsnurran: en tunn spiral
+    layer(P, (F) => { for (const [x, y] of [[16, 14], [30, 15], [27, 13]]) kub(F, x, y, C.krutong); });
+    for (const [x, y] of [[17, 13], [29, 14], [21, 17], [26, 16], [31, 16]]) { P.px(x, y, C.dill[3]); P.px(x + 1, y, C.dill[1]); }
+    sprinkle(P, 24, 15, 8, 2.4, [PEPPAR], 3, 104);
+    return [[17, 11, 10], [28, 10, 9]];
+  },
+  tacos(P) {   // tre hårda tacoskal: köttfärs, sallad, tomat och riven ost
+    plate(P);
+    const taco = (tx, ty, seed) => {
+      const R = 6.4, top = ty - R;
+      layer(P, (F) => {   // det bakre skalet: en båge som syns ovanför fyllningen
+        for (let x = tx - R; x <= tx + R; x++) { const nx = (x + 0.5 - tx) / R, y = Math.round(top - 2.6 * Math.sqrt(Math.max(0, 1 - nx * nx))); F.px(x, y, C.taco[3]); F.px(x, y + 1, C.taco[1]); }
+      }, { shade: 0 });
+      layer(P, (F) => {   // fyllningen: köttfärs i botten, sallad, tomat och riven ost som väller upp
+        capsule(F, tx - 4.4, top - 0.6, 1.8, tx + 4.4, top - 0.6, 1.8, C.mince, { seed, rough: 0.4, spec: 0 });
+        for (let x = tx - 5; x <= tx + 5; x++) { const y = top - 2 - ((x + seed) % 3 === 0 ? 1 : 0); F.px(x, y, C.sallad[3]); F.px(x, y + 1, C.sallad[2]); if ((x + seed) % 3 === 0) F.px(x, y - 1, C.sallad[4]); }
+        for (const dx of [-3, 1, 4]) { F.px(tx + dx, top - 2, C.tomat[2]); F.px(tx + dx + 1, top - 2, C.tomat[1]); F.px(tx + dx, top - 3, C.tomat[3]); }
+        for (const dx of [-4, -1, 2, 3]) { F.px(tx + dx, top - 3 - (dx & 1), C.ost[4]); F.px(tx + dx + 1, top - 3, C.ost[2]); }
+      }, { shade: 0 });
+      layer(P, (F) => {   // det främre skalet: en halvcirkel med rostade fläckar och en ljus kant
+        for (let y = Math.floor(top); y <= ty; y++) for (let x = Math.floor(tx - R); x <= Math.ceil(tx + R); x++) {
+          const nx = (x + 0.5 - tx) / R, ny = (y + 0.5 - top) / R;
+          if (nx * nx + ny * ny > 1) continue;
+          let v = 0.16 + 0.8 * Math.max(0, lit(nx * 0.9, ny * 0.7 - 0.3)) + (hash(x, y, seed) - 0.5) * 0.12;
+          if (vnoise(x * 0.8, y * 0.8, seed) > 0.7) v -= 0.22;
+          if (y === Math.floor(top)) v = 1;
+          F.px(x, y, tone(C.taco, v, x, y));
+        }
+      });
+    };
+    taco(14, 22, 111); taco(33, 22, 113); taco(24, 27, 112);
+    layer(P, (F) => spr(F, 38, 24, ['.ggg.', 'gGGGg', 'wwfww'], { g: C.lime[1], G: C.lime[2], w: C.lime[4], f: C.lime[3] }));
+  },
+  kottbullar(P) {   // köttbullar i gräddsås, kokt potatis med dill och lingon
+    plate(P);
+    layer(P, (F) => lump(F, 17, 20, 9, 4.6, C.gradd, { seed: 120, flat: 2, spec: 0.9, wobble: 0.1, rim: false }), { shade: 0.15 });
+    for (const [x, y] of [[14, 17], [19, 16.5], [24, 17.5], [11.5, 20.5], [16.5, 20], [21.5, 21], [14, 23.5], [19, 24]]) layer(P, (F) => lump(F, x, y, 2.6, 2.2, C.bulle, { seed: 121 + x * y, spec: 0.8, rough: 0.12, lift: 0.06 }), { shade: 0.4 });
+    for (const [x, y] of [[31, 16], [36, 18], [30, 21]]) layer(P, (F) => lump(F, x, y, 3.8, 2.7, C.potatis, { seed: x, spec: 0.88, flat: 1.1, lift: 0.16, gain: 0.7 }));
+    layer(P, (F) => {
+      for (const [x, y] of [[30, 15], [35, 17], [31, 20]]) { F.px(x, y, C.dill[3]); F.px(x + 1, y, C.dill[2]); }
+      for (const [x, y] of spots(25, 24, 3.2, 1.4, 10, 127)) { const X = Math.round(x), Y = Math.round(y); F.px(X, Y, C.lingon[2]); F.px(X + 1, Y, C.lingon[1]); F.px(X, Y - 1, C.lingon[4]); }
+    });
+    return [[14, 12, 9], [32, 11, 7]];
+  },
+  kottfarssas(P) {   // spagetti med mörk, bitig köttfärssås, parmesan och basilika
+    plate(P);
+    layer(P, (F) => nest(F, 24, 20, 13, 5.8, C.pasta, 81, 3));
+    layer(P, (F) => {
+      lump(F, 24, 15.8, 9.2, 3.8, C.ragu, { seed: 82, wobble: 0.26, spec: 0, flat: 1.6, rough: 0.55, lift: 0.14, gain: 0.6, rim: false });
+      for (const [x, y] of [[20, 14], [27, 15], [23, 17]]) { F.px(x, y, C.ragu[4]); F.px(x + 1, y, C.ragu[3]); }   // blanka fläckar
+      for (const [x, y, k] of spots(24, 15.2, 6.5, 2.6, 14, 83, 0.6)) { const X = Math.round(x), Y = Math.round(y); F.px(X, Y, C.mince[k & 1 ? 1 : 2]); F.px(X + 1, Y, C.mince[0]); if (k % 3 === 0) F.px(X, Y - 1, C.mince[3]); }
+    });
+    layer(P, (F) => { sprinkle(F, 24, 15, 6, 2.4, C.parm.slice(2), 10, 84); basil(F, 27, 11); });
+    return [[16, 11, 9], [32, 12, 8]];
+  },
+  chili(P) {   // lerskål med chili con carne: bönor och färs, gräddfil, koriander – och en chilifrukt
+    const S = bowl(P, 22, 15, 15.5, 5.4, 12, R5(0xb05a30), { inner: R5(0x8a4a2a) });
+    surface(P, S, C.chili, { seed: 131, rough: 0.25 });
+    layer(P, (F) => {
+      for (const [x, y, k] of spots(22, 14.6, 11, 3, 18, 132, 0.8)) { const X = Math.round(x), Y = Math.round(y); if (k % 3) bona(F, X, Y, C.bonaR, k & 1); else { F.px(X, Y, C.mince[2]); F.px(X + 1, Y, C.mince[1]); F.px(X, Y - 1, C.mince[3]); } }
+    }, { contour: false, shade: 0.25 });
+    layer(P, (F) => { lump(F, 25, 12.6, 3.6, 1.9, C.kram, { seed: 133, spec: 0.85, wobble: 0.12 }); spr(F, 24, 10, ['.3.3', '2321'], pm(C.basil)); });
+    layer(P, (F) => {   // en röd chilifrukt på duken
+      for (let i = 0; i < 9; i++) { const x = 37 + i, y = Math.round(27 - Math.sin(i * 0.33) * 2.4); F.px(x, y, i > 6 ? C.paprikaR[1] : C.paprikaR[2]); F.px(x, y - 1, C.paprikaR[3]); if (i < 7) F.px(x, y + 1, C.paprikaR[1]); }
+      F.px(37, 27, C.paprikaR[1]); spr(F, 34, 24, ['3...', '22..', '.12.'], pm(C.paprikaG));
+    });
+    FEET.push([42, 28.5, 5, 1.2]);
+    return [[17, 10, 9], [27, 9, 8]];
+  },
+  kycklingris(P) {   // ris med persilja, stekt kyckling i blank sås med röd och grön paprika
+    plate(P);
+    layer(P, (F) => rice(F, 16, 19, 8.6, 4.8, 151));
+    layer(P, (F) => { for (const [x, y] of [[13, 16], [17, 18], [15, 20], [19, 15]]) { F.px(x, y, C.dill[3]); F.px(x + 1, y, C.dill[2]); F.px(x, y + 1, C.dill[1]); } }, { contour: false, shade: 0 });
+    for (const [x, y, k] of spots(30.5, 18.5, 6.6, 3.4, 7, 152, 1.6)) layer(P, (F) => {
+      const X = Math.round(x), Y = Math.round(y);
+      lump(F, X, Y, 3.2, 2.2, C.kyckling, { seed: 153 + k, spec: 0.84, flat: 1.2, lift: 0.06 });   // kycklingbit med stekrand
+      F.px(X - 1, Y, C.skinn[1]); F.px(X, Y, C.skinn[2]); F.px(X + 1, Y + 1, C.skinn[1]);
+    }, { shade: 0.3 });
+    for (const [x, y, k] of spots(30.5, 18, 6, 3, 4, 158, 2)) layer(P, (F) => spr(F, Math.round(x) - 2, Math.round(y), ['.344', '22..'], pm(k & 1 ? C.paprikaG : C.paprikaR), k & 2), { contour: 'soft', shade: 0.25 });   // paprikastrimlor
+    return [[14, 12, 8], [30, 11, 9]];
+  },
+  ugnskyckling(P) {   // gyllene kycklingklubba, potatisklyftor, citronklyfta, smör och timjan
+    plate(P);
+    layer(P, (F) => {   // klubban: benknopp längst ut, smalt skaft, tjock gyllene överdel
+      for (const [x, y] of [[9, 23], [10, 25]]) lump(F, x, y, 1.7, 1.5, C.kram, { seed: x, spec: 0.8, rim: false });
+      capsule(F, 11, 23.5, 1.4, 14, 22.5, 1.6, C.kram, { seed: 160, spec: 0, lift: 0.1 });
+      capsule(F, 15, 22, 2.4, 21, 18.2, 5.6, C.skinn, { seed: 161, spec: 0.9, rough: 0.22, sy: 0.78 });
+      for (const [x, y] of [[19, 16], [22, 19], [17, 20], [24, 17], [20, 21]]) { F.px(x, y, C.stekt[1]); F.px(x + 1, y, C.skinn[1]); }   // krispiga fläckar
+      for (const [x, y] of [[18, 15], [16, 17]]) F.px(x, y, C.skinn[4]);
+    });
+    for (const [x, y, f] of [[31, 15, 0], [37, 17, 1], [30, 20, 1], [36, 22, 0]]) layer(P, (F) => {   // potatisklyftor: halvmånar med gyllene skal
+      spr(F, x - 4, y - 2, ['..ssss..', '.sPPPPs.', 'sPpppppS', '.pppppS.'], { s: C.stekt[3], S: C.stekt[1], P: C.potatis[4], p: C.potatis[3] }, f);
+      F.px(x - 1 + f, y, C.dill[2]);
+    }, { shade: 0.3 });
+    layer(P, (F) => spr(F, 32, 18, ['44', '32'], pm(C.smor)), { shade: 0.2 });
+    layer(P, (F) => {   // citronklyfta och timjan
+      spr(F, 21, 23, ['..yyy..', '.yYYYy.', 'wwwwwww', '.fffff.'], { y: C.citron[1], Y: C.citron[3], w: C.pith[3], f: C.citron[3] });
+      spr(F, 13, 14, ['.3.3', '3231', '.1..'], pm(C.dill));
+    });
+    return [[16, 11, 9], [32, 11, 8]];
+  },
+  kycklingwrap(P) {   // två wraphalvor med grillränder: snittytan visar kyckling, tomat, sallad och ost
+    plate(P);
+    for (const [cx, cy, s] of [[17, 18, 1], [32, 20, -1]]) layer(P, (F) => {
+      for (let k = 8; k >= 1; k--) lump(F, cx + s * k * 0.9, cy - k * 0.6, 5.2, 4.6, C.tortilla, { seed: cx + k, spec: 0, flat: 0.9 });
+      for (let k = 2; k <= 8; k += 3) for (let j = -3; j <= 3; j++) F.px(Math.round(cx + s * (k * 0.9 + j * 0.3)), Math.round(cy - k * 0.6 - 3.2 + j * 0.2 + Math.abs(j) * 0.1), C.stekt[1]);   // grillränderna
+      lump(F, cx, cy, 5.2, 4.6, C.tortilla, { seed: cx + 9, spec: 0, flat: 1.6, lift: 0.1 });
+      lump(F, cx, cy, 4, 3.5, C.kyckling, { seed: cx + 1, spec: 0, flat: 1.4 });
+      for (const [x, y, k] of spots(cx, cy, 3.2, 2.6, 9, cx + 2)) F.px(Math.round(x), Math.round(y), [C.tomat[2], C.sallad[3], C.ost[3], C.kyckling[4]][k % 4]);
+      for (let a = 0; a < 22; a++) F.px(Math.round(cx + Math.cos(a / 3.4) * (0.8 + a * 0.15)), Math.round(cy + Math.sin(a / 3.4) * (0.7 + a * 0.13)), C.tortilla[3]);   // spiralen
+    });
+  },
+  carbonara(P) {   // krämig spagetti med knaprig bacon, äggula, svartpeppar och ost
+    plate(P);
+    layer(P, (F) => nest(F, 24, 20, 13.4, 6, C.carb, 91, 3.4));
+    for (const [x, y, k] of spots(24, 17.6, 10.5, 4.2, 11, 93, 2.6)) if (Math.hypot(x - 24, (y - 14.5) * 2) > 5) layer(P, (F) => bacon(F, Math.round(x) - 1, Math.round(y) - 1, k), { shade: 0.25 });
+    layer(P, (F) => {   // äggulan i en liten grop mitt i
+      lump(F, 24, 14.6, 3.4, 2.5, C.gula, { seed: 94, spec: 0.8, flat: 1.1, lift: 0.06 });
+    });
+    sprinkle(P, 24, 17.5, 10, 4, [PEPPAR, 0x4a3a3e], 16, 95);
+    layer(P, (F) => { for (const [x, y] of spots(24, 17.5, 9.5, 3.8, 7, 96)) { F.px(Math.round(x), Math.round(y), C.parm[4]); F.px(Math.round(x) + 1, Math.round(y), C.parm[2]); } }, { contour: false, shade: 0.2 });
+    return [[15, 11, 9], [32, 12, 8]];
+  },
+  bonchili(P) {   // grön skål: tomatröd bönchili med röda och vita bönor, paprika och koriander
+    const S = bowl(P, 24, 15, 16, 5.6, 12, R5(0x3a8a5a), { inner: R5(0xe6e0cc) });
+    surface(P, S, C.bchili, { seed: 141, rough: 0.2 });
+    layer(P, (F) => {
+      for (const [x, y, k] of spots(24, 14.6, 11.5, 3, 22, 142, 1)) {
+        const X = Math.round(x), Y = Math.round(y);
+        if (k % 4 === 3) kub(F, X, Y - 1, [C.paprikaY, C.paprikaG, C.paprikaR][k % 3]);
+        else bona(F, X, Y, k % 4 === 1 ? C.bonaV : C.bonaR, k & 1);
+      }
+    }, { contour: false, shade: 0.25 });
+    layer(P, (F) => { spr(F, 20, 11, ['.3.3', '2321', '.1..'], pm(C.basil)); spr(F, 29, 12, ['3.3', '232'], pm(C.basil)); });
+    return [[18, 10, 9], [28, 9, 8]];
+  },
+  hempizza(P) {   // hel pizza på träbricka: smält ost, tomatsås, champinjoner och basilika – en bit utdragen
+    board(P, 24, 20, 21, 9.4);
+    layer(P, (F) => {
+      const cx = 23, cy = 19, rx = 17.4, ry = 7.8;
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, s = Math.hypot(nx, ny);
+        if (s > 1) continue;
+        const a = Math.atan2(ny, nx);
+        let c;
+        if (s > 0.82) {   // kanten: en rundad, gyllene ring med brända prickar
+          const nr = clamp((s - 0.91) / 0.09, -1, 1);
+          let v = 0.16 + 0.82 * Math.max(0, lit(Math.cos(a) * nr * 0.85, Math.sin(a) * nr * 0.85)) + (hash(x, y, 171) - 0.5) * 0.12;
+          if (hash(x, y, 172) > 0.9) v -= 0.3;
+          c = tone(C.pizzakant, v, x, y);
+        } else {
+          const n = vnoise(x * 0.32, y * 0.55, 173);
+          if (n > 0.32) c = vnoise(x * 0.5, y * 0.9, 174) > 0.76 ? tone(C.stekt, 0.62, x, y) : tone(C.pizzaost, 0.45 + (n - 0.36) * 1.1 - nx * 0.1 - ny * 0.1, x, y);
+          else c = tone(C.tomat, 0.4 + n * 0.5 - nx * 0.1, x, y);
+          if (s > 0.76) c = tone(C.tomat, 0.3, x, y);   // såsen mot kanten
+        }
+        F.px(x, y, c);
+      }
+      for (const [x, y, k] of spots(cx, cy, 12, 4.8, 8, 175)) { svamp(F, Math.round(x) - 3, Math.round(y) - 2, k & 1); F.hl(Math.round(x) - 2, Math.round(y) + 2, 4, C.champ[1]); }
+      for (const [x, y, k] of spots(cx, cy, 11, 4.4, 4, 176)) basil(F, Math.round(x), Math.round(y) - 1, k & 1);
+      sprinkle(F, cx, cy, 12, 5, [0x4a7a2a, 0x5a3a20], 14, 177);
+      // skären + en bit som är utdragen mot oss
+      for (const ang of [-2.4, -1.2, 2.5]) for (let r = 0; r < 1; r += 0.06) F.px(Math.round(cx + Math.cos(ang) * r * rx), Math.round(cy + Math.sin(ang) * r * ry), C.tomat[0], 0.5);
+      const copy = new Uint8ClampedArray(F.d), inW = (x, y) => { const a = Math.atan2((y + 0.5 - cy) / ry, (x + 0.5 - cx) / rx); return a > 0.42 && a < 1.32; };
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) if (inW(x, y)) F.d[(y * DW + x) * 4 + 3] = 0;
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+        const i = (y * DW + x) * 4;
+        if (!inW(x, y) || !copy[i + 3]) continue;
+        const X = x + 3, Y = y + 1; if (X >= DW || Y >= DH) continue;
+        const j = (Y * DW + X) * 4; F.d[j] = copy[i]; F.d[j + 1] = copy[i + 1]; F.d[j + 2] = copy[i + 2]; F.d[j + 3] = 255;
+      }
+      for (const [x, y] of [[cx + 3, cy + 2], [cx + 4, cy + 2], [cx + 2, cy + 4], [cx + 3, cy + 4]]) F.px(Math.round(x), Math.round(y), C.pizzaost[3]);   // osttrådar
+    });
+    return [[16, 10, 8], [30, 10, 7]];
+  },
+  fiskpotatis(P) {   // ugnsbakad fiskfilé med citronskiva och dill i smör, kokt potatis bredvid
+    plate(P);
+    layer(P, (F) => lump(F, 20, 21.5, 10, 3.2, C.smor, { seed: 180, flat: 3, spec: 0.8, rim: false, wobble: 0.1, lift: 0.2 }), { shade: 0.1 });   // smält smör
+    layer(P, (F) => {   // filén: en tjock skiva – gyllene ugnsyta ovanpå, vit flagig sida fram, smalare mot stjärten
+      const ax = 9, ay = 17.5, bx = 30, by = 18.5, L = Math.hypot(bx - ax, by - ay);
+      const inside = (x, y) => { const px = x + 0.5 - ax, py = y + 0.5 - ay, u = (px * (bx - ax) + py * (by - ay)) / (L * L), w = (-px * (by - ay) + py * (bx - ax)) / L; if (u < 0 || u > 1) return null; const W = 3.6 * Math.sqrt(1 - (2 * u - 1) ** 2) * (1 - Math.max(0, u - 0.4) * 0.6) + 0.6; return Math.abs(w) <= W ? { u, n: w / W } : null; };
+      for (let y = 12; y < 26; y++) for (let x = 6; x < 33; x++) {
+        const t = inside(x, y), sd = !t && inside(x, y - 2);
+        if (sd) F.px(x, y, (x * 2 + y) % 5 === 0 ? C.fisk[1] : tone(C.fisk, 0.55 - (sd.u - 0.5) * 0.4, x, y));   // sidan med flagor
+        else if (t) {
+          let v = 0.5 + 0.4 * Math.max(0, lit(t.u * 2 - 1, t.n, 1.6)) + (hash(x, y, 181) - 0.5) * 0.1;
+          let c = vnoise(x * 0.5, y * 0.9, 182) > 0.45 ? tone(C.fiskyta, v, x, y) : tone(C.fisk, v + 0.1, x, y);
+          if ((x - Math.round(y * 1.5)) % 4 === 0 && t.n > -0.6) c = mul(c, 0.86);   // flaklinjer
+          F.px(x, y, c);
+        }
+      }
+    });
+    layer(P, (F) => { lemonSlice(F, 16, 16.5, 3.8, 2.6); spr(F, 21, 14, ['3.3.3', '23232', '.1.1.'], pm(C.dill)); });
+    for (const [x, y] of [[34, 16], [37, 20], [32, 21]]) layer(P, (F) => { lump(F, x, y, 3.4, 2.6, C.potatis, { seed: x + 182, spec: 0.88, flat: 1.1, lift: 0.16, gain: 0.7 }); F.px(x, y - 1, C.dill[2]); });
+    return [[15, 11, 8], [33, 11, 7]];
+  },
+  svamprisotto(P) {   // djup tallrik med krämig risotto, gyllene champinjoner, parmesanflagor och persilja
+    plate(P, 24, 20, 20, 9, { line: 0x3a8a5a, well: 0.52 });
+    layer(P, (F) => {   // krämigt ris: en låg kulle med korn
+      lump(F, 24, 19, 12.5, 5.4, C.risotto, { seed: 191, flat: 1.2, spec: 0, wobble: 0.08, rough: 0.1, gain: 0.5, lift: 0.18, rim: false });
+      for (let k = 0; k < 70; k++) { const a = hash(k, 1, 192) * 6.283, r = Math.sqrt(hash(k, 2, 192)) * 0.88, x = Math.round(24 + Math.cos(a) * 12 * r), y = Math.round(19 + Math.sin(a) * 5 * r), l = lit(Math.cos(a) * r, Math.sin(a) * r, 1.5); F.px(x, y, C.risotto[l > 0.6 ? 4 : 3]); F.px(x + 1, y + 1, C.risotto[l > 0.6 ? 2 : 1]); }
+    });
+    for (const [x, y, k] of spots(24, 18, 8, 2.8, 6, 193, 1.2)) layer(P, (F) => svamp(F, Math.round(x) - 3, Math.round(y) - 2, k & 1), { contour: 'soft', shade: 0.3 });
+    layer(P, (F) => { for (const [x, y] of spots(24, 18.5, 9.5, 3.8, 6, 194)) spr(F, Math.round(x), Math.round(y), ['443', '.32'], pm(C.parm)); });
+    layer(P, (F) => { for (const [x, y] of spots(24, 18.5, 10, 4, 9, 195)) { F.px(Math.round(x), Math.round(y), C.basil[3]); F.px(Math.round(x) + 1, Math.round(y), C.basil[2]); F.px(Math.round(x), Math.round(y) + 1, C.basil[1]); } }, { contour: false, shade: 0.2 });
+    return [[16, 11, 9], [31, 11, 8]];
+  },
+  wok(P) {   // svart wokpanna med skaft: paprika, morot och aubergine som knastrar på riset
+    const S = bowl(P, 21, 14, 16.5, 6, 9, [0x14121c, 0x24222e, 0x3a3848, 0x585668, 0x8a8898], { inner: C.wokin, foot: false, rimW: 0.9 });
+    layer(P, (F) => {   // skaftet: stål och sedan trä
+      for (let i = 0; i < 11; i++) { const x = 37 + i, y = Math.round(13 - i * 0.45); const wood = i > 4; F.px(x, y, wood ? 0x8a5a34 : 0x4a4858); F.px(x, y + 1, wood ? 0x5a3420 : 0x24222e); F.px(x, y - 1, wood ? 0xb07a48 : 0x6a687a); }
+    });
+    layer(P, (F) => {   // blank sås i botten, riset syns i kanten
+      surface(F, S, R5(0x8a4a1c), { seed: 200, rough: 0.2 });
+      for (let k = 0; k < 16; k++) { const a = hash(k, 1, 201) * 6.283, x = Math.round(S.x + Math.cos(a) * S.rx * 0.85), y = Math.round(S.y + Math.sin(a) * S.ry * 0.8); F.px(x, y, C.ris[4]); F.px(x + 1, y, C.ris[2]); }
+    }, { contour: false, shade: 0 });
+    for (const [x, y, k] of spots(S.x, S.y - 0.5, S.rx * 0.8, S.ry * 0.85, 17, 202, 2.2)) layer(P, (F) => {
+      const X = Math.round(x), Y = Math.round(y);
+      switch (k % 4) {
+        case 0: spr(F, X - 2, Y - 1, ['34444.', '.12221'], pm(k & 4 ? C.paprikaY : C.paprikaR), k & 1); break;   // paprikastrimla
+        case 1: slice(F, X, Y, 2.2, 1.6, C.morot, [0, 0, 0, C.morot[4]], C.morot); break;                         // morotsslant
+        case 2: spr(F, X - 1, Y - 1, ['ddd', 'fff', 'eee'], { d: C.aubergin[3], f: C.aubKott[4], e: C.aubKott[2] }); break;   // auberginetärning
+        default: spr(F, X - 2, Y - 1, ['.344.', '1222.'], pm(C.paprikaG), k & 1);
+      }
+    }, { shade: 0.3 });
+    sprinkle(P, 21, 13, 10, 3, [0xfff4d8, 0xf0e0b8], 12, 203);   // sesamfrön
+    return [[14, 9, 8], [22, 7, 7], [29, 9, 7]];
+  },
+  guacamole(P) {   // lerskål med grov guacamole, tomat, rödlök och limeklyfta – tortillachips bredvid
+    layer(P, (F) => {   // chipsen bakom skålen
+      for (const [pts, s] of [[[[30, 13], [44, 12], [38, 22]], 211], [[[33, 18], [46, 20], [36, 27]], 212], [[[26, 22], [38, 21], [33, 30]], 213]]) tri(F, pts, C.chips, s);
+    });
+    const S = bowl(P, 18, 15, 13, 5, 11, R5(0xc06a34), { inner: R5(0x9a5a30) });
+    surface(P, S, C.guac, { seed: 214, rough: 0.2, tex: (x, y) => (vnoise(x * 0.8, y * 1.3, 215) - 0.5) * 0.7 });
+    layer(P, (F) => {
+      for (const [x, y, k] of spots(S.x, S.y, S.rx * 0.8, S.ry * 0.8, 12, 216, 0.5)) { const X = Math.round(x), Y = Math.round(y); if (k % 3 === 0) { F.px(X, Y, C.tomat[2]); F.px(X + 1, Y, C.tomat[1]); F.px(X, Y - 1, C.tomat[3]); } else if (k % 3 === 1) { F.px(X, Y, C.rodlok[3]); F.px(X + 1, Y, C.rodlok[2]); } else F.px(X, Y, C.basil[3]); }
+    }, { contour: false, shade: 0 });
+    layer(P, (F) => { tri(F, [[20, 7], [27, 11], [21, 14]], C.chips, 217, 0.7); spr(F, 6, 10, ['.ggg.', 'gGGGg', 'wwfww'], { g: C.lime[1], G: C.lime[2], w: C.lime[4], f: C.lime[3] }); });
+    layer(P, (F) => tri(F, [[34, 23], [45, 25], [38, 31]], C.chips, 218, 0.75));
+    FEET.push([40, 28, 7, 2.5]);
+  },
+  appelkaka(P) {   // röd pajform: gyllene smultäcke över äppelklyftor – vaniljsåsen i en kanna bredvid
+    const S = bowl(P, 19, 17, 16.5, 7.4, 5, R5(0xb83a2c), { inner: C.smula, rimW: 0.86, fluted: true, foot: false });
+    layer(P, (F) => {   // smultäcket: knöliga, gyllene smulor med skuggor emellan
+      for (let y = Math.floor(S.y - S.ry - 1); y <= Math.ceil(S.y + S.ry); y++) for (let x = Math.floor(S.x - S.rx); x <= Math.ceil(S.x + S.rx); x++) {
+        const nx = (x + 0.5 - S.x) / S.rx, ny = (y + 0.5 - S.y) / S.ry;
+        if (nx * nx + ny * ny > 1) continue;
+        const n = vnoise(x * 0.55, y * 0.9, 221), l = lit(nx * 0.6, ny * 0.6, 1);
+        F.px(x, y, n > 0.42 ? tone(C.smula, 0.36 + (n - 0.42) * 1.3 + 0.4 * l, x, y) : tone(C.smula, 0.12 + n * 0.3, x, y));
+      }
+      sprinkle(F, S.x, S.y, S.rx * 0.9, S.ry * 0.85, [0xfff6e0], 12, 225);   // florsocker
+    });
+    for (const [x, y, k] of spots(S.x, S.y - 0.5, S.rx * 0.62, S.ry * 0.6, 6, 224)) layer(P, (F) => spr(F, Math.round(x) - 3, Math.round(y) - 1, ['..ffe.', '.ffffe', 'gGGg..'], { f: C.applK[4], e: C.applK[2], G: C.applG[3], g: C.applG[1] }, k & 1), { contour: 'soft', shade: 0.3 });   // äppelklyftorna sticker upp
+    layer(P, (F) => {   // vaniljsåskannan: vit kanna med pip, öra och blå rand
+      const cx = 40, top = 16, bot = 28;
+      for (let y = top; y <= bot; y++) for (let x = cx - 6; x <= cx + 6; x++) {
+        const k = (y - top) / (bot - top), w = 2.8 + k * 1.8 - (k > 0.85 ? (k - 0.85) * 6 : 0), nx = (x + 0.5 - cx) / w;
+        if (Math.abs(nx) > 1) continue;
+        F.px(x, y, y === top + 3 || y === top + 4 ? (nx < -0.3 ? 0x7a9ad8 : 0x4a6ab8) : tone(C.kram, 0.2 + 0.8 * Math.max(0, lit(nx, 0.1, 0.9)), x, y));
+      }
+      for (let x = cx - 2; x <= cx + 2; x++) { F.px(x, top, C.kram[4]); F.px(x, top + 1, C.vanilj[x < cx ? 3 : 2]); }
+      spr(F, cx - 5, top - 2, ['ww..', 'wvw.', '.vv.'], { w: C.kram[4], v: C.vanilj[3] });   // pipen med sås
+      for (let y = top + 2; y < top + 9; y++) F.px(cx + 3 + (y > top + 3 && y < top + 8 ? 2 : 1), y, y < top + 5 ? C.kram[2] : C.kram[1]);   // örat
+      F.px(cx - 4, top + 1, C.vanilj[2]); F.px(cx - 4, top + 2, C.vanilj[1]);   // en droppe vid pipen
+    });
+    FEET.push([42, 29, 5, 1.6]);
+    return [[14, 9, 7], [25, 8, 7]];
+  },
+  tropisk(P) {   // turkos skål: ananas, melon, kiwi och granatäppelkärnor – och ett litet parasoll
+    const S = bowl(P, 23, 15, 16, 5.6, 12, R5(0x2aa8a0), { inner: R5(0xe8f4ee) });
+    surface(P, S, C.melonG, { base: 0.5, seed: 231 });
+    layer(P, (F) => {   // parasollet (bakom frukten)
+      for (let i = 0; i < 9; i++) F.px(31 - Math.round(i * 0.3), 4 + i, 0xe8d8b0);
+      for (let y = 0; y < 5; y++) for (let x = -6; x <= 6; x++) { if (Math.abs(x) > 1.5 + y * 1.1) continue; F.px(32 + x, 1 + y, ((x + 6) >> 1) & 1 ? (y > 3 ? 0xc02a6a : 0xf0508a) : y > 3 ? 0xd8a010 : 0xf8d040); }
+    }, { shade: 0 });
+    for (const [x, y, k] of spots(23, 13.6, 11.5, 3.2, 13, 232, 3)) layer(P, (F) => {
+      const X = Math.round(x), Y = Math.round(y);
+      if (k % 3 === 0) spr(F, X - 2, Y - 2, ['4443', '3332', '3332', '2221'], pm(C.ananas));   // ananasbit
+      else if (k % 3 === 1) lump(F, X, Y, 2.3, 2, k & 2 ? C.melon : C.melonG, { seed: k, spec: 0.85 });   // melonkula
+      else kiwiSlice(F, X, Y, 3, 2.2);
+    }, { shade: 0.2 });
+    layer(P, (F) => { for (const [x, y] of spots(23, 13, 10, 3, 9, 233, 2)) { F.px(Math.round(x), Math.round(y), C.granat[2]); F.px(Math.round(x), Math.round(y) - 1, C.granat[4]); } }, { contour: false });
+  },
+  _(P) { plate(P); layer(P, (F) => lump(F, 24, 18, 10, 4.6, C.potatis, { seed: 999 })); },
+};
+
+// den rutiga duken (röd/vit) bakom rätten – tygstruktur och ljus uppifrån vänster
+function cloth(P) {
+  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+    const bx = (x >> 2) & 1, by = (y >> 2) & 1;
+    let c = bx && by ? 0xc4404a : bx || by ? 0xe89c9c : 0xfaf0e4;
+    if (((x + y) & 1) && (bx || by)) c = mul(c, 0.96);   // vävens trådar
+    const light = 0.05 - (x / DW) * 0.06 - (y / DH) * 0.06 + (bayer(x, y) - 0.5) * 0.04;
+    P.px(x, y, light >= 0 ? mix(c, WARM, light * 2) : mix(c, PURP, -light * 1.6));
+  }
+}
+const DISH = new Map(), FOOD = new Map(), FOOTS = new Map();
 // bara rätten (med sin tallrik/skål, utan duk) – köket lägger den på bänken när den är klar
 export function dishFood(id) {
   let cv = FOOD.get(id);
   if (cv) return cv;
   const food = new Pix(DW, DH);
-  (DISHES[id] || DISHES._)(food);
+  FEET = [];
+  const ang = (DISHES[id] || DISHES._)(food) || [];
   outline(food);
+  ang.forEach(([x, y, h], i) => steam(food, x, y, h, i * 2.1 + x));
+  FOOTS.set(id, FEET);
   cv = food.flush();
   FOOD.set(id, cv);
   return cv;
@@ -215,12 +788,13 @@ export function dishFood(id) {
 export function dishCanvas(id) {
   let cv = DISH.get(id);
   if (cv) return cv;
+  const food = dishFood(id);
   const bg = new Pix(DW, DH);
   cloth(bg);
-  // slagskugga under rätten
-  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { const nx = (x - 25) / 20, ny = (y - 26) / 5; if (nx * nx + ny * ny < 1) bg.px(x, y, 0x3a1a1a, 0.25); }
+  // slagskuggan under kärlet: mjuk och dithrad, förskjuten nedåt höger (ljuset uppifrån vänster)
+  for (const [cx, cy, rx, ry] of FOOTS.get(id) || []) { bg.ell(cx, cy, rx + 1.5, ry + 1.2, PURP, 0.34, 4); bg.ell(cx - 1, cy - 1, rx * 0.92, ry * 0.8, PURP, 0.22, 3); }
   cv = bg.flush();
-  cv.getContext('2d').drawImage(dishFood(id), 0, 0);
+  cv.getContext('2d').drawImage(food, 0, 0);
   DISH.set(id, cv);
   return cv;
 }
@@ -256,7 +830,7 @@ export function openKok(A, tab = 'laga') {
     const unknown = RECEPT.length - known.length;
     const niva = g.kockNiva, nasta = KOCK_NIVA_P[niva];
     const chips = PORTIONER.map((p) => `<button class="lm-chip ${p.n === N ? 'on' : ''}" data-port="${p.n}">${p.icon} ${p.name}${p.n > 1 ? ` ×${p.n}` : ''}</button>`).join('');
-    body = `${tabs}<div class="kok-port">${chips}</div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
+    body = `<div class="kok-top">${tabs}<div class="kok-port">${chips}</div></div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
   } else {
     const rows = RECEPT.map((r, i) => {
       const kan = g.knowsRecipe(r.id), n = g.kockat?.[r.id] | 0;
@@ -267,7 +841,7 @@ export function openKok(A, tab = 'laga') {
           <small>${$t`${r.min} min vid spisen · +${r.fill} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}</small>
           ${kan ? `<div class="kok-kan">${$t('✓ Du kan den')}${n ? ` – ${n === 1 ? $t`lagad ${n} gång` : $t`lagad ${n} gånger`}` : ''}</div>` : `<button class="btn btn-small btn-gold" data-las="${r.id}">${$t`📖 Läs och lär dig (${RECEPT_LAS_MIN} min)`}</button>`}</div></div>`;
     }).join('');
-    body = `${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}</p><div class="kok-book">${rows}</div>`;
+    body = `<div class="kok-top">${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}</p></div><div class="kok-book">${rows}</div>`;
   }
   const dlg = openModal(tab === 'laga' ? $t('🍳 Laga mat') : $t('📖 Receptboken'), body, [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
   dlg.classList.add('dlg-kok');
