@@ -126,6 +126,52 @@ export const EVENTS = {
       vi: ['Năm mới ở Thành phố Pixel', 'Pháo hoa, mũ tiệc và đếm ngược', 'Pháo hoa trên quảng trường mỗi tối. Nhận mũ tiệc và que pháo bông miễn phí rồi cùng đếm ngược đến nửa đêm!'],
     },
   },
+  // 💕 Alla hjärtans dag med djuren (js/core/hjartan.js + js/city/hjartfest.js + js/pets/hjartpynt.js, 10–16 feb) – länken
+  // går till Pet mode med rutan för dagens hjärtuppdrag. Gåvan (hjärtgosedjuret) säljs aldrig. Inga prisord i texterna.
+  hjartan: {
+    ref: 'Alla hjärtans dag med djuren 2027', lank: 'pixelcity://hjartan', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2027-01-27T08:00:00Z', start: '2027-02-10T05:00:00Z', slut: '2027-02-16T22:00:00Z',
+    text: {
+      sv: ['Alla hjärtans dag med djuren', 'Hjärtpynt, hjärtuppdrag och en present', 'Pixelstaden pyntas med hjärtan. Gör ett nytt hjärtuppdrag med djuren varje dag och hämta en present till dem!'],
+      en: ["Valentine's with the Pets", 'Heart decorations, daily tasks and a gift', 'Pixel City fills with hearts. Do a new heart task with your pets every day and pick up a gift for them!'],
+      es: ['San Valentín con mascotas', 'Corazones, misiones diarias y un regalo', 'Ciudad Píxel se llena de corazones. ¡Haz una misión del corazón con tus mascotas cada día y recoge su regalo!'],
+      de: ['Valentinstag mit den Tieren', 'Herzdeko, tägliche Aufgaben und ein Geschenk', 'Pixelstadt ist voller Herzen. Mach jeden Tag eine Herzaufgabe mit deinen Tieren und hol ihr Geschenk ab!'],
+      fr: ['La Saint-Valentin des animaux', 'Des cœurs, une mission par jour et un cadeau', 'Pixelville se remplit de cœurs. Fais chaque jour une mission cœur avec tes animaux et récupère leur cadeau !'],
+      pl: ['Walentynki ze zwierzakami', 'Serduszka, codzienne zadania i prezent', 'Pikselowo tonie w serduszkach. Codziennie wykonuj sercowe zadanie ze zwierzakami i odbierz dla nich prezent!'],
+      it: ['San Valentino con gli animali', 'Cuori, missioni ogni giorno e un regalo', 'Pixelopoli si riempie di cuori. Fai ogni giorno una missione del cuore con i tuoi animali e prendi il regalo!'],
+      pt: ['Namorados com os animais', 'Corações, missões diárias e um presente', 'Pixelópolis enche-se de corações. Faz uma missão do coração com os teus animais todos os dias e leva o presente!'],
+      br: ['Semana do amor com os pets', 'Corações, missões diárias e um presente', 'Pixelópolis se enche de corações. Faça uma missão do coração com seus pets todo dia e pegue o presente deles!'],
+      nl: ['Valentijnsdag met de dieren', 'Hartjes, dagelijkse opdrachten en een cadeau', 'Pixelstad hangt vol hartjes. Doe elke dag een hartjesopdracht met je dieren en haal hun cadeau op!'],
+      nb: ['Valentinsdag med dyrene', 'Hjertepynt, daglige oppdrag og en gave', 'Pixelbyen pyntes med hjerter. Gjør et nytt hjerteoppdrag med dyrene hver dag og hent en gave til dem!'],
+      da: ['Valentinsdag med dyrene', 'Hjertepynt, daglige opgaver og en gave', 'Pixelkøbing pyntes med hjerter. Lav en ny hjerteopgave med dyrene hver dag og hent en gave til dem!'],
+      id: ['Valentine bersama hewan', 'Hiasan hati, misi harian, dan hadiah', 'Kota Pixel penuh hiasan hati. Lakukan misi hati baru bersama hewanmu tiap hari dan ambil hadiah untuk mereka!'],
+      tr: ['Hayvanlarla Sevgililer Günü', 'Kalp süsleri, günlük görevler ve bir hediye', 'Pixelkent kalplerle süslendi. Her gün hayvanlarınla yeni bir kalp görevi yap ve onlar için hediyeni al!'],
+      vi: ['Lễ Tình nhân cùng thú cưng', 'Trang trí trái tim, nhiệm vụ mỗi ngày và quà', 'Thành phố Pixel ngập tràn trái tim. Mỗi ngày làm một nhiệm vụ trái tim cùng thú cưng và nhận quà cho chúng!'],
+    },
+  },
+  // ⛷️ Sportlovet i Skidbacken (js/skidbacken/sportlov.js, 15 feb–14 mars) – länken går till Skidbacken. Mössan efter tre
+  // åk säljs aldrig. Inga prisord i texterna.
+  sportlov: {
+    ref: 'Sportlovet i Skidbacken 2027', lank: 'pixelcity://sportlov', badge: 'CHALLENGE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2027-02-01T08:00:00Z', start: '2027-02-15T05:00:00Z', slut: '2027-03-14T22:00:00Z',
+    text: {
+      sv: ['Sportlov i Skidbacken', 'Pynt, en utmaning och en sportlovsmössa', 'Det är sportlov i Skidbacken! Åk slalom eller pulka tre gånger och få sportlovsmössan till garderoben.'],
+      en: ['Winter Break at the Ski Hill', 'Decorations, a challenge and a beanie', "It's winter break at the Ski Hill! Go down by slalom or sled three times and get the winter break beanie."],
+      es: ['Vacaciones en la nieve', 'Decoración, un reto y un gorro de invierno', '¡Vacaciones de invierno en la pista de esquí! Baja tres veces en slalom o en trineo y consigue el gorro.'],
+      de: ['Winterferien am Skihang', 'Deko, eine Aufgabe und eine Mütze', 'Winterferien am Skihang! Fahr dreimal Slalom oder Schlitten und hol dir die Winterferien-Mütze.'],
+      fr: ["Vacances d'hiver au ski", 'Décorations, un défi et un bonnet', "Vacances d'hiver à la piste de ski ! Descends trois fois en slalom ou en luge et obtiens le bonnet."],
+      pl: ['Ferie na stoku', 'Dekoracje, wyzwanie i czapka na ferie', 'Ferie na stoku narciarskim! Zjedź trzy razy slalomem albo na sankach i zdobądź czapkę na ferie.'],
+      it: ['Settimana bianca', 'Decorazioni, una sfida e un berretto', 'Settimana bianca alla pista da sci! Scendi tre volte in slalom o con lo slittino e ottieni il berretto.'],
+      pt: ['Férias na pista de esqui', 'Decorações, um desafio e um gorro', 'Férias de inverno na pista de esqui! Desce três vezes em slalom ou de trenó e recebe o gorro das férias.'],
+      br: ['Férias na pista de esqui', 'Decoração, um desafio e uma touca', 'Férias de inverno na pista de esqui! Desça três vezes de slalom ou trenó e receba a touca das férias.'],
+      nl: ['Voorjaarsvakantie op de piste', 'Versiering, een uitdaging en een muts', 'Voorjaarsvakantie op de skihelling! Ga drie keer naar beneden met slalom of slee en krijg de vakantiemuts.'],
+      nb: ['Vinterferie i skibakken', 'Pynt, en utfordring og en vinterferielue', 'Vinterferie i skibakken! Kjør slalåm eller kjelke ned tre ganger og få vinterferielua til garderoben.'],
+      da: ['Vinterferie på skibakken', 'Pynt, en udfordring og en vinterferiehue', 'Vinterferie på skibakken! Kør slalom eller kælk ned tre gange og få vinterferiehuen til klædeskabet.'],
+      id: ['Liburan di lereng ski', 'Hiasan, tantangan, dan kupluk musim dingin', 'Liburan musim dingin di lereng ski! Meluncur tiga kali dengan slalom atau kereta luncur dan dapatkan kupluknya.'],
+      tr: ['Kayak pistinde sömestr', 'Süsler, bir görev ve bir bere', 'Kayak pistinde sömestr tatili! Slalom ya da kızakla üç kez aşağı kay ve sömestr beresini al.'],
+      vi: ['Kỳ nghỉ đông ở dốc tuyết', 'Trang trí, thử thách và mũ len', 'Kỳ nghỉ đông ở dốc tuyết! Trượt xuống ba lần bằng slalom hoặc xe trượt để nhận mũ kỳ nghỉ đông.'],
+    },
+  },
 };
 // Carl 2026-12-03: "uppdatera bilden så det är mer julpynt" – en publicerad händelse får inte nya bilder (409), så julen
 // läggs upp en gång till med de nya bilderna (event-snap-jul.mjs). Den gamla tas bort när den nya är godkänd.
