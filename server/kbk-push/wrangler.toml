@@ -11,14 +11,14 @@ routes = [{ pattern = "kbk.8bitcat.io", custom_domain = true }]
 TEAM_ID = "GYTVJ3CTBJ"                 # Apple Developer Team ID (8bitcat)
 TOPIC = "io.eightbitcat.pixelcity"     # appens bundle-id
 APNS_KEY_ID = "LSUKCX663J"                     # nyckelns Key ID från developer.apple.com → Keys (inte hemligt)
-# MEJL_TILL (🥇🥈 mejlet om guld- och silverhjärtan) är en HEMLIGHET, inte en var: repot är publikt. Sätts med
+# MEJL_TILL (🥇🥈💎 mejlet om silver-, guld- och diamanthjärtan) är en HEMLIGHET, inte en var: repot är publikt. Sätts med
 #   npx wrangler secret put MEJL_TILL   (den verifierade adressen som hello@8bitcat.io vidarebefordras till)
 
 [[kv_namespaces]]
 binding = "KBK"
 id = "d90bf4b15bd74bed8b33b8c7e44346fb"
 
-# 🥇🥈 Mejlet när ett guld- eller silverhjärta köps (src/index.js mejla, Cloudflare Email Routing på 8bitcat.io).
+# 🥇🥈💎 Mejlet när ett silver-, guld- eller diamanthjärta köps (src/index.js mejla, Cloudflare Email Routing på 8bitcat.io).
 # Mottagaren måste vara en verifierad adress i Email Routing (Cloudflare → 8bitcat.io → Email → Destination addresses),
 # och hemligheten MEJL_TILL ska vara samma adress (hello@ går inte: den är själv en vidarebefordran). Utan bindningen sparas köpen ändå (tools/onskemal.mjs kop).
 [[send_email]]

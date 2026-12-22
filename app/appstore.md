@@ -227,15 +227,19 @@ App Store Connect när `lista` visar READY_TO_SUBMIT.
 Carl 2026-12-19: «att man kan köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna direkt». Förbrukningsvaror
 som bara köps från ett önskemål i 💌 Önskemål (inte i Butiken). Kvittot kontrolleras på servern
 (server/kbk-push/src/apple-jws.js), önskemålet flyttas fram i kön och 8bitcat får ett mejl. Pris enligt
-rekommendationen: silver = lägsta nivån (som Liten present), guld = som Mellanlådan.
+nivåerna i `app/tools/asc-iap.mjs` (källan för priserna; spelet visar alltid Apples pris). 💎 Diamanthjärtat kom till
+2026-12-22 och går först i kön: diamant före guld före silver före vanliga hjärtan. Granskningsbild med alla tre:
+`app/store/iap/onske-diamant-sv.png`.
 
-| Reference Name | Product ID | Type | Pris |
-|---|---|---|---|
-| Silverhjärta | `io.eightbitcat.pixelcity.onske.silver` | Consumable | 9 kr |
-| Guldhjärta | `io.eightbitcat.pixelcity.onske.guld` | Consumable | 29 kr |
+| Reference Name | Product ID | Type |
+|---|---|---|
+| Silverhjärta | `io.eightbitcat.pixelcity.onske.silver` | Consumable |
+| Guldhjärta | `io.eightbitcat.pixelcity.onske.guld` | Consumable |
+| Diamanthjärta | `io.eightbitcat.pixelcity.onske.diamant` | Consumable |
 
 Display name / description (en): «Silver Heart» – «Moves a wish up the queue, ahead of regular hearts.» ·
-«Gold Heart» – «Puts a wish first in the queue so work on it starts right away.» Review Notes: knappen «🥇 Flytta fram»
+«Gold Heart» – «Puts a wish first in the queue.» (stämmer inte sedan diamanten kom – byts till «Moves a wish ahead of silver hearts.») · «Diamond Heart» – «Puts a wish at the very top of the
+queue.» Review Notes: knappen «🥇 Flytta fram»
 (en: «🥇 Move up») på ett önskemål i 💌 Önskemål → Kön på startsidan. App Privacy: Purchase History (App Functionality,
 inte kopplad, ingen spårning) tillsammans med Other User Content för önskemålen.
 
