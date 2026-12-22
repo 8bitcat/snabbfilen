@@ -1,6 +1,7 @@
 // Speltillståndet för Snabbfilen: klockan, behoven, pengarna, kylskåpet, jobben
 // och bostaden. Ingen rendering här – scenerna läser och kommandona ändrar.
 import { cleanRelation, cleanDejter } from './core/relation.js';
+import { cleanBarn } from './core/barn.js';   // 👶 barnet i huset (del s7)
 import { toast } from './core/ui.js';
 import { play } from './core/sound.js';
 import { WARDROBE, itemById, legacyKeyToId } from './data/wardrobe.js';
@@ -823,6 +824,7 @@ export class Game {
     this.fester = 0;                      // fester man har haft
     this.relation = null;                 // 💕 ihop med / gift med (js/core/relation.js)
     this.dejter = [];                     // 💕 dejterna (js/core/relation.js)
+    this.barn = null;                     // 👶 barnet i huset (js/core/barn.js) – null = inget barn
     this.sambo = null;                    // bor ihop (js/net/sambo.js): { key, namn, hem, roll: 'vard'|'inflyttad', hu, sedan, ver, stamp, egen }
     this.roller = {};                     // karriärstegarna: jobb-id → rollens index i ROLLER (0 = medarbetare)
     this.rollPass = {};                   // pass i nuvarande roll per jobb (chefen kräver några som biträdande chef)
@@ -937,6 +939,7 @@ export class Game {
         g.festDag = Math.max(0, p.festDag | 0); g.fester = Math.max(0, p.fester | 0);
         g.sambo = cleanSambo(p.sambo);
         g.relation = cleanRelation(p.relation); g.dejter = cleanDejter(p.dejter);   // 💕 relationer (js/core/relation.js)
+        g.barn = cleanBarn(p.barn);   // 👶 barnet (js/core/barn.js) – gamla sparfiler: null
         // karriärstegarna: okända jobb (från en nyare version) följer med orörda
         const counts = (o, max) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => (v | 0) > 0).map(([k, v]) => [k, Math.min(max, v | 0)]));
         g.roller = counts(p.roller, ROLLER.length - 1); g.rollPass = counts(p.rollPass, 9999); g.veckoPass = counts(p.veckoPass, 99); g.sokt = counts(p.sokt, 1e7);

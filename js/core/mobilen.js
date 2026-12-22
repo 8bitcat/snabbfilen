@@ -36,6 +36,8 @@ import { openVannerApp, vanInneAntal } from './vannerapp.js';   // 💛 Vänner 
 import { openPresenter, presenterVantar } from './presenter.js';
 import { openSmsApp, smsOlast } from './smsapp.js';   // 💬 SMS till vännerna (Carl 2026-10-13)
 import { openDejtApp, dejtBadge, dejtInbjudningar, dejtStart } from './dejtapp.js';   // 💕 dejter och att vara ihop (Carl 2026-12-21)
+import { openFamilj, barnBadge, barnStart } from './barnapp.js';   // 👶 Familj: Familjecentralen och barnet i huset (del s7)
+import './barn-art.js';   // (appikonen «familj» läggs in i pixikonernas karta)
 import { openKamera, openBilder } from './foto.js';   // 📷 fotoläget och 🖼️ albumet
 import { openMysteriet, mysteriumStart, kapitelVantar } from './mysterium.js';   // 🕵️ mysteriet i kapitel
 import { openDjurnet, djurnetBadge, djurnetStart } from './djurnetapp.js';   // 🐾 djurNET – köpa och sälja djur
@@ -61,6 +63,7 @@ const APPAR = [
   { id: 'vanner', fn: (A) => openVannerApp(A), ik: 'vanner', namn: $t('Vänner') },
   { id: 'sms', fn: (A) => openSmsApp(A), ik: 'sms', namn: $t('SMS') },
   { id: 'dejter', fn: (A) => openDejtApp(A), ik: 'dejter', namn: $t('Dejter') },   // 💕
+  { id: 'familj', fn: (A) => openFamilj(A), ik: 'familj', namn: $t('Familj') },   // 👶
   { id: 'chatt', src: 'hud-chat', ik: 'chatt', namn: $t('Chatt') },
   { id: 'rost', src: 'hud-voice', ik: 'rost', namn: $t('Röst') },
   { id: 'mal', src: 'hud-goals', ik: 'mal', namn: $t('Livsmål') },
@@ -133,6 +136,7 @@ export function mountMobilen(app0) {
   mysteriumStart(A);
   djurnetStart(A);
   dejtStart(A);   // 💕 påminnelserna, träffen vid dörren och årsdagarna
+  barnStart(A);   // 👶 barnet växer, och önskningarna som uppfylls ute i spelet
 }
 
 // var fjärde tiondels sekund: snabbknapparna på plats, siffrorna, klockan – och stäng när något annat öppnas
@@ -172,6 +176,8 @@ function uppdatera() {
   badge('sms', sms ? String(sms) : '');
   const dj = dejtBadge(A);
   badge('dejter', dj ? String(dj) : '');
+  const bn = barnBadge(A);
+  badge('familj', bn ? String(bn) : '');
   badge('djurnet', djur ? String(djur) : '');
   badge('mysterium', kapitelVantar(A) ? $t('NY') : '');
   badge('nyheter', ny || tidningOlast() ? $t('NY') : '');   // (📰 ett oläst nummer av Pixelposten räknas som nyheter)

@@ -45,6 +45,7 @@ import { foodOf, ravaraOf, receptOf, tradgardOf, katalogOf, functionOf, viewOf, 
 import { openKok } from './kok.js'; // spisen och receptboken
 import { openMusik, stopHemMusik, SPELARE } from '../core/hemmusik.js'; // musik hemma
 import { createFestRoom, festHere } from '../core/fest.js'; // 🎉 fest hemma
+import { createBarnRoom } from '../core/barn-rum.js'; // 👶 barnet hemma (del s7, js/core/barn.js)
 import { play } from '../core/sound.js';
 import { worldFolksHere, worldMyEmote } from '../net/world.js';
 import { FRAMES } from '../data/frames.js';
@@ -1249,6 +1250,8 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
   // (på besök: bara pyntet, om värden har fest – gästerna finns hos värden)
   const festRoom = createFestRoom(A, { sub, home, right: RIGHT, wallY: WALL_Y, bottom: FH - 4, visit: !!visit,
     door: sub === 0 ? DOOR : (subDoors[0] || { x0: 20, x1: 40 }), walkable, findPath });
+  const barnRoom = createBarnRoom(A, { right: RIGHT, wallY: WALL_Y, bottom: FH - 4, visit: !!visit, active: isActive,
+    door: sub === 0 ? DOOR : (subDoors[0] || { x0: 20, x1: 40 }), walkable, findPath });
 
   // 🐾 Djurprylar i förrådspanelen (Möblera): lagrets egen dialog – ställ ut, flytta, plocka upp
   function syncPetBtn() {
@@ -1311,6 +1314,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       notes: () => notesDrawn,   // hur många noter som ritades senast (musik hemma)
       fest: () => festRoom.debug(),   // 🎉 gästernas lägen, skräpet, festbordet (tools/fest-test.mjs)
       festMess: () => festRoom.messAt(),
+      barn: () => barnRoom.debug(),   // 👶 tools/barn-test.mjs
       // figuren i sängen som bild (för testerna: finns avatarens hudfärg på kudden?)
       sleeperArtFor: (d, look, covered = true) => { const a = sleeperArt(look || A.avatar.look, d, covered); return a ? { img: a.img, flip: a.flip, head: a.head } : null; },
       sleeperArt: (covered = true) => { const b = findBed(seq?.key || bedFor); if (!b) return null; const d = b.k === 'madrass' ? { k: 'madrass' } : decoList()[b.decoIdx]; return sleeperArt(A.avatar.look, d, covered)?.img || null; },
@@ -1370,6 +1374,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         } else { px += dx / dist * step; py += dy / dist * step; }
       }
       festRoom.update(dt);
+      barnRoom.update(dt);
       L?.update(dt); // djuren: rörelser, behov och simuleringen mot spelklockan
       if (L && isActive()) djursynSkicka(A, sub, L);   // 🐾 sambon och gästerna ser mina djur (js/net/djursyn.js)
       if (kop && isActive()) {   // 🦮 mitt Pet mode-djur på besöket
@@ -1422,6 +1427,8 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       }
       // djur (meny), prylar (säck, skål, låda …) och olyckor får klicket före möblerna
       if (L && L.down(x, y)) return;
+      const bd = barnRoom.down(x, y);   // 👶 hälsa på barnet
+      if (bd) { walkTo(bd.go[0], bd.go[1], bd.act); return; }
       const fd = festRoom.down(x, y);   // 🎉 städa skräpet / prata med en festgäst
       if (fd) { walkTo(fd.go[0], fd.go[1], fd.act); return; }
       for (const h of hotRects) {
@@ -1439,7 +1446,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       if ((k === 'r' || k === 'R') && decor.on && decor.carry) rotateCarry();
     },
     exit() {
-      festRoom.exit();
+      festRoom.exit(); barnRoom.exit();
       // byts scenen mitt i sömnen (sker inte i spelet – klicken spolar bara fram) sover man
       // ändå klart: natten räknas och veckan visas när den nya scenen har tagit över
       if (seq) finishSleep(false);
@@ -1498,6 +1505,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       if (kop?.x != null && isActive()) { const d = kop.drawable(); drawables.push({ fy: d.fy, draw: () => d.draw(ctx) }); }   // 🦮
       for (const d of djursynDrawables(A, sub, t)) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🐾 de andras djur här
       for (const d of festRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // festgästerna, festbordet, skräpet
+      for (const d of barnRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 👶 barnet / vaggan
       if (!sleeper && isActive()) drawables.push({ fy: py, draw: () => {
         // bär man en matsäck (A.carrying) ritas figuren med bär-bildrutorna; nyvaken: sträcker på sig
         const frame = st ? (st.t >= SLEEP.up && st.t < SLEEP.up + 0.35 ? 4 : 0)
@@ -1528,7 +1536,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         else if (!decor.on) { stopHemMusik(A); toast($t('🎵 Musiken tystnade – prylen som spelade är borta.')); }
       }
       if (festNu) festRoom.drawLight(ctx, !!night);   // discokulans ljusprickar och konfettin
-      festRoom.drawTalk(ctx);
+      festRoom.drawTalk(ctx); barnRoom.drawTalk(ctx);
 
       // spöket i möblera-läget
       if (decor.on && decor.carry) {
