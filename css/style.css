@@ -193,11 +193,38 @@ body.dock-leka #dock-lage .dl-sma { display: flex; }
 #modal { position: fixed; inset: 0; background: rgba(15, 12, 20, .62); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
 /* Dialogen är en kolumn: rubriken och knappraden står still, bara innehållet rullar – så syns
    knapparna (Köp, Stäng …) alltid, även på den minsta mobilen (iPhone 13 mini liggande) */
-.dlg { background: var(--paper); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); width: min(620px, 100%); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+/* 🖼️ Pixelramen (grafikgranskningen 21 dec): kanten är en ritad pixelram i stället för en rak kant med skugga –
+   trappstegshörn, en mörk kontur (inte svart), ljus kant uppe till vänster, mörkare papper nere till höger, en mörk
+   innerlinje och en platt skugga nere till höger. Ramen är en 11×11-bild (9-delad) och varje bildpunkt är lika stor
+   som en bokstavspixel i --f2 (--px), så den följer textens pixelstorlek. Bakgrunden slutar innanför ramen, så att
+   hörnen och skuggan blir genomskinliga. */
+.dlg { --px: calc(var(--f2) / 12); background: var(--paper); background-clip: padding-box;
+  border-style: solid; border-width: calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 5) calc(var(--px) * 3);
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='5' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='2' y='1' width='5' height='1' fill='%23fff8ec'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23fff8ec'/%3E%3Crect x='2' y='2' width='5' height='1' fill='%234a3c40'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%23b4a489'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='9' y='2' width='1' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23fff8ec'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23b4a489'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='9' y='3' width='2' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='0' y='4' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%23fff8ec'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%23b4a489'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='9' y='4' width='2' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23fff8ec'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%234a3c40'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%23b4a489'/%3E%3Crect x='8' y='5' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='9' y='5' width='2' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='1' y='6' width='1' height='1' fill='%23fff8ec'/%3E%3Crect x='2' y='6' width='5' height='1' fill='%234a3c40'/%3E%3Crect x='7' y='6' width='1' height='1' fill='%23b4a489'/%3E%3Crect x='8' y='6' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='9' y='6' width='2' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='1' y='7' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='2' y='7' width='5' height='1' fill='%23b4a489'/%3E%3Crect x='7' y='7' width='1' height='1' fill='%231e1a24'/%3E%3Crect x='8' y='7' width='3' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='2' y='8' width='5' height='1' fill='%231e1a24'/%3E%3Crect x='7' y='8' width='4' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='2' y='9' width='8' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3Crect x='3' y='10' width='6' height='1' fill='%230e0812' fill-opacity='.7'/%3E%3C/svg%3E") 3 5 5 3 / calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 5) calc(var(--px) * 3) stretch;
+  image-rendering: pixelated; box-shadow: none; width: min(620px, 100%); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+#modal .dlg.dlg-steg { border: 4px solid var(--ink); }   /* figurskaparen har sin egen mörka ram */
+.dlg > * { image-rendering: auto; }   /* (pixelated gäller bara ramen – innehållet ritas som förut) */
 .dlg > .dlg-head, .dlg > .dlg-foot { flex: none; }
 .dlg > .dlg-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.dlg-head { background: var(--red); color: #fff; padding: 10px 14px; display: flex; gap: 12px; align-items: center; border-bottom: 4px solid var(--ink); }
-.dlg-head h2 { margin: 0; font: var(--f3) var(--head); letter-spacing: .5px; text-shadow: 2px 2px 0 #4d0c10; }
+/* rubrikraden: platt röd med en ljusare pixelrad överst och en mörkare underst (ingen toning) */
+.dlg-head { background: var(--red); color: #fff; padding: 10px 14px; display: flex; gap: 12px; align-items: center; border-bottom: calc(var(--px, 2px) * 2) solid #1e1a24;
+  box-shadow: inset 0 var(--px, 2px) 0 #c8414a, inset 0 calc(var(--px, 2px) * -1) 0 #6e1218; }
+.dlg-head h2 { margin: 0; font: var(--f3) var(--head); letter-spacing: .5px; text-shadow: var(--px, 2px) var(--px, 2px) 0 #4d0c10; }
+/* knapparna i rutan: en ljus pixelkant uppe till vänster och en mörk nere till höger */
+#modal .dlg-foot .btn, #modal .dlg-head .x { box-shadow: inset var(--px, 2px) var(--px, 2px) 0 rgba(255, 248, 236, .55), inset calc(var(--px, 2px) * -1) calc(var(--px, 2px) * -1) 0 rgba(30, 26, 36, .22), 3px 3px 0 #1e1a24; border-color: #1e1a24; }
+#modal .dlg-head .x { box-shadow: inset var(--px, 2px) var(--px, 2px) 0 rgba(255, 248, 236, .55), inset calc(var(--px, 2px) * -1) calc(var(--px, 2px) * -1) 0 rgba(30, 26, 36, .22), 2px 2px 0 #4d0c10; }
+#modal .dlg-foot .btn:active:not(:disabled), #modal .dlg-head .x:active { box-shadow: inset calc(var(--px, 2px) * -1) calc(var(--px, 2px) * -1) 0 rgba(255, 248, 236, .4), 1px 1px 0 #1e1a24; }
+/* 🐾 pixelikonerna som ersätter emojin i rutan (openModal i js/core/ui.js): 16 bildpunkter = 4/3 em, alltså
+   lika stora pixlar som texten bredvid. Emojin står kvar osynlig för skärmläsare och textContent. */
+#modal .pxe { display: inline-block; pointer-events: none; line-height: 0; white-space: nowrap; vertical-align: -0.2em; margin: -0.16em 0.04em -0.12em 0; }
+#modal .pxe-ik { display: inline-block; vertical-align: baseline; width: calc(1em * 4 / 3); height: calc(1em * 4 / 3); image-rendering: pixelated; background: center / 100% 100% no-repeat;
+  width: max(var(--pxe-u, 1px), round(down, calc(1em * 4 / 3), var(--pxe-u, 1px))); height: max(var(--pxe-u, 1px), round(down, calc(1em * 4 / 3), var(--pxe-u, 1px))); }   /* (hela skärmpixlar även i text med udda storlek) */
+/* 📱 telefonen (html.desk-mobil): den minsta texten i rutorna ett steg större – --f1 (8 pt på en iPhone) blir --f15
+   (12 pt), så att djurNET, Röstchatt och Kompisar går att läsa. Figurskaparen och redigeraren har egna mått. */
+html.desk-mobil #modal:not(:has(.dlg-avatar, .dlg-steg)) { --f1: var(--f15); }
+#modal .pxe-t { font-size: 0; line-height: 0; color: transparent; }   /* (inte position: absolute – då får innerText en radbrytning) */
+/* (ikonen står på .pxe:s baslinje – med vertical-align: top hängde den en hel rad under texten när .pxe-t har
+   font-size 0, eftersom raden i .pxe då bara är baslinjen) */
 .dlg-head .x { margin-left: auto; font-size: var(--f2); }
 .dlg-body { padding: 14px; }
 .dlg-foot { padding: 0 14px 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
@@ -670,8 +697,7 @@ html.desk-mobil body.hud-pix .hud-btns .btn { padding: 1px 5px; }
   .menu-card-txt small { font-size: var(--f1); }
   .menu-card-tools .btn { padding: 1px 5px; font-size: var(--f1); }
   #modal { padding: 6px; }
-  .dlg { box-shadow: 5px 5px 0 var(--ink); border-width: 3px; }
-  .dlg-head { padding: 4px 10px; border-bottom-width: 3px; }
+  .dlg-head { padding: 4px 10px; }
   .dlg-head h2 { font-size: var(--f2); }
   .dlg-body { padding: 8px 10px; }
   .dlg-foot { padding: 0 10px 8px; gap: 6px; }

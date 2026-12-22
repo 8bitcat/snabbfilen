@@ -1,6 +1,9 @@
 // Grund-UI utbrutet ur Pixelverkstan: toast, modal med bokstavsgenvägar och esc().
 // Ingen spellogik här – bara DOM.
 
+import { ikonURL, KARTOR } from './pixikon.js';
+import './pixikon-ruta.js';   // fler ikoner för rutorna (💰 🎉 🏆 ✨ ❤️ 💔 🔥 🚌 🛒 🔔 ⭐ 💌)
+
 const $ = (s) => document.querySelector(s);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -89,6 +92,68 @@ export function toast(text, kind = '') {
 // (proven: hur många lappar som väntar och vilken som syns)
 export const lappLage = () => ({ ko: lappKo.map((l) => l.text), nu: lappNu?.text || null, hold: Math.max(0, holdTill - tidNu()) });
 
+// ---------- Pixelikoner i stället för emoji (grafikgranskningen 21 dec) ----------
+// Telefonens emoji ser olika ut på iPhone och dator och är mjuka, så de bryter mot pixelstilen. När en ruta ritas
+// byts varje emoji som har en pixelikon i js/core/pixikon.js mot ikonen – i rubriken, i knapparna och i texten.
+// Översättningarna rörs inte: emojin står kvar osynlig bredvid ikonen (.pxe-t), så textContent, innerText och
+// bokstavsgenvägarna är desamma som förut. Okända emoji och spelarnas egna SMS lämnas som de är.
+const EMOJI_IKON = {
+  '🐾': 'djurnet', '📱': 'telefon', '🗺': 'karta', '🚕': 'taxi', '🚖': 'taxi', '👥': 'kompisar', '🗨': 'chatt',
+  '💬': 'sms', '🎙': 'rost', '🎤': 'rost', '🎯': 'mal', '📅': 'vecka', '📆': 'vecka', '🗓': 'vecka', '📔': 'dagbok',
+  '📓': 'dagbok', '🔊': 'ljud', '🔉': 'ljud', '🎵': 'musik', '🎶': 'musik', '🔎': 'zoom', '📰': 'tidning',
+  '🗞': 'nyheter', '⚙': 'kugge', '🌐': 'sprak', '🌍': 'sprak', '🎭': 'drakt', '🚲': 'cykel', '🛋': 'soffa',
+  '🏠': 'hem', '🏡': 'hem', '🧭': 'kompass', '🎈': 'ballong', '🍔': 'burgare', '⚡': 'blixt', '😊': 'glad',
+  '🙂': 'glad', '😀': 'glad', '🎁': 'present', '🎄': 'julkalender', '🃏': 'kort', '🔍': 'mysterium',
+  '🕵': 'mysterium', '📷': 'kamera', '📸': 'kamera', '🖼': 'bilder', '🛍': 'butik', '💛': 'vanner', '💼': 'jobb',
+  '✏': 'penna', '🎨': 'palett', '✅': 'bock', '✔': 'bock', '🎲': 'tarning', '💕': 'dejter', '🧸': 'dockskap',
+  '👕': 'troja', '👖': 'byxor', '👟': 'skor', '🐱': 'petmode', '🐈': 'petmode',
+  '💰': 'pengar', '💸': 'pengar', '🎉': 'fest', '🎊': 'fest', '🏆': 'pokal', '✨': 'glitter', '❤': 'hjarta',
+  '💖': 'hjarta', '💗': 'hjarta', '💔': 'hjartaBrutet', '🔥': 'eld', '🚌': 'buss', '🛒': 'kundvagn', '🔔': 'klocka',
+  '⭐': 'stjarna', '🌟': 'stjarna', '💌': 'brev', '📨': 'brev', '✉': 'brev',
+};
+const EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const harIkon = (e) => { const n = EMOJI_IKON[e.replace(/\uFE0F/g, '')]; return n && KARTOR[n] ? n : ''; };
+// (texter som ska stå som de är: formulärfält och spelarnas egna meddelanden)
+const ORORD = 'input, textarea, select, option, script, style, svg, canvas, [contenteditable], .sms-b, .pxe';
+// (varje ikon blir en CSS-regel en gång, så att en ruta med många ikoner inte tolkar samma bild om och om igen)
+const ikonRegler = new Set();
+let ikonStil = null;
+function ikonRegel(namn) {
+  if (ikonRegler.has(namn)) return namn;
+  if (!ikonStil) { ikonStil = document.createElement('style'); ikonStil.id = 'pxe-ikoner'; document.head.append(ikonStil); }
+  ikonStil.sheet.insertRule(`#modal .pxe-ik[data-ik="${namn}"] { background-image: url(${ikonURL(namn)}); }`, ikonStil.sheet.cssRules.length);
+  ikonRegler.add(namn);
+  return namn;
+}
+let mall = null;
+const pxeMall = () => mall || (mall = Object.assign(document.createElement('span'), { className: 'pxe', innerHTML: '<span class="pxe-ik"></span><span class="pxe-t"></span>' }));
+export function pixEmoji(rot) {
+  if (!rot || typeof document === 'undefined') return;
+  const tw = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT);
+  const noder = [];
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    EMOJI_RE.lastIndex = 0;
+    if (EMOJI_RE.test(n.nodeValue) && !n.parentElement?.closest(ORORD)) noder.push(n);
+  }
+  for (const n of noder) {
+    const txt = n.nodeValue, frag = document.createDocumentFragment();
+    let last = 0, bytt = false;
+    for (const m of txt.matchAll(EMOJI_RE)) {
+      const namn = harIkon(m[0]);
+      if (!namn) continue;
+      if (m.index > last) frag.append(txt.slice(last, m.index));
+      // (ikonen är en bakgrundsbild och inte en <img>, så att appernas egna bilder räknas som förut)
+      const s = pxeMall().cloneNode(true);
+      s.firstChild.dataset.ik = ikonRegel(namn);
+      s.lastChild.textContent = m[0];
+      frag.append(s); last = m.index + m[0].length; bytt = true;
+    }
+    if (!bytt) continue;
+    if (last < txt.length) frag.append(txt.slice(last));
+    n.replaceWith(frag);
+  }
+}
+
 // ---------- Modal ----------
 export function openModal(title, bodyHtml, buttons = [], { closable = true } = {}) {
   const m = $('#modal');
@@ -112,6 +177,9 @@ export function openModal(title, bodyHtml, buttons = [], { closable = true } = {
   m.classList.remove('hidden');
   const dlg = m.querySelector('.dlg');
   dlg.dataset.title = title;
+  // (ikonernas storlek rundas till hela skärmpixlar per bildpunkt: 16 skärmpixlar = 16/dpr CSS-pixlar)
+  m.style.setProperty('--pxe-u', (16 / (window.devicePixelRatio || 1)) + 'px');
+  pixEmoji(dlg);   // 🐾 pixelikoner i stället för emoji (rubriken, knapparna och texten)
   if (keepScroll) dlg.querySelector('.dlg-body').scrollTop = keepScroll;
   assignKeys(dlg);
   return dlg;
