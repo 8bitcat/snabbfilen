@@ -127,11 +127,18 @@ function bageBild(bw) {
     for (const sx of [-half, half - 2]) markskugga(P, sx + 4, 1.5, 5, 2, 0.26);
   });
 }
+// bilderna till App Store (app/tools/event-snap-sportlov.mjs): banderollen utan text – Apple visar händelsens namn själv
+let utanText = false;
+export const sportlovUtanText = (v) => { utanText = !!v; };
 function ritaMalbage(ctx) {
   const s = $t('SPORTLOV'), tw = textW(BIG, s), bw = Math.max(64, tw + 18 + (tw % 2));
   const B = bageBild(bw), { x, y } = MALBAGE;
   put(ctx, B, x, y);
   const ty = y - 44 + 2 + 4;
+  if (utanText) {   // tre snöflingor i stället för ordet
+    for (const dx of [-18, 0, 18]) for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, -2], [2, -2], [-2, 2], [2, 2], [-3, 0], [3, 0], [0, -3], [0, 3]]) { ctx.fillStyle = css(a === 0 && b === 0 ? GUL[2] : GUL[3]); ctx.fillRect(x + dx + a, ty + 4 + b, 1, 1); }
+    return;
+  }
   ctxText(ctx, BIG, s, x - (tw >> 1) + 1, ty + 1, css(BLA[0]));
   ctxText(ctx, BIG, s, x - (tw >> 1), ty, css(GUL[3]));
 }
