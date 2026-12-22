@@ -115,6 +115,7 @@ if (process.argv.includes('--mat')) {
       await T('rymd-dag', () => ry.rymdBg(null, false)); await T('rymd-natt', () => ry.rymdBg(null, true));
       await T('kyrka', () => ky.paintKyrkaInne());
       const cv = document.createElement('canvas'); cv.width = 470; cv.height = 216; const c = cv.getContext('2d');
+      if (sp.forberedSpokInne) await T('spok-forbered (när man kliver på)', () => sp.forberedSpokInne(470, 216));
       await T('spok-forsta', () => sp.ritaSpokInne(c, 470, 216, 3, [], 0));
       await T('spok-ruta', () => { for (let j = 0; j < 20; j++) sp.ritaSpokInne(c, 470, 216, 3 + j * 0.03, [], j * 0.03); });
       ms['spok-ruta'] /= 20;

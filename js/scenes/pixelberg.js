@@ -48,7 +48,7 @@ import { ritaIHand, TUGGOR, TUGGTID } from '../pixelberg/ihand.js';   // 🧇 ma
 import { openSpelarkort } from '../core/vannerapp.js';   // 💛 spelarkortet: bli vänner med den man står bredvid (v0.136)
 import { TEMAN, ritaOnskebrunn, ritaSvampar, ritaKaktus, ritaVagn, ritaDottTrad, ritaGravsten, ritaKrypta, ritaKyrkogardsstaket, ritaDimma } from '../pixelberg/teman.js';   // 🎭 temaländerna
 import { addToy, toyOf, toyNamn } from '../data/toys.js';   // 🦆 fiskdammens vinster
-import { SPOK_CYKEL, SPOK_PASTIG, SPOK_LJUD, spokLage, spokVagn, ritaSpokVagn, ritaSpokInne, ritaSpoktitt, ritaFladdermus } from '../pixelberg/spokhus.js';
+import { SPOK_CYKEL, SPOK_PASTIG, SPOK_LJUD, spokLage, spokVagn, ritaSpokVagn, ritaSpokInne, forberedSpokInne, ritaSpoktitt, ritaFladdermus } from '../pixelberg/spokhus.js';
 import { $t } from '../core/i18n.js';
 
 const SPOKTUR = /^spok:(\d+):([01])$/;
@@ -245,6 +245,7 @@ export function makePixelberg(A) {
     if (!betala($t('Spökhuset'))) return;
     const t0 = tagna(n), plats = t0.has(0) ? 1 : 0;
     aka = { typ: 'spok', n, plats, ihop: new Set(), ljudI: -1 };
+    setTimeout(() => { try { forberedSpokInne(VW, VH); } catch (e) { console.error('spökhuset', e); } }, 60);   // (bilderna inne i huset byggs medan man väntar)
     walker.stop(); walker.px = SPOK_SPAR.cx + (plats ? 14 : -14); walker.py = SPOK_SPAR.y1 + 12; walker.dir = 'up';
     if (n === L.n) { play('door'); toast($t`👻 Du sätter dig i spökvagnen – den går om ${Math.max(1, Math.ceil(L.kvar))} sekunder!`, 'good'); }
     else toast($t`👻 Vagnen är inne i huset – du ställer dig först i kön. Nästa vagn går om ${Math.max(1, Math.ceil(SPOK_CYKEL * (n - L.n) - L.u))} sekunder.`, 'good');
