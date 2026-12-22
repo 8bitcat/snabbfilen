@@ -189,7 +189,7 @@ export function sportlovItems(ctx, t) {
   return [
     { fy: MALBAGE.y, draw: () => ritaMalbage(ctx) },
     { fy: TALT.y, draw: () => put(ctx, taltBild(), TALT.x, TALT.y) },
-    { fy: TALT.y - 6, draw: () => drawPerson(ctx, TALT.x - 4, TALT.y - 6, LARARE, 'down', Math.floor(t * 0.8) % 4 === 0 ? 4 : 0) },
+    { fy: TALT.y + 3, draw: () => drawPerson(ctx, TALT.x - 31, TALT.y + 3, LARARE, 'right', Math.floor(t * 0.8) % 4 === 0 ? 4 : 0) },   // skidläraren bredvid tältet
     { fy: VARMESTUGA.y + 0.5, draw: () => ritaVimplar(ctx, t) },
   ];
 }
@@ -202,7 +202,7 @@ export function sportlovSpots(A) {
 export function sportlovHinder(lage = 'dal') {
   if (lage !== 'dal' || !sportlovOppet()) return [];
   const h = bagenHalv();
-  return [[TALT.x - 21, TALT.y - 8, TALT.x + 21, TALT.y + 1], [MALBAGE.x - h - 1, MALBAGE.y - 3, MALBAGE.x - h + 4, MALBAGE.y + 1], [MALBAGE.x + h - 3, MALBAGE.y - 3, MALBAGE.x + h + 2, MALBAGE.y + 1]];
+  return [[TALT.x - 21, TALT.y - 8, TALT.x + 21, TALT.y + 1], [TALT.x - 35, TALT.y - 1, TALT.x - 27, TALT.y + 4], [MALBAGE.x - h - 1, MALBAGE.y - 3, MALBAGE.x - h + 4, MALBAGE.y + 1], [MALBAGE.x + h - 3, MALBAGE.y - 3, MALBAGE.x + h + 2, MALBAGE.y + 1]];
 }
 // när man kommer till Skidbacken under sportlovet
 export function sportlovHalsa(A) {

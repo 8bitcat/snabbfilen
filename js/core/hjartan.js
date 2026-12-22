@@ -45,14 +45,15 @@ export function hjartLas(t = hjartNu()) {
 const hjartSpara = (S) => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fullt */ } vantarT = 0; };
 
 // ---------- dagens uppdrag ----------
-const VERB = () => ({ krama: $t('Krama'), godis: $t('Ge godis'), gosa: $t('Gosa med'), leka: $t('Leka med'), klappa: $t('Klappa') });
 const IKON = { krama: '🤗', godis: '🍪', gosa: '🥰', leka: '🎾', klappa: '✋' };
 export function dagensUppdrag(t = hjartNu()) {
   if (!hjartanOppet(t)) return null;
   const dag = new Date(t).getDate(), [h, mal] = UPPDRAG[dag];
   return { dag, h, mal, hj: hjartDagen(t) ? HJ * 2 : HJ, ikon: IKON[h] };
 }
-export const uppdragText = (U) => $t`${VERB()[U.h]} ditt djur ${U.mal} gånger`;
+// hela meningar per handling (ordföljden skiljer sig mellan språken, så verbet sätts inte ihop med resten)
+const UPPDRAG_TEXT = { krama: (n) => $t`Krama ditt djur ${n} gånger`, godis: (n) => $t`Ge ditt djur godis ${n} gånger`, gosa: (n) => $t`Gosa med ditt djur ${n} gånger`, leka: (n) => $t`Lek med ditt djur ${n} gånger`, klappa: (n) => $t`Klappa ditt djur ${n} gånger` };
+export const uppdragText = (U) => UPPDRAG_TEXT[U.h](U.mal);
 export function hjartLage(t = hjartNu()) {
   const U = dagensUppdrag(t), S = hjartLas(t);
   if (!U) return { U: null, n: 0, klar: false, gava: !!S.gava, klara: S.klara };

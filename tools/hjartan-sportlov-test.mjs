@@ -277,7 +277,7 @@ for (const [d, under] of [['2027-02-22', true], ['2027-03-20', false]]) {
   await ctx.close();
 }
 {
-  const { p, ctx, errs } = await oppna({ q: 'nomenu&lang=de&datum=2027-02-14', djur: true });
+  const { p, ctx, errs } = await oppna({ q: 'nomenu&lang=de&datum=2027-02-15', djur: true });   // 15 februari: både hjärtveckan och sportlovet
   await p.evaluate(async () => (await import('/js/core/hjartan.js')).openHjartan(window.SF));
   await sleep(400);
   const de = await modalText(p);
