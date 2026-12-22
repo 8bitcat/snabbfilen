@@ -87,6 +87,7 @@ import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js'
 import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot, close as closeMenu, nyttSpel } from './core/menu.js';
 import { skaVisaStartval, openStartval } from './core/startval.js'; // 🏠🐾 första rutan: eget liv eller husdjur (apprapporten s1)
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
+import { visadePengar, studsRakning } from './core/planbok.js'; // 💰 plånboken rullar och studsar (apprapporten a5)
 import { guideTick, startGuide, resumeGuide, offerGuide, guideOn } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
 import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
 import { relationText } from './core/relation.js'; // 💕 ihop / 💍 gift syns i 👥 Kompisar (Carl 2026-12-21)
@@ -632,9 +633,10 @@ function naraSpelare() {
   if (!s || s.scene !== A.sceneName) return alla;
   return alla.filter((f) => Math.hypot(f.x - s.x, f.y - s.y) < NARA);
 }
-let hudKey = '';
+let hudKey = '', moneyStuds = 0;
 function renderHud() {
   const g = A.game;
+  const visade = visadePengar(g);
   const online = worldInfo().online;
   const nearby = worldFolksHere(A).length;
   $('#emotes').classList.toggle('hidden', nearby === 0);
@@ -650,15 +652,16 @@ function renderHud() {
   if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = `${A.fest ? '🥳' : '🎉'} ${$t('Fest')}`; if (fb.textContent !== ft) fb.textContent = ft; }
   const pb = document.getElementById('hud-djur');   // 🐾 bara hemma (inte på besök)
   if (pb) pb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget));
-  const key = `${g.day}|${Math.floor(g.min)}|${g.money}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
+  const key = `${g.day}|${Math.floor(g.min)}|${visade}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
   if (key === hudKey) return;
   hudKey = key;
   $('#hud-friends').textContent = online > 1 ? `👥 ${online}` : '👥';
   $('#hud-day').textContent = $t`📅 ${g.dayName} · dag ${g.day}`;
   $('#hud-clock').textContent = `🕒 ${clock(g.min)}`;
   const money = $('#hud-money');
-  money.textContent = `💰 ${fmt(g.money)}`;
-  money.classList.toggle('debt', g.money < 0);
+  money.textContent = `💰 ${fmt(visade)}`;
+  money.classList.toggle('debt', visade < 0);
+  if (studsRakning() !== moneyStuds) { moneyStuds = studsRakning(); money.classList.remove('studs'); void money.offsetWidth; money.classList.add('studs'); }
   setBar('#bar-hunger', g.hunger);
   setBar('#bar-energy', g.energy);
   setBar('#bar-lycka', g.lycka);

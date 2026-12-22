@@ -16,6 +16,7 @@ import { shiftInStrip } from '../core/hud-pix.js';
 import { $t } from '../core/i18n.js';
 import { guideStep } from '../core/startguide.js'; // 🧭 första dagen: knappen att trycka på pulserar
 import { betygOgonblick } from '../core/betyg.js'; // ⭐ Apples betygsruta vid ett nytt rekord
+import { raknaLon, taLonen } from '../core/lonen.js'; // 💰 lönen räknas upp och mynten flyger till plånboken (apprapporten a5)
 
 export const SHIFT_SECONDS = 60; // (nybörjarens vanliga pass – minispelen läser planOf(A).seconds)
 export const planOf = (A) => A?.shiftPlan || shiftPlan(1);
@@ -192,7 +193,8 @@ function finishShift(A, jobId, stats) {
   const bf = A.game.befordran(jobId);
   play('coin');
   const line = (l, r) => `<div style="display:flex;justify-content:space-between;font-size:var(--f2)"><span>${l}</span><b>${r}</b></div>`;
-  openModal($t`${job.icon} Passet är slut!`, `
+  let rakna = null;
+  const dlg = openModal($t`${job.icon} Passet är slut!`, `
     ${line($t('✅ Rätt'), stats.ok + (res.newRecord ? ' ' + $t('🏅 NYTT REKORD!') : ''))}
     ${line($t('❌ Fel'), stats.fel)}
     ${stats.boxes !== undefined ? line(job.boxLabel || $t('📦 Färdiga lådor'), stats.boxes) : ''}
@@ -210,14 +212,15 @@ function finishShift(A, jobId, stats) {
     ${res.gladMult > 1 ? line($t('😊 Glad på jobbet'), $t('+5 % dricks')) : res.gladMult < 1 ? line($t('😞 Nere i dag'), $t('−10 % lön')) : ''}
     ${planOf(A).len === 'langt' ? line($t('💪 Längre pass'), $t`${Math.round(planOf(A).gameMin / 60)} timmar`) : ''}
     ${res.grundlon ? line($t('🌱 Första passet'), $t('grundlön')) : ''}
-    ${line($t('💰 Lön'), fmt(res.finalPay))}
+    ${line($t('💰 Lön'), `<span data-lon>${fmt(res.finalPay)}</span>`)}
     ${res.grundlon ? `<p style="font-size:var(--f2);margin:4px 0 0" class="ok">${$t('Bra försök! Nästa gång går det bättre.')}</p>` : ''}
     ${res.gladPass ? line(res.passIdag >= 3 ? $t`😊 Lycka (${res.passIdag}:e passet i dag)` : planOf(A).len === 'langt' ? $t('😊 Lycka (långt pass)') : $t('😊 Lycka'), `${res.gladPass} → ${Math.round(A.game.lycka)}`) : ''}
     ${res.nightEnd ? `<p style="font-size:var(--f2);margin-bottom:0">${$t('🌙 Nattpasset tog slut vid midnatt – nattbussen tar dig hem till sängen.')}</p>` : ''}
     ${bf.nasta && bf.ok && !bf.soktIdag ? `<p style="font-size:var(--f2);margin-bottom:0" class="ok">${$t`⭐ ${chefOf(jobId)} har sett att du är duktig – sök befordran till <b>${bf.nasta.namn.toLowerCase()}</b>!`}</p>` : ''}`, [
-    ...(bf.nasta && bf.ok && !bf.soktIdag && !res.nightEnd ? [{ label: $t`📝 Sök befordran (${bf.nasta.namn.toLowerCase()})`, cls: 'btn-gold', onClick: () => { closeModal(); openIntervju(A, jobId, () => afterShift(A, jobId)); } }] : []),
-    { label: res.nightEnd ? $t('🌙 Ta lönen och åk hem') : $t('💰 Ta lönen'), cls: 'btn-go', onClick: () => { closeModal(); afterShift(A, jobId, res.nightEnd); if (res.newRecord) betygOgonblick('lon'); } },   // (⭐ nytt rekord = glatt ögonblick, js/core/betyg.js)
+    ...(bf.nasta && bf.ok && !bf.soktIdag && !res.nightEnd ? [{ label: $t`📝 Sök befordran (${bf.nasta.namn.toLowerCase()})`, cls: 'btn-gold', onClick: () => { const flyg = taLonen(rakna, res.finalPay); closeModal(); openIntervju(A, jobId, () => afterShift(A, jobId)); flyg(); } }] : []),
+    { label: res.nightEnd ? $t('🌙 Ta lönen och åk hem') : $t('💰 Ta lönen'), cls: 'btn-go', onClick: () => { const flyg = taLonen(rakna, res.finalPay); closeModal(); afterShift(A, jobId, res.nightEnd); flyg(); if (res.newRecord) betygOgonblick('lon'); } },   // (⭐ nytt rekord = glatt ögonblick, js/core/betyg.js)
   ], { closable: false });
+  rakna = raknaLon(dlg, res.finalPay);   // (robotarna utan ?lonen och «minska rörelse»: beloppet står direkt)
 }
 
 // Efter passet: kvar där jobbet ligger (flygjobben: terminalen, annars staden) – eller, när

@@ -956,6 +956,24 @@ export const KARTOR = {
     '...kwwwhjwwgk...',
     '...kkkkkkkkkk...',
     '................'],
+  // 💰 ett guldmynt (12×12 mitt i rutan): flyger från lönerutan till plånboken (js/core/lonen.js, apprapporten a5)
+  mynt: [
+    '................',
+    '................',
+    '......kkkk......',
+    '....kkyyyykk....',
+    '...kyywyyyyyk...',
+    '..kywwyyyyyyYk..',
+    '..kywyyYYYyyYk..',
+    '..kyyyYyyyYyYk..',
+    '..kyyyYyyyYyYk..',
+    '..kyyyyYYYyyYk..',
+    '..kyyyyyyyyYYk..',
+    '...kyyyyyyYYk...',
+    '....kkYYYYkk....',
+    '......kkkk......',
+    '................',
+    '................'],
 };
 // mörka pilar för ljusa knappar (en vit pil på en vit knapp syns inte)
 KARTOR.pilHm = KARTOR.pilH.map((r) => r.replace(/w/g, 'd').replace(/g/g, 'G'));

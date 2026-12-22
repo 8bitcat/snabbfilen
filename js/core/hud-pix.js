@@ -6,6 +6,7 @@ import { portrait } from './people.js';
 import { SMALL, ctxText, textW } from './floor-pix.js';
 import { clock, fmt } from '../game.js';
 import { $t } from './i18n.js';
+import { visadePengar, studs } from './planbok.js'; // 💰 plånboken rullar och studsar (apprapporten a5)
 
 const KEY = 'snabbfilen_hud';
 export const STRIP_H = 28;
@@ -120,6 +121,23 @@ const smiley = (v) => (ctx, x, y) => {
   if (v < 30) { ctx.fillRect(x + 2, y + 3, 2, 1); ctx.fillRect(x + 1, y + 4, 1, 1); ctx.fillRect(x + 4, y + 4, 1, 1); }
   else { ctx.fillRect(x + 1, y + 3, 1, 1); ctx.fillRect(x + 4, y + 3, 1, 1); ctx.fillRect(x + 2, y + 4, 2, 1); }
 };
+// 💰 plånbokens mynt i remsan: var det står (remsans spelpixlar) – mynten från lönerutan flyger dit (js/core/lonen.js)
+let myntPos = null, remsPxs = 2;
+export function planbokPunkt() {
+  if (!strip || strip.classList.contains('hidden') || !strip.width || !myntPos || !isPixHud()) return null;
+  const r = strip.getBoundingClientRect(); if (!r.width || !r.height) return null;
+  const k = r.width / (strip.width / remsPxs);
+  return { x: r.left + (myntPos.x + 2.5) * k, y: r.top + (myntPos.y + 2.5) * k, k };
+}
+// myntet hoppar upp 2 bildpunkter och beloppet lyser gult när plånboken studsar
+function planbok(ctx, x, y, money) {
+  const b = studs();
+  myntPos = { x, y };
+  coin(ctx, x, y - Math.round(b * 2));
+  const moneyTxt = (money < 0 ? '-' : '') + fmt(Math.abs(money)).replace(/\s/g, ' ').toUpperCase();
+  ctxText(ctx, SMALL, moneyTxt, x + 7, y, money < 0 ? '#ff6a6a' : b > 0.15 ? GOLD : PAPER);
+  return moneyTxt;
+}
 function coin(ctx, x, y) {
   ctx.fillStyle = '#b07a12'; ctx.fillRect(x + 1, y, 3, 5); ctx.fillRect(x, y + 1, 5, 3);
   ctx.fillStyle = GOLD; ctx.fillRect(x + 1, y + 1, 3, 3);
@@ -139,10 +157,7 @@ function drawPhoneStrip(ctx, A, g, Wv) {
   let x = 4 + padL;
   const name = String(A.avatar?.name || '').toUpperCase().slice(0, 12);
   ctxText(ctx, SMALL, name, x, y, GOLD); x += textW(SMALL, name) + 8;
-  coin(ctx, x, y);
-  const money = Math.round(g.money);
-  const moneyTxt = (money < 0 ? '-' : '') + fmt(Math.abs(money)).replace(/\s/g, ' ').toUpperCase();
-  ctxText(ctx, SMALL, moneyTxt, x + 7, y, money < 0 ? '#ff6a6a' : PAPER); x += 7 + textW(SMALL, moneyTxt) + 8;
+  const moneyTxt = planbok(ctx, x, y, visadePengar(g)); x += 7 + textW(SMALL, moneyTxt) + 8;
   // mitt i ett pass: jobbet, poängen och tiden kvar (klockan står still under passet och
   // mat/sömn ändras först när det är slut)
   const sh = A.shiftHud;
@@ -170,6 +185,7 @@ export function drawPixHud(_ctx, A) {
   const ctx = c.getContext('2d');
   ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
   ctx.imageSmoothingEnabled = false;
+  remsPxs = A.pxs;
   if (phoneHud()) { drawPhoneStrip(ctx, A, g, Math.round(c.width / A.pxs)); return; }
   const H = STRIP_H, Wv = Math.max(W, Math.round(c.width / A.pxs)); // remsan kan vara bredare än 384 (mobilfyllning)
   ctx.fillStyle = INK; ctx.fillRect(0, 0, Wv, H);
@@ -184,10 +200,8 @@ export function drawPixHud(_ctx, A) {
   const tx = 27;
   const name = String(A.avatar?.name || '').toUpperCase().slice(0, 16);
   ctxText(ctx, SMALL, name, tx, 3, GOLD);
-  coin(ctx, tx, 10);
-  const money = Math.round(g.money);
-  const moneyTxt = (money < 0 ? '-' : '') + fmt(Math.abs(money)).replace(/\s/g, ' ').toUpperCase();
-  ctxText(ctx, SMALL, moneyTxt, tx + 7, 10, money < 0 ? '#ff6a6a' : PAPER);
+  const money = visadePengar(g);
+  planbok(ctx, tx, 10, money);
   const day = $t`${String(g.dayName || '').toUpperCase()} DAG ${g.day}  ${clock(g.min)}`;
   ctxText(ctx, SMALL, day, tx, 17, PAPER2);
   // mätare: mat, sömn och lycka (smalare när remsan bara är 384 bred – plats för ONLINE till höger)
