@@ -85,6 +85,14 @@ const LOOK_SPOTS = [906, 920, 934, 948, 1136, 1150, 1164, 1016];  // vid fönstr
 const WC_DOOR = { x0: 1400, x1: 1424 };
 const PLANTS = [{ x: 462, y: 110, k: 0 }, { x: 1250, y: 112, k: 1 }, { x: 30, y: 206, k: 1 }, { x: 918, y: 210, k: 0 }];
 const BINS = [{ x: 432, y: 108 }, { x: 1094, y: 112 }, { x: 252, y: 206 }];
+// väntstolarnas rader (x = första stolen, y = fotlinjen)
+const BENCH_DEFS = [
+  { id: 'v', x: 1030, y: 120, n: 8, dir: 'up' },
+  { id: 'a', x: 940, y: 166, n: 8, dir: 'up' }, { id: 'b', x: 940, y: 196, n: 8, dir: 'down' },
+  { id: 'c', x: 1070, y: 166, n: 8, dir: 'up' }, { id: 'd', x: 1070, y: 196, n: 8, dir: 'down' },
+  { id: 'e', x: 72, y: 208, n: 5, dir: 'up' }, { id: 'f', x: 560, y: 200, n: 6, dir: 'down' },
+  { id: 'g', x: 1300, y: 206, n: 6, dir: 'down' },
+];
 const SPEAKERS = [{ x: 272, y: 58 }, { x: 640, y: 46 }, { x: 904, y: 46 }, { x: 1048, y: 58 }, { x: 1258, y: 58 }];
 
 // ======================= små målarverktyg =======================
@@ -949,9 +957,18 @@ function paintHall() {
   for (let x = 12; x < W; x += 48) { P.hl(x, 4, 14, 0xf4f6fa); P.hl(x, 5, 14, 0xc8d0dc); P.px(x - 1, 4, 0x8a8e98); P.px(x + 14, 4, 0x8a8e98); }
   P.hl(0, 9, W, 0xd8dce2);
   // ---- väggarna (murade partier) ----
+  // kalkstensblock 30 × 17 i förband: fog, ljus överkant och vänsterkant, skuggad underkant,
+  // tre toner per block och glesa fossilprickar – takets skugga överst
+  const STONE = [0x9a9284, 0xbdb4a4, 0xccc3b2, 0xd4cbba, 0xdcd4c4, 0xeae4d6];
   const stone = (X, Y, x0) => {
-    let c = jit(0xd2cabc, X, Y, 80, 0.06);
-    if ((Y - 10) % 17 === 0 || ((X - x0) + (Math.floor((Y - 10) / 17) % 2) * 15) % 30 === 0) c = mul(c, 0.86);
+    const row = Math.floor((Y - 10) / 17), ly = (Y - 10) % 17, lx = ((X - x0) + (row % 2) * 15) % 30;
+    const bk = Math.floor(((X - x0) + (row % 2) * 15) / 30);
+    if (ly === 0 || lx === 0) return STONE[0];
+    if (ly === 1 || lx === 1) return STONE[5];
+    if (ly === 16 || lx === 29) return STONE[1];
+    let c = STONE[2 + Math.floor(hash(bk, row, 80) * 3)];
+    if (hash(X, Y, 79) > 0.985) c = STONE[1];
+    if (Y < 14 && bayer(X, Y) < (14 - Y) / 5) c = STONE[1];
     return c;
   };
   area(P, 0, 10, ARR.x1 + 8, 86, (X, Y) => stone(X, Y, 0));
@@ -970,21 +987,40 @@ function paintHall() {
   }
   // skirting under the stone walls
   for (const [a, b] of [[0, ARR.x1 + 8], [ENTRY.x0, ENTRY.x1], [WCW.x0, WCW.x1]]) rows(P, a, WALL_Y - 3, b - a, [0x8a8478, 0x6a665e, 0x4a4640]);
-  // ---- golvet: terrazzo med fogar och fläckar ----
+  // ---- golvet: blankslipade terrazzoplattor (raderna växer mot betraktaren) med fog, ljus
+  // kant, skugga och reflexstrimmor; glesa stenkorn i två färger, varannan platta en ton mörkare ----
   const JOINTS = [96, 103, 111, 120, 130, 141, 153, 166, 180, 195, 211];
+  const rowOf = new Int8Array(H), rowY0 = new Int16Array(H), rowH = new Int16Array(H);
+  for (let y = WALL_Y; y < H; y++) {
+    let r = 0; while (r + 1 < JOINTS.length && JOINTS[r + 1] <= y) r++;
+    rowOf[y] = r; rowY0[y] = JOINTS[r]; rowH[y] = (JOINTS[r + 1] || H + 5) - JOINTS[r];
+  }
+  const TZ = [0xa8a398, 0xcac5ba, 0xdedad0, 0xd6d1c6, 0xeeebe4, 0xfaf8f3]; // fog, skugga, yta, yta mörk, ljus kant, glans
   area(P, 0, WALL_Y, W, H - WALL_Y, (X, Y) => {
-    let c = qmix(0xe0dcd2, 0xd2cdc2, (Y - WALL_Y) / 120, X, Y, 3);
-    const h = hash(X, Y, 82);
-    if (h > 0.93) c = mul(c, 0.86); else if (h > 0.9) c = mix(c, 0xffffff, 0.35);
-    else if (h < 0.006) c = 0x7a8a9a; else if (h < 0.012) c = 0xb88a60;
-    if (JOINTS.includes(Y) || X % 40 === 0) c = mul(c, 0.9);
+    const r = rowOf[Y], ly = Y - rowY0[Y], th = rowH[Y], tx = (X / 40) | 0, lx = X % 40;
+    if (ly === 0 || lx === 0) return TZ[0];
+    if (ly === 1 || lx === 1) return TZ[4];
+    if (ly === th - 1 || lx === 39) return TZ[1];
+    const h = hash(tx, r, 82);
+    let c = (tx + r) & 1 ? TZ[3] : TZ[2];
+    if (h > 0.6) { const d = lx - ly * 3 - 8 - ((h * 89) % 14 | 0); if (d === 0 || d === 1) return TZ[5]; }
+    const n = hash(X, Y, 83);
+    if (n > 0.992) c = 0x8a96a4; else if (n > 0.984) c = 0xc09a74; else if (n < 0.008) c = TZ[1];
     return c;
   });
   // mattan i väntehallen (blå med prickar och kant)
+  // mattan i väntehallen: marinblå med ett vävt rutmönster, guldkant med ljus och skuggad sida
   area(P, 924, 136, 330, 78, (X, Y, i, j) => {
-    if (i < 2 || j < 2 || i > 327 || j > 75) return i === 0 || j === 0 || i === 329 || j === 77 ? 0x1a2a4a : 0xc8a050;
-    let c = jit(0x2a4270, X, Y, 83, 0.1);
-    if ((i + j * 2) % 12 === 0 && j % 6 === 0) c = 0x4a6aa0;
+    if (i === 0 || j === 0 || i === 329 || j === 77) return 0x16223e;
+    if (i === 1 || j === 1) return 0xe8c070;
+    if (i === 328 || j === 76) return 0x9a7434;
+    if (i === 2 || j === 2 || i === 327 || j === 75) return 0xc8a050;
+    if (i === 3 || j === 3) return 0x1a2a4a;
+    const u = (i - 4) % 16, v = (j - 4) % 10;
+    let c = ((i - 4) >> 4) + ((j - 4) / 10 | 0) & 1 ? 0x2a4270 : 0x2e4878;
+    if ((u === 8 && v >= 3 && v <= 6) || (v === 5 && u >= 6 && u <= 10)) c = 0x4a6aa0;
+    if (u === 0 || v === 0) c = 0x243a64;
+    if ((i + j) % 4 === 0 && c !== 0x4a6aa0) c = mul(c, 0.95);
     return c;
   });
   // fönstrens reflex i det blanka golvet
@@ -995,6 +1031,29 @@ function paintHall() {
       if (bayer(x, y) < k * 0.9) P.px(x, y, 0xffffff, 0.1 * k + 0.04);
     }
   }
+  // takets ljuslister speglas i golvet (korta streck i två steg) och pelarna speglas under foten
+  for (let x = 12; x < W; x += 48) for (const [gy, a] of [[148, 0.3], [188, 0.22]]) { P.hl(x + 1, gy, 12, 0xffffff, a); P.hl(x + 3, gy + 1, 8, 0xffffff, a * 0.5); }
+  for (const cx of COLS) {
+    const sh = [0xa8aeb6, 0xd8dce2, 0xf4f6f8, 0xffffff, 0xf0f2f4, 0xdce0e4, 0xc0c6cc, 0x9aa0a8, 0x7a8088];
+    for (let k = 0; k < 14; k++) for (let x = 0; x < 9; x++) if (bayer(cx - 4 + x, 101 + k) < 1 - k / 14) P.px(cx - 4 + x, 101 + k, sh[x], 0.28);
+  }
+  // markskuggor under det som står på golvet (platta ovaler i två toner)
+  const shade = (cx, cy, rx, ry, a = 0.22) => {
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const t = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+      if (t < 1) P.px(x, y, 0x1a1426, t < 0.62 ? a : a * 0.5);
+    }
+  };
+  for (const cx of COLS) shade(cx + 1, 101, 9, 3);
+  for (const D of DESKS) shade((D.x0 + D.x1) / 2, DESK_Y + 1, (D.x1 - D.x0) / 2 + 3, 4);
+  shade((KIOSK.x0 + KIOSK.x1) / 2, KIOSK.y + 1, (KIOSK.x1 - KIOSK.x0) / 2 + 3, 5);
+  for (const gt of GATES) shade(gt.x - 28, 118, 14, 3);
+  for (const p of PLANTS) shade(p.x + 1, p.y, 9, 3);
+  for (const b of BINS) shade(b.x + 1, b.y, 11, 3);
+  for (const [x, y] of [[1296, 162], [1350, 162]]) shade(x + 1, y, 7, 2);
+  shade(451, 126, 8, 2); shade(1214, 206, 7, 2); shade(785, 196, 9, 2); shade(61, 186, 13, 3);
+  shade(65, 106, 24, 2); shade(GUARD1.x + 1, 117, 12, 3); shade((XRAY.x0 + XRAY.x1) / 2, 141, 20, 3);
+  for (const B of BENCH_DEFS) shade(B.x + (B.n - 1) * 6.5, B.y + 1, (B.n - 1) * 6.5 + 9, 3, 0.2);
   // entrémattan
   area(P, 348, 97, 64, 13, (X, Y, i, j) => (i === 0 || j === 0 || i === 63 || j === 12 ? 0x2e3036 : (Y % 2 === 0 ? 0x4a4c54 : 0x3e4046)));
   text(P, SMALL, $t('VÄLKOMMEN'), 380 - (textW(SMALL, $t('VÄLKOMMEN')) >> 1), 101, 0xa8aab0);
@@ -1771,13 +1830,7 @@ export function makeShopTerminal(A, opts = {}) {
   })());
 
   // ---------- väntstolarna ----------
-  const BENCHES = [
-    { id: 'v', x: 1030, y: 120, n: 8, dir: 'up' },
-    { id: 'a', x: 940, y: 166, n: 8, dir: 'up' }, { id: 'b', x: 940, y: 196, n: 8, dir: 'down' },
-    { id: 'c', x: 1070, y: 166, n: 8, dir: 'up' }, { id: 'd', x: 1070, y: 196, n: 8, dir: 'down' },
-    { id: 'e', x: 72, y: 208, n: 5, dir: 'up' }, { id: 'f', x: 560, y: 200, n: 6, dir: 'down' },
-    { id: 'g', x: 1300, y: 206, n: 6, dir: 'down' },
-  ];
+  const BENCHES = BENCH_DEFS.map((B) => ({ ...B }));
   const seats = [];
   for (const B of BENCHES) {
     B.img = benchSprites(B);
