@@ -2,7 +2,7 @@
 // Nyckelfilen läses bara här för att signera anropen – den skrivs aldrig ut.
 //   node asc-iap.mjs lista              vad som finns: produkter, språk, pris, tillgänglighet, bild
 //   node asc-iap.mjs prispunkter        Apples prispunkter i SEK för första produkten (nära våra priser)
-//   node asc-iap.mjs allt               skapa det som saknas: produkter, språk, pris, länder, bild, Review Notes
+//   node asc-iap.mjs allt [del av produkt-ID]   skapa det som saknas: produkter, språk, pris, länder, bild, Review Notes
 import fs from 'fs';
 import crypto from 'crypto';
 
@@ -153,7 +153,7 @@ const PRODUKTER = [
     ptbr: L(['Coração de ouro', 'Põe um desejo no início da fila.']) } });
   // 💎 (Carl 2026-12-22: «lägg till diamanthjärta för 9.99$», och guld 4,99 $ / silver 3,99 $): först i kön, före guld.
   // Priserna sätts i dollar med USA som basland (usd), Apple räknar om till andra valutor.
-  PRODUKTER.push({ namn: 'Diamanthjärta', sku: SKU + 'onske.diamant', typ: 'CONSUMABLE', pris: 99, usd: 9.99, bild: BILD, review: NOT.replace('"Silver Heart" or "Gold Heart"', '"Silver Heart", "Gold Heart" or "Diamond Heart"').replace('a silver or gold heart', 'a silver, gold or diamond heart'), loc: {
+  PRODUKTER.push({ namn: 'Diamanthjärta', sku: SKU + 'onske.diamant', typ: 'CONSUMABLE', pris: 99, usd: 9.99, bild: process.env.IAP_BILD || BILD.replace('onske-sv', 'onske-diamant-sv'), review: NOT.replace('"Silver Heart" or "Gold Heart"', '"Silver Heart", "Gold Heart" or "Diamond Heart"').replace('a silver or gold heart', 'a silver, gold or diamond heart'), loc: {
     sv: ['Diamanthjärta', 'Sätter ett önskemål allra först i kön.'], en: ['Diamond Heart', 'Puts a wish at the very top of the queue.'],
     es: ['Corazón de diamante', 'Pone un deseo lo primero de todo en la cola.'], de: ['Diamantherz', 'Setzt einen Wunsch ganz an die Spitze.'],
     fr: ['Cœur de diamant', 'Met un souhait tout en haut de la file.'], pl: ['Diamentowe serce', 'Stawia życzenie na samym początku kolejki.'],
@@ -291,7 +291,7 @@ if (cmd === 'allt') {
   const list = await befintliga();
   const terr = await alla('/v1/territories?limit=200');
   const png = fs.readFileSync(PNG), md5 = crypto.createHash('md5').update(png).digest('hex');
-  for (const P of PRODUKTER) {
+  for (const P of PRODUKTER.filter((p) => p.sku.includes(process.argv[3] || ''))) {
     let iap = list.find((x) => x.attributes.productId === P.sku);
     if (!iap) {
       const j = await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, reviewNote: P.review || REVIEW }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
@@ -326,7 +326,7 @@ if (cmd === 'allt') {
     if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, P.bild || PNG));
   }
   console.log('--- läget nu:');
-  for (const iap of await befintliga()) console.log(await status(iap));
+  for (const iap of (await befintliga()).filter((x) => x.attributes.productId.includes(process.argv[3] || ''))) console.log(await status(iap));
 }
 if (cmd === 'nytt-pris') {   // node asc-iap.mjs nytt-pris <del av produkt-ID> – BYTER priset på en vara som finns till P.usd (USA basland), från i dag.
   // Bara när Carl uttryckligen bett om prisändringen (regeln: ändra aldrig pris på ett köp som är ute utan Carls ord). Carl 22 dec: guld 4,99 $, silver 3,99 $.
