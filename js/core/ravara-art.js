@@ -487,18 +487,19 @@ const ART = {
     pts(P, [[2, 4], [4, 3]], PAL.brod[3]);
   },
   tortilla: (P) => {
-    // två tortillabröd: det undre syns som en kant, det övre platt och runt med bruna stekfläckar
-    const disc = (T, cx, cy, s, spots) => {
+    // en tunn hög tortillabröd: tre platta, runda bröd med en mörkare kant var, bruna stekfläckar överst
+    const disc = (cx, cy, s, spots) => {
       for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
-        const f = ell(x, y, cx, cy, 5.2, 2.6), e = ell(x, y - 1, cx, cy, 5.2, 2.6);
+        const f = ell(x, y, cx, cy, 5.3, 2.4), e = ell(x, y - 1, cx, cy, 5.3, 2.4);
         if (f <= 1) {
-          const v = 0.86 - (x + 0.5 - cx) * 0.05 - (y + 0.5 - cy) * 0.07 - f * 0.1;
-          T.px(x, y, spots && hash(x >> 1, y, s) > 0.8 && f < 0.75 ? (hash(x, y, s + 1) > 0.5 ? PAL.tortilla[0] : 0xb88a48) : tone(PAL.tortilla, v, x, y));
-        } else if (e <= 1) T.px(x, y, tone(PAL.tortilla, 0.32 - (x - cx) * 0.03, x, y));
+          const v = 0.84 - (x + 0.5 - cx) * 0.045 - (y + 0.5 - cy) * 0.08 - f * 0.08;
+          P.px(x, y, spots && hash(x >> 1, y, s) > 0.78 && f < 0.8 ? (hash(x, y, s + 1) > 0.5 ? PAL.tortilla[0] : 0xb88a48) : tone(PAL.tortilla, v, x, y));
+        } else if (e <= 1) P.px(x, y, tone(PAL.tortilla, 0.22 - (x - cx) * 0.02, x, y));
       }
     };
-    piece(P, (T) => disc(T, 6.4, 7.6, 1, false));
-    piece(P, (T) => disc(T, 5.6, 5.8, 3, true));
+    disc(6.3, 8.0, 1, false);
+    disc(5.9, 6.6, 2, false);
+    disc(5.7, 5.2, 3, true);
   },
   pasta: (P) => {
     // ett knippe spaghetti på snedden: fem strån i olika längd (raka ränder), ett blått pappersband om mitten
