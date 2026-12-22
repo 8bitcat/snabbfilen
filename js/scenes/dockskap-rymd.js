@@ -14,15 +14,25 @@ const tone = (pal, v, x, y) => { const t = Math.max(0, Math.min(0.999, v)) * (pa
 export const RYMD_RUM = { id: 'rymd', ik: '🚀', name: $n('RYMDSTATIONEN'), ute: true, kop: 'rymd', wall: 0x9aa4b4, wallDk: 0x5a6474, floorA: 0x6a7484, floorB: 0x3a4250, windows: [], view: 'sky' };
 
 // ---------- bakgrunden ----------
-// ett runt fönster: plåtram med nitar, rymden med stjärnor och en himlakropp (jorden eller månen)
+// Lugna stora ytor som i dockskåpets andra rum (v0.199.0): väggen i stora plåtpaneler med fas (ljus uppe/vänster, mörk
+// nere/höger) och en nedsänkt mittdel, en ledning med fästen, nitar bara i hörnen; golvet i stora däcksplåtar i två
+// toner med fas och fyra nitar, en blå ledgata mitt i rummet, mjukt sken från fönstren och skugga mot väggen.
+const VAGG = [0x4a5464, 0x6a7484, 0x8a94a4, 0xa8b2c0, 0xc8d0dc, 0xe4e8f0];
+const DACK = [0x343c4a, 0x465060, 0x56606e, 0x646e7c, 0x7a8492, 0x9aa4b2];
+const MORK = [0x1e2430, 0x2a303c, 0x3a4250];
+// ett runt fönster: plåtram med fas i fyra toner och nitar, rymden med stjärnor och en himlakropp (jorden eller månen)
 function fonster(P, cx, cy, r, kropp, night) {
-  for (let y = -r - 4; y <= r + 4; y++) for (let x = -r - 4; x <= r + 4; x++) {
+  for (let y = -r - 5; y <= r + 5; y++) for (let x = -r - 5; x <= r + 5; x++) {
     const d = Math.sqrt(x * x + y * y);
-    if (d > r + 4) continue;
-    if (d > r) { P.px(cx + x, cy + y, d > r + 3 ? 0x3a4250 : y < 0 ? 0xc8d0dc : 0x8a94a4); continue; }   // ramen, ljus upptill
-    let c = tone([0x04061a, 0x0a1030, 0x141c48], (y + r) / (2 * r) * 0.7, x, y);                       // rymden
+    if (d > r + 5) continue;
+    if (d > r) {   // ramen: ljus uppe till vänster, mörk nere till höger, en mörk innerkant mot glaset
+      const l = (-x - y) / (d * 1.41);
+      P.px(cx + x, cy + y, d > r + 4 ? MORK[1] : d < r + 1 ? MORK[0] : l > 0.35 ? VAGG[5] : l > -0.1 ? VAGG[4] : l > -0.55 ? VAGG[2] : VAGG[1]);
+      continue;
+    }
+    let c = d > r - 1 ? 0x02030c : tone([0x04061a, 0x0a1030, 0x141c48], (y + r) / (2 * r) * 0.7, x, y);   // rymden
     const s = hash(cx + x, cy + y, 31);
-    if (s > 0.985) c = s > 0.995 ? 0xffffff : 0xa8b8e8;                                                  // stjärnorna
+    if (s > 0.988) c = s > 0.996 ? 0xffffff : 0xa8b8e8;                                                // stjärnorna
     P.px(cx + x, cy + y, c);
   }
   // himlakroppen nere till höger i fönstret
@@ -43,39 +53,74 @@ function fonster(P, cx, cy, r, kropp, night) {
     if (d > 0.82) c = mix(c, kropp === 'jorden' ? 0x8ac8ff : 0xffffff, 0.35);                          // atmosfären / kanten
     P.px(kx + x, ky + y, c);
   }
-  // nitarna runt ramen
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; P.px(Math.round(cx + Math.cos(a) * (r + 2)), Math.round(cy + Math.sin(a) * (r + 2)), 0xe8ecf4); }
+  // glasets reflex uppe till vänster och nitarna runt ramen
+  for (let k = 0; k < 9; k++) { const a = -2.2 + k * 0.09; P.px(Math.round(cx + Math.cos(a) * (r - 4)), Math.round(cy + Math.sin(a) * (r - 4)), 0xc8e0ff, 0.45); }
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, nx = Math.round(cx + Math.cos(a) * (r + 2.5)), ny = Math.round(cy + Math.sin(a) * (r + 2.5)); P.px(nx, ny, VAGG[5]); P.px(nx + 1, ny + 1, VAGG[1]); }
   if (night) P.ell(cx, cy, r, r, 0x000000, 0.2, 2);
+}
+// en plåtpanel med fas och nedsänkt mitt (mörk kant uppe/vänster, ljus nere/höger – den ligger djupare)
+function panel(P, x0, y0, w, h, ton) {
+  const c = VAGG[ton];
+  P.rect(x0, y0, w, h, c);
+  P.hl(x0, y0, w, VAGG[ton + 2]); P.vl(x0, y0 + 1, h - 1, VAGG[ton + 1]);
+  P.hl(x0 + 1, y0 + h - 1, w - 1, VAGG[ton - 1]); P.vl(x0 + w - 1, y0 + 1, h - 2, VAGG[ton - 1]);
+  if (w > 20 && h > 16) {
+    const ix = x0 + 5, iy = y0 + 5, iw = w - 10, ih = h - 10;
+    P.rect(ix, iy, iw, ih, mix(c, VAGG[ton - 1], 0.35));
+    P.hl(ix, iy, iw, VAGG[ton - 1]); P.vl(ix, iy, ih, VAGG[ton - 1]); P.hl(ix + 1, iy + ih - 1, iw - 1, VAGG[ton + 1]); P.vl(ix + iw - 1, iy + 1, ih - 1, VAGG[ton + 1]);
+  }
+  for (const [nx, ny] of [[x0 + 2, y0 + 2], [x0 + w - 3, y0 + 2], [x0 + 2, y0 + h - 3], [x0 + w - 3, y0 + h - 3]]) { P.px(nx, ny, VAGG[5]); P.px(nx + 1, ny + 1, VAGG[ton - 1]); }
 }
 export function rymdBg(_tema, night) {
   const P = new Pix(FW, FH);
-  // väggen: plåtar om 48 × 28 med fogar och nitar, svagt borstad
-  for (let y = 0; y < WALL_Y; y++) for (let x = 0; x < FW; x++) {
-    const px = x % 48, py = y % 28, fog = px === 47 || py === 27, nit = (px === 3 || px === 44) && (py === 3 || py === 24);
-    let c = fog ? 0x5a6474 : nit ? 0xd8dee8 : mix(0xa8b2c2, 0x8e98aa, hash(x >> 3, y, 13) * 0.6 + (py / 28) * 0.3);
-    if (px === 0 && !fog) c = 0xc8d0dc;                                                                // ljus kant på plåten
-    P.px(x, y, night ? mul(c, 0.62) : c);
+  const LIST = night ? 0x4ac0ff : 0x8ae0ff;
+  // taket
+  P.rect(0, 0, FW, 4, MORK[2]); P.hl(0, 0, FW, MORK[1]); P.hl(0, 6, FW, 0x2a8ac8);
+  P.rect(0, 7, FW, 3, VAGG[1]); P.hl(0, 7, FW, VAGG[0]); P.hl(0, 9, FW, VAGG[2]);
+  for (let x = 12; x < FW; x += 32) { P.rect(x, 7, 8, 3, MORK[0]); for (let i = 0; i < 4; i++) P.px(x + 1 + i * 2, 8, MORK[2]); }   // ventilerna
+  // väggen: stora paneler 48 × 30 i två rader, en del ett steg mörkare; en ledning med fästen mellan raderna
+  for (let row = 0; row < 2; row++) for (let k = 0; k * 48 < FW; k++) panel(P, k * 48, 10 + row * 31, 48, row ? 30 : 31, (k + row) % 3 === 0 ? 2 : 3);
+  for (let x = 0; x < FW; x++) { P.px(x, 40, VAGG[0]); P.px(x, 41, VAGG[4]); P.px(x, 42, VAGG[2]); P.px(x, 43, VAGG[1]); }
+  for (let x = 20; x < FW; x += 48) { P.rect(x, 39, 4, 6, VAGG[1]); P.hl(x, 39, 4, VAGG[3]); P.vl(x + 3, 40, 5, VAGG[0]); }
+  // sockeln: mörk list och gul-svarta varningsränder med ljus överkant och mörk underkant
+  P.rect(0, 71, FW, 7, VAGG[1]); P.hl(0, 71, FW, VAGG[3]); P.hl(0, 77, FW, VAGG[0]);
+  for (let x = 0; x < FW; x++) for (let y = WALL_Y - 8; y < WALL_Y - 2; y++) {
+    const gul = ((x + y) >> 2) & 1;
+    P.px(x, y, y === WALL_Y - 8 ? (gul ? 0xfff0a0 : 0x3a3e48) : y === WALL_Y - 3 ? (gul ? 0xb08a20 : 0x121418) : gul ? 0xf0c030 : 0x1e2228);
   }
-  // takets ljuslist (lyser blått) och väggens list ovanför golvet
-  P.rect(0, 0, FW, 4, 0x3a4250); P.rect(0, 4, FW, 2, night ? 0x4ac0ff : 0x8ae0ff); P.hl(0, 6, FW, 0x2a8ac8);
+  // panelens ram till höger om månfönstret
+  P.rect(317, 25, 46, 32, VAGG[0]); P.hl(317, 25, 46, VAGG[4]); P.vl(317, 25, 32, VAGG[3]); P.hl(317, 56, 46, MORK[0]); P.vl(362, 26, 31, MORK[0]);
+  // golvet: däcksplåtar 48 × 22 i förband – platt ton per platta, ljus fas uppe/vänster, mörk fog, fyra nitar
+  for (let y = WALL_Y; y < FH; y++) {
+    const ry = y - WALL_Y, rad = (ry / 22) | 0, iy = ry % 22, off = rad & 1 ? 24 : 0;
+    for (let x = 0; x < FW; x++) {
+      const xx = x + off, k = (xx / 48) | 0, ix = xx % 48, ljusare = hash(k, rad, 17) > 0.55;
+      let c = ljusare ? DACK[3] : DACK[2];
+      if (iy === 0 || ix === 0) c = DACK[0];
+      else if (iy === 1 || ix === 1) c = DACK[4];
+      else if (iy === 21 || ix === 47) c = DACK[1];
+      else if ((ix === 4 || ix === 43) && (iy === 4 || iy === 17)) c = DACK[5];
+      else if ((ix === 5 || ix === 44) && (iy === 5 || iy === 18)) c = DACK[1];
+      else if (hash(k, rad, 19) > 0.82 && iy >= 8 && iy <= 13 && ix >= 18 && ix <= 29) c = (iy & 1) ? DACK[0] : DACK[ljusare ? 2 : 1];   // en ventil i en del plattor
+      P.px(x, y, c);
+    }
+  }
+  // gången mitt i rummet: en mörkare blåaktig remsa med ljus vänsterkant och mörk högerkant (ledgatan lyser i den)
+  for (let y = WALL_Y; y < FH; y++) for (let x = 180; x < 204; x++) P.px(x, y, x === 180 ? DACK[4] : x === 181 ? DACK[3] : x === 203 ? DACK[0] : x === 202 ? DACK[1] : (y - WALL_Y) % 22 === 0 ? DACK[0] : 0x404a5c);
+  // mjukt ljus mitt på golvet och skugga mot väggen och i hörnen (dithrade steg)
+  P.ell(192, 150, 200, 70, 0xe8f0ff, 0.06, 3);
+  for (let i = 0; i < 4; i++) P.darken(0, WALL_Y + i, FW, 1, 0.62 + i * 0.1);
+  for (let i = 0; i < 6; i++) { P.darken(i, WALL_Y, 1, FH - WALL_Y, 0.7 + i * 0.05); P.darken(FW - 1 - i, WALL_Y, 1, FH - WALL_Y, 0.7 + i * 0.05); }
+  if (night) { P.darken(0, 0, FW, WALL_Y, 0.62); P.darken(0, WALL_Y, FW, FH - WALL_Y, 0.55); }
+  // det som lyser (lika starkt på natten): ljuslisterna, fönstren, panelens lampor och skärm, ledgatan, fönstrens sken
+  P.rect(0, 4, FW, 2, LIST); P.rect(0, WALL_Y - 2, FW, 2, LIST); P.hl(0, WALL_Y - 1, FW, night ? 0x2a8ac8 : 0x4ab0e8);
   fonster(P, 110, 42, 26, 'jorden', night); fonster(P, 274, 42, 26, 'manen', night);
-  // panelen till höger om månfönstret: tre lampor och en skärm
-  P.rect(318, 26, 44, 30, 0x3a4250); P.rect(319, 27, 42, 28, 0x2a303c);
-  for (const [i, c] of [[0, 0x46d36a], [1, 0xf0c030], [2, 0xe04848]]) { P.rect(324 + i * 12, 32, 8, 5, c); P.hl(324 + i * 12, 32, 8, 0xffffff); }
-  for (let k = 0; k < 4; k++) P.hl(324, 42 + k * 3, 20 + (k * 7) % 12, 0x4ac0ff);
-  // golvlisten med varningsränder
-  for (let x = 0; x < FW; x++) for (let y = WALL_Y - 8; y < WALL_Y - 2; y++) P.px(x, y, ((x + y) >> 2) & 1 ? 0xf0c030 : 0x1e2228);
-  P.rect(0, WALL_Y - 2, FW, 2, night ? 0x4ac0ff : 0x8ae0ff);
-  // gallergolvet: plattor om 16 px med galler och nitar i perspektivband
-  for (let y = WALL_Y; y < FH; y++) for (let x = 0; x < FW; x++) {
-    const u = (x + (FH - y) * 0.35) & 15, v = (y - WALL_Y) & 15;
-    let c = u === 15 || v === 15 ? 0x2a303a : (u % 4 === 1 && v % 4 === 1) ? 0x3a4250 : mix(0x6a7484, 0x5a6474, hash(x >> 4, y >> 4, 17) * 0.7);
-    if ((u === 2 || u === 13) && (v === 2 || v === 13)) c = 0xb8c0cc;                                     // nitarna i hörnen
-    P.px(x, y, night ? mul(c, 0.55) : c);
-  }
-  // en ljusgata av blått golvljus mitt i rummet
-  for (let y = WALL_Y + 4; y < FH; y += 10) { P.rect(186, y, 12, 2, night ? 0x4ac0ff : 0x8ae0ff, 0.6); }
-  if (night) { P.ell(110, WALL_Y + 22, 40, 12, 0x8ac8ff, 0.07, 4); P.ell(274, WALL_Y + 22, 40, 12, 0xc8d8ff, 0.06, 4); }
+  P.rect(319, 27, 42, 28, MORK[0]);
+  for (const [i, c] of [[0, 0x46d36a], [1, 0xf0c030], [2, 0xe04848]]) { P.rect(324 + i * 12, 32, 8, 5, c); P.hl(324 + i * 12, 32, 8, mix(c, 0xffffff, 0.6)); P.hl(324 + i * 12, 36, 8, mul(c, 0.6)); }
+  P.rect(322, 40, 36, 13, 0x0a1a2a); P.hl(322, 40, 36, 0x1e3a50); for (let k = 0; k < 4; k++) P.hl(324, 42 + k * 3, 20 + (k * 7) % 12, 0x4ac0ff);
+  for (let y = WALL_Y + 8; y < FH - 2; y += 14) { P.rect(186, y, 12, 3, MORK[0]); P.rect(187, y, 10, 2, LIST); P.hl(187, y, 10, 0xe0f8ff); }
+  for (const fx of [110, 274]) P.ell(fx + 10, WALL_Y + 26, 46, 13, night ? 0x8ac8ff : 0xe8f4ff, night ? 0.1 : 0.12, 4);
+  if (night) P.ell(192, WALL_Y + 60, 20, 70, 0x4ac0ff, 0.06, 3);
   return P.flush();
 }
 

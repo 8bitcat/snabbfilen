@@ -16,11 +16,12 @@
 //
 // _debug-API för tools/klubb-test.mjs.
 import { drawPerson, makeLookRich } from '../core/people.js';
-import { Pix, SMALL, BIG, ctxText, textW, text, mix, mul, hash, bayer } from '../core/floor-pix.js';
+import { SMALL, BIG, ctxText, textW, mix, mul, hash } from '../core/floor-pix.js';
 import { toast, openModal, closeModal } from '../core/ui.js';
 import { play, toner } from '../core/sound.js';
 import { createWalker, selfDrawable, folkDrawables, createSpeech, sayBubble } from './walkable.js';
 import { $t } from '../core/i18n.js';
+import { paintKlubbBg, paintReflexer, barSprite, pallSprite, soffSprite, stabordSprite, kulaBilder, strimma, hexInt, css } from './klubb-art.js';
 
 const W = 640, H = 216, WALL_Y = 80;
 const DOOR = { x0: 14, x1: 46 };
@@ -33,6 +34,7 @@ const SOFFOR = [{ x0: 490, x1: 558 }, { x0: 572, x1: 636 }];          // sammets
 const SOFFA_Y = 114;
 const BORD = [[520, 158], [604, 152], [566, 198]];                     // ståborden i loungen (fot-y)
 const OPEN = [16, 24];
+const KULOR = [[296, 26], [426, 26]];                                   // discokulorna i riggen (mitten, y)
 const LJUS = ['#ff3fa8', '#3ff0ff', '#ffe14f', '#7cff6b', '#b06bff', '#ff8a2a'];
 
 // ---------- låtarna ----------
@@ -97,95 +99,14 @@ const VAKT_SAY = [$t('Välkommen till Neonklubben! 🪩'), $t('Ha en fin kväll 
 const BAR_SAY = [$t('Hej! Vad får det lov att vara? 🍹'), $t('Allt här är alkoholfritt – och kallt!'), $t('Mojiton är kvällens favorit.')];
 
 // ================= bakgrunden =================
-let BG = null;
-function paintBg() {
-  const P = new Pix(W, H);
-  // taket: svart med ventilationstrummor och rör
-  P.rect(0, 0, W, 10, 0x0c0a10);
-  for (let x = 0; x < W; x++) { P.px(x, 3, 0x2a2832); P.px(x, 4, 0x3a3844); P.px(x, 5, 0x24222a); }
-  for (let x = 8; x < W; x += 46) { P.rect(x, 2, 3, 5, 0x4a4852); P.px(x, 2, 0x6a6872); }
-  // tegelväggen: mörkt tegel med fogar
-  for (let y = 10; y < WALL_Y; y++) for (let x = 0; x < W; x++) {
-    const rad = ((y - 10) / 5) | 0, off = rad % 2 ? 6 : 0, fog = (y - 10) % 5 === 4 || (x + off) % 12 === 11;
-    let c = fog ? 0x141018 : mul(0x3a2430, 0.78 + hash((x + off) / 12 | 0, rad, 3) * 0.3);
-    c = mix(c, 0x000000, (bayer(x, y) - 0.5) * 0.08 + (y - 10) / (WALL_Y - 10) * 0.25);
-    P.px(x, y, c);
-  }
-  // golvet: mörk, blank betong med reflexer (dansgolvet och mattan ritas ovanpå)
-  for (let y = WALL_Y; y < H; y++) for (let x = 0; x < W; x++) {
-    let c = mix(0x16141c, 0x221e2a, hash(x >> 2, y >> 2, 11) * 0.5 + (bayer(x, y) - 0.5) * 0.15);
-    if ((x + y * 2) % 97 < 2) c = mix(c, 0x3a3448, 0.5);
-    P.px(x, y, c);
-  }
-  for (let i = 0; i < 6; i++) P.darken(0, WALL_Y + i, W, 1, 0.55 + i * 0.07);
-  // fotlist
-  P.hl(0, WALL_Y - 1, W, 0x0a080e);
-  // ---- entrén: dörren UT med grön skylt, en affisch ----
-  P.rect(DOOR.x0 - 3, 22, DOOR.x1 - DOOR.x0 + 6, WALL_Y - 22, 0x0a080e);
-  for (let y = 25; y < WALL_Y; y++) for (let x = DOOR.x0; x < DOOR.x1; x++) P.px(x, y, mix(0x2a2a34, 0x1a1a22, (x - DOOR.x0) / 32));
-  P.vl(DOOR.x0 + 15, 25, WALL_Y - 25, 0x0a080e); P.rect(DOOR.x0 + 11, 52, 3, 2, 0xc0c4d0); P.rect(DOOR.x0 + 18, 52, 3, 2, 0xc0c4d0);
-  P.rect(DOOR.x0 + 3, 30, 9, 7, 0x3a3a46); P.rect(DOOR.x0 + 20, 30, 9, 7, 0x3a3a46);
-  P.rect(DOOR.x0 + 5, 13, 22, 8, 0x0e2a14); P.box(DOOR.x0 + 5, 13, 22, 8, 0x1e5a2a);
-  affisch(P, 50, 20, 12, 18, 0xff3fa8);
-  // ---- baren: spegelvägg med hyllor och flaskor ----
-  const bx0 = BAR.x0 + 2, bx1 = BAR.x1 - 2;
-  for (let y = 28; y < WALL_Y - 2; y++) for (let x = bx0; x < bx1; x++) P.px(x, y, mix(0x1a2438, 0x0e1220, (y - 28) / 50 + hash(x >> 3, y >> 3, 5) * 0.1));
-  for (let k = 0; k < 6; k++) { const sx = bx0 + 10 + k * 26; P.line(sx, 30, sx + 8, WALL_Y - 4, 0x2a3450); }   // spegelreflexer
-  P.box(bx0 - 1, 27, bx1 - bx0 + 2, WALL_Y - 28, 0x5a4a3a); P.hl(bx0 - 1, 27, bx1 - bx0 + 2, 0x8a7458);
-  for (const sy of [42, 58, 74]) {
-    P.rect(bx0, sy, bx1 - bx0, 2, 0xc8ccd8); P.hl(bx0, sy, bx1 - bx0, 0xfff8ec); P.hl(bx0, sy + 2, bx1 - bx0, 0x000000, 0.4);
-    for (let x = bx0 + 3; x < bx1 - 4; x += 5) {
-      const k = (hash(x, sy, 7) * 6) | 0, c = [0xff3fa8, 0x3ff0ff, 0xffe14f, 0x7cff6b, 0xff8a2a, 0xb06bff][k], hgt = 7 + ((hash(x, sy, 8) * 4) | 0);
-      if (sy === 74 && x > bx0 + 60 && x < bx0 + 98) continue;          // kylskåpet står där
-      P.rect(x, sy - hgt, 3, hgt, mul(c, 0.6)); P.rect(x, sy - hgt + 3, 3, hgt - 5, c); P.px(x, sy - hgt + 3, mix(c, 0xffffff, 0.6));
-      P.rect(x + 1, sy - hgt - 3, 1, 3, mul(c, 0.4));
-    }
-  }
-  // kylen med glasdörr i den nedre hyllan
-  P.rect(bx0 + 62, 60, 34, 18, 0x2a3040); P.box(bx0 + 62, 60, 34, 18, 0xc0c4d0);
-  for (let i = 0; i < 6; i++) { P.rect(bx0 + 65 + i * 5, 64, 3, 10, [0xff3fa8, 0xffe14f, 0x3ff0ff][i % 3]); P.px(bx0 + 65 + i * 5, 64, 0xffffff); }
-  // menytavlan
-  P.rect(bx0 + 4, 12, 40, 13, 0x101014); P.box(bx0 + 4, 12, 40, 13, 0x8a7458);
-  text(P, SMALL, $t('MOCKTAILS'), bx0 + 6, 15, 0xffe14f);
-  // ---- scenen: svarta sammetsdraperier, LED-väggen, högtalartorn ----
-  for (let y = 10; y < WALL_Y; y++) for (let x = STAGE.x0 - 16; x < STAGE.x1 + 16; x++) {
-    if (x >= STAGE.x0 + 14 && x < STAGE.x1 - 14 && y >= 14 && y < 66) continue;
-    const fold = 0.65 + 0.35 * Math.sin((x % 10) / 10 * Math.PI);
-    P.px(x, y, mul(0x241430, fold));
-  }
-  P.rect(STAGE.x0 + 13, 13, STAGE.x1 - STAGE.x0 - 26, 54, 0x050408);
-  // scengolvet (plattformen) med kant
-  for (let y = WALL_Y - 8; y < STAGE.front; y++) for (let x = STAGE.x0; x < STAGE.x1; x++) P.px(x, y, mix(0x1e1c24, 0x2a2832, hash(x >> 3, y, 4) * 0.4 + (x % 24 === 0 ? 0.4 : 0)));
-  P.rect(STAGE.x0, STAGE.front, STAGE.x1 - STAGE.x0, 7, 0x0e0c12); P.hl(STAGE.x0, STAGE.front, STAGE.x1 - STAGE.x0, 0x5a5866);
-  for (let x = STAGE.x0 + 6; x < STAGE.x1 - 4; x += 12) P.rect(x, STAGE.front + 3, 6, 2, 0x26242c);      // monitorhögtalarnas galler
-  P.hl(STAGE.x0, STAGE.front + 7, STAGE.x1 - STAGE.x0, 0x000000, 0.5);
-  for (const sx of [STAGE.x0 - 14, STAGE.x1 + 2]) {                                                    // högtalartornen
-    P.rect(sx, 30, 12, STAGE.front - 30, 0x121016); P.box(sx, 30, 12, STAGE.front - 30, 0x2a2832);
-    for (let k = 0; k < 4; k++) { const cy = 38 + k * 15; for (let j = -4; j <= 4; j++) { const w = Math.round(Math.sqrt(16 - j * j * 0.9)); P.hl(sx + 6 - w, cy + j, w * 2, Math.abs(j) > 2 ? 0x3a3842 : 0x1e1c24); } P.px(sx + 6, cy, 0x4a4852); }
-  }
-  // ljusriggen (truss) över scenen
-  for (let x = STAGE.x0 - 4; x < STAGE.x1 + 4; x++) { P.px(x, 8, 0x8a8e9a); P.px(x, 13, 0x6a6e7a); if ((x - STAGE.x0) % 6 < 2) { P.px(x, 9 + ((x >> 1) % 4), 0x5a5e6a); } }
-  // ---- loungen: sammetsdraperi, tavlor, sofforna ----
-  for (let y = 10; y < WALL_Y; y++) for (let x = 484; x < W; x++) { const fold = 0.62 + 0.38 * Math.sin(((x - 484) % 12) / 12 * Math.PI); P.px(x, y, mul(0x4a1428, fold)); }
-  P.rect(484, 10, 3, WALL_Y - 10, 0x8a7458);
-  for (const [fx, fy, c] of [[596, 18, 0x3ff0ff], [620, 22, 0xffe14f]]) { P.rect(fx, fy, 14, 10, 0x101014); P.box(fx - 1, fy - 1, 16, 12, 0xc8a050); for (let i = 0; i < 12; i++) P.px(fx + 1 + i, fy + 7 - ((i * 3) % 5), c); }
-  // lounge-mattan
-  for (let y = 122; y < H; y++) for (let x = 488; x < W; x++) {
-    const m = ((x >> 3) + (y >> 3)) % 2, kant = x < 491 || y < 125;
-    P.px(x, y, kant ? 0xc8a050 : m ? 0x3a1430 : 0x30102a);
-  }
-  P.box(0, 0, W, H, 0x050408);
-  return P.flush();
-}
-function affisch(P, x, y, w, h, c) {
-  P.rect(x, y, w, h, 0x101014); P.box(x, y, w, h, 0xe8e0d0);
-  P.rect(x + 2, y + 2, w - 4, 6, c); for (let i = 0; i < 3; i++) P.hl(x + 2, y + 10 + i * 2, w - 4 - i * 2, 0xb8b0a0);
-}
+// (målas en gång i js/scenes/klubb-art.js: väggarna, baren bakom disken, scenen, loungen och det blanka golvet)
+const K = { W, H, WALL_Y, DOOR, BAR, STAGE, FLOOR };
+let BG = null, REFLEX = null;
 
 // ================= scenen =================
 export function makeKlubb(A) {
   const g = A.game;
-  if (!BG) BG = paintBg();
+  if (!BG) { BG = paintKlubbBg(K); REFLEX = paintReflexer(K); }
   let VW = 384;
   const syncView = () => { VW = Math.max(384, Math.min(A.W || 384, W)); };
   const walker = createWalker({ W, H, left: 6, right: W - 6, top: WALL_Y + 8, bottom: H - 4, spawn: [(DOOR.x0 + DOOR.x1) / 2, WALL_Y + 14] });
@@ -387,16 +308,40 @@ export function makeKlubb(A) {
     if (L.id === 'disco') return (i + j + b) % 2 === 0;
     return Math.abs(((b % 12) - i)) < 2 || Math.abs(((b % 5) - j)) < 1;
   }
+  // plattornas toner per färg: kant (mörk), bas, inre (ljusare), glans – räknas en gång per färg
+  const TONER = new Map();
+  const toner = (c) => { let o = TONER.get(c); if (!o) { const n = hexInt(c); o = { lo: css(mul(n, 0.55)), bas: c, in: css(mix(n, 0xfff8ec, 0.3)), hi: css(mix(n, 0xfff8ec, 0.7)) }; TONER.set(c, o); } return o; };
   function drawGolv(ctx) {
-    const f = FLOOR;
+    // dansgolvets plattor: tänd = ljus kärna och glans uppe till vänster, mörk kant nere till höger; släckt = mörkt glas
+    const f = FLOOR, w = f.tw - 1, h = f.th - 1;
     for (let j = 0; j < f.rows; j++) for (let i = 0; i < f.cols; i++) {
-      const x = f.x0 + i * f.tw, y = f.y0 + j * f.th, on = tileOn(i, j), c = farg(i + j * 2 + slagI);
-      ctx.fillStyle = on ? c : '#1a1424'; ctx.globalAlpha = on ? 0.85 : 1; ctx.fillRect(x, y, f.tw - 1, f.th - 1);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = on ? 'rgba(255,248,236,.5)' : 'rgba(255,255,255,.06)'; ctx.fillRect(x, y, f.tw - 1, 1);
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x, y + f.th - 2, f.tw - 1, 1);
+      const x = f.x0 + i * f.tw, y = f.y0 + j * f.th;
+      if (tileOn(i, j)) {
+        const T = toner(farg(i + j * 2 + slagI));
+        ctx.fillStyle = T.lo; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = T.bas; ctx.fillRect(x, y, w - 1, h - 1);
+        ctx.fillStyle = T.in; ctx.fillRect(x + 3, y + 3, w - 7, h - 7);
+        ctx.fillStyle = T.hi; ctx.fillRect(x + 1, y + 1, w - 3, 1); ctx.fillRect(x + 1, y + 2, 1, 2);
+      } else {
+        ctx.fillStyle = '#16111f'; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#231c30'; ctx.fillRect(x, y, w - 1, 1); ctx.fillRect(x, y + 1, 1, h - 2);
+        ctx.fillStyle = '#0e0a14'; ctx.fillRect(x + 1, y + h - 1, w - 1, 1);
+        ctx.fillStyle = '#3a3048'; ctx.fillRect(x + 2, y + 2, 2, 1);
+      }
     }
-    ctx.fillStyle = '#c0c4d0'; ctx.fillRect(f.x0 - 2, f.y0 - 2, f.cols * f.tw + 3, 1); ctx.fillRect(f.x0 - 2, f.y0 + f.rows * f.th, f.cols * f.tw + 3, 1);
+  }
+  function golvReflex(ctx, cx) {
+    // reflexerna i det blanka golvet (under figurerna): de fasta neonskyltarna, LED-listen under disken,
+    // dansgolvets främsta rad och LED-väggen i scengolvet
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(REFLEX, cx, 0, VW, H, cx, 0, VW, H);
+    const led = farg(Math.floor(t * 0.5));
+    for (let x = BAR.x0; x < BAR.x1 - 12; x += 20) ctx.drawImage(strimma(hexInt(led), 18, 12, x, 1), x, BAR.fy + 2);
+    const f = FLOOR, yb = f.y0 + f.rows * f.th + 3;
+    for (let i = 0; i < f.cols; i++) if (tileOn(i, f.rows - 1)) ctx.drawImage(strimma(hexInt(farg(i + (f.rows - 1) * 2 + slagI)), f.tw - 1, 12, i, 1), f.x0 + i * f.tw, yb);
+    ctx.globalAlpha = 0.5;
+    for (let x = STAGE.x0 + 14; x < STAGE.x1 - 20; x += 24) ctx.drawImage(strimma(hexInt(farg(Math.floor(t / slag() / 4) + (x >> 5))), 20, 8, x, 0.6), x, WALL_Y - 7);
+    ctx.restore();
   }
   function golvSken(ctx) {
     const f = FLOOR;
@@ -405,9 +350,31 @@ export function makeKlubb(A) {
       ctx.globalAlpha = 0.32; ctx.fillStyle = farg(i + j * 2 + slagI); ctx.fillRect(f.x0 + i * f.tw, f.y0 + j * f.th, f.tw - 1, f.th - 1);
     }
     // skenet från baren: LED-listen och flaskorna
-    ctx.globalAlpha = 0.22; ctx.fillStyle = farg(Math.floor(t * 0.5)); ctx.fillRect(BAR.x0, BAR.y, BAR.x1 - BAR.x0, 1); ctx.fillRect(BAR.x0, BAR.fy, BAR.x1 - BAR.x0, 3);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = farg(Math.floor(t * 0.5)); ctx.fillRect(BAR.x0, BAR.y, BAR.x1 - BAR.x0, 1);
     ctx.globalAlpha = 0.12; ctx.fillStyle = '#ffd0f0'; ctx.fillRect(BAR.x0 + 2, 28, BAR.x1 - BAR.x0 - 4, 48);
     ctx.globalAlpha = 1;
+  }
+  function drawKulor(ctx) {
+    // två discokulor i riggen (snurrar på takten) och ljusprickarna de kastar över väggarna och golvet
+    const K = kulaBilder(), f = Math.floor(t * (LAT().dans === 'stilla' ? 3 : 6)) & 3;
+    for (const [kx, ky] of KULOR) {
+      ctx.fillStyle = '#8a8e9a'; ctx.fillRect(kx, 13, 1, ky - 19);
+      ctx.drawImage(K[f], kx - 7, ky - 7);
+    }
+  }
+  function prickar(ctx, cx) {
+    // ljusprickarna (efter mörkret, med 'lighter'): små plustecken som vandrar runt rummet när kulorna snurrar
+    const n = 34, v = t * (LAT().dans === 'stilla' ? 0.08 : 0.18);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.399 + v * (k & 1 ? 1 : -1), r = 0.35 + hash(k, 1, 91) * 0.65;
+      const x = Math.round(360 + Math.cos(a) * 300 * r), y = Math.round(118 + Math.sin(a * 1.3 + k) * 92 * r);
+      if (x < cx - 2 || x > cx + VW + 2 || y < 12 || y > H - 2) continue;
+      const c = k % 5 === 0 ? farg(k) : '#fff8ec';
+      ctx.globalAlpha = 0.5; ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);
+      ctx.globalAlpha = 0.22; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3);
+    }
+    ctx.restore();
   }
   function ledSken(ctx) {
     const x0 = STAGE.x0 + 14, x1 = STAGE.x1 - 14;
@@ -416,19 +383,11 @@ export function makeKlubb(A) {
     ctx.globalAlpha = 1;
   }
   function drawBar(ctx) {
-    // disken: blank skiva, stoppad front i läder, LED-list under kanten
-    const { x0, x1, top, y, fy } = BAR;
-    ctx.fillStyle = '#2a1a14'; ctx.fillRect(x0, top, x1 - x0, y - top);
-    ctx.fillStyle = '#5a3a28'; ctx.fillRect(x0, top, x1 - x0, 1); ctx.fillStyle = '#8a6040'; ctx.fillRect(x0 + 2, top + 1, x1 - x0 - 4, 1);
-    ctx.fillStyle = '#17121a'; ctx.fillRect(x0, y, x1 - x0, fy - y);
-    for (let xx = x0 + 3; xx < x1 - 3; xx += 8) for (let yy = y + 3; yy < fy - 3; yy += 6) { ctx.fillStyle = '#241c28'; ctx.fillRect(xx, yy, 6, 4); ctx.fillStyle = '#0e0a10'; ctx.fillRect(xx + 3, yy + 2, 1, 1); }
-    ctx.fillStyle = farg(Math.floor(t * 0.5)); ctx.globalAlpha = 0.9; ctx.fillRect(x0, y, x1 - x0, 1); ctx.globalAlpha = 0.25; ctx.fillRect(x0, fy, x1 - x0, 3); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#c0c4d0'; ctx.fillRect(x0, fy - 3, x1 - x0, 1);                                // fotstödet i krom
-    // på disken: glas, en shaker, kassan, citroner, en kran med läsk
+    // disken (cachad bild), LED-listen under kanten i låtens färg och glasen på disken
+    const { x0, top, y } = BAR, B = barSprite(BAR);
+    ctx.drawImage(B.c, B.x, B.y);
+    ctx.fillStyle = farg(Math.floor(t * 0.5)); ctx.globalAlpha = 0.9; ctx.fillRect(x0 + 1, y, BAR.x1 - x0 - 2, 1); ctx.globalAlpha = 1;
     for (const [dx, k] of [[18, 0], [40, 2], [76, 4], [112, 1], [140, 3]]) glasPa(ctx, x0 + dx, top + 1, DRYCK[k]);
-    ctx.fillStyle = '#c0c4d0'; ctx.fillRect(x0 + 58, top - 7, 3, 7); ctx.fillStyle = '#fff8ec'; ctx.fillRect(x0 + 58, top - 7, 1, 6);
-    ctx.fillStyle = '#2a2830'; ctx.fillRect(x1 - 16, top - 6, 11, 6); ctx.fillStyle = '#3ff0ff'; ctx.fillRect(x1 - 14, top - 5, 7, 2);
-    ctx.fillStyle = '#ffe14f'; ctx.fillRect(x0 + 92, top - 2, 3, 2); ctx.fillRect(x0 + 96, top - 2, 3, 2); ctx.fillStyle = '#7cff6b'; ctx.fillRect(x0 + 94, top - 3, 2, 1);
   }
   function glasPa(ctx, x, y, d, lyft = 0) {
     // ett glas med dricka (fot-y = y): högt glas, cocktailglas eller lågt glas
@@ -457,30 +416,16 @@ export function makeKlubb(A) {
     glasPa(ctx, hx, upp ? y - 27 : y - 12, d);
     if (upp && Math.floor(t * 10) % 2 === 0) { ctx.fillStyle = '#fff8ec'; ctx.fillRect(hx - 1, y - 38, 3, 1); ctx.fillRect(hx, y - 39, 1, 3); }
   }
-  function drawPall(ctx, x, y) {
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 5, y + 1, 10, 2);
-    ctx.fillStyle = '#8a8e9a'; ctx.fillRect(x, y - 9, 1, 10); ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x - 3, y - 4, 7, 1);
-    ctx.fillStyle = '#c8203a'; ctx.fillRect(x - 4, y - 11, 9, 3); ctx.fillStyle = '#ff5a6a'; ctx.fillRect(x - 4, y - 11, 9, 1);
-  }
+  function drawPall(ctx, x, y) { ctx.drawImage(pallSprite(), x - 7, y - 14); }
   function drawSoffa(ctx, s) {
-    const w = s.x1 - s.x0, y = SOFFA_Y;
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(s.x0, y + 1, w, 3);
-    ctx.fillStyle = '#5a1438'; ctx.fillRect(s.x0, y - 22, w, 14);                                    // ryggen
-    for (let x = s.x0 + 4; x < s.x1 - 2; x += 8) { ctx.fillStyle = '#3a0a24'; ctx.fillRect(x, y - 19, 1, 9); ctx.fillStyle = '#8a2a58'; ctx.fillRect(x + 3, y - 17, 1, 1); }
-    ctx.fillStyle = '#8a2a58'; ctx.fillRect(s.x0, y - 22, w, 1);
-    ctx.fillStyle = '#6a1a44'; ctx.fillRect(s.x0, y - 8, w, 8); ctx.fillStyle = '#9a3a68'; ctx.fillRect(s.x0, y - 8, w, 1);
-    ctx.fillStyle = '#4a0e30'; ctx.fillRect(s.x0 - 2, y - 14, 4, 14); ctx.fillRect(s.x1 - 2, y - 14, 4, 14);
-    ctx.fillStyle = '#c8a050'; ctx.fillRect(s.x0, y, 2, 2); ctx.fillRect(s.x1 - 2, y, 2, 2);
-    // ett lågt bord med ljus framför
-    const bx = (s.x0 + s.x1) >> 1;
-    ctx.fillStyle = '#17121a'; ctx.fillRect(bx - 9, y + 6, 18, 3); ctx.fillStyle = '#3a2a30'; ctx.fillRect(bx - 9, y + 6, 18, 1);
-    ctx.fillStyle = '#fff0b0'; ctx.fillRect(bx - 1, y + 3, 2, 3); ctx.fillStyle = Math.floor(t * 8 + bx) % 3 ? '#ffc040' : '#ff9a30'; ctx.fillRect(bx, y + 2, 1, 1);
+    const S = soffSprite(s, SOFFA_Y), bx = (s.x0 + s.x1) >> 1;
+    ctx.drawImage(S.c, S.x, S.y);
+    ctx.fillStyle = Math.floor(t * 8 + bx) % 3 ? '#ffc040' : '#ff9a30'; ctx.fillRect(bx, SOFFA_Y + 1, 1, 1);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff0b0'; ctx.fillRect(bx, SOFFA_Y, 1, 1); ctx.globalAlpha = 1;
   }
   function drawStabord(ctx, x, y) {
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x - 9, y - 1, 18, 3);
-    ctx.fillStyle = '#c0c4d0'; ctx.fillRect(x, y - 14, 1, 14); ctx.fillStyle = '#6a7080'; ctx.fillRect(x - 4, y - 1, 9, 1);
-    ctx.fillStyle = '#17121a'; ctx.fillRect(x - 8, y - 17, 17, 3); ctx.fillStyle = farg(Math.floor(x / 40) + slagI); ctx.fillRect(x - 8, y - 15, 17, 1);
-    ctx.fillStyle = '#3a3842'; ctx.fillRect(x - 7, y - 17, 15, 1);
+    ctx.drawImage(stabordSprite(), x - 11, y - 19);
+    ctx.fillStyle = farg(Math.floor(x / 40) + slagI); ctx.fillRect(x - 7, y - 16, 15, 1);
     glasPa(ctx, x - 4, y - 17, DRYCK[(x >> 3) % DRYCK.length]); glasPa(ctx, x + 4, y - 17, DRYCK[((x >> 3) + 2) % DRYCK.length]);
   }
   function drawBandet(ctx, d) {
@@ -651,7 +596,9 @@ export function makeKlubb(A) {
       ctx.drawImage(BG, cx, 0, VW, H, cx, 0, VW, H);
       const focus = focusSpot();
       drawLedVagg(ctx);
+      drawKulor(ctx);
       drawGolv(ctx);
+      golvReflex(ctx, cx);
       if (focus?.id === 'dansgolv') { ctx.fillStyle = 'rgba(255,225,79,.22)'; ctx.fillRect(FLOOR.x0, FLOOR.y0, FLOOR.cols * FLOOR.tw, FLOOR.rows * FLOOR.th); }
       const list = [...folkDrawables(A, t)];
       // personalen och bandet
@@ -684,6 +631,7 @@ export function makeKlubb(A) {
       ctx.restore();
       drawSkyltar(ctx);
       drawStralar(ctx, cx);
+      prickar(ctx, cx);
       // stroboskopet: en kort, dämpad blixt (högst två i sekunden, kan stängas av hos bandet)
       if (strobo && t - stroboT < 0.06) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(cx, 0, VW, H); }
       for (const b of bubblor) sayBubble(ctx, b.x, b.y, b.s, { voice: false, x0: cx, x1: cx + VW });
