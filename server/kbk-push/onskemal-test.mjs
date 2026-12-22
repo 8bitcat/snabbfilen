@@ -4,6 +4,7 @@
 //   • hjärtan: ett per spelare, ett tryck till tar bort det; bara på önskemål i kön
 //   • högst tre om dagen per spelare; för kort text nekas; HTML tvättas bort
 //   • en uppfylld berättelse (vem, vad hen önskade, vad hen fick med bilder) syns i listan; bara bilder i assets/onskemal/
+//   • 💎 diamanthjärtat: räknas för sig (metadata d), går först i kön, rätt mejl; äldre spel får samma guld/silver som förut
 //   • 🥇🥈 guld- och silverhjärtan: bara ett äkta kvitto (Apple-kedjan, här en låtsad med samma märken) räknas, en gång per
 //     transaktion; önskemålet får guld/silver och ett mejl går iväg; fel vara, fel app, fel nyckel och kedja utan märke nekas
 // Kör: cd server/kbk-push && node onskemal-test.mjs
@@ -129,6 +130,31 @@ ok(alla.ok && alla.alla.length >= 5 && alla.alla.some((o) => o.original === 'A p
   ok(/Hjärtat gavs av: Cheyenne – på sitt eget önskemål/.test(kropp(mejl.length - 1)), 'på sitt eget önskemål: mejlet säger det');
   await post('guld', { vem: 'spelare-eeee', oid: n1.oid, jws: kedja.signera(kop('2000000012', 'onske.silver')) });
   ok(/Hjärtat gavs av: \(inget smeknamn\)/.test(kropp(mejl.length - 1)), 'givare utan egna önskemål: «inget smeknamn»');
+  // 💎 diamanthjärtat (Carl 22 dec): först i kön, före guld – före guld före silver före vanliga hjärtan
+  const ordn = async () => (await post('lista', { vem: B })).ko;
+  const d0 = await post('skapa', { nyckel: 'hemlig-prov', text: 'En fyr vid havet', namn: 'Nani' });
+  const s0 = await post('skapa', { nyckel: 'hemlig-prov', text: 'Ett silverönskemål' });
+  await post('guld', { vem: A, oid: s0.oid, jws: kedja.signera(kop('2000000020', 'onske.silver')) });
+  const kl0 = await post('skapa', { nyckel: 'hemlig-prov', text: 'Klart med diamant' });
+  await post('guld', { vem: A, oid: kl0.oid, jws: kedja.signera(kop('2000000021', 'onske.diamant')) });
+  await post('satt', { nyckel: 'hemlig-prov', oid: kl0.oid, status: 'klart' });
+  const foreD = await ordn();
+  ok(foreD[0].guld > 0 && foreD.at(-1).oid === kl0.oid && foreD.find((o) => o.oid === d0.oid).diamant === 0, 'utan öppen diamant: guld först, det klara sist också med diamant');
+  const antal = mejl.length, d1 = await post('guld', { vem: C, oid: d0.oid, jws: kedja.signera(kop('2000000022', 'onske.diamant')) });
+  ok(d1.ok && d1.niva === 'diamant' && d1.diamant === 1 && d1.guld === 0 && d1.silver === 0, 'diamanthjärta: äkta kvitto räknas som diamant, inte som guld eller silver');
+  ok(env.KBK.m.get(`ow:${d0.oid}`).md.d === 1, 'diamanthjärta: ligger i metadata d');
+  const eD = await ordn(), pl = (oid) => eD.findIndex((o) => o.oid === oid);
+  ok(pl(d0.oid) === 0 && pl(n1.oid) > 0 && pl(n1.oid) < pl(s0.oid) && eD.at(-1).oid === kl0.oid, `ordningen: diamant, guld, silver, … klart sist (${eD.map((o) => `${o.diamant}/${o.guld}/${o.silver}`).join(' ')})`);
+  const amne = Buffer.from(mejl.at(-1).raw.match(/Subject: =\?UTF-8\?B\?([^?]+)/)[1], 'base64').toString('utf8');
+  ok(mejl.length === antal + 1 && /^💎 Diamanthjärta: En fyr vid havet/.test(amne) && /💎 Ett diamanthjärta har köpts/.test(kropp(mejl.length - 1)) && /diamant 1 · guld 0 · silver 0/.test(kropp(mejl.length - 1)), `mejlet säger diamanthjärta («${amne}»)`);
+  ok((await post('guld', { vem: C, oid: d0.oid, jws: kedja.signera(kop('2000000022', 'onske.diamant')) })).redan === true && (await ordn())[0].diamant === 1, 'samma diamantköp igen räknas inte');
+  ok((await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000022')?.niva === 'diamant', 'köplistan har diamantköpet');
+  ok((await post('alla', { nyckel: 'hemlig-prov' })).alla.find((o) => o.oid === d0.oid)?.d === 1, 'granskningslistan (tools/onskemal.mjs lista) har d');
+  await post('hjarta', { vem: B, oid: d0.oid }); await post('satt', { nyckel: 'hemlig-prov', oid: d0.oid, status: 'byggs' });
+  const dE = (await ordn())[0];
+  ok(dE.oid === d0.oid && dE.diamant === 1 && dE.hjartan === 1 && dE.status === 'byggs', 'ett vanligt hjärta och en ny status rör inte diamanten');
+  const gE = await post('guld', { vem: B, oid: d0.oid, jws: kedja.signera(kop('2000000023')) });
+  ok(gE.guld === 1 && gE.silver === 0 && gE.diamant === 1, 'ett äldre spel ger guld på ett önskemål med diamant: guld och silver i svaret som förut, diamanten kvar');
   delete env.MEJL;
   const g3 = await post('guld', { vem: B, oid: sk.oid, jws: kedja.signera(kop('2000000009')) });
   ok(g3.ok && g3.guld === 2 && !(await post('kop', { nyckel: 'hemlig-prov' })).kop.find((k) => k.tx === '2000000009').mejlad, 'utan mejlbindning: köpet räknas och sparas ändå (mejlad: false)');

@@ -8,7 +8,7 @@
 //   node tools/onskemal.mjs uppfylld <fil.json>         → lägger in/ersätter en berättelse (id, namn, datum, citat,
 //                                                          onskan[], fick[{text, bild: assets/onskemal/…}], ver)
 //   node tools/onskemal.mjs uppfylld-bort <id>
-//   node tools/onskemal.mjs kop                         → köpta 🥇🥈 guld- och silverhjärtan (och om mejlet gick iväg)
+//   node tools/onskemal.mjs kop                         → köpta 💎🥇🥈 diamant-, guld- och silverhjärtan (och om mejlet gick iväg)
 //   node tools/onskemal.mjs mejltest                    → ett testmejl via Cloudflare Email Routing (MEJL_TILL)
 // Server: https://kbk.8bitcat.io (annan: ONSKE_SERVER=http://127.0.0.1:8787)
 import fs from 'fs';
@@ -28,10 +28,12 @@ const STAT = { granskas: '⏳ granskas', ko: '📋 i kön', byggs: '🔨 byggs',
 
 if (cmd === 'lista') {
   const { alla, uppfyllda } = await post('alla', {});
-  alla.sort((a, b) => (a.s === 'granskas' ? -1 : 0) - (b.s === 'granskas' ? -1 : 0) || b.t - a.t);
+  // det som väntar på granskning först, sedan i köns ordning (diamant, guld, silver; klara och avslagna räknas inte), sedan nyast
+  const hj = (o, k) => (['klart', 'nej'].includes(o.s) ? 0 : o[k] | 0);
+  alla.sort((a, b) => (a.s === 'granskas' ? -1 : 0) - (b.s === 'granskas' ? -1 : 0) || hj(b, 'd') - hj(a, 'd') || hj(b, 'g') - hj(a, 'g') || hj(b, 'si') - hj(a, 'si') || b.t - a.t);
   for (const o of alla) {
     console.log(`${o.oid}  ${STAT[o.s] || o.s}  ❤${o.h | 0}  ${new Date(o.t).toISOString().slice(0, 16).replace('T', ' ')}  ${o.n ? `[${o.n}] ` : ''}(${o.sprak || '?'})`);
-    if (o.g || o.si) console.log(`    🥇 ${o.g | 0}  🥈 ${o.si | 0}`);
+    if (o.d || o.g || o.si) console.log(`    💎 ${o.d | 0}  🥇 ${o.g | 0}  🥈 ${o.si | 0}`);
     console.log(`    original: ${o.original}`);
     if (o.v && o.v !== o.original) console.log(`    visas:    ${o.v}`);
     if (o.x) console.log(`    svar:     ${o.x}`);
@@ -56,7 +58,7 @@ if (cmd === 'lista') {
   await post('uppfylld', { uppfylld: { id: rest[0] }, bort: true }); console.log(`✓ berättelsen ${rest[0]} borttagen`);
 } else if (cmd === 'kop') {
   const { kop } = await post('kop', {});
-  for (const k of kop) console.log(`${new Date(k.t).toISOString().slice(0, 16).replace('T', ' ')}  ${k.niva === 'guld' ? '🥇 guld' : '🥈 silver'}  ${k.miljo || '?'}  ${k.mejlad ? 'mejlad' : 'EJ MEJLAD'}  ${k.oid || '(inget önskemål)'}  tx ${k.tx}\n    ${k.text || ''}${k.givare != null ? `\n    gavs av ${k.givare || '(inget smeknamn)'}${k.oid ? (k.egen ? ' på sitt eget' : ` på ${k.namn || 'någon annans'}s`) : ''}` : ''}`);
+  for (const k of kop) console.log(`${new Date(k.t).toISOString().slice(0, 16).replace('T', ' ')}  ${{ diamant: '💎 diamant', guld: '🥇 guld', silver: '🥈 silver' }[k.niva] || k.niva}  ${k.miljo || '?'}  ${k.mejlad ? 'mejlad' : 'EJ MEJLAD'}  ${k.oid || '(inget önskemål)'}  tx ${k.tx}\n    ${k.text || ''}${k.givare != null ? `\n    gavs av ${k.givare || '(inget smeknamn)'}${k.oid ? (k.egen ? ' på sitt eget' : ` på ${k.namn || 'någon annans'}s`) : ''}` : ''}`);
   console.log(`\n${kop.length} köp`);
 } else if (cmd === 'mejltest') {
   const r = await fetch(`${SERVER}/onskemal/mejltest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nyckel: nyckel() }) }).then((x) => x.json());

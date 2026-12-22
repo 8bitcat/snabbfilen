@@ -51,12 +51,14 @@ export const PRODUKTER = [
   { id: 'djur-katt', sku: SKU + 'djur.katt', typ: 'djur', icon: '🐱', saker: [['katt_slott', 1], ['klostrad_stort', 1], ['kattsoffa', 1], ['katt_robotmus', 1], ['laser', 1], ['hangmatta', 1]], namn: $t('Kattpaketet'), text: $t('Kattslott, stort klösträd, kattsoffa, hängmatta, robotmus och laserleksak.') },
   { id: 'djur-hund', sku: SKU + 'djur.hund', typ: 'djur', icon: '🐶', saker: [['hund_timmerkoja', 1], ['hundbadd_stor', 1], ['hund_bollkastare', 1], ['hinder', 1], ['slalom', 1], ['agilitytunnel', 1]], namn: $t('Hundpaketet'), text: $t('Timmerkoja, stor hundbädd, bollkastare och en agilitybana med hinder, slalom och tunnel.') },
   { id: 'djur-akvarium', sku: SKU + 'djur.akvarium', typ: 'djur', icon: '🐠', saker: [['akvarium_stort', 1], ['slott', 1], ['vrak', 1], ['kista', 1], ['korall_rod', 1], ['korall_bla', 1], ['korall_gul', 1], ['sjogras', 2], ['bubbelsten', 1]], namn: $t('Akvariepaketet'), text: $t('Jätteakvarium med sjunket slott, skeppsvrak, skattkista, tre koraller, sjögräs och bubbelsten.') },
-  // 🥇🥈 hjärtan till önskemålen (Carl 2026-12-19: «köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna direkt»):
+  // 🥇🥈💎 hjärtan till önskemålen (Carl 2026-12-19: «köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna direkt»;
+  // 22 dec: diamanthjärtat, som flyttar önskemålet först i kön – diamant före guld före silver före vanliga hjärtan):
   // förbrukningsvaror som inte står i Butiken – de köps bara från ett önskemål i 💌 Önskemål (js/core/onskemal.js), och
   // hjärtat ges till just det önskemålet. Kvittot (jwsRepresentation) skickas till servern, som kontrollerar det, flyttar
   // fram önskemålet och mejlar 8bitcat. Köp som inte hunnit skickas ligger i st.onske tills de har kommit fram.
   { id: 'onske-silver', sku: SKU + 'onske.silver', typ: 'onske', niva: 'silver', icon: '🥈', namn: $t('Silverhjärta'), text: $t('Ge önskemålet ett silverhjärta. Det flyttas fram i kön, före dem med vanliga hjärtan.') },
-  { id: 'onske-guld', sku: SKU + 'onske.guld', typ: 'onske', niva: 'guld', icon: '🥇', namn: $t('Guldhjärta'), text: $t('Ge önskemålet ett guldhjärta. Det hamnar först i kön och arbetet med det börjar direkt.') },
+  { id: 'onske-guld', sku: SKU + 'onske.guld', typ: 'onske', niva: 'guld', icon: '🥇', namn: $t('Guldhjärta'), text: $t('Ge önskemålet ett guldhjärta. Det flyttas fram i kön, före silver och vanliga hjärtan, och arbetet med det börjar direkt.') },
+  { id: 'onske-diamant', sku: SKU + 'onske.diamant', typ: 'onske', niva: 'diamant', icon: '💎', namn: $t('Diamanthjärta'), text: $t('Ge önskemålet ett diamanthjärta. Det hamnar allra först i kön, före guld, och arbetet med det börjar direkt.') },
   { id: 'djur-start', sku: SKU + 'djur.start', typ: 'djur', hj: 150, icon: '🐾', saker: [['sang_mjuk', 1], ['soffa', 1], ['matautomat', 1], ['vattenautomat', 1], ['bollhav', 1]], namn: $t('Djurvännens paket'), text: $t('150 hjärtan, mjuk säng, soffa, matautomat, vattenautomat och ett bollhav.') },
   // 🐴🦜🌸 särskilda djur (apprapportens s8, 22 dec): ENGÅNGSKÖP (non-consumable) – djuret flyttar in i Pet mode och är
   // ditt för alltid: det följer Apple-kontot (Återställ köp, och tyst vid varje start) och flyttar in igen om det har
@@ -71,6 +73,7 @@ const STORLEKAR = ['liten', 'mellan', 'stor'];
 const arRum = (r) => PRODUKTER.some((p) => p.typ === 'dock' && p.rum === r);
 const arEvig = (s) => PRODUKTER.some((p) => p.typ === 'evig' && p.sak === s);
 const arHusdjur = (id) => PRODUKTER.some((p) => p.typ === 'husdjur' && p.id === id);
+export const ONSKE_NIVA = ['diamant', 'guld', 'silver'];   // 💎 🥇 🥈 – i den ordningen i kön
 const TITEL = $t('🛍️ Butiken');
 
 // ---------- läget (utanför sparfilen) ----------
@@ -88,8 +91,8 @@ const tvatta = (p) => ({
   evigt: Array.isArray(p?.evigt) ? [...new Set(p.evigt.filter(arEvig))] : [],
   husdjur: Array.isArray(p?.husdjur) ? [...new Set(p.husdjur.filter(arHusdjur))] : [],          // 🐴 ägda särskilda djur (engångsköp)
   djur: Array.isArray(p?.djur) ? p.djur.filter(arDjur).slice(0, 40) : [],
-  // 🥇🥈 köpta önskemålshjärtan som inte har kommit fram till servern än: { tx, niva, oid, jws, t }
-  onske: Array.isArray(p?.onske) ? p.onske.filter((x) => x && typeof x.tx === 'string' && ['guld', 'silver'].includes(x.niva)).slice(-20) : [],
+  // 🥇🥈💎 köpta önskemålshjärtan som inte har kommit fram till servern än: { tx, niva, oid, jws, t }
+  onske: Array.isArray(p?.onske) ? p.onske.filter((x) => x && typeof x.tx === 'string' && ONSKE_NIVA.includes(x.niva)).slice(-20) : [],
   onskeMal: typeof p?.onskeMal === 'string' ? p.onskeMal.slice(0, 20) : '',   // önskemålet som köpet gäller (överlever «Be om att få köpa»)                          // 🐾 köpta pet mode-paket som väntar på att lämnas ut                     // 🔑 båten, stugan, årskortet
 });
 function las() {
@@ -108,12 +111,12 @@ export const husdjurAgda = () => [...las().husdjur];
 // 🐾 pet mode hämtar sina köpta paket här (varorna, med hj och saker) – varje paket lämnas ut en gång
 export function djurKo() { const st = las(); if (!st.djur.length) return []; const L = st.djur.splice(0).map((id) => PRODUKTER.find((p) => p.id === id)).filter(Boolean); spara(); return L; }
 export const kopPengar = () => las().pengar;
-// 🥇🥈 önskemålshjärtan (js/core/onskemal.js skickar dem): köp som väntar på servern, och kvittera när de har kommit fram
+// 🥇🥈💎 önskemålshjärtan (js/core/onskemal.js skickar dem): köp som väntar på servern, och kvittera när de har kommit fram
 export const onskeVantar = () => las().onske.map((x) => ({ ...x }));
 export function onskeKvittera(tx) { const st = las(); st.onske = st.onske.filter((x) => x.tx !== tx); spara(); }
 export function onskePris(id) { const p = PRODUKTER.find((x) => x.id === id); return (p && priser?.[p.sku]?.pris) || ''; }
 export const onskePriser = () => { st8((s) => s.butik('onskemal')); return hamtaPriser().then(() => true, () => false); };
-// (priset på knappen «Lyft med 🥈 / 🥇» i Kön: samma fråga till Apple, men räknas inte som en öppnad butik)
+// (priset på knappen «Lyft med 🥈 / 🥇 / 💎» i Kön: samma fråga till Apple, men räknas inte som en öppnad butik)
 export const onskePriserTyst = () => hamtaPriser().then(() => true, () => false);   // (🥇 Flytta fram öppnad = en butiksplats)                         // köpta pengar totalt (dras från livsmålet Rikedom)
 export const kopLage = () => JSON.parse(JSON.stringify(las()));      // (tester)
 // 🐾 har spelaren köpt varan någon gång? (skylten för Djurvännens paket i djuraffären försvinner efter första köpet)
@@ -136,7 +139,7 @@ async function hamtaPriser() {
   return priser;
 }
 const arOppen = () => document.querySelector('#modal .dlg')?.dataset.title === TITEL;
-const tack = (v) => (v.typ === 'husdjur' ? $t`${v.icon} Tack! ${v.namn} flyttar in hos dig i Pet mode.` : v.typ === 'onske' ? (v.niva === 'guld' ? $t('🥇 Tack! Önskemålet har fått ett guldhjärta.') : $t('🥈 Tack! Önskemålet har fått ett silverhjärta.')) : v.typ === 'djur' ? $t('🐾 Tack! Paketet väntar på dig i Pet mode.') : v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
+const tack = (v) => (v.typ === 'husdjur' ? $t`${v.icon} Tack! ${v.namn} flyttar in hos dig i Pet mode.` : v.typ === 'onske' ? (v.niva === 'diamant' ? $t('💎 Tack! Önskemålet har fått ett diamanthjärta.') : v.niva === 'guld' ? $t('🥇 Tack! Önskemålet har fått ett guldhjärta.') : $t('🥈 Tack! Önskemålet har fått ett silverhjärta.')) : v.typ === 'djur' ? $t('🐾 Tack! Paketet väntar på dig i Pet mode.') : v.typ === 'pengar' ? $t`💰 ${fmt(v.kr)} ligger i handkassan – tack!` : v.typ === 'present' ? $t('🎁 Presenten ligger i mobilen – öppna den i 🎁 Presenter!') : v.typ === 'dock' ? $t`🌳 ${v.namn} är upplåst – öppna Dockskåpet och lek!` : v.typ === 'evig' ? (v.sak === 'motorbat' ? $t('🚤 Motorbåten är din! Den ligger vid båtrampen i hamnen.') : v.sak === 'stuga' ? $t('🏡 Nyckeln till Röda stugan är din – sov där gratis varje natt!') : $t('🎟️ Årskortet är ditt – fri entré och fri ponnyridning i Djurparken!')) : $t`🔑 ${v.namn} är din – ingen insats och ingen hyra. Flytta in hos Bostadsbyrån!`);
 // 🎁 en köpt present läggs i spelets presentkö (presenter.js öppnar den); utan spel (osannolikt) väntar den i pres
 function gePresent(A, storlek, id) {
   const g = A?.game, st = las();
@@ -184,7 +187,7 @@ export function bokfor(A, tx) {
 }
 
 let upptagen = false;
-// 🥇🥈 köp ett hjärta till önskemålet oid (från 💌 Önskemål). Svarar när köpet är klart eller avbrutet.
+// 🥇🥈💎 köp ett hjärta till önskemålet oid (från 💌 Önskemål). Svarar när köpet är klart eller avbrutet.
 export async function kopaOnske(A, id, oid) {
   const prod = PRODUKTER.find((p) => p.id === id && p.typ === 'onske');
   if (!prod) return null;

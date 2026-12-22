@@ -451,16 +451,19 @@ async function allaTelefoner(env) {
 //   owh:<vem>:<oid> – ett hjärta · owm:<vem>:<oid> – mitt eget · owr:<vem>:<dag> – antal inskickade i dag · ou:<id> – en
 //   uppfylld berättelse (JSON). Metadata får vara högst 1 kB, så texten där är kortad (o: 140, v: 200 tecken).
 // 🥇🥈 GULD- OCH SILVERHJÄRTAN (Carl 19 dec: «att man kan köpa ett guldhjärta och ett silverhjärta, då gör vi fixarna
-// direkt … de måste skickas som mejl»). Köpet görs i appen (js/core/kop.js, förbrukningsvaror onske.guld/onske.silver) och
+// direkt … de måste skickas som mejl»). Köpet görs i appen (js/core/kop.js, förbrukningsvaror onske.silver/guld/diamant) och
 // spelet skickar Apples signerade kvitto hit (POST /onskemal/guld {vem, oid, jws}). Kvittot kontrolleras mot Apples rot
-// (apple-jws.js), varje transaktion räknas en gång (owk:<transaktion>), önskemålet får g/si (guld/silver) i metadata och
-// flyttas fram i kön (guld före silver före vanliga hjärtan), och ett mejl går direkt till 8bitcat (bindningen MEJL,
+// (apple-jws.js), varje transaktion räknas en gång (owk:<transaktion>), önskemålet får d/g/si (diamant/guld/silver) i metadata och
+// flyttas fram i kön (diamant före guld före silver före vanliga hjärtan – 💎 Carl 22 dec), och ett mejl går direkt till 8bitcat (bindningen MEJL,
 // Cloudflare Email Routing). Går mejlet inte iväg finns köpet ändå i owk: (tools/onskemal.mjs kop).
 // Hjärtat kan ges till vilket önskemål som helst i kön, också någon annans (Carl 22 dec: «lyfta andras förslag i listan»).
 // Mejlet säger vem som önskade och vem som gav hjärtat (givarens smeknamn från hens egna önskemål).
 const OSTAT = ['granskas', 'ko', 'byggs', 'klart', 'nej'];
 const VEM_RE = /^[a-z0-9-]{6,64}$/i;
 const rensa = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+// köns ordning (samma som js/core/onskemal.js vyKo): öppet före klart, diamant, guld, silver, det som byggs, hjärtan, nyast
+const koOrdning = (a, b) => ((a.status === 'klart') - (b.status === 'klart')) || (b.diamant - a.diamant) || (b.guld - a.guld) || (b.silver - a.silver)
+  || ((b.status === 'byggs') - (a.status === 'byggs')) || (b.hjartan - a.hjartan) || (b.t - a.t);
 async function onskeLista(env) {
   const ut = []; let cursor;
   do {
@@ -481,8 +484,8 @@ async function onskemal(vad, d, env) {
     const alla = await onskeLista(env);
     const mina = vem ? new Set((await env.KBK.list({ prefix: `owm:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
     const hjartan = vem ? new Set((await env.KBK.list({ prefix: `owh:${vem}:` })).keys.map((k) => k.name.split(':')[2])) : new Set();
-    const ko = alla.filter((o) => ['ko', 'byggs', 'klart'].includes(o.s)).map((o) => ({ oid: o.oid, text: o.v, namn: o.n, status: o.s, hjartan: o.h | 0, mitt: hjartan.has(o.oid), svar: o.x || '', ver: o.ver || '', t: o.t, guld: o.g | 0, silver: o.si | 0 }));
-    const egna = alla.filter((o) => mina.has(o.oid)).map((o) => ({ oid: o.oid, text: o.v || o.o || '', status: o.s, svar: o.x || '', t: o.t, guld: o.g | 0, silver: o.si | 0 }));
+    const ko = alla.filter((o) => ['ko', 'byggs', 'klart'].includes(o.s)).map((o) => ({ oid: o.oid, text: o.v, namn: o.n, status: o.s, hjartan: o.h | 0, mitt: hjartan.has(o.oid), svar: o.x || '', ver: o.ver || '', t: o.t, diamant: o.d | 0, guld: o.g | 0, silver: o.si | 0 })).sort(koOrdning);
+    const egna = alla.filter((o) => mina.has(o.oid)).map((o) => ({ oid: o.oid, text: o.v || o.o || '', status: o.s, svar: o.x || '', t: o.t, diamant: o.d | 0, guld: o.g | 0, silver: o.si | 0 }));
     return svar({ ok: true, ko, mina: egna, uppfyllda: await uppfyllda(env) });
   }
   if (vad === 'ny') {
@@ -538,8 +541,8 @@ async function onskemal(vad, d, env) {
       { metadata: { s, t, n: namn, h: 0, o: text.slice(0, 140), v: text, x: rensa(d.svar, 200), ver: rensa(d.ver, 12) } });
     return svar({ ok: true, oid });
   }
-  if (vad === 'mejltest') { const ok = await mejla(env, '✉️ Pixelcity: testmejl från önskemålen', 'Det här är ett testmejl från pixelcity-kbk. Kommer det fram, kommer mejlen om guld- och silverhjärtan också fram.'); return svar({ ok, ...(ok ? {} : { fel: mejlFel }) }); }
-  if (vad === 'kop') {   // alla köpta guld- och silverhjärtan, nyast först
+  if (vad === 'mejltest') { const ok = await mejla(env, '✉️ Pixelcity: testmejl från önskemålen', 'Det här är ett testmejl från pixelcity-kbk. Kommer det fram, kommer mejlen om silver-, guld- och diamanthjärtan också fram.'); return svar({ ok, ...(ok ? {} : { fel: mejlFel }) }); }
+  if (vad === 'kop') {   // alla köpta silver-, guld- och diamanthjärtan, nyast först
     const ut = []; let cursor;
     do { const sida = await env.KBK.list({ prefix: 'owk:', cursor }); for (const k of sida.keys) { const v = await env.KBK.get(k.name, 'json'); if (v) ut.push({ tx: k.name.slice(4), ...v }); } cursor = sida.list_complete ? null : sida.cursor; } while (cursor);
     return svar({ ok: true, kop: ut.sort((a, b) => b.t - a.t) });
@@ -557,7 +560,8 @@ async function onskemal(vad, d, env) {
   return svar({ ok: false, fel: 'okänd väg' }, 404);
 }
 
-const ONSKE_SKU = { 'io.eightbitcat.pixelcity.onske.guld': 'guld', 'io.eightbitcat.pixelcity.onske.silver': 'silver' };
+const ONSKE_SKU = { 'io.eightbitcat.pixelcity.onske.diamant': 'diamant', 'io.eightbitcat.pixelcity.onske.guld': 'guld', 'io.eightbitcat.pixelcity.onske.silver': 'silver' };
+const ONSKE_NIVA = { diamant: { nyckel: 'd', namn: '💎 Diamanthjärta', ett: '💎 Ett diamanthjärta' }, guld: { nyckel: 'g', namn: '🥇 Guldhjärta', ett: '🥇 Ett guldhjärta' }, silver: { nyckel: 'si', namn: '🥈 Silverhjärta', ett: '🥈 Ett silverhjärta' } };
 async function guldHjarta(d, vem, env) {
   if (!vem) return svar({ ok: false, fel: 'saknar vem' }, 400);
   let tx;
@@ -571,9 +575,10 @@ async function guldHjarta(d, vem, env) {
   const fore = await env.KBK.get(kk, 'json');
   if (fore) return svar({ ok: true, redan: true, niva: fore.niva, oid: fore.oid });   // (samma köp skickat igen: räknas inte två gånger)
   const oid = rensa(d.oid, 20), k = `ow:${oid}`, o = oid ? await env.KBK.getWithMetadata(k) : { value: null };
+  const N = ONSKE_NIVA[niva];
   let m = null, orig = null;
   if (o.value && !['nej', 'klart'].includes(o.metadata?.s)) {
-    m = { ...o.metadata, [niva === 'guld' ? 'g' : 'si']: ((niva === 'guld' ? o.metadata.g : o.metadata.si) | 0) + 1 };
+    m = { ...o.metadata, [N.nyckel]: (o.metadata[N.nyckel] | 0) + 1 };
     await env.KBK.put(k, o.value, { metadata: m });
     try { orig = JSON.parse(o.value); } catch { /* trasigt */ }
   }
@@ -589,18 +594,18 @@ async function guldHjarta(d, vem, env) {
   }
   const post = { oid: m ? oid : '', niva, vem, miljo: rensa(tx.environment, 12), t: Date.now(), text: orig?.text || '', namn: orig?.namn || '', givare, egen, status: m?.s || '', mejlad: false };
   await env.KBK.put(kk, JSON.stringify(post));
-  post.mejlad = await mejla(env, `${niva === 'guld' ? '🥇 Guldhjärta' : '🥈 Silverhjärta'}: ${post.text ? post.text.slice(0, 60) : '(inget önskemål valt)'}`, [
-    `${niva === 'guld' ? '🥇 Ett guldhjärta' : '🥈 Ett silverhjärta'} har köpts i Pixelcity.`, '',
+  post.mejlad = await mejla(env, `${N.namn}: ${post.text ? post.text.slice(0, 60) : '(inget önskemål valt)'}`, [
+    `${N.ett} har köpts i Pixelcity.`, '',
     `Önskemålet: ${post.text || '(inget önskemål valt – hjärtat ligger hos spelaren)'}`,
     m ? `Önskat av: ${post.namn || '(inget smeknamn)'}` : '',
     `Hjärtat gavs av: ${givare || '(inget smeknamn)'}${m ? (egen ? ' – på sitt eget önskemål' : ' – på någon annans önskemål') : ''}`,
-    m ? `Status: ${m.s} · hjärtan ${m.h | 0} · guld ${m.g | 0} · silver ${m.si | 0}` : '',
+    m ? `Status: ${m.s} · hjärtan ${m.h | 0} · diamant ${m.d | 0} · guld ${m.g | 0} · silver ${m.si | 0}` : '',
     oid && m ? `Id: ${oid}  →  node tools/onskemal.mjs status ${oid} byggs` : '',
     `Transaktion: ${txid} (${post.miljo || 'okänd miljö'})`,
     `Spelarens id: ${vem}`,
   ].filter((x) => x !== '').join('\n'));
   if (post.mejlad) await env.KBK.put(kk, JSON.stringify(post));
-  return svar({ ok: true, niva, oid: post.oid, guld: m?.g | 0, silver: m?.si | 0 });
+  return svar({ ok: true, niva, oid: post.oid, diamant: m?.d | 0, guld: m?.g | 0, silver: m?.si | 0 });
 }
 // ✉️ ett mejl till 8bitcat via Cloudflare Email Routing (bindningen MEJL i wrangler.toml, avsändaren på 8bitcat.io)
 let mejlFel = '';   // (senaste felet – visas av /onskemal/mejltest)
