@@ -48,7 +48,7 @@ export function kopdjurIn(S, pmHem, { agda = null, nu = Date.now(), stallUt = nu
     const K = KOPDJUR[id];
     if (!K || !finns(K) || S.djur.some((p) => p.kop === id)) continue;   // finns redan hemma: aldrig dubbelt
     if (S.djur.length >= PM.PM_MAX) { sagtFullt.add(id); continue; }       // fullt: väntar tills det finns plats
-    const p = PM.nyttDjur(S, { species: K.species, breed: K.breed, sex: K.sex, namn: K.namn(), stage: 'unge', nu });
+    const p = PM.nyttDjur(S, { species: K.species, breed: K.breed, sex: K.sex, namn: K.namn(), stage: 'ung', nu });   // (ett köpt djur kommer som ungdjur, inte som nyfödd unge)
     if (!p) continue;
     p.kop = id;
     const fick = typeof pmHem === 'function' ? pmHem(p) : [];
