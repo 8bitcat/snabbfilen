@@ -4,7 +4,7 @@ import * as PM from './petmode-sim.js';
 import { SPECIES } from './sprite-data.js';
 import { SAKER, HEM_SAK, sakAv } from './petmode-saker.js';
 import { SMALL, textW, ctxText } from '../core/floor-pix.js';
-import { kopdjurIn } from './kopdjur.js';   // 🐴 engångsköpta djur (apprapportens s8)
+import { kopdjurIn, arKopRas } from './kopdjur.js';   // 🐴 engångsköpta djur (apprapportens s8)
 
 let S = null;
 const finnsArt = (sp, br) => !!SPECIES[sp]?.breeds.some((b) => b.id === br);
@@ -49,6 +49,7 @@ export function pmHem(p) {
 // första djuret. Svar: { p, fick: [sakId] } | null
 export function pmAdoptera({ species, breed, sex, namn }) {
   pmStore();
+  if (arKopRas(species, breed)) return null;   // (🐴 de engångsköpta raserna går inte att adoptera för hjärtan)
   const forsta = S.djur.every((q) => q.kop);   // (ett engångsköpt djur räknas inte – det första adopterade får startpaketet)
   const p = PM.adoptera(S, { species, breed, sex, namn, nu: Date.now() }, prisFor(species, breed));
   if (!p) return null;
@@ -64,7 +65,8 @@ export function pmKopIn(L) {
   pmStore();
   const ut = Array.isArray(L) ? [...L] : [];
   for (const v of ut) { S.hjartan = Math.min(99999, S.hjartan + (+v.hj || 0)); for (const [id, n] of v.saker || []) if (SAKER[id]) PM.ge(S, id, n); }
-  for (const d of kopdjurIn(S, pmHem)) ut.push({ namn: d.p.namn, tack: d.tack, p: d.p, fick: d.fick });
+  const stallUt = (id) => PM.stall(S, id, ledigKarPlats(sakAv(id).w), PM.GOLV_Y0 + 12);
+  for (const d of kopdjurIn(S, pmHem, { stallUt })) ut.push({ namn: d.p.namn, tack: d.tack, p: d.p, fick: d.fick });
   if (ut.length) pmSpara();
   return ut;
 }

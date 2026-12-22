@@ -22,7 +22,7 @@ export function oppnaDela(A, p, klar) {
   function rita() {
     const namnRad = harFigur ? '' : `<p><label>${$t('Ditt namn:')} <input data-jag maxlength="12" value="${esc(jag.name || '')}" style="width:9em"></label></p>`;
     const delas = p?.delad?.del ? `<p>👫 ${p.delad.med ? $t`Du har ${esc(p.namn)} ihop med ${esc(p.delad.med)}.` : $t`${esc(p.namn)} går att dela. Väntar på att någon ska tacka ja.`}</p>` : '';
-    const vanDel = p ? `<h3>${$t('Vänner i appen')}</h3>${vanner.length ? vanner.map((v) => `<p><button class="btn btn-small" data-van="${esc(v.vid)}">${$t('Bjud in')}</button> ${esc(v.namn || '?')}</p>`).join('') : `<p><small>${$t('Du har inga vänner i appen än. Skicka en kod i stället.')}</small></p>`}
+    const vanDel = p?.kop ? `<p>${$t`${esc(p.namn)} är ditt alldeles egna djur och följer med ditt Apple-konto. Det går inte att dela, men du kan bjuda hem dina vänner.`}</p>` : p ? `<h3>${$t('Vänner i appen')}</h3>${vanner.length ? vanner.map((v) => `<p><button class="btn btn-small" data-van="${esc(v.vid)}">${$t('Bjud in')}</button> ${esc(v.namn || '?')}</p>`).join('') : `<p><small>${$t('Du har inga vänner i appen än. Skicka en kod i stället.')}</small></p>`}
       <h3>${$t('Någon som inte har appen')}</h3>
       ${kod ? `<p>${$t('Koden:')} <b style="font-size:1.5em;letter-spacing:.12em" data-koden>${esc(kod)}</b></p><p><small>${esc(medd())}</small></p>
         <p><button class="btn btn-go" data-skicka>${$t('📨 Skicka meddelandet')}</button> <button class="btn" data-kopiera>${$t('Kopiera')}</button></p>`

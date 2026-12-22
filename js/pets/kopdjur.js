@@ -21,7 +21,7 @@ import { husdjurAgda, agerHusdjur } from '../core/kop.js';
 
 // köpets id → djuret och sakerna som följer med (hemmet – bur, terrarium – kommer av pmHem som för alla djur)
 export const KOPDJUR = {
-  'djur-ponny': { species: 'ponny', breed: 'shetland', sex: 'hona', namn: () => $t('Pärla'), saker: ['ponnystall', 'hoppbom', 'morotshink'] },
+  'djur-ponny': { species: 'ponny', breed: 'shetland', sex: 'hona', namn: () => $t('Pärla'), saker: ['ponnystall', 'hoppbom', 'morotshink'], ut: ['ponnystall'] },
   'djur-ara': { species: 'papegoja', breed: 'hyacint', sex: 'hane', namn: () => $t('Kapten'), saker: ['c_lektrad'] },
   'djur-skoldpadda': { species: 'skoldpadda', breed: 'blomster', sex: 'hona', namn: () => $t('Blomma'), saker: ['maskrosor'] },
 };
@@ -38,8 +38,9 @@ export function utanKop(Sp) {
 
 const finns = (K) => !!SPECIES[K.species]?.breeds.some((b) => b.id === K.breed);
 const sagtFullt = new Set();
-// de ägda djuren in i Pet mode-stället S. Svar: [{ id, p, fick: [sakId], tack }] för dem som flyttade in nu
-export function kopdjurIn(S, pmHem, { agda = null, nu = Date.now() } = {}) {
+// de ägda djuren in i Pet mode-stället S. Svar: [{ id, p, fick: [sakId], tack }] för dem som flyttade in nu.
+// stallUt(sakId) ställer ut en sak i rummet (ponnystallet står vid väggen direkt, så att ponnyn har ett hem att sova i).
+export function kopdjurIn(S, pmHem, { agda = null, nu = Date.now(), stallUt = null } = {}) {
   let L = agda;
   if (!L) { try { L = husdjurAgda(); } catch { L = []; } }
   const ut = [];
@@ -51,7 +52,7 @@ export function kopdjurIn(S, pmHem, { agda = null, nu = Date.now() } = {}) {
     if (!p) continue;
     p.kop = id;
     const fick = typeof pmHem === 'function' ? pmHem(p) : [];
-    for (const sid of K.saker) if (SAKER[sid] && !PM.antalSaker(S, sid)) { PM.ge(S, sid); fick.push(sid); }   // (sakerna en gång)
+    for (const sid of K.saker) if (SAKER[sid] && !PM.antalSaker(S, sid)) { PM.ge(S, sid); fick.push(sid); if (stallUt && (K.ut || []).includes(sid)) stallUt(sid); }   // (sakerna en gång)
     ut.push({ id, p, fick, tack: $t`🐾 ${p.namn} har flyttat in hos dig!` });
   }
   return ut;
@@ -78,6 +79,17 @@ export function araPrat(p, h, res) {
   if (Math.random() < 0.6) return { bub: { e: '🦜', txt: L[Math.floor(Math.random() * L.length)], t: 2.2 }, nytt: null };
   return null;
 }
+
+// ---------------------------------------------------------------- ljuden
+// ponnyn gnäggar och araan kraxar när man gör något med dem (js/core/sound.js 'gnagg' och 'kraa'); null = det vanliga
+export function kopLjud(p, h) {
+  if (!p || !['klappa', 'gosa', 'krama', 'leka', 'mata', 'godis'].includes(h)) return null;
+  if (p.species === 'ponny') return 'gnagg';
+  if (arAra(p)) return 'kraa';
+  return null;
+}
+// en ras som bara finns som engångsköp (kan inte adopteras, delas eller tas emot från någon annan)
+export const arKopRas = (sp, br) => !!SPECIES[sp]?.breeds.find((b) => b.id === br)?.kop;
 
 // ---------------------------------------------------------------- skylten i djuraffären
 export const SARSKILDA = KOPDJUR_IDS;

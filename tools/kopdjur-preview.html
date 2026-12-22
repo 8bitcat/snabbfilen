@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Engångsköpta djur – förhandsvisning</title>
+<style>body{margin:0;background:#c9b48a}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><canvas id="out" width="1400" height="900"></canvas>
+<script type="module">
+// 🐴🦜🌸 De engångsköpta djuren (js/pets/kopdjur.js) med luft runt sig: ?species=ponny&ras=shetland. Vänster: stadierna
+// åt alla håll. Höger: varje animation åt höger i fyra bildrutor, och framifrån i två. Används av tools/kopdjur-ark.mjs.
+import { drawPet, SPECIES, ANIMS as A0, ANIMS_EXTRA, DIRS, STAGES } from '/js/pets/sprites.js';
+const ANIMS = [...A0, ...ANIMS_EXTRA];
+const q = new URLSearchParams(location.search), sp = q.get('species') || 'ponny', ras = q.get('ras') || SPECIES[sp].breeds[0].id;
+const cv = document.getElementById('out'), big = cv.getContext('2d');
+const lag = document.createElement('canvas'); lag.width = 350; lag.height = 225; const ctx = lag.getContext('2d');
+ctx.fillStyle = '#c9b48a'; ctx.fillRect(0, 0, 350, 225);
+const fel = [];
+try {
+  let y = 30;
+  for (const stage of STAGES) { let x = 14; for (const dir of DIRS) { drawPet(ctx, x, y, { id: 'a', species: sp, breed: ras, stage }, 'idle', 0, dir); x += 24; } y += 32; }
+  y = 30; let col = 0;
+  ANIMS.forEach((anim, i) => {
+    const x0 = 116 + (i % 2) * 118, yy = 26 + Math.floor(i / 2) * 26;
+    let x = x0;
+    for (const t of [0, 0.13, 0.26, 0.39]) { drawPet(ctx, x, yy, { id: 'a', species: sp, breed: ras, stage: 'vuxen' }, anim, t, 'right'); x += 22; }
+    for (const t of [0, 0.26]) { drawPet(ctx, x, yy, { id: 'a', species: sp, breed: ras, stage: 'vuxen' }, anim, t, 'down'); x += 14; }
+  });
+} catch (e) { fel.push(e.message); }
+big.imageSmoothingEnabled = false; big.drawImage(lag, 0, 0, 1400, 900);
+window.__info = fel.length ? 'fel: ' + fel.join(' | ') : 'ok';
+window.__done = true;
+</script></body></html>

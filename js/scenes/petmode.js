@@ -22,7 +22,7 @@ import { SPECIES, drawPet, drawTanke, petSize } from '../pets/sprites.js';
 import * as PM from '../pets/petmode-sim.js';
 import { SAKER, sakAv, sakBild, drawSak, drawSakHel, karInre, passar } from '../pets/petmode-saker.js';
 import { pmStore, pmSpara as pmSparaHem, pmKopIn, emo, hjarta, knapp, traff } from '../pets/petmode-lager.js';
-import { araPrat } from '../pets/kopdjur.js';   // 🦜 engångsköpta djur (apprapportens s8)
+import { araPrat, kopLjud } from '../pets/kopdjur.js';   // 🦜 engångsköpta djur (apprapportens s8)
 import { visaStreak, visaJul, visaBesok, gavoText, pmNu } from '../pets/petmode-extra.js';
 import { hemSpara } from '../net/djurhem.js';
 import { fragaNotiser } from '../core/notiser.js';
@@ -626,7 +626,7 @@ export function makePetmode(A, opts = {}) {
     flyt.push({ x: p.x, y: p.y - 22, t: 0, txt: '+' + res.hjartan, hj: true });
     { const ord = araPrat(p, h, res); if (ord) { r.bub = ord.bub; if (ord.nytt) setTimeout(() => toast(ord.nytt, 'good'), 900); } }   // 🦜 hyacintaran säger sina ord (kopdjur.js)
     if (p.delad) { delaAndrad(p); synkT = Math.max(synkT, 40); }
-    play(res.niva ? 'fanfare' : res.traff ? 'pling' : h === 'mata' || h === 'godis' ? 'ok' : 'chirp');
+    play(res.niva ? 'fanfare' : res.traff ? 'pling' : kopLjud(p, h) || (h === 'mata' || h === 'godis' ? 'ok' : 'chirp'));   // (🐴 ponnyn gnäggar, 🦜 araan kraxar)
     if (res.niva) toast($t`💞 Bandet med ${p.namn} har vuxit: ${TX.band[res.niva]}!`, 'good');
     else if (res.vaxte) toast($t`🎂 ${p.namn} har vuxit och är nu ${SPECIES[p.species][res.vaxte]}.`, 'good');
     else if (res.blygt) toast($t`🙈 ${p.namn} är blyg än. Klappa försiktigt tills ni känner varandra.`);

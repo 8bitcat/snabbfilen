@@ -460,7 +460,7 @@ export function makePetaffar(A, opts = {}) {
     const s = sakAv(id); if (!s) return;
     const har = PM.antalSaker(S, id), rad = S.hjartan >= s.pris;
     const passar = s.grupper.includes('A') ? (s.grupper.includes('V') ? $t('Alla djur') : $t('Alla djur utom fiskar'))
-      : Object.keys(ART_GRUPP).filter((sp) => SPECIES[sp] && [...ART_GRUPP[sp]].some((g) => s.grupper.includes(g))).map((sp) => SPECIES[sp].plural).join(', ');
+      : Object.keys(ART_GRUPP).filter((sp) => SPECIES[sp] && utanKop(SPECIES[sp]).breeds.length && [...ART_GRUPP[sp]].some((g) => s.grupper.includes(g))).map((sp) => SPECIES[sp].plural).join(', ');
     const dlg = openModal(esc(s.namn), `<div style="display:flex;gap:14px;align-items:center"><span data-ikon style="flex:0 0 auto;min-width:96px;text-align:center"></span>
       <div><p><b>${esc(s.ger ? $t('I paketet:') + ' ' + s.ger.map(([gid, n]) => n + ' × ' + sakAv(gid).namn).join(', ') : BRUK_TEXT()[s.bruk] || '')}</b></p>${s.id === 'rals' || s.ger ? `<p>${$t('Lägg rälsbitarna bredvid varandra hemma, så kopplar de ihop sig. Ställ ett lok på rälsen, så går tåget.')}</p>` : ''}<p>${$t('Passar:')} ${esc(passar)}</p>${s.i === 'V' ? `<p>${$t('Ställs i ett akvarium.')}</p>` : ''}
       <p>${$t('Pris:')} ❤ <b>${s.pris}</b> · ${$t('Du har:')} ❤ <b>${S.hjartan}</b></p>${har ? `<p>${$t`Du äger ${har} st.`}</p>` : ''}</div></div>`, [
