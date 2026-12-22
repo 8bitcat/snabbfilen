@@ -11,6 +11,7 @@
 //   price:  kr, 60–2500 (basplagg ~60–150, vardag 150–600, märkes/fest 600–2500)
 //   dept:   'tjej' | 'kille' | 'unisex' – avdelningen i klädaffären
 //   free:   true = basplagg som alla äger från start (säljs inte)
+//   gava?:  'nyar' = en gåva från en händelse (nyårsbordet, js/core/nyar.js) – säljs inte och syns inte i butikerna (iButik)
 //   icon?:  emoji i listor, colors?: föreslagna färger { shirt, accent, print2, pants, … },
 //   legacy?: gamla sparfilers nyckel 'kind:v' (bara det första sortimentet)
 //   group?: underrubrik i redigeraren (annars registerpostens group)
@@ -59,6 +60,8 @@ for (const it of WARDROBE) {
 export const itemById = (id) => BY_ID.get(id) || null;
 export const itemsForSlot = (slot) => WARDROBE.filter((it) => it.slot === slot);
 export const freeItemIds = () => WARDROBE.filter((it) => it.free).map((it) => it.id);
+// Säljs plagget i butikerna? (gåvorna från händelserna – gava – gör det inte)
+export const iButik = (it) => !!it && !it.gava;
 // Gamla sparfilers garderobsnyckel 'kind:v' (t.ex. 'hat:cap', 'phones:true') → nytt id
 export const legacyKeyToId = (key) => LEGACY.get(String(key)) || null;
 // Nytt id → gamla nyckeln (för kod som fortfarande använder 'kind:v'), eller null
@@ -112,7 +115,7 @@ export function checkWardrobe() {
     seen.add(it.id);
     if (!SLOTS.includes(it.slot)) out.push(`${where}: okänd slot '${it.slot}'`);
     if (!it.name) out.push(`${where}: saknar name`);
-    if (!it.free && !(it.price >= 60 && it.price <= 2500)) out.push(`${where}: pris ${it.price} utanför 60–2500`);
+    if (!it.free && !it.gava && !(it.price >= 60 && it.price <= 2500)) out.push(`${where}: pris ${it.price} utanför 60–2500`);
     if (!['tjej', 'kille', 'unisex'].includes(it.dept)) out.push(`${where}: okänd dept '${it.dept}'`);
     if (!it.look || typeof it.look !== 'object') { out.push(`${where}: saknar look`); continue; }
     for (const [f, v] of Object.entries(it.look)) {

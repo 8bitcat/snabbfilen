@@ -871,7 +871,7 @@ export class Game {
   save() {
     try {
       if (this.sambo) this.samboTouch();   // bor ihop: ändrades det delade hemmet? → ny version att synka
-      const { _saveIn, collapsed, ...data } = this;
+      const { _saveIn, collapsed, _nyarNatt, ...data } = this;
       const k = this._keep;
       const out = { ...(k?.top || {}), v: 1, ...data };
       if (k) {
@@ -995,7 +995,12 @@ export class Game {
               .map((x) => ({ typ: x.typ, ...(x.fri ? { fri: true } : {}), ...(typeof x.fran === 'string' ? { fran: x.fran.slice(0, 16) } : {}), ...(Array.isArray(x.gavor) ? { gavor: x.gavor.slice(0, 3) } : {}), ...(typeof x.id === 'string' ? { id: x.id.slice(0, 24) } : {}), ...(+x.dagar > 0 ? { dagar: Math.min(100000, +x.dagar | 0) } : {}), ...(x.typ === 'jul' ? { lucka: +x.lucka | 0 } : {}),
                 ...(['liten', 'mellan', 'stor'].includes(x.storlek) ? { storlek: x.storlek } : {}) })),   // (kop = köpt presentlåda, kop.js)
             // 🔥 dagar i rad (v0.170): dagar = hur många dagar i följd man varit inne, senast = den senaste räknade dagen
-            rad: { dagar: Math.max(0, Math.min(100000, +P.rad?.dagar | 0)), senast: /^\d{4}-\d{2}-\d{2}$/.test(String(P.rad?.senast || '')) ? String(P.rad.senast) : '' },
+            rad: { dagar: Math.max(0, Math.min(100000, +P.rad?.dagar | 0)), senast: /^\d{4}-\d{2}-\d{2}$/.test(String(P.rad?.senast || '')) ? String(P.rad.senast) : '',
+              // 🧊 frysskyddet och firandet (apprapporten s3, js/core/svit.js) – saknas i äldre sparfiler och fylls då på av sig självt
+              ...(P.rad && /^\d{4}-\d{2}-\d{2}$/.test(String(P.rad.frysV || '')) ? { frysV: String(P.rad.frysV), frys: Math.max(0, Math.min(1, +P.rad.frys | 0)) } : {}),
+              ...(+P.rad?.bast > 0 ? { bast: Math.min(100000, +P.rad.bast | 0) } : {}),
+              ...(/^\d{4}-\d{2}-\d{2}$/.test(String(P.rad?.raddad || '')) ? { raddad: String(P.rad.raddad) } : {}),
+              ...([3, 7, 14, 30].includes(+P.rad?.fira) ? { fira: +P.rad.fira } : {}) },
           }; }
         // 🎅 Tomtelandet: en gång per speldag och sak
         { const TL = p.tomtelandet && typeof p.tomtelandet === 'object' ? p.tomtelandet : {}; g.tomtelandet = {}; for (const k of ['tomte', 'ren', 'gran', 'onskelista']) if (Number.isFinite(+TL[k])) g.tomtelandet[k] = +TL[k] | 0; }
@@ -1093,8 +1098,10 @@ export class Game {
     }
     if (this.min >= DAY) { // förbi midnatt: du somnar där du står
       this.min = DAY - 1;
-      this.sleep(0.55);
-      this.collapsed = true;
+      // 🎆 nyårsnatten (js/city/nyarsfest.js sätter _nyarNatt efter tolvslagets fyrverkeri): man går hem och somnar gott
+      const nyar = !!this._nyarNatt; this._nyarNatt = false;
+      this.sleep(nyar ? 1 : 0.55);
+      this.collapsed = nyar ? 'nyar' : true;
     }
   }
 
@@ -1763,7 +1770,7 @@ export class Game {
   }
   // Dagboken: köpta plagg av alla som säljs (basplaggen räknas inte)
   wardrobeCount() {
-    const sold = WARDROBE.filter((it) => !it.free);
+    const sold = WARDROBE.filter((it) => !it.free && !it.gava);   // (🎆 nyårsbordets gåvor säljs inte)
     return { owned: sold.filter((it) => this.ownsWardrobe(it.id)).length, of: sold.length };
   }
   // REA-dagar ger 25 % rabatt på alla kläder, skor och accessoarer.
@@ -1771,7 +1778,7 @@ export class Game {
   // Köp ett plagg ur katalogen: { ok, msg?, item?, price? }
   buyWardrobe(id) {
     const it = itemById(wardrobeIdOf(id));
-    if (!it || it.free) return { ok: false, msg: $t('Det plagget säljs inte här.') };
+    if (!it || it.free || it.gava) return { ok: false, msg: $t('Det plagget säljs inte här.') };
     if (this.ownsWardrobe(it.id)) return { ok: false, msg: $t('Den har du redan!') };
     const price = this.clothesPrice(it);
     if (this.money < price) return { ok: false, msg: $t('Du har inte råd – dags att jobba ett pass!') };

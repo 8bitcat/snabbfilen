@@ -105,7 +105,7 @@ await stang();
 await p.evaluate(() => { SF.game.presenter.ko = [{ typ: 'dag' }, { typ: 'dag' }, { typ: 'dag' }]; SF.game.presenter.dag = '2000-01-01'; });
 ok(!(await PR((m, SF) => m.presenterKoll(SF, { tyst: true }))) && (await state()).ko.length === 3, 'högst tre dagspresenter väntar');
 
-// ---- 🔥 dagar i rad (v0.170, Carl 2026-11-22): dag 3 mellanlådan, dag 7 stora lådan, en missad dag börjar om ----
+// ---- 🔥 dagar i rad (v0.170, Carl 2026-11-22): dag 3 mellanlådan, dag 7 stora lådan; en missad dag räddas av frysskyddet ----
 await p.evaluate(() => { SF.game.presenter.ko = []; SF.game.presenter.antal = 0; SF.game.presenter.dag = ''; SF.game.presenter.rad = { dagar: 0, senast: '' }; });
 const D = (k) => new Date(2026, 10, 1 + k, 9, 0).getTime();   // 1 november kl. 9 + k dagar
 await koll(D(0)); let r = await state();
@@ -115,16 +115,25 @@ ok(r.rad.dagar === 3 && r.ko.some((x) => x.typ === 'rad3' && x.dagar === 3), 'tr
 for (let k = 3; k < 7; k++) await koll(D(k));
 r = await state();
 ok(r.rad.dagar === 7 && r.ko.some((x) => x.typ === 'rad7' && x.dagar === 7), 'sju dagar i rad: stora lådan');
-await koll(D(9)); r = await state();
-ok(r.rad.dagar === 1 && r.rad.senast === '2026-11-10', 'en missad dag: räkningen börjar om på 1');
+// 🧊 frysskyddet (apprapporten s3, js/core/svit.js): en missad dag räddas – ett skydd per vecka
+ok(r.rad.fira === 7, `sju dagar: firandet väntar tills en ruta inte är öppen (rad.fira ${r.rad.fira})`);
+await koll(D(8)); r = await state();
+ok(r.rad.dagar === 8 && r.rad.raddad === '2026-11-09' && r.rad.frys === 0 && r.rad.frysV === '2026-11-09', `en missad dag (8 nov): frysskyddet räddar sviten – 8 dagar i rad (${JSON.stringify(r.rad)})`);
+await koll(D(11)); r = await state();
+ok(r.rad.dagar === 1 && r.rad.senast === '2026-11-12', 'två missade dagar (10–11 nov): räkningen börjar om på 1');
 ok(await PR((m) => JSON.stringify([m.radLada(10), m.radLada(14), m.radLada(17), m.radLada(8), m.tillRad(3), m.tillRad(7)])) === JSON.stringify(['rad3', 'rad7', 'rad3', null, { om: 4, typ: 'rad7' }, { om: 3, typ: 'rad3' }]), 'mönstret: 10 och 17 mellan, 14 stor; efter dag 3 är nästa stora om 4, efter dag 7 nästa mellan om 3');
 await p.evaluate(() => { SF.game.presenter.ko = [{ typ: 'rad3', dagar: 3 }]; SF.game.presenter.rad = { dagar: 3, senast: '2026-11-10' }; });
 await p.evaluate(async () => { const m = await import('/js/core/presenter.js'); m.openPresenter(SF); }); await sleep(300);
 ok(await p.evaluate(() => /Mellanlådan – 3 dagar i rad/.test(document.querySelector('#modal .pr-rad .nm')?.textContent || '') && /spelat 3 dagar i rad/.test(document.querySelector('#modal .pr-rad-info')?.textContent || '') && /Om 4 dagar: den STORA lådan/.test(document.querySelector('#modal .pr-rad-info')?.textContent || '')), 'appen: "Mellanlådan – 3 dagar i rad" och räknaren med nästa låda');
+ok(await p.evaluate(() => /Frysskydd: 1/.test(document.querySelector('#modal .pr-frys')?.textContent || '')), 'appen: raden «🧊 Frysskydd: 1 …» (ny vecka = nytt skydd)');
 await p.evaluate(() => document.querySelector('#modal [data-oppna]').click()); await sleep(300);
 await p.evaluate(() => document.querySelector('#modal .pr-cv').click());
 await p.waitForFunction(() => !document.querySelector('#modal .pr-gavor')?.classList.contains('hidden'), null, { timeout: 6000 }).catch(() => {});
 ok((await p.evaluate(() => document.querySelectorAll('#modal .pr-gava').length)) === 2 && (await state()).antal === 0 && await p.evaluate(() => /Mellanlådan/.test(document.querySelector('#modal .pr-tips')?.textContent || '')), 'mellanlådan: två saker, räknas inte som en dagspresent');
+await stang();
+await p.evaluate(() => { SF.game.presenter.rad.fira = 3; });
+await p.evaluate(async () => { const m = await import('/js/core/presenter.js'); m.openPresenter(SF); }); await sleep(300);
+ok(await p.evaluate(() => { const e = document.querySelector('.svit-fira'); return !!e && e.dataset.pokal === '1' && /3 dagar i rad/.test(e.textContent) && !SF.game.presenter.rad.fira; }), 'firandet (3 dagar): konfetti och pixelpokalen när 🎁 Presenter öppnas');
 await stang();
 await p.reload(); await p.waitForFunction(() => !!window.SF?.game, null, { timeout: 30000 });
 await p.waitForFunction(() => window.SF.game.presenter.dag === '2026-10-12-m', null, { timeout: 15000 }).catch(() => {}); await sleep(300); await stang();   // (startkollen efter 3 s har gått – annars trillar en dagspresent in mitt i nästa avsnitt)

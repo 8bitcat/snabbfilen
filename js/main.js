@@ -7,6 +7,7 @@ import { onInvite } from './net/coop.js';
 import { brollopInit } from './net/brollop.js';   // 💒 bröllopet i Söderkyrkan
 import { djurDelaInit } from './net/djurdela.js';       // 👫 pet mode: notisen om ett djur ihop öppnar pet mode
 import { djuplankInit } from './core/djuplank.js';   // 🔗 pixelcity://dockskap/rymd (App Store-händelserna)
+import './core/nyar.js';   // 🎆 nyårsfesten: ?datum=2026-12-31 (testläget) sätts innan något läser datumet
 import { dockDelaInit } from './net/dockdela.js';   // 👫 leka ihop i Dockskåpet: inbjudan kommer hit även när scenen inte är laddad
 import { VERSION } from './version.js';   // (📊 statistiken i boot)
 import { Game, SAVE_KEY, WIN_MONEY, JOBS, JOB_TITLES, levelOf, fmt, clock, REALTIME_RATE, setPetCounter, homeOf, rollOf } from './game.js';
@@ -80,11 +81,14 @@ import { openHousing } from './shops/bostad.js';
 import { startNotiser, setExtraNotiser, planera } from './core/notiser.js';
 import { startGc } from './core/gc.js';   // 🏆 Game Center i appen: prestationer och topplistor
 import { startKop, djurKo, openButik, butikFinns } from './core/kop.js';   // 🛍️ Butiken i appen: köp som godkänns senare + bostäderna från Apple-kontot
+import { petmodeOppnad } from './core/matning.js';   // 📊 petmode_oppnad med varifrån (apprapporten p1)
 import { startAction, actionFor } from './core/drakt.js'; // 🎭 dräkternas rörelser
 import { startWorld, worldTick, worldInfo, playersList, visitPlayer, sendEmote, sendSay, worldFolksHere, playerName } from './net/world.js';
 import { block, unblock, blockedList, openAnmal, SUPPORT } from './net/skydd.js';
-import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot } from './core/menu.js';
+import { openMenu, mountMenuButton, isMenuOpen, shouldShowMenuAtBoot, close as closeMenu, nyttSpel } from './core/menu.js';
+import { skaVisaStartval, openStartval } from './core/startval.js'; // 🏠🐾 första rutan: eget liv eller husdjur (apprapporten s1)
 import { drawPixHud, isPixHud, apply as applyHud, stripHeight, layoutStrip } from './core/hud-pix.js';
+import { visadePengar, studsRakning } from './core/planbok.js'; // 💰 plånboken rullar och studsar (apprapporten a5)
 import { guideTick, startGuide, resumeGuide, offerGuide, guideOn } from './core/startguide.js'; // 🧭 första dagen: listan + Doris + handen
 import { kbkPushInne, kbkPushRegistrera, allaPushRegistrera } from './net/kbkpush.js'; // ⚽ KBK: pushnotis till laget när man hoppar in
 import { relationText } from './core/relation.js'; // 💕 ihop / 💍 gift syns i 👥 Kompisar (Carl 2026-12-21)
@@ -630,9 +634,10 @@ function naraSpelare() {
   if (!s || s.scene !== A.sceneName) return alla;
   return alla.filter((f) => Math.hypot(f.x - s.x, f.y - s.y) < NARA);
 }
-let hudKey = '';
+let hudKey = '', moneyStuds = 0;
 function renderHud() {
   const g = A.game;
+  const visade = visadePengar(g);
   const online = worldInfo().online;
   const nearby = worldFolksHere(A).length;
   $('#emotes').classList.toggle('hidden', nearby === 0);
@@ -648,15 +653,16 @@ function renderHud() {
   if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = `${A.fest ? '🥳' : '🎉'} ${$t('Fest')}`; if (fb.textContent !== ft) fb.textContent = ft; }
   const pb = document.getElementById('hud-djur');   // 🐾 bara hemma (inte på besök)
   if (pb) pb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget));
-  const key = `${g.day}|${Math.floor(g.min)}|${g.money}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
+  const key = `${g.day}|${Math.floor(g.min)}|${visade}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
   if (key === hudKey) return;
   hudKey = key;
   $('#hud-friends').textContent = online > 1 ? `👥 ${online}` : '👥';
   $('#hud-day').textContent = $t`📅 ${g.dayName} · dag ${g.day}`;
   $('#hud-clock').textContent = `🕒 ${clock(g.min)}`;
   const money = $('#hud-money');
-  money.textContent = `💰 ${fmt(g.money)}`;
-  money.classList.toggle('debt', g.money < 0);
+  money.textContent = `💰 ${fmt(visade)}`;
+  money.classList.toggle('debt', visade < 0);
+  if (studsRakning() !== moneyStuds) { moneyStuds = studsRakning(); money.classList.remove('studs'); void money.offsetWidth; money.classList.add('studs'); }
   setBar('#bar-hunger', g.hunger);
   setBar('#bar-energy', g.energy);
   setBar('#bar-lycka', g.lycka);
@@ -672,8 +678,14 @@ function setBar(sel, v) {
 function checkCollapse() {
   const g = A.game;
   if (!g.collapsed) return;
+  const nyar = g.collapsed === 'nyar'; // 🎆 efter tolvslaget på nyårsafton (js/city/nyarsfest.js): ingen utmattning
   g.collapsed = false;
   A.go('room');
+  if (nyar) {
+    openModal($t('🎆 Gott nytt år!'), `<p style="font-size:var(--f2)">${$t('Efter fyrverkeriet på torget gick du hem och somnade gott. Välkommen till ett nytt år i Pixelstaden!')}</p>`,
+      [{ label: $t('God morgon!'), cls: 'btn-go', onClick: () => { closeModal(); openWeek(A, { morning: true }); } }]);
+    return;
+  }
   openModal($t('😵 Utmattad!'), `<p style="font-size:var(--f2)">${$t('Du somnade där du stod och vaknar hemma – stel, hungrig och inte alls utvilad. Gå och lägg dig i tid nästa gång!')}</p>`,
     [{ label: $t('Aj då'), cls: 'btn-go', onClick: () => { closeModal(); openWeek(A, { morning: true }); } }]);
 }
@@ -966,7 +978,7 @@ function boot() {
   if (!document.getElementById('hud-djur')) {
     const pb = document.createElement('button');
     pb.id = 'hud-djur'; pb.className = 'btn btn-small hidden'; pb.title = $t('Egna husdjur att sköta om, gosa med och inreda åt – och en hel djuraffär'); pb.textContent = `🐾 ${$t('Pet mode')}`;
-    pb.onclick = () => { play('click'); A.openPetmode?.(); };
+    pb.onclick = () => { play('click'); A.openPetmode?.('hem'); };
     $('#hud-friends').before(pb);
   }
   // 🎭 dräktens rörelse (js/core/drakt.js) – syns när man bär en dräkt som kan något
@@ -1064,7 +1076,8 @@ function boot() {
     A.go(b.scene && b.scene !== 'dockskap' && SCENES[b.scene] ? b.scene : 'room');
   };
   // 🐾 Pet mode (js/scenes/petmode.js + petaffar.js): eget läge från huvudmenyn, som Dockskåpet. Utan djur börjar man i affären.
-  A.openPetmode = () => { A.dockBack = { attract: !!A.attract, scene: A.sceneName }; A.attract = false; fit(); A.go('petmode'); };
+  // fran = varifrån (📊 petmode_oppnad): hem, mobil, meny, lank, notis, djurdela
+  A.openPetmode = (fran) => { petmodeOppnad(fran); A.dockBack = { attract: !!A.attract, scene: A.sceneName }; A.attract = false; fit(); A.go('petmode'); };
   A.leavePetmode = () => {
     const b = A.dockBack || { attract: true }; A.dockBack = null;
     if (b.attract || !A.game) { backToMenu(); return; }
@@ -1077,7 +1090,7 @@ function boot() {
   A.planeraNotiser = () => planera().catch(() => {});
   import('./pets/petmode-notiser.js').then((m) => { setExtraNotiser(m.djurNotiser, 'djur'); planera().catch(() => {}); }).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) planera().catch(() => {}); });
-  try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7154 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.(); }); } catch { /* webben */ }
+  try { window.Capacitor?.Plugins?.LocalNotifications?.addListener?.('localNotificationActionPerformed', (e) => { const id = +e?.notification?.id; if (id >= 7150 && id <= 7155 && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.('notis'); }); } catch { /* webben */ }
   // 📊 statistiken: appen öppnad via en notis (telefonens egna notiser och pushnotiserna från servern)
   for (const [pl, ev] of [['LocalNotifications', 'localNotificationActionPerformed'], ['PushNotifications', 'pushNotificationActionPerformed']]) {
     try { window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.[pl]?.addListener?.(ev, () => { try { window.stats8?.h('notis_oppnad'); } catch { /* ok */ } })?.catch?.(() => {}); } catch { /* webben */ }
@@ -1088,7 +1101,11 @@ function boot() {
   mountTidning(A); // 📰 Pixelposten blinkar ovanför mobilen tills det nya numret är läst
   applyHud();
   // huvudmenyn: staden lever bakom panelen tills man väljer figur och trycker Fortsätt
-  if (shouldShowMenuAtBoot()) { A.attract = true; fit(); A.go('city'); openMenu(A, { onStart: start }); }
+  // 🏠🐾 helt nya spelare väljer först: «Ett eget liv» = dagens start (figurskaparen), «Ett husdjur» = Pet mode med
+  // djuraffären. Pet mode lämnas till huvudmenyn (A.attract), där 🆕 Nytt spel skapar figuren när man vill.
+  const startval = (liv) => openStartval({ liv, djur: () => { closeMenu(); A.attract = true; A.openPetmode(); } });
+  if (shouldShowMenuAtBoot()) { A.attract = true; fit(); A.go('city'); openMenu(A, { onStart: start }); if (skaVisaStartval()) startval(nyttSpel); }
+  else if (skaVisaStartval()) { A.attract = true; fit(); A.go('city'); startval(start); }
   else start();
 
   // porträttet i HUD:en

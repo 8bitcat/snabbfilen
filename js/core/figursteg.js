@@ -18,6 +18,7 @@ import { openModal, closeModal, esc } from './ui.js';
 import { $t } from './i18n.js';
 import { ikonURL } from './pixikon.js';
 import { cleanLook, cleanName, saveAvatar, MARKER_COLORS, NAME_MAX, avatarTagColors, AVATAR_PAL, openAvatarEditor } from './avatar.js';
+import { figurNy, figurSteg } from './matning.js';   // 📊 figur_steg: steg 1–3 och klar (apprapporten p1)
 
 const ik = (namn, px, cls = '') => `<img class="fs-ik ${cls}" src="${ikonURL(namn)}" width="${px}" height="${px}" alt="">`;
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
@@ -158,6 +159,7 @@ function injectStyle() {
 
 export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
   injectStyle();
+  if (!init) figurNy();   // (en ny figur; init = tillbaka från «Fler detaljer», då räknas inte stegen igen)
   const cur = init ? { name: init.name || '', look: cleanLook(init.look), color: init.color || rnd(MARKER_COLORS) }
     : { name: rnd(FIRST_NAMES), look: nyLook(), color: rnd(MARKER_COLORS) };
   let i = Math.max(0, Math.min(STEG.length - 1, init?.steg ?? 0)), sida = 0, bladdrat = false;
@@ -256,6 +258,7 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
     const st = STEG[i], forsta = i === 0, sista = i === STEG.length - 1;
     if (sistaSteg !== i) { sistaSteg = i; bladdrat = false; }
     const dn = DELAR.findIndex((d) => d.id === st.del), under = STEG.filter((x) => x.del === st.del);
+    figurSteg(dn + 1);
     H.innerHTML = `<div class="fs-stegrad">${DELAR.map((d, n) => `<button type="button" class="fs-del3 ${n === dn ? 'nu' : n < dn ? 'klar' : ''}" data-d="${d.id}" ${n === dn ? 'aria-current="step"' : ''}><b>${n + 1}</b>${esc(d.namn)}</button>`).join('')}
         <button type="button" class="btn btn-small fs-x" data-close title="${esc($t('Avbryt'))}" aria-label="${esc($t('Avbryt'))}">✕</button></div>
       <div class="fs-kort"><div class="fs-list">${under.length > 1 ? `<div class="fs-under">${under.map((x) => `<button type="button" class="fs-flik ${x === st ? 'nu' : ''}" data-steg="${x.id}">${ik(x.ik, 32)}${esc(x.namn)}</button>`).join('')}</div>` : `<div class="fs-rubrik">${ik(st.ik, 40)}<span>${esc(st.namn)}</span></div>`}</div><div class="fs-yta"></div></div>
@@ -365,13 +368,14 @@ export function openFigurSteg({ onDone, onCancel, init = null } = {}) {
     if (!name) { namnFel = true; ga(0); return; }
     const av = saveAvatar({ name, look: cur.look, color: cur.color });
     stang(); closeModal();
+    figurSteg('klar');
     onDone?.(av);
   }
   function merDetaljer() {
     stang();
     openAvatarEditor({
       fresh: true, full: true, init: { name: cur.name, look: cur.look, color: cur.color },
-      onDone, onCancel: () => openFigurSteg({ onDone, onCancel, init: { ...cur, steg: i } }),
+      onDone: (av) => { figurSteg('klar'); onDone?.(av); }, onCancel: () => openFigurSteg({ onDone, onCancel, init: { ...cur, steg: i } }),
     });
   }
   function avbryt() { stang(); closeModal(); onCancel?.(); }

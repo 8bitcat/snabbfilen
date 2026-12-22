@@ -23,6 +23,7 @@ import { djurVanKan, djurVanHarId, djurVanAnnonsera, djurVanTaBort, djurVanLista
 import { tvatta } from '../net/skydd.js';
 import { antalBorttappade, openBorttappade } from '../pets/aterfinna.js';   // 🐾 Djurkontrollen har dina borttappade djur
 import { dn, varde, annonsera, taBortAnnons, djurnetTick, pruta, tackaNej, saljTill, halsningText, utbud, kopFranUppfodare, djurnetNytt, MAX_ANNONSER, MIN_PRIS, MAX_PRIS } from '../pets/djurnet.js';
+import { djurAdopterat } from './matning.js';   // 📊 djur_adopterat (apprapporten p1)
 
 let A = null, flik = 'salj';
 export const djurnetBadge = (A0) => (A0?.game ? djurnetNytt(A0.game) : 0);
@@ -231,6 +232,7 @@ export function openDjurnet(A0, f) {
       const ny = store.importPet({ ...r.snap, name: tvatta(String(r.snap?.name || '')) }, g.home, { day: g.day });
       if (!ny) { toast(store.lastError || $t('Det gick inte.'), 'bad'); return; }
       g.money -= kr; g.save(); play('buy');
+      djurAdopterat(ny.species, 'djurnet');
       toast($t`🐾 ${ny.name} har flyttat hem till dig!`, 'good');
       openDjurnet(A, 'kop');
     }));
@@ -238,7 +240,7 @@ export function openDjurnet(A0, f) {
   dlg.querySelectorAll('[data-kop]').forEach((b) => (b.onclick = () => {
     const r = kopFranUppfodare(g, b.dataset.kop);
     if (!r.ok) { toast(r.fel, 'bad'); return; }
-    g.save(); play('buy'); toast($t`🐾 ${r.pet.name} har flyttat hem till dig!`, 'good');
+    g.save(); play('buy'); djurAdopterat(r.pet.species, 'djurnet'); toast($t`🐾 ${r.pet.name} har flyttat hem till dig!`, 'good');
     openDjurnet(A, 'kop');
   }));
 }

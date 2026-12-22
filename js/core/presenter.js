@@ -13,11 +13,14 @@
 //     notiser frågar spelet efter en öppnad present (högst en gång om dagen), och appen visar en rad "Slå på".
 //   • Vänskapspresenter (v0.110) hamnar i samma kö (typ 'van').
 //   • 🔥 Dagar i rad (v0.170, Carl 2026-11-22: "när man loggat in tre dagar i rad så får man en större presentlåda, och
-//     efter 7 dagar en stor låda"): varje dag (från kl. 6) man är inne räknas; en missad dag börjar om på 1. Dag 3 i rad
+//     efter 7 dagar en stor låda"): varje dag (från kl. 6) man är inne räknas (en missad dag räddas av frysskyddet, se nedan). Dag 3 i rad
 //     ger MELLANLÅDAN (typ 'rad3': pengar + ett plagg, blå låda), dag 7 STORA LÅDAN ('rad7': som den stora presenten
 //     + ett kortpaket), och sedan samma mönster (10, 14, 17, 21 …). Lådorna läggs till utöver dagspresenterna, räknas
 //     inte som dagspresenter (antal) och begränsas inte av MAX_DAG. Appen visar räknaren och när nästa låda kommer.
-// Sparas i spelet: g.presenter = { dag, antal, ko, rad: { dagar, senast } } (game.js). Testerna styr klockan med
+//   • 🧊 Frysskydd (apprapporten 17 dec, s3): en missad dag börjar inte längre om – ett frysskydd i veckan räddar
+//     sviten (js/core/svit.js). Fler missade dagar än skydd: om på 1. Vid 3, 7, 14 och 30 dagar firas det med konfetti
+//     och en pixelpokal (rad.fira väntar tills ingen ruta är öppen).
+// Sparas i spelet: g.presenter = { dag, antal, ko, rad: { dagar, senast, frys, frysV, bast, raddad?, fira? } } (game.js). Testerna styr klockan med
 // window.__presentNu (ms).
 import { $t } from './i18n.js';
 import { openModal, closeModal, toast, esc, modalOpen } from './ui.js';
@@ -32,6 +35,7 @@ import { Pix, mix, mul, hash } from './floor-pix.js';
 import { setExtraNotiser, planera, notiserFinns, notiserPa, slaPa, fragaNotiser } from './notiser.js';
 import { draKort, draPaket, kortById, laggTill, kortBild, SERIE_PRIS } from './pixelkort.js';   // 🃏 pixelkorten
 import { luckaGavor, julKoppla, openJulkalender, julLage } from './julkalender.js';   // 🎄 julkalenderns luckor packas upp här (typ 'jul')
+import { svitSteg, frysKvar, nastaFirande, firaSvit } from './svit.js';   // 🧊 sviten som förlåter (apprapporten s3)
 
 const STOR_VAR = 7, MAX_DAG = 3, NY_DAG_KL = 6;
 const nu = () => (typeof window !== 'undefined' && window.__presentNu) || Date.now();
@@ -76,10 +80,26 @@ export const presenterVantar = (A) => (A?.game ? P(A.game).ko.length : 0);
 // hur många presenter till nästa stora (1 = nästa är stor)
 export const tillStor = (G) => { for (let i = 0; i < STOR_VAR; i++) if (blirStor(G, i)) return i + 1; return STOR_VAR; };
 
+// 🏆 firandet vid 3, 7, 14 och 30 dagar (apprapporten s3): konfetti och en pixelpokal när ingen ruta är öppen –
+// annars väntar det tills spelaren själv öppnar 🎁 Presenter
+export function svitFirande(n) {
+  const m = nastaFirande(n);
+  return { dagar: n, text: $t`🔥 ${n} dagar i rad!`, under: m ? $t`Du har varit här varje dag. Nästa pokal vid ${m} dagar.` : $t('Du har varit här varje dag. Alla pokaler är dina!') };
+}
+function firaNu(G, { tvinga = false } = {}) {
+  const r = P(G).rad, n = r.fira | 0;
+  if (!n || (!tvinga && modalOpen())) return false;
+  delete r.fira; G.save?.();
+  play('fanfare'); firaSvit(svitFirande(n));
+  try { window.stats8?.h('svit_fira', { plats: 'present', antal: n }); } catch { /* 📊 */ }
+  return true;
+}
+
 // Kollar om dagens present har kommit (vid start och varje minut). true = en ny present kom nu.
 export function presenterKoll(A, { tyst = false } = {}) {
   const G = A?.game;
   if (!G || A.attract) return false;
+  const firaNar = () => firaNu(G);
   const p = P(G), idag = passNu();
   if (p.dag === idag) return false;
   // (sparfiler från före 0.116.2 har bara datumet: dagens present = morgonpresenten)
@@ -87,15 +107,20 @@ export function presenterKoll(A, { tyst = false } = {}) {
   p.dag = idag;
   // 🔥 dagar i rad: en ny dag räknas första gången man är inne den dagen; dag 3 och 7 (och sedan 10, 14 …) ger en låda
   const dag = dagNu(), r = p.rad;
-  let lada = null, ater = 0;
+  let lada = null, ater = 0, frys = 0;
   if (r.senast !== dag) {
     // 💛 välkommen tillbaka (v0.189): borta i minst tre dagar → en mellanlåda, minst sju dagar → en stor låda (en åt gången)
     const borta = dagarMellan(r.senast, dag);
     if (borta >= ATER_MELLAN && !p.ko.some((x) => x.typ === 'ater')) { p.ko.push({ typ: 'ater', dagar: borta, stor: borta >= ATER_STOR }); ater = borta; }
-    r.dagar = igar(r.senast, dag) ? (r.dagar | 0) + 1 : 1; r.senast = dag;
+    // 🧊 apprapporten s3: en missad dag nollar inte längre sviten – ett frysskydd per vecka räddar den (js/core/svit.js)
+    const st = svitSteg(r, dag);
+    if (st?.raddad) { r.raddad = dag; frys = st.raddad; try { window.stats8?.h('svit_frys', { plats: 'present', antal: r.dagar }); } catch { /* 📊 */ } }
+    if (st?.firande) r.fira = st.firande;   // (🏆 firas när man är fri: strax, eller när 🎁 Presenter öppnas)
     lada = radLada(r.dagar);
     if (lada) p.ko.push({ typ: lada, dagar: r.dagar });
   }
+  if (frys && !tyst) setTimeout(() => { play('ok'); toast($t`🧊 Frysskyddet räddade din svit! Du missade en dag, men du har fortfarande ${r.dagar} dagar i rad.`, 'good'); }, 4000);
+  if (r.fira && !tyst) setTimeout(() => firaNar(), lada ? 7000 : 3500);
   if (ater && !tyst) setTimeout(() => { play('box'); toast($t`💛 Välkommen tillbaka! Du har varit borta i ${ater} dagar – en present väntar i mobilen 📱`, 'good'); }, 9000);
   const sagLada = () => { if (lada && !tyst) setTimeout(() => { play('box'); toast(lada === 'rad7' ? $t`🔥 ${r.dagar} dagar i rad – en STOR LÅDA väntar i mobilen 📱` : $t`🔥 ${r.dagar} dagar i rad – en mellanlåda väntar i mobilen 📱`, 'good'); }, lada && dagliga(G) ? 6000 : 2500); };
   if (dagliga(G) >= MAX_DAG) { G.save(); sagLada(); return !!lada || !!ater; }
@@ -114,7 +139,7 @@ const runda = (n) => Math.round(n / 10) * 10;
 const harDjur = () => { try { return petStore().pets.length > 0; } catch { return false; } };
 const djurArter = () => { try { return [...new Set(petStore().pets.map((p) => p.species))]; } catch { return []; } };
 function plagg(G, max, min = 0) {
-  const ok = WARDROBE.filter((it) => !it.free && !it.butik && !it.group && it.price <= max && it.price >= min && !G.ownsWardrobe(it.id));
+  const ok = WARDROBE.filter((it) => !it.free && !it.butik && !it.gava && !it.group && it.price <= max && it.price >= min && !G.ownsWardrobe(it.id));
   return ok.length ? { slag: 'plagg', id: rnd(ok).id } : null;
 }
 function mobel(max, min = 0) {
@@ -259,14 +284,19 @@ export function openPresenter(A) {
   presenterKoll(A, { tyst: true });
   const G = A.game, p = P(G), n = tillStor(G), rad = p.rad.dagar | 0, nr = tillRad(rad);
   const rader = p.ko.map((x, i) => `<div class="pr-rad${stilFor(x) !== 'liten' ? ' pr-stor' : ''}"><span class="pr-ik" data-pik="${i}"></span><span class="nm">${esc(rubrikFor(x))}</span><button class="btn btn-small btn-go" data-oppna="${i}">${$t('Öppna!')}</button></div>`).join('');
+  // 🧊 frysskyddet (apprapporten s3): hur många som finns kvar den här veckan, och om det räddade sviten i dag
+  const fk = frysKvar(p.rad, p.rad.senast || dagNu());
+  const frysText = `${p.rad.raddad === dagNu() ? $t('🧊 Frysskyddet räddade din svit i dag!') + ' ' : ''}${fk ? $t('🧊 Frysskydd: 1. Missar du en dag räddar det sviten. Du får ett nytt varje vecka.') : $t('🧊 Veckans frysskydd är använt. Ett nytt kommer på måndag.')}`;
   const radText = `${rad === 1 ? $t('🔥 Du har spelat 1 dag i rad.') : $t`🔥 Du har spelat ${rad} dagar i rad.`} ${nr.om === 1 ? (nr.typ === 'rad7' ? $t('I morgon: den STORA lådan!') : $t('I morgon: en mellanlåda!')) : (nr.typ === 'rad7' ? $t`Om ${nr.om} dagar: den STORA lådan!` : $t`Om ${nr.om} dagar: en mellanlåda!`)}`;
   const dlg = openModal($t('🎁 Presenter'), `${p.ko.length ? `<div class="pr-lista">${rader}</div>` : `<p style="font-size:var(--f2);margin-top:0">${$t('Inga presenter just nu. I morgon bitti kommer en ny! 🌅')}</p>`}
     <p class="sp pr-rad-info" style="font-size:var(--f2)">${radText}</p>
+    <p class="sp pr-frys" style="font-size:var(--f2)">${frysText}</p>
     <p class="sp" style="font-size:var(--f2)">${n === 1 ? $t('⭐ Nästa present blir en STOR present!') : $t`⭐ Var sjunde present är en STOR present – nästa om ${n} presenter.`}<br>${$t('🌅 En present på morgonen (från kl. 6) och en på kvällen (från kl. 18).')}</p>
     ${notiserFinns() && !notiserPa() ? `<p class="pr-notis" style="font-size:var(--f2)">${$t('🔔 Notiserna är av. Slå på dem så säger mobilen till kl. 7 och kl. 19 när en present väntar!')} <button class="btn btn-small btn-gold" data-notispa>${$t('🔔 Slå på')}</button></p>` : ''}`,
   [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
   dlg.querySelectorAll('[data-pik]').forEach((el) => el.append(stor(paketBild(stilFor(p.ko[+el.dataset.pik])), 1)));
   dlg.querySelectorAll('[data-oppna]').forEach((b) => (b.onclick = () => oppna(A, +b.dataset.oppna)));
+  firaNu(G, { tvinga: true });   // (ett firande som väntade på att rutorna skulle stängas)
   const np = dlg.querySelector('[data-notispa]');
   if (np) np.onclick = async () => { np.disabled = true; if (await slaPa()) { toast($t('🔔 Notiserna är på! Mobilen säger till kl. 7 och kl. 19.'), 'good'); openPresenter(A); } else np.disabled = false; };
 }

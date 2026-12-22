@@ -103,6 +103,8 @@ export function onskeKvittera(tx) { const st = las(); st.onske = st.onske.filter
 export function onskePris(id) { const p = PRODUKTER.find((x) => x.id === id); return (p && priser?.[p.sku]?.pris) || ''; }
 export const onskePriser = () => { st8((s) => s.butik('onskemal')); return hamtaPriser().then(() => true, () => false); };   // (🥇 Flytta fram öppnad = en butiksplats)                         // köpta pengar totalt (dras från livsmålet Rikedom)
 export const kopLage = () => JSON.parse(JSON.stringify(las()));      // (tester)
+// 🐾 har spelaren köpt varan någon gång? (skylten för Djurvännens paket i djuraffären försvinner efter första köpet)
+export const harKopt = (id) => las().logg.some((x) => x?.id === id);
 
 // ---------- Apple ----------
 const plugin = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NativePurchases || null : null; } catch { return null; } };
@@ -242,7 +244,7 @@ export function startKop(A) {
     const X = window.Capacitor?.Plugins?.Pixel || window.__kopIntentTest;
     X?.addListener?.('kopIntent', (e) => {
       const prod = PRODUKTER.find((p) => p.sku === e?.productId);
-      if (prod) setTimeout(() => { st8((s) => s.butik('appstore')); rita(A); hamtaPriser().catch(() => {}); kopa(A, prod); }, 2500);
+      if (prod) setTimeout(() => { st8((s) => s.butik('appstore')); visa = []; rita(A); hamtaPriser().catch(() => {}); kopa(A, prod); }, 2500);
     });
   } catch { /* äldre app utan tillägget */ }
   setTimeout(() => { aterstall(A, { tyst: true }).catch(() => {}); levereraPres(A); if (las().onske.length) import('./onskemal.js').then((m) => m.skickaHjartan()).catch(() => {}); }, 4000);
@@ -265,11 +267,17 @@ const FLIKAR = [
 const FLIK_KEY = 'snabbfilen_butik_flik';
 const DJUR_FORST = ['djur-start', 'djur-hj500', 'djur-katt', 'djur-hund', 'djur-lekplats'];   // startpaketet och de populäraste först
 let flik = null;
+// «Köpet där man ser varan» (apprapporten p4/p6, 22 dec): öppnas Butiken från en vara i spelet (villan hos Bostadsbyrån,
+// ❤️-saldot i Pet mode, skylten i djuraffären) står just de varorna först i sin flik, med en gul ram. Spelaren tryckte själv.
+let visa = [], rulla = false;
 const flikFor = (p) => p.typ;
 export function openButik(A, o = {}) {
   if (!butikFinns()) { toast($t('Butiken finns i appen Pixelcity.')); return; }
   let sparad = null;
   try { sparad = localStorage.getItem(FLIK_KEY); } catch { /* privat läge */ }
+  visa = (Array.isArray(o.visa) ? o.visa : o.visa ? [o.visa] : []).filter((id) => PRODUKTER.some((p) => p.id === id && p.typ !== 'onske'));
+  rulla = visa.length > 0;
+  if (!o.bara && !o.flik && visa.length) o = { ...o, flik: flikFor(PRODUKTER.find((p) => p.id === visa[0])) };
   flik = o.bara || o.flik || (FLIKAR.some((f) => f.id === sparad) ? sparad : 'djur');
   // 📊 varifrån butiken öppnades: mobilen, Dockskåpet eller djuraffären
   st8((s) => s.butik(o.plats || (o.flik === 'dock' ? 'dockskap' : o.bara === 'djur' ? 'petaffar' : 'mobil')));
@@ -293,9 +301,10 @@ function rita(A, laddar = null, fel = false) {
     const pris = priser?.[p.sku]?.pris || '';
     const knapp = din ? `<span class="ok">${$t('✓ Din')}</span>`
       : `<button class="btn btn-small kop-knapp ${pris && !laddar ? 'btn-go' : ''}" data-kop="${p.id}" ${!pris || laddar ? 'disabled' : ''}>${laddar === p.id ? $t('Köper …') : pris || (fel ? '–' : '…')}</button>`;
-    return `<div class="prow homerow kop-rad"><span class="kop-ik">${p.icon}</span><span class="nm">${p.namn}<br><small class="sp">${p.text}</small></span>${knapp}</div>`;
+    return `<div class="prow homerow kop-rad${visa.includes(p.id) ? ' kop-vald' : ''}" data-vara="${p.id}"><span class="kop-ik">${p.icon}</span><span class="nm">${p.namn}<br><small class="sp">${p.text}</small></span>${knapp}</div>`;
   };
-  const ordning = (L) => [...L].sort((a, b) => { const ia = DJUR_FORST.indexOf(a.id), ib = DJUR_FORST.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const plats = (id) => { const iv = visa.indexOf(id); if (iv >= 0) return iv - 100; const i = DJUR_FORST.indexOf(id); return i < 0 ? 99 : i; };   // (varan man kom från först)
+  const ordning = (L) => [...L].sort((a, b) => plats(a.id) - plats(b.id));
   const flikar = `<div class="kop-flikar" role="tablist">${FLIKAR.map((f) => `<button type="button" role="tab" class="btn btn-small kop-flik${f.id === flik ? ' btn-gold' : ''}" data-tab="${f.id}" aria-selected="${f.id === flik}">${f.namn}</button>`).join('')}${g ? `<span class="kop-saldo">💰 <b>${fmt(g.money)}</b></span>` : ''}</div>`;
   const paneler = FLIKAR.map((f) => `<div class="plist" data-flik="${f.id}"${f.id === flik ? '' : ' hidden'}>${ordning(PRODUKTER.filter((p) => flikFor(p) === f.id)).map(rad).join('')}</div>`).join('');
   const dlg = openModal(TITEL, `${flikar}${paneler}
@@ -307,5 +316,6 @@ function rita(A, laddar = null, fel = false) {
   dlg.classList.add('dlg-butik');
   dlg.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { play('click'); visaFlik(dlg, b.dataset.tab); }));
   dlg.querySelectorAll('[data-kop]').forEach((b) => (b.onclick = () => kopa(A, PRODUKTER.find((p) => p.id === b.dataset.kop))));
+  if (rulla) { rulla = false; const el = dlg.querySelector('.plist:not([hidden]) .kop-vald'); try { el?.scrollIntoView({ block: 'nearest' }); } catch { /* äldre webbläsare */ } }
   return dlg;
 }

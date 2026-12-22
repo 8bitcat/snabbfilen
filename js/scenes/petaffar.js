@@ -9,16 +9,20 @@ import { BIG, SMALL, ctxText, textW, css, mix, mul, hash, Pix } from '../core/fl
 import { ramp, ton, flat, fyll, morka, ljusa, skuggaPix, markskugga, tass } from './petmode-pensel.js';
 import { drawPerson, makeLook, SHOPKEEPER } from '../core/people.js';
 import { loadAvatar } from '../core/avatar.js';
-import { openModal, closeModal, toast, esc } from '../core/ui.js';
+import { openModal, closeModal, toast, esc, modalOpen } from '../core/ui.js';
+import { taDjurStart, openForstaDjur, djurStartAdopterad } from '../core/startval.js';   // 🐾 husdjursstarten (apprapporten s1)
 import { play } from '../core/sound.js';
 import { $t } from '../core/i18n.js';
 import { SPECIES, drawPet } from '../pets/sprites.js';
 import * as PM from '../pets/petmode-sim.js';
 import { AVDELNINGAR, SAKER, sakerI, sakAv, sakBild, drawSakHel, sakIkon, karInre, ART_GRUPP } from '../pets/petmode-saker.js';
+import { djurdagGjort, arLeksak } from '../pets/djurdag.js';
 import { pmStore, pmSpara, pmAdoptera, prisFor, emo, hjarta, knapp, traff } from '../pets/petmode-lager.js';
 import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { pmKopIn } from '../pets/petmode-lager.js';
 import { gavoText } from '../pets/petmode-extra.js';
+import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
+import { hjTryck, hjPlus, skyltYta, skyltTryck, ritaSkylt } from '../pets/petmode-butik.js';   // 🛍️ ❤️-saldot och skylten för Djurvännens paket (p4/p6)
 
 const FH = 216, GOLV = 126, GANG = 186;          // väggens nederkant, och raden figuren går på
 const HYLLOR = [46, 74, 102];                    // hyllplanens y (sakernas fot)
@@ -407,6 +411,7 @@ export function makePetaffar(A, opts = {}) {
   const look = (A.avatar?.look && Object.keys(A.avatar.look).length ? A.avatar.look : null) || loadAvatar()?.look || makeLook(() => 0.37);
   const jag = { x: opts.x ?? 96, y: GANG, dir: 'right', gar: false, mal: null, da: null, fart: 95 };
   let t = 0, cam = 0, hej = opts.forsta || !S.djur.length ? 7 : 0, puff = null;
+  const snabb = !S.djur.length && taDjurStart();   // 🐾 man valde «Ett husdjur» i första rutan: visa djuren direkt
   // burarnas djur (en ras i taget, byts då och då) och avdelningarnas maskotar
   const burdjur = (b, n) => { const br = SPECIES[b.sp].breeds; return { id: 'bur-' + b.sp, species: b.sp, breed: br[n % br.length].id, stage: 'ung', sex: 'hona' }; };
   const maskot = [];
@@ -440,6 +445,7 @@ export function makePetaffar(A, opts = {}) {
     const yb = (sf.y1 || A.H || FH) - 18;   // avdelningsknapparna ligger nederst så att skyltarna i taket syns
     return { meny: { x: sf.x0 + 2, y, w: 18, h: 16 }, hem: { x: sf.x0 + 22, y, w: 18, h: 16 }, dela: { x: sf.x0 + 42, y, w: 18, h: 16 }, butik: A.butikFinns?.() ? { x: sf.x0 + 62, y, w: 18, h: 16 } : null, hj: { x: sf.x1 - 44, y, w: 42, h: 16 }, chips: chips.map((c, i) => ({ ...c, x: x0 + i * cw, y: yb, w: cw - 1, h: 16 })) };
   };
+  const skylt = (R) => skyltYta(A, R.hj, S.djur.length, (R.butik || R.dela).x + R.dela.w + 4);   // (bara i appen, efter första djuret)
   const delVid = (x) => P.delar.find((d) => x >= d.x0 && x < d.x0 + d.w) || P.delar[0];
   const gaTill = (x, da = null, fart = 95) => { jag.mal = Math.max(14, Math.min(P.W - 14, x)); jag.da = da; jag.fart = fart; };
   let kopT = 0;
@@ -460,6 +466,7 @@ export function makePetaffar(A, opts = {}) {
         if (!PM.kop(S, id, s.pris).ok) return;
         if (s.ger) { S.saker[id]--; if (!(S.saker[id] > 0)) delete S.saker[id]; for (const [gid, n] of s.ger) PM.ge(S, gid, n); }   // (ett paket: innehållet hamnar i lådan)
         play('buy'); pmSpara(); puff = { txt: '-' + s.pris, t: 0 }; toast($t`🧺 ${s.namn} ligger i din låda hemma.`, 'good'); oppnaSak(id);
+        if (arLeksak(id)) djurdagGjort('leksak');   // 🐾 djurets dag: en ny leksak (apprapporten s2)
       } },
       { label: $t('Stäng'), onClick: closeModal },
     ]);
@@ -479,6 +486,8 @@ export function makePetaffar(A, opts = {}) {
       { label: !rad ? $t`Du behöver ❤ ${pris - S.hjartan} till` : pris ? $t`Adoptera för ❤ ${pris}` : $t('Adoptera'), cls: 'btn-go', disabled: !rad, onClick: () => {
         const n = (dlg.querySelector('[data-namn]')?.value || '').trim().slice(0, 12) || namn;
         const r = pmAdoptera({ species: sp, breed: ras.id, sex, namn: n }); if (!r) return;
+        djurStartAdopterad(sp);   // 📊 start_forsta_djur: sekunder från valet i första rutan
+        djurAdopterat(sp, 'petaffar');
         play('fanfare'); hej = 0;
         const fick = r.fick.map((id) => sakAv(id)?.namn).filter(Boolean);
         openModal($t`🎉 ${esc(r.p.namn)} följer med dig hem!`, `<p>${$t`${esc(r.p.namn)} är en liten unge än och behöver mat, vatten, lek, sömn och massor av gos.`}</p>${fick.length ? `<p>${$t('Du får med dig:')} <b>${esc(fick.join(', '))}</b></p>` : ''}`, [
@@ -505,6 +514,8 @@ export function makePetaffar(A, opts = {}) {
     if (traff(R.hem, x, y)) { gaHem(); return; }
     if (traff(R.butik, x, y)) { A.openButik?.({ bara: 'djur' }); return; }   // 🛍️ paketen som köps med riktiga pengar (bara i appen)
     if (traff(R.dela, x, y)) { play('click'); oppnaDela(A, null, flyttatIn); return; }
+    if (traff(R.hj, x, y) && hjTryck(A, 'petaffar_hjartan')) return;   // ❤️-saldot → Butikens hjärtan
+    if (skyltTryck(A, skylt(R), x, y)) return;                        // 🐾 skylten → Djurvännens paket
     for (const c of R.chips) if (traff(c, x, y)) { play('click'); const d = P.delar.find((q) => q.id === c.id); gaTill(d.x0 + Math.min(d.w / 2, 120), null, 520); return; }
     const wx = x + cam;
     if (wx < 64 && y < GOLV + 16 && y > 40) { gaTill(36, gaHem); return; }
@@ -518,7 +529,15 @@ export function makePetaffar(A, opts = {}) {
 
   return {
     dockskap: true,   // (spelklockan står still och pixelmätarna ritas inte – samma som i Dockskåpet)
-    enter() { document.body.classList.add('dock-on'); kollaInkorg(A, flyttatIn).catch(() => {}); },
+    enter() {
+      document.body.classList.add('dock-on'); kollaInkorg(A, flyttatIn).catch(() => {});
+      // 🐾 husdjursstarten: «Välj ditt första djur» efter handlarens hälsning. Ett tryck → figuren springer till buren
+      // och adoptionsrutan öppnas (gratis). «Titta runt i affären först» stänger, och burarna går att trycka på som vanligt.
+      if (snabb) setTimeout(() => {
+        if (A.sceneName !== 'petaffar' || S.djur.length || modalOpen()) return;
+        openForstaDjur({ onVal: (sp) => { const b = P.delar.find((d) => d.id === 'djur')?.burar.find((q) => q.sp === sp); if (b) gaTill(b.x, () => oppnaArt(sp), 520); else oppnaArt(sp); } });
+      }, 900);
+    },
     exit() { document.body.classList.remove('dock-on'); pmSpara(); },
     update(dt) {
       dt = Math.min(0.1, Math.max(0, dt)); t += dt;
@@ -635,12 +654,14 @@ export function makePetaffar(A, opts = {}) {
       for (const c of R.chips) knapp(ctx, c, c.ikon, { on: c.id === nu, px: 9 });
       ctx.fillStyle = 'rgba(23,21,26,.82)'; ctx.fillRect(R.hj.x, R.hj.y, R.hj.w, R.hj.h); hjarta(ctx, R.hj.x + 4, R.hj.y + 5);
       ctxText(ctx, BIG, String(S.hjartan), R.hj.x + 14, R.hj.y + 4, '#fffdf4');
+      hjPlus(ctx, A, R.hj, S.hjartan); ritaSkylt(ctx, skylt(R));
       if (puff) { ctx.globalAlpha = Math.max(0, 1 - puff.t / 1.2); ctxText(ctx, BIG, puff.txt, R.hj.x + 10, R.hj.y + 18 + Math.round(puff.t * 8), '#ff9aa8'); ctx.globalAlpha = 1; }
     },
     _debug: {
       plan: () => ({ W: P.W, delar: P.delar.map((d) => ({ id: d.id, x0: d.x0, w: d.w, saker: d.platser.length, burar: d.burar.length })) }),
       ga: (x) => { jag.x = x; jag.mal = null; cam = Math.max(0, Math.min(P.W - vw(), x - vw() / 2)); },
       tryckSak: (id) => oppnaSak(id), tryckArt: (sp) => oppnaArt(sp), jag: () => ({ ...jag }), store: () => S,
+      rader: () => rader(), skylt: () => skylt(rader()), tryck: (x, y) => tryck(x, y),
     },
   };
 }

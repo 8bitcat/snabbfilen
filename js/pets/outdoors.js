@@ -19,6 +19,7 @@
 // hör inte till spelarens spel och får aldrig nollställa djuren.
 import { petStore } from './sim.js';
 import { createPetFollower, SPECIES_EMO } from './layer.js';
+import { koppelDjur, koppelFoljare, koppelGang, koppelHej } from './koppel.js';   // 🦮 Pet mode-djuret i koppel (förslag s4)
 import { toast } from '../core/ui.js';
 import { play } from '../core/sound.js';
 
@@ -51,6 +52,7 @@ export function createPetWalk(A, { store = null } = {}) {
   const S = off ? null : store || petStore();
   const followers = new Map(); // petId → följaren
   let lastX = null, lastY = null, wasHidden = false;
+  let pmF = null;   // 🦮 följaren för djuret från Pet mode (js/pets/koppel.js)
   const clockCtx = (outdoors, followerHandlesBusiness) => ({ home: A.game.home, playerHome: null, playerRoom: null, outdoors, followerHandlesBusiness });
   if (S) {
     hookToasts(S);
@@ -67,7 +69,8 @@ export function createPetWalk(A, { store = null } = {}) {
       // simuleringen: ute räknas som promenad (utom på bussen) – följaren sköter hundens ärende
       // när den syns, annars får simuleringen göra det själv
       try { S.syncTo(A.game.day, A.game.min, clockCtx(!hidden, !hidden && walking.length > 0)); } catch (e) { console.error('husdjuren: synken i staden', e); }
-      const jumped = lastX != null && Math.hypot(ownerX - lastX, ownerY - lastY) > JUMP;
+      const steg = lastX != null ? Math.hypot(ownerX - lastX, ownerY - lastY) : 0;
+      const jumped = steg > JUMP;
       lastX = ownerX; lastY = ownerY;
       const now = S.walking();
       const ids = new Set(now.map((p) => p.id));
@@ -78,6 +81,14 @@ export function createPetWalk(A, { store = null } = {}) {
         // nytt djur ute, ett nytt djurobjekt (butiken laddades om) eller figuren hoppade → ställ djuret bakom figuren
         if (!F || F.pet !== p || jumped || wasHidden) followers.set(p.id, createPetFollower(A, p, { store: S }));
       }
+      // 🦮 djuret från Pet mode: samma följare i koppel, och minuterna man går tillsammans räknas i Pet mode
+      const pd = koppelDjur();
+      if (!pd) pmF = null;
+      else {
+        if (!pmF || pmF.pet !== pd || jumped || wasHidden) { pmF = koppelFoljare(A, pd); koppelHej(pd); }
+        pmF.update(dt, ownerX, ownerY, isFree);
+        if (steg > 0.05 && !jumped) koppelGang(A, pd, dt);   // (bara när man går, inte när man står still eller åker)
+      }
       wasHidden = false;
       for (const F of followers.values()) F.update(dt, ownerX, ownerY, isFree);
     },
@@ -85,9 +96,13 @@ export function createPetWalk(A, { store = null } = {}) {
       if (!S || wasHidden) return [];
       const out = [];
       for (const F of followers.values()) { if (F.x != null) out.push(F.drawable()); }
+      if (pmF?.x != null) out.push(pmF.drawable());
       return out;
     },
-    _debug: { followers: () => [...followers.values()].map((F) => ({ id: F.pet.id, name: F.pet.name, x: F.x, y: F.y, anim: F.anim, dir: F.dir })) },
+    _debug: {
+      followers: () => [...followers.values()].map((F) => ({ id: F.pet.id, name: F.pet.name, x: F.x, y: F.y, anim: F.anim, dir: F.dir })),
+      koppel: () => (pmF ? { id: pmF.pet.id, namn: pmF.pet.namn, species: pmF.pet.species, x: pmF.x, y: pmF.y, anim: pmF.anim, dir: pmF.dir } : null),   // 🦮 (tools/koppel-test.mjs)
+    },
   };
   return P;
 }

@@ -16,7 +16,10 @@
 //   tycker bäst om (dragets favorit) växer det också extra. Bandet har fem nivåer (bandNiva). Humöret (humor)
 //   styr vad djuret hittar på själv (valj) och hur det ser ut.
 //   Ingenting dör: behoven stannar vid BOTTEN, och frånvaro räknas högst FRANVARO_MAX minuter.
+import { svitSteg, svitNu, frysKvar } from '../core/svit.js';   // 🧊 sviten som förlåter (ren logik)
 export const PM_KEY = 'snabbfilen_petmode1';
+const DAG_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const ONSK_TYPER = ['promenad', 'leksak', 'bad', 'onskan', 'mata'];   // 🐾 djurets dag (js/pets/djurdag.js)
 export const PM_MAX = 12;
 export const RUM_W = 768, GOLV_Y0 = 112, GOLV_Y1 = 204, SAKER_MAX = 220;   // rummet: två skärmar brett; golvet i y-led
 export const BAND_MAX = 2000;
@@ -195,6 +198,26 @@ export function valj(p, ctx, rnd) {
 // ADOPTION: vad ett djur kostar i hjärtan (ur rasens pris i kronor i stadsspelet) – det första djuret är gratis
 export function hjartPris(S, krPris) { return S.djur.length === 0 ? 0 : Math.max(10, Math.min(150, Math.round(Math.sqrt(krPris) * 1.6 / 5) * 5)); }
 
+// 🦮 PROMENAD (apprapportens s4, «samma djur i båda lägena»): djuret som följer med ut (S.ute = djurets id) går i
+// koppel bredvid figuren i stadsspelet. Varje hel minut man går tillsammans ger lek, kärlek, lite trötthet, band och
+// omsorg (djuret kan växa) och ett hjärta – högst PROMENAD_MAX minuter per dag (p.prom = { d: dagnyckel, m: minuter }).
+// Svar: { ok, band, niva (ny bandnivå om den steg), vaxte (nytt stadium), hjartan } | { ok: false, full: true }
+export const PROMENAD_MAX = 20;
+export function promenad(S, p, dag) {
+  if (!p.prom || p.prom.d !== dag) p.prom = { d: dag, m: 0 };
+  if (p.prom.m >= PROMENAD_MAX) return { ok: false, full: true };
+  p.prom.m++;
+  p.behov.lek = kl(p.behov.lek + 6, BOTTEN); p.behov.karlek = kl(p.behov.karlek + 3, BOTTEN); p.behov.energi = kl(p.behov.energi - 2, BOTTEN);
+  const fore = bandNiva(p), band = 2;
+  p.band = Math.min(BAND_MAX, p.band + band); p.omsorg += band;
+  const efter = bandNiva(p), hjartan = 1 + (efter > fore ? 10 * efter : 0);
+  S.hjartan = Math.min(99999, S.hjartan + hjartan);
+  let vaxte = null;
+  const grans = VAXER_VID[p.stage];
+  if (grans != null && p.omsorg >= grans) { p.stage = NASTA[p.stage]; vaxte = p.stage; }
+  return { ok: true, band, niva: efter > fore ? efter : null, vaxte, hjartan };
+}
+
 // SPARA / LADDA (tål trasiga och gamla sparfiler; okända arter släpps av scenen, som vet vilka som finns)
 export function tillText(S) { return JSON.stringify(S); }
 export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => true) {
@@ -203,7 +226,16 @@ export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => tr
   if (!o || o.v !== 1 || !Array.isArray(o.djur)) return nyStore(nu);
   const S = { v: 1, hjartan: Math.max(0, Math.min(99999, +o.hjartan || 0)), djur: [], sedd: +o.sedd || nu, nasta: Math.max(1, +o.nasta || 1), saker: {}, rum: [], nastaU: Math.max(1, +o.nastaU || 1), sett: {} };
   if (o.sett && typeof o.sett === 'object') for (const [k, v] of Object.entries(o.sett).slice(0, 40)) if (v) S.sett[String(k).slice(0, 24)] = 1;
-  if (o.streak && typeof o.streak === 'object') S.streak = { n: kl(Math.floor(+o.streak.n || 0), 0, 9999), dag: +o.streak.dag || 0, bast: kl(Math.floor(+o.streak.bast || 0), 0, 9999) };
+  if (o.streak && typeof o.streak === 'object') S.streak = { n: kl(Math.floor(+o.streak.n || 0), 0, 9999), dag: +o.streak.dag || 0, bast: kl(Math.floor(+o.streak.bast || 0), 0, 9999), ...(DAG_RE.test(String(o.streak.frysV || '')) ? { frysV: String(o.streak.frysV), frys: kl(Math.floor(+o.streak.frys || 0), 0, 1) } : {}) };
+  // 🐾 djurets dag (js/pets/djurdag.js): dagens tre önskningar och önskesviten med frysskydd (äldre sparfiler saknar dem)
+  if (o.dagens && typeof o.dagens === 'object' && DAG_RE.test(String(o.dagens.dag || '')) && Array.isArray(o.dagens.lista)) {
+    const lista = o.dagens.lista.filter((x) => ONSK_TYPER.includes(x)).slice(0, 3);
+    if (lista.length === 3) S.dagens = { dag: String(o.dagens.dag), lista, klara: (Array.isArray(o.dagens.klara) ? o.dagens.klara : []).filter((x) => lista.includes(x)).slice(0, 3), prom: kl(+o.dagens.prom || 0, 0, 9999), ...(o.dagens.alla ? { alla: 1 } : {}) };
+  }
+  if (o.onskesvit && typeof o.onskesvit === 'object') {
+    const v = o.onskesvit;
+    S.onskesvit = { dagar: kl(Math.floor(+v.dagar || 0), 0, 9999), senast: DAG_RE.test(String(v.senast || '')) ? String(v.senast) : '', bast: kl(Math.floor(+v.bast || 0), 0, 9999), ...(DAG_RE.test(String(v.frysV || '')) ? { frysV: String(v.frysV), frys: kl(Math.floor(+v.frys || 0), 0, 1) } : {}), ...(DAG_RE.test(String(v.raddad || '')) ? { raddad: String(v.raddad) } : {}), ...([3, 7, 14, 30].includes(+v.fira) ? { fira: +v.fira } : {}) };
+  }
   if (o.jul && typeof o.jul === 'object' && Array.isArray(o.jul.oppnade)) S.jul = { ar: +o.jul.ar || 0, oppnade: [...new Set(o.jul.oppnade.map(Number).filter((n) => n >= 1 && n <= 24))] };
   if (o.saker && typeof o.saker === 'object') for (const [id, n] of Object.entries(o.saker)) if (finnsSak(id) && +n > 0) S.saker[id] = Math.min(99, Math.floor(+n));
   if (Array.isArray(o.rum)) for (const r of o.rum.slice(0, SAKER_MAX)) {
@@ -227,8 +259,12 @@ export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => tr
       // kompisarna: { nyckel: { n (poäng), namn, art } } – nyckeln är djurets id, eller 'b:vän:namn' för djur man träffat på besök
       ...(r.vanner && typeof r.vanner === 'object' ? { vanner: Object.fromEntries(Object.entries(r.vanner).filter(([k, v]) => k.length <= 60 && v && +v.n > 0).slice(0, 30).map(([k, v]) => [k, { n: Math.min(999, Math.floor(+v.n)), namn: String(v.namn || '?').slice(0, 16), art: String(v.art || '').replace(/[^a-z]/g, '').slice(0, 16) }])) } : {}),
       ...(r.delad && typeof r.delad === 'object' && /^[0-9a-z]{6,40}$/i.test(String(r.delad.del || '')) ? { delad: { del: String(r.delad.del), med: String(r.delad.med || '').slice(0, 40), namn: String(r.delad.namn || '').slice(0, 16), ver: +r.delad.ver || 0, stamp: +r.delad.stamp || 0 } } : {}),
+      // 🦮 dagens promenadminuter i staden (promenad)
+      ...(r.prom && typeof r.prom === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(r.prom.d || '')) ? { prom: { d: String(r.prom.d), m: kl(Math.floor(+r.prom.m || 0), 0, PROMENAD_MAX) } } : {}),
     });
   }
+  // 🦮 djuret som följer med ut i staden (finns det inte längre följer inget med)
+  if (o.ute != null && S.djur.some((p) => p.id === String(o.ute))) S.ute = String(o.ute);
   return S;
 }
 
@@ -252,21 +288,25 @@ export const basteVan = (p) => Object.entries(p.vanner || {}).sort((x, y) => y[1
 
 // ---------------------------------------------------------------- 🔥 streak (Carl 2026-12-02: "streaks mode för djurdelen")
 // En dag räknas när man har skött om ett djur (första lyckade handlingen den dagen). Dag efter dag växer sviten:
-// fler hjärtan för varje dag (högst 25) och en sak vissa dagar (STREAK_GAVOR). Missar man en dag börjar den om på 1.
-// S.streak = { n, dag (ÅÅÅÅMMDD i telefonens tid), bast }
+// fler hjärtan för varje dag (högst 25) och en sak vissa dagar (STREAK_GAVOR). 🧊 Apprapporten 17 dec (s3): en missad
+// dag börjar inte längre om – ett frysskydd i veckan räddar sviten (samma regler som presenterna, js/core/svit.js).
+// S.streak = { n, dag (ÅÅÅÅMMDD i telefonens tid), bast, frys?, frysV? }
 export function dagNr(ms) { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
-const igar = (ms) => { const d = new Date(ms); d.setDate(d.getDate() - 1); return dagNr(d.getTime()); };
+const nrNyckel = (nr) => (nr > 0 ? `${Math.floor(nr / 10000)}-${String(Math.floor(nr / 100) % 100).padStart(2, '0')}-${String(nr % 100).padStart(2, '0')}` : '');
+const somSvit = (s) => ({ dagar: s.n | 0, senast: nrNyckel(s.dag), frys: s.frys, frysV: s.frysV, bast: s.bast | 0 });
 export const STREAK_GAVOR = { 3: 'sq_dumpling_rosa', 7: 'fjadergunga', 14: 'lekrutsch', 21: 'sq_glitter_guld', 30: 'tagset', 50: 'lekkarusell', 100: 'katt_slott' };
-export const streakNu = (S, nu) => (S.streak && (S.streak.dag === dagNr(nu) || S.streak.dag === igar(nu)) ? S.streak.n : 0);
+export const streakNu = (S, nu) => (S.streak ? svitNu(somSvit(S.streak), nrNyckel(dagNr(nu))) : 0);
 export const streakKlar = (S, nu) => S.streak?.dag === dagNr(nu);
+export const streakFrys = (S, nu) => frysKvar(S.streak ? somSvit(S.streak) : null, nrNyckel(dagNr(nu)));
 export const streakHjartan = (n) => Math.min(25, 3 + n * 2);
 export function streakTick(S, nu) {
   const idag = dagNr(nu), s = S.streak || (S.streak = { n: 0, dag: 0, bast: 0 });
   if (s.dag === idag) return null;
-  s.n = s.dag === igar(nu) ? s.n + 1 : 1; s.dag = idag; s.bast = Math.max(s.bast || 0, s.n);
+  const v = somSvit(s), st = svitSteg(v, nrNyckel(idag));
+  s.n = v.dagar; s.dag = idag; s.bast = Math.max(s.bast || 0, v.bast, s.n); s.frys = v.frys; s.frysV = v.frysV;
   const hjartan = streakHjartan(s.n), gava = STREAK_GAVOR[s.n] || null;
   S.hjartan += hjartan; if (gava) ge(S, gava);
-  return { n: s.n, hjartan, gava };
+  return { n: s.n, hjartan, gava, raddad: st?.raddad || 0 };
 }
 
 // ---------------------------------------------------------------- 🎄 julkalendern (Carl 2026-12-02: "en julkalender för pet mode")

@@ -3,6 +3,7 @@
 import * as PM from './petmode-sim.js';
 import { SPECIES } from './sprite-data.js';
 import { SAKER, HEM_SAK, sakAv } from './petmode-saker.js';
+import { SMALL, textW, ctxText } from '../core/floor-pix.js';
 
 let S = null;
 const finnsArt = (sp, br) => !!SPECIES[sp]?.breeds.some((b) => b.id === br);
@@ -78,13 +79,20 @@ export function hjarta(ctx, x, y, c = '#ff5a7a') {
   ctx.fillRect(x + 1, y, 2, 1); ctx.fillRect(x + 4, y, 2, 1); ctx.fillRect(x, y + 1, 7, 2); ctx.fillRect(x + 1, y + 3, 5, 1); ctx.fillRect(x + 2, y + 4, 3, 1); ctx.fillRect(x + 3, y + 5, 1, 1);
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x + 1, y + 1, 1, 1);
 }
-// knapp på duken: mörk platta med emoji. r = { x, y, w, h }
-export function knapp(ctx, r, ch, { on = false, dim = false, px = 10 } = {}) {
+// knapp på duken: mörk platta med emoji. r = { x, y, w, h }. Med etikett står emojin överst och ordet under
+// (apprapporten u6: skötselknapparna hade bara ikoner)
+export function knapp(ctx, r, ch, { on = false, dim = false, px = 10, etikett = null } = {}) {
   ctx.fillStyle = on ? '#ffd23f' : 'rgba(23,21,26,.82)'; ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = on ? '#b8860b' : 'rgba(255,255,255,.25)'; ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h);
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
   if (dim) ctx.globalAlpha = 0.35;
-  emo(ctx, ch, r.x + Math.round((r.w - px * 1.25) / 2), r.y + Math.round((r.h - px) / 2), px);
+  emo(ctx, ch, r.x + Math.round((r.w - px * 1.25) / 2), etikett ? r.y + 3 : r.y + Math.round((r.h - px) / 2), px);
+  if (etikett) {
+    const tw = textW(SMALL, etikett);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x + 1, r.y, r.w - 2, r.h); ctx.clip();
+    ctxText(ctx, SMALL, etikett, r.x + Math.max(2, Math.round((r.w - tw) / 2)), r.y + r.h - 8, on ? '#2a2530' : '#fffdf4');
+    ctx.restore();
+  }
   ctx.globalAlpha = 1;
 }
 export const traff = (r, x, y) => !!r && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;

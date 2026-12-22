@@ -10,6 +10,16 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.198.0] – 2026-12-22 – Nyårsfest, djurets dag och djuret i koppel
+- 🎆 Nyårsfest i Pixelstaden 28 december–2 januari: nyårsbåge på torget i stadsparken, fyrverkeri varje kväll och partyhattar på alla. Hämta en gratis glitterhatt och ett tomtebloss vid nyårsbordet, och räkna ner till tolvslaget på nyårsafton.
+- 🏠🐾 Nya spelare väljer hur de vill börja: ett eget liv i Pixelstaden eller ett husdjur direkt från djuraffären.
+- 🐾 Djurets dag: varje morgon önskar sig djuret en promenad, en ny leksak och ett bad. Klara önskningarna för hjärtan och en svit med pokaler vid 3, 7, 14 och 30 dagar.
+- ❄️ Ett frysskydd per vecka: missar du en dag finns sviten kvar, både för önskningarna och presenterna.
+- 🦮 Ta med djuret från Pet mode ut i koppel: i staden, till Tassbacken och hem till vänner. Promenaderna ger hjärtan och lek.
+- 🔍 Pet mode går tre gånger närmare med ett till tre djur, och skötselknapparna har ord under ikonerna.
+- 💰 Lönen räknas upp efter passet, och mynten flyger till plånboken.
+- 🛍️ Bostadsbyrån visar vilka bostäder som finns utan hyra i Butiken, och ❤️-saldot i Pet mode öppnar hjärtpaketen. Djurvännens paket har en skylt i djuraffären. Inget dyker upp av sig självt.
+
 ## [0.197.0] – 2026-12-21 – Dejter, bli ihop och bröllop i kyrkan
 - 💕 Ny app i mobilen: Dejter. Bjud en vän på dejt och välj plats (kaféet, glasståndet, bion, pizzerian, musikpaviljongen eller Neonklubben), dag och tid.
 - Du får en påminnelse 15 minuter före och när det är dags, i spelet och på telefonen. «Visa vägen» sätter pilen till platsen.

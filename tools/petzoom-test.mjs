@@ -31,7 +31,7 @@ ok(!!fram, `djuret springer in och hoppar framme hos figuren (${JSON.stringify(f
 await p.waitForTimeout(800);
 
 const z = await dbg('d.zoom()');
-ok(z.Z === 2, `ett djur: bilden är förstorad 2× (Z ${z.Z})`);
+ok(z.Z === 3, `ett djur: bilden är förstorad 3× (Z ${z.Z}; u6 – 2× bara när ett högt djur inte ryms, se petnara-test)`);
 const id = await dbg('S.djur[0].id');
 ok((await dbg('d.vald()')) === id, 'djuret är valt utan att man tryckt på det');
 const cv = await p.evaluate(() => { const c = document.querySelector('#scene'), r = c.getBoundingClientRect(); return { w: Math.round(r.width), vw: innerWidth }; });

@@ -88,5 +88,5 @@ export async function delaSynk(A) {
 }
 // notisen "X vill ha husdjuret Y ihop med dig": öppna pet mode (frågan visas där)
 export function djurDelaInit(A) {
-  try { pushPlugin()?.addListener?.('pushNotificationActionPerformed', (e) => { if (e?.notification?.data?.djurdela && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.(); }); } catch { /* ingen push på webben */ }
+  try { pushPlugin()?.addListener?.('pushNotificationActionPerformed', (e) => { if (e?.notification?.data?.djurdela && !['petmode', 'petaffar'].includes(A.sceneName)) A.openPetmode?.('djurdela'); }); } catch { /* ingen push på webben */ }
 }

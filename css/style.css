@@ -1024,6 +1024,13 @@ html.desk-mobil .dlg-butik .prow .nm { font-size: var(--f2); }
 html.desk-mobil .dlg-butik .prow .sp, html.desk-mobil .dlg-butik .kop-fot { font-size: var(--f15); line-height: 1.1; }
 html.desk-mobil .dlg-butik .kop-ik { font-size: 40px; }
 .dlg-butik .plist[hidden] { display: none; }
+/* «Köpet där man ser varan» (apprapporten p4/p6): varan man kom från står först, med gul ram */
+.dlg-butik .kop-vald { outline: 3px solid var(--gold); outline-offset: -3px; }
+/* Bostadsbyrån: «Finns utan hyra i 🛍️ Butiken» vid villan och takvåningen (bara i appen, spelaren trycker själv) */
+/* (en lugn textrad, inte en stor knapp: den ska inte ta över raden från «Flytta hit» – men ytan är 44 punkter på telefonen) */
+.bo-butik.btn { margin: 2px 0 0 -2px; padding: 2px; background: none; border-color: transparent; box-shadow: none; color: #8a5a00; text-decoration: underline; text-underline-offset: 3px; }
+.bo-butik.btn:hover:not(:disabled) { background: none; color: var(--ink); }
+html.desk-mobil .bo-butik.btn { min-height: 66px; font-size: var(--f15); }
 /* 🎯 livsmålen på telefonen (apprapporten 17 dec, Carls val 7): alla fyra raderna syns utan att rulla, och valen är större */
 html.desk-mobil .dlg.dlg-goals { width: min(1180px, 96vw); max-width: min(1180px, 96vw); }
 html.desk-mobil .dlg-goals .lm > p:first-child { font-size: var(--f15); line-height: 1.15; margin-bottom: 6px; }
@@ -1161,3 +1168,9 @@ body.menu-open #mobilen.glid-ut, body.dock-on #mobilen.glid-ut, html.foto-lage #
 .tidning p { margin: 4px 0; }
 .tidning .tn-notiser { background: #fff8ec; border: 2px solid #1e1a24; padding: 6px 10px; margin-top: 6px; }
 .tidning .tn-fot { text-align: center; border-top: 4px double #1e1a24; margin-top: 10px; padding-top: 4px; font-size: var(--f1); }
+/* 💰 plånboken studsar till när beloppet ändras, och mynten från lönerutan flyger dit (js/core/planbok.js, lonen.js) */
+#hud-money.studs { animation: planbok-studs .28s steps(4, end); }
+@keyframes planbok-studs { 0% { transform: none; } 50% { transform: translateY(-4px) scale(1.12); color: var(--gold); } 100% { transform: none; } }
+.lon-mynt { position: fixed; left: 0; top: 0; z-index: 96; pointer-events: none; image-rendering: pixelated; will-change: transform; }
+.lon-raknar { display: inline-block; text-align: right; }
+@media (prefers-reduced-motion: reduce) { #hud-money.studs { animation: none; } }

@@ -4,11 +4,14 @@
 // hungrigt, leksuget eller vill gosa (petmode-sim.js narBehovs), och en notis läggs på den tiden. Ingen notis
 // mellan kl. 21 och 8 – den kommer på morgonen i stället. Dessutom: sviten (🔥) kl. 18 om dagen inte är räknad,
 // och en ny lucka i julkalendern kl. 9 i december.
-// Notis-id 150–154 (notiser.js lägger på 7000). Följer spelets vanliga val PÅ/AV för notiser.
+// 🐾 Djurets dag (apprapporten s2): kl. 8 säger notisen vad djuret önskar sig i dag (js/pets/djurdag.js) – den tar
+// platsen för en behovsnotis runt samma tid, så att det inte blir fler notiser än förut.
+// Notis-id 150–155 (notiser.js lägger på 7000). Följer spelets vanliga val PÅ/AV för notiser.
 import { $t } from '../core/i18n.js';
 import * as PM from './petmode-sim.js';
+import { morgonNotis } from './djurdag.js';
 
-const ID = { mat: 150, leka: 151, gosa: 152, streak: 153, jul: 154 };
+const ID = { mat: 150, leka: 151, gosa: 152, streak: 153, jul: 154, dag: 155 };
 export function djurNotiser(nu = new Date()) {
   let txt = null;
   try { txt = localStorage.getItem(PM.PM_KEY); } catch { /* ingen lagring */ }
@@ -33,6 +36,11 @@ export function djurNotiser(nu = new Date()) {
     if (ut.some((n) => Math.abs(n.schedule.at - at) < 90 * 60000)) continue;   // (inte flera notiser tätt inpå varandra)
     ut.push({ id: ID[b.vad], title, body: TEXT[b.vad](b.namn), schedule: { at } });
   }
+  // 🐾 djurets dag: nästa morgon kl. 8 (en behovsnotis inom 90 minuter från den stryks)
+  try {
+    const d = morgonNotis(S, t0);
+    if (d) { for (let i = ut.length - 1; i >= 0; i--) if (Math.abs(ut[i].schedule.at - d.at) < 90 * 60000) ut.splice(i, 1); ut.push({ id: ID.dag, title, body: d.body, schedule: { at: d.at } }); }
+  } catch { /* utan önskningar */ }
   // 🔥 sviten: påminn kl. 18 den dag som ännu inte är räknad (i dag om klockan inte är 18, annars i morgon)
   const svit = PM.streakNu(S, t0);
   if (svit >= 2) {

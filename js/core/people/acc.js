@@ -366,6 +366,11 @@ export const HAT_REG = {
     f: [9, ['2.2t2.', '2.oO2.', '.hoOo.', '.OooO.', 'hOoOoO']],
     s: [9, ['2.2t2.', '2.Oo2.', '.hOoo.', '.oOoO.', 'hoOoOl']],
   }, capPal, { uses: ['accent'] }),
+  // 🎆 glitterpartyhatten från nyårsbordet (js/core/nyar.js): strut i huvudfärgen med guldglitter, guldtofs och guldfrans
+  nyar: tpl($t('Glitter\u00adpartyhatt'), $n('Fest'), (R) => topOf(R, [11, 12], R.h0 - 1, R.h0) - 5, {
+    f: [9, ['2.GG2.', '2.hG2.', '.hoGl.', '.Gool.', 'hoGolG', 'ygGgGy']],
+    s: [9, ['2.GG2.', '2.Gh2.', '.hGol.', '.oolG.', 'hGoGol', 'ygGgGy']],
+  }, capPal),
   santa: hatT($t('Tomte\u00adluva'), $n('Fest'), 4, {
     f: [5, ['5.h5o3.', '4.h5o.l2.', '3.h6ol.wW', '2.h8ol2W', '2.10w2.', '2.10W2.']],
     b: 'mirror',
@@ -721,6 +726,26 @@ const teddyBack = (R) => {
   rect(11, R.ty0, 2, 1, B.lo);
 };
 
+// ✨ Tomteblosset från nyårsbordet (js/core/nyar.js): en järntråd i handen (samma hand som väskorna i held()) som lutar
+// utåt-uppåt, med en gnistrande stjärna i toppen. Stjärnan växlar mellan tre mönster med bildrutan, så att den
+// gnistrar när figuren går; i staden lägger js/city/nyarsfest.js levande gnistor ovanpå i mörkret.
+const BLOSS = { trad: 0x80879a, glans: 0xc4c9d4, K: 0xfff8ec, L: 0xfff0a0, G: 0xf8d860, O: 0xf0a030, D: 0xd86a28 };
+const GNISTOR = [
+  [[0, 0, 'K'], [1, 0, 'L'], [-1, 0, 'L'], [0, 1, 'L'], [0, -1, 'L'], [2, 0, 'G'], [-2, 0, 'G'], [0, -2, 'G'], [0, 2, 'G'], [1, 1, 'O'], [-1, -1, 'O'], [2, -2, 'D'], [-2, 2, 'D']],
+  [[0, 0, 'K'], [1, 0, 'L'], [-1, 0, 'L'], [0, 1, 'L'], [0, -1, 'L'], [1, -1, 'G'], [-1, 1, 'G'], [1, 1, 'G'], [-1, -1, 'G'], [3, 0, 'O'], [-3, 0, 'O'], [0, -3, 'O'], [2, 2, 'D'], [-2, -2, 'D']],
+  [[0, 0, 'K'], [1, 0, 'L'], [0, -1, 'L'], [-1, 0, 'G'], [0, 1, 'G'], [2, -1, 'G'], [-2, 1, 'O'], [1, 2, 'O'], [-1, -2, 'O'], [3, -2, 'D'], [-2, -3, 'D'], [2, 2, 'D']],
+];
+function tomtebloss(R) {
+  if (R.eat || R.carry || R.armsUp || R.wandUp) return;               // (äter, bär eller sträcker upp armarna: blosset är undanlagt)
+  const left = !R.back, h = R.side ? handAt(R, false) : handAt(R, left);
+  const d = R.side ? 1 : left ? -1 : 1;                               // tråden lutar utåt från kroppen
+  const hx = R.side ? h.x + 2 : left ? h.x : h.x + 1, hy = h.y;
+  for (const [x, y] of [[0, -1], [0, -2], [d, -3], [d, -4], [d, -5], [2 * d, -6]]) R.put(hx + x, hy + y, BLOSS.trad);
+  R.put(hx + (d < 0 ? 0 : d), hy - (d < 0 ? 2 : 4), BLOSS.glans);    // glansen på den sida ljuset kommer ifrån
+  const v = R.walkA ? 1 : R.walkB ? 2 : (R.frame === 3 || R.frame === 4) ? 2 : 0;
+  for (const [x, y, c] of GNISTOR[v]) R.put(hx + 2 * d + x, hy - 8 + y, BLOSS[c]);
+}
+
 export const BAG_REG = {
   none: { label: $t('Ingen') },
   backpack: {
@@ -885,6 +910,7 @@ export const BAG_REG = {
     s: [1, ['.d.d.', 'hooo.', 'o2O2o', 'o2Ool', 'o3ol', '5l']],
     sk: [1, ['.d.d.', 'hooo.', 'o2Ool', '5l']],
   }, (R) => bagPal(R, { d: R.bagC.dk }), { uses: ['accent'] }),
+  tomtebloss: { label: $t('Tomte\u00adbloss'), group: $n('Fest'), afterArms: tomtebloss },
   sportsBag: held($t('Sport\u00adbag'), $n('Instrument & sport'), {
     f: [1, ['.dd.', 'hool', 'OOOl', 'ooll', '.ll.']],
     s: [2, ['2.d2.d2.', '.h5ol', 'h6Ol', '7ol', '.6l.']],

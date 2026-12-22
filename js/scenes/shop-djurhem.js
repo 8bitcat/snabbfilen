@@ -22,6 +22,7 @@ import { ritaKrukvaxt, ritaPapperskorg, ritaVattenautomat } from '../tassbacken/
 import { propKit } from '../city/props.js';
 import { drawPetItem } from '../pets/items.js';
 import { djurhemArt, putBild } from './djurhem-art.js';   // 🎨 grafiken (omritad 2026-12-21)
+import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
 
 const W = 560, H = 216, WALL_Y = 72;
 const DOOR = { x0: 14, x1: 46 };
@@ -138,6 +139,7 @@ export function makeShopDjurhem(A) {
     if (!p) { toast(S.lastError || $t('Det gick inte att adoptera.'), 'bad'); return; }
     g.money -= ADOPTION;
     g.djurhem.adopterade.push(d.id + ':' + vecka());
+    djurAdopterat(d.species, 'djurhem');
     lage.delete(d.id);
     const h = g.glad?.(12, $t('Du adopterade ett djur'), 'adoption', 12) || 0;
     g.save();

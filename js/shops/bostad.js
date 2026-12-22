@@ -6,7 +6,13 @@ import { play } from '../core/sound.js';
 import { posterImage } from '../scenes/shop-bostad.js';
 import { renderHomePreview } from '../scenes/room.js';
 import { $t } from '../core/i18n.js';
-import { agerBostad } from '../core/kop.js';   // 🛍️ bostad köpt i Butiken (appen): ingen insats, ingen hyra
+import { agerBostad, butikFinns, openButik } from '../core/kop.js';   // 🛍️ bostad köpt i Butiken (appen): ingen insats, ingen hyra
+
+// «Köpet där man ser varan» (apprapporten p4, 22 dec): vid villan och takvåningen står att de finns utan hyra i
+// Butiken. En knapp spelaren trycker på själv, bara i appen, inte första gången (guiden) och inte när bostaden redan är din.
+const I_BUTIKEN = ['villa', 'takvaning'];
+const butikRad = (h, firstTime) => (!firstTime && I_BUTIKEN.includes(h.id) && butikFinns() && !agerBostad(h.id)
+  ? `<br><button type="button" class="btn btn-small bo-butik" data-butik="${h.id}">${$t('Finns utan hyra i 🛍️ Butiken')}</button>` : '');
 
 const insats = (g, h) => (g.insats(h) ? fmt(g.insats(h)) : $t('gratis'));   // "Insats <b>…</b>" (nyckeln ska inte ha $t inuti mallen)
 const kostnad = (g, h) => (agerBostad(h.id) ? `<b>${$t('Din bostad')}</b> · ${$t('ingen insats, ingen hyra')}` : $t`Insats <b>${insats(g, h)}</b> · hyra ${fmt(h.rent)}/vecka`);
@@ -23,7 +29,7 @@ export function openHousing(A, { firstTime = false, onDone } = {}) {
           <button class="btn btn-small homelook" data-look="${h.id}" title="${$t('Se hur det ser ut inne')}">${$t('👁 Titta in')}</button></span>
         <span class="nm">${$t(h.name)}${here ? ` <small class="ok">${$t('← du bor här')}</small>` : ''}<br>
           <small class="sp">${h.desc}</small><br>
-          <small class="sp">${kostnad(g, h)}${h.restBonus > 0 ? ` · 😴 ${$t`+${h.restBonus} energi`}` : ''}${h.restBonus < 0 ? ` · <span class="bad">🥶 ${$t`−${Math.abs(h.restBonus)} energi`}</span>` : ''}</small></span>
+          <small class="sp">${kostnad(g, h)}${h.restBonus > 0 ? ` · 😴 ${$t`+${h.restBonus} energi`}` : ''}${h.restBonus < 0 ? ` · <span class="bad">🥶 ${$t`−${Math.abs(h.restBonus)} energi`}</span>` : ''}</small>${butikRad(h, firstTime)}</span>
         <button class="btn btn-small ${afford && !here ? 'btn-go' : ''}" data-move="${h.id}" ${here || !afford ? 'disabled' : ''}>${here ? $t('Hemma') : $t('Flytta hit')}</button>
       </div>`;
     }).join('')}</div>`;
@@ -45,6 +51,7 @@ export function openHousing(A, { firstTime = false, onDone } = {}) {
   });
   dlg.querySelectorAll('[data-look]').forEach((b) => (b.onclick = () => lookInside(A, b.dataset.look, { firstTime, onDone })));
   dlg.querySelectorAll('[data-move]').forEach((b) => (b.onclick = () => moveHome(A, b.dataset.move, onDone)));
+  dlg.querySelectorAll('[data-butik]').forEach((b) => (b.onclick = () => { closeModal(); openButik(A, { flik: 'bostad', visa: b.dataset.butik, plats: 'bostadsbyran' }); }));
   // första gången: husvagnen (startbostaden) är alltid valbar även utan pengar
   if (firstTime) {
     const first = dlg.querySelector('[data-move="husvagn"]');

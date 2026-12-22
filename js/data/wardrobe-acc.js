@@ -65,6 +65,9 @@ export const WARDROBE_ACC = [
   { id: 'hat-dinobeanie', slot: 'hat', look: { hat: 'dinoBeanie' }, name: $t('Dino\u00admössa'), price: 200, dept: 'unisex', butik: 'bling', icon: '🦖', colors: { cap: '#5cc070' } },
   { id: 'hat-unibeanie', slot: 'hat', look: { hat: 'uniBeanie' }, name: $t('Enhörnings\u00admössa'), price: 220, dept: 'unisex', butik: 'bling', icon: '🦄', colors: { cap: '#f4f1ea' } },
   { id: 'hat-cablebeanie', slot: 'hat', look: { hat: 'cableBeanie' }, name: $t('Flät\u00admössa'), price: 190, dept: 'unisex', butik: 'bling', icon: '🧶', colors: { cap: '#e8dcc8' } },
+  // 🎆 nyårsbordet på torget (js/core/nyar.js): gratis under nyårsfesten 28 dec–2 jan. gava = säljs inte i någon butik,
+  //    räknas inte bland butikens plagg och kommer inte i presenter – den man har hämtat ligger kvar i garderoben.
+  { id: 'hat-nyar', slot: 'hat', look: { hat: 'nyar' }, name: $t('Glitter\u00adpartyhatt'), price: 0, dept: 'unisex', icon: '🥳', gava: 'nyar', colors: { cap: '#2d3a8c' } },
 
   // ---- glasögon ----
   { id: 'glasses-round', slot: 'glasses', look: { glasses: 'round' }, name: $t('Runda glasögon'), price: 150, dept: 'unisex', icon: '👓', legacy: 'glasses:round' },
@@ -105,6 +108,7 @@ export const WARDROBE_ACC = [
   { id: 'bag-wings', slot: 'bag', look: { bag: 'wings' }, name: $t('Ängla\u00advingar'), price: 490, dept: 'unisex', icon: '👼' },
   { id: 'bag-fairywings', slot: 'bag', look: { bag: 'fairyWings' }, name: $t('Fevingar'), price: 390, dept: 'tjej', icon: '🧚', colors: { bagColor: '#b08ae0' } },
   { id: 'bag-jetpack', slot: 'bag', look: { bag: 'jetpack' }, name: $t('Jetpack'), price: 2500, dept: 'unisex', icon: '🚀' },
+  { id: 'bag-tomtebloss', slot: 'bag', look: { bag: 'tomtebloss' }, name: $t('Tomte\u00adbloss'), price: 0, dept: 'unisex', icon: '✨', gava: 'nyar' },   // 🎆 nyårsbordet (se hat-nyar)
 
   // ---- hals: halsdukar, slipsar, halsband ----
   { id: 'neck-scarf', slot: 'neck', look: { neck: 'scarf' }, name: $t('Halsduk'), price: 190, dept: 'unisex', icon: '🧣', colors: { neckColor: '#c9323a' } },

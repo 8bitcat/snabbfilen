@@ -105,6 +105,7 @@ function newGame() {
     onCancel: () => render(),
   });
 }
+export const nyttSpel = () => newGame();   // 🏠 «Ett eget liv» i första rutan (js/core/startval.js) = samma som 🆕 Nytt spel
 function restartCurrent(av) {
   openModal($t('🔄 Börja om från början?'), $t`<p><b>${esc(av.name)}</b> börjar om i husvagnen med startpengarna. Pengar, kläder, möbler och allt annat försvinner.</p><p>En säkerhetskopia läggs under versionsknappen om du ångrar dig.</p>`, [
     { label: $t('Avbryt'), onClick: () => closeModal() },
@@ -196,7 +197,7 @@ function render() {
   // 🧸 Dockskåpet (js/scenes/dockskap.js): lekläget, utan att starta spelet
   root.querySelector('[data-dockskap]').onclick = () => { play('click'); close(); A?.openDockskap?.(); };
   // 🐾 Pet mode (js/scenes/petmode.js): djuren, hemmet och djuraffären – utan att starta spelet
-  root.querySelector('[data-petmode]').onclick = () => { play('click'); close(); A?.openPetmode?.(); };
+  root.querySelector('[data-petmode]').onclick = () => { play('click'); close(); A?.openPetmode?.('meny'); };
   root.querySelector('[data-news]').onclick = () => openNews();
   root.querySelector('[data-flerspel]').onclick = () => { play('click'); openFlerspel(); };   // 🎮 js/core/flerspel.js
   const af = root.querySelector('[data-aterfinna]');

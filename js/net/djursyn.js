@@ -33,6 +33,23 @@ export function djursynSkicka(A, sub, L) {
   });
 }
 
+// 🦮 på besök hos en vän: mitt Pet mode-djur i koppel (js/pets/koppel.js, förslag s4). Samma meddelande, men bara
+// djuret – värden och de andra gästerna ritar det som de andras djur (F = följaren från koppelFoljare).
+let senastKoppel = 0;
+export function djursynKoppel(A, sub, F) {
+  const nu = performance.now();
+  if (!F || F.x == null || nu - senastKoppel < SEND_MS) return;
+  if (!worldFolksHere(A, sub).length) return;
+  senastKoppel = nu;
+  const p = F.pet, anim = F.anim || 'idle';
+  sendJob({
+    k: 'djursyn', sub: sub | 0,
+    d: [[kort('k' + p.id), p.species, p.breed || '', p.breed2 || '', p.stage || '', p.sex || '', String(p.seed ?? p.id).slice(0, 60), p.frisyr ? [p.frisyr.s, p.frisyr.f] : 0,
+      Math.round(F.x), Math.round(F.y), 0, anim, F.dir || 'down', anim === 'walk' || anim === 'run' ? 1 : 0]],
+    s: [],
+  });
+}
+
 const hos = new Map();   // avsändarens spelar-id → { sub, at, djur: Map(id → {pet, x, y, tx, ty, z, anim, dir, moving}), prylar }
 onJob((ev) => {
   const m = ev?.m;
@@ -41,7 +58,7 @@ onJob((ev) => {
   for (const r of m.d.slice(0, MAX_DJUR)) {
     if (!Array.isArray(r) || !SP.SPECIES?.[r[1]]) continue;
     const id = kort(r[0]), gammal = forr?.sub === (m.sub | 0) ? forr.djur.get(id) : null;
-    const pet = { id: 'syn-' + id, species: r[1], breed: kort(r[2]), breed2: kort(r[3]) || undefined, stage: kort(r[4], 12) || 'vuxen', sex: kort(r[5], 4), seed: tal(r[6], 0, 1e9), frisyr: Array.isArray(r[7]) ? rensaFrisyr({ s: r[7][0], f: r[7][1] }) : null };
+    const pet = { id: 'syn-' + id, species: r[1], breed: kort(r[2]), breed2: kort(r[3]) || undefined, stage: kort(r[4], 12) || 'vuxen', sex: kort(r[5], 4), seed: typeof r[6] === 'string' ? kort(r[6], 60) : tal(r[6], 0, 1e9),   /* (Pet mode-djur har ett frö i text) */ frisyr: Array.isArray(r[7]) ? rensaFrisyr({ s: r[7][0], f: r[7][1] }) : null };
     const tx = tal(r[8], -20, 2000), ty = tal(r[9], 0, 400);
     djur.set(id, { pet, tx, ty, x: gammal ? gammal.x : tx, y: gammal ? gammal.y : ty, z: tal(r[10], 0, 60), anim: kort(r[11], 12) || 'idle', dir: DIR.has(r[12]) ? r[12] : 'down', moving: !!r[13] });
   }
@@ -73,7 +90,7 @@ export function djursynDrawables(A, sub, t) {
     for (const a of h.djur.values()) {
       const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy), steg = Math.max(30, dist * 4) * dt;
       if (dist <= steg || dist > 80) { a.x = a.tx; a.y = a.ty; } else { a.x += dx / dist * steg; a.y += dy / dist * steg; }
-      out.push({ fy: a.y, draw: (ctx) => SP.drawPet(ctx, Math.round(a.x), Math.round(a.y - a.z), a.pet, a.anim, t + (a.pet.seed % 7), a.dir) });
+      out.push({ fy: a.y, draw: (ctx) => SP.drawPet(ctx, Math.round(a.x), Math.round(a.y - a.z), a.pet, a.anim, t + (typeof a.pet.seed === 'number' ? a.pet.seed % 7 : 0), a.dir) });
     }
   }
   return out;
