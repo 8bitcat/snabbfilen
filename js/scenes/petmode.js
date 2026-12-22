@@ -22,6 +22,7 @@ import { SPECIES, drawPet, drawTanke, petSize } from '../pets/sprites.js';
 import * as PM from '../pets/petmode-sim.js';
 import { SAKER, sakAv, sakBild, drawSak, drawSakHel, karInre, passar } from '../pets/petmode-saker.js';
 import { pmStore, pmSpara as pmSparaHem, pmKopIn, emo, hjarta, knapp, traff } from '../pets/petmode-lager.js';
+import { araPrat } from '../pets/kopdjur.js';   // 🦜 engångsköpta djur (apprapportens s8)
 import { visaStreak, visaJul, visaBesok, gavoText, pmNu } from '../pets/petmode-extra.js';
 import { hemSpara } from '../net/djurhem.js';
 import { fragaNotiser } from '../core/notiser.js';
@@ -460,7 +461,7 @@ export function makePetmode(A, opts = {}) {
   // vännen som bor här går omkring hemma hos sig
   const vard = BES ? { x: 250, y: 160, tx: null, ty: 0, dir: 'down', gar: false, vila: 2, look: { ...makeLook(() => 0.61), ...(BES.hem.look || {}) } } : null;
   // 🛍️ paket köpta i appens butik lämnas ut här
-  function kopIn() { for (const v of pmKopIn(A.kopDjur?.() || [])) { play('fanfare'); toast($t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); } }
+  function kopIn() { for (const v of pmKopIn(A.kopDjur?.() || [])) { play('fanfare'); toast(v.tack || $t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); if (v.p) vald = v.p.id; } }   // (🐴 ett engångsköpt djur flyttar in och blir valt)
   let jagAker = null;          // { key, i } när man själv åker med ("du kan också åka")
   const jagLook = (A.avatar?.look && Object.keys(A.avatar.look).length ? A.avatar.look : null) || loadAvatar()?.look || makeLook(() => 0.37);
   // vagnen man tryckte på (i skärmens mått): hoppa upp om den är ledig, hoppa av om man redan sitter där
@@ -623,6 +624,7 @@ export function makePetmode(A, opts = {}) {
     r.spel = { anim: res.anim, kvar: sek, h, prop: h === 'mata' ? 'skal_mat' : h === 'vattna' ? 'skal_vatten' : h === 'godis' ? 'ben' : h === 'leka' ? (lekSak(p) || 'boll_rod') : null };
     r.tx = null; r.gomd = false; if (r.iKar && h !== 'natta') { r.iKar = 0; r.lyft = 0; } if (!arFisk(p) && h !== 'natta') { r.lyft = 0; r.sak = 0; }
     flyt.push({ x: p.x, y: p.y - 22, t: 0, txt: '+' + res.hjartan, hj: true });
+    { const ord = araPrat(p, h, res); if (ord) { r.bub = ord.bub; if (ord.nytt) setTimeout(() => toast(ord.nytt, 'good'), 900); } }   // 🦜 hyacintaran säger sina ord (kopdjur.js)
     if (p.delad) { delaAndrad(p); synkT = Math.max(synkT, 40); }
     play(res.niva ? 'fanfare' : res.traff ? 'pling' : h === 'mata' || h === 'godis' ? 'ok' : 'chirp');
     if (res.niva) toast($t`💞 Bandet med ${p.namn} har vuxit: ${TX.band[res.niva]}!`, 'good');

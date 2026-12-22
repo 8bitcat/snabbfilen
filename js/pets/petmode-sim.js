@@ -196,7 +196,7 @@ export function valj(p, ctx, rnd) {
 }
 
 // ADOPTION: vad ett djur kostar i hjärtan (ur rasens pris i kronor i stadsspelet) – det första djuret är gratis
-export function hjartPris(S, krPris) { return S.djur.length === 0 ? 0 : Math.max(10, Math.min(150, Math.round(Math.sqrt(krPris) * 1.6 / 5) * 5)); }
+export function hjartPris(S, krPris) { return S.djur.every((p) => p.kop) ? 0 : Math.max(10, Math.min(150, Math.round(Math.sqrt(krPris) * 1.6 / 5) * 5)); }   // (ett köpt djur tar inte det första gratisdjuret)
 
 // 🦮 PROMENAD (apprapportens s4, «samma djur i båda lägena»): djuret som följer med ut (S.ute = djurets id) går i
 // koppel bredvid figuren i stadsspelet. Varje hel minut man går tillsammans ger lek, kärlek, lite trötthet, band och
@@ -259,6 +259,8 @@ export function franText(txt, nu = 0, finnsArt = () => true, finnsSak = () => tr
       // kompisarna: { nyckel: { n (poäng), namn, art } } – nyckeln är djurets id, eller 'b:vän:namn' för djur man träffat på besök
       ...(r.vanner && typeof r.vanner === 'object' ? { vanner: Object.fromEntries(Object.entries(r.vanner).filter(([k, v]) => k.length <= 60 && v && +v.n > 0).slice(0, 30).map(([k, v]) => [k, { n: Math.min(999, Math.floor(+v.n)), namn: String(v.namn || '?').slice(0, 16), art: String(v.art || '').replace(/[^a-z]/g, '').slice(0, 16) }])) } : {}),
       ...(r.delad && typeof r.delad === 'object' && /^[0-9a-z]{6,40}$/i.test(String(r.delad.del || '')) ? { delad: { del: String(r.delad.del), med: String(r.delad.med || '').slice(0, 40), namn: String(r.delad.namn || '').slice(0, 16), ver: +r.delad.ver || 0, stamp: +r.delad.stamp || 0 } } : {}),
+      // 🐴 köpets id för ett engångsköpt djur (js/pets/kopdjur.js) – så att det aldrig flyttar in två gånger
+      ...(typeof r.kop === 'string' && /^djur-[a-z]{2,16}$/.test(r.kop) ? { kop: r.kop } : {}),
       // 🦮 dagens promenadminuter i staden (promenad)
       ...(r.prom && typeof r.prom === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(r.prom.d || '')) ? { prom: { d: String(r.prom.d), m: kl(Math.floor(+r.prom.m || 0), 0, PROMENAD_MAX) } } : {}),
     });

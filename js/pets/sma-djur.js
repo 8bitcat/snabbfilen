@@ -81,6 +81,17 @@ function framBlob(k, P, C, bak, S) {
   if (S.ansikte) S.ansikte(k, P, C, hy);
 }
 
+// 🌸 blomsterskalet (sköldpaddan i engångsköpet djur-skoldpadda): en liten blomma i var fjärde ruta – fyra kronblad i
+// C.blom (eller C.blom2 varannan), en gul mitt – och mörkare fogar mellan skalets plattor. null = skalets egen färg.
+function blomster(C, i, j, lu, lv) {
+  const a = ((i % 5) + 5) % 5, d = ((j % 4) + 4) % 4, cell = Math.floor(i / 5) + Math.floor(j / 4);
+  if (lv < -0.78 || Math.abs(lu) > 0.86) return null;
+  if (a === 2 && d === 1) return C.mitt ?? 0xffe070;
+  if ((a === 2 && (d === 0 || d === 2)) || (d === 1 && (a === 1 || a === 3))) return cell % 2 ? (C.blom2 ?? C.blom) : C.blom;
+  if (a === 4 || d === 3) return mul(C.c, 0.82);
+  return null;
+}
+
 // ---------------------------------------------------------------- arterna
 const ARTER = {
   hamster: {
@@ -143,9 +154,15 @@ const ARTER = {
       if (flax) k.Pg([[-0.5, 8 + b], [-4, 8.5 + b], [-7, 15 + b], [-1.5, 12 + b]], c3, G.thigh, { ink: true });
       else k.E(-1.2, 7.0 + b, 2.4, 4.0, (i, j, lu, lv) => (lv < -0.35 ? c : lv < 0.1 ? c2 : c3), G.thigh, { rot: -0.2, ink: true });
       k.E(1.6 + hx, 13.2 + hy, 3.1, 3.0, c, G.head, { ink: 'down' });
-      k.E(2.8 + hx, 13.0 + hy, 1.6, 1.5, 0xf4efe6, G.face);
-      k.E(4.9 + hx, 12.2 + hy - P.tugg * 0.4, 1.4, 1.8, 0x3a3438, G.snout, { ink: true }); k.P(5.2 + hx, 13.6 + hy, 0xe8e0d0, G.snout);
-      oga(k, P, 2.8 + hx, 13.4 + hy, 0xf4efe6);
+      if (C.ring) {   // 🦜 hyacintaran (engångsköpet djur-ara): helblå med gul ring runt ögat, gul hake och en stor svart näbb
+        k.E(2.8 + hx, 13.4 + hy, 1.1, 1.0, C.ring, G.face);
+        k.E(5.0 + hx, 12.2 + hy - P.tugg * 0.4, 1.6, 2.0, 0x2a2630, G.snout, { ink: true }); k.P(5.3 + hx, 13.8 + hy, 0x5a5660, G.snout); k.P(4.0 + hx, 10.8 + hy - P.tugg * 0.4, C.ring, G.snout);
+        oga(k, P, 2.8 + hx, 13.4 + hy, C.ring);
+      } else {
+        k.E(2.8 + hx, 13.0 + hy, 1.6, 1.5, 0xf4efe6, G.face);
+        k.E(4.9 + hx, 12.2 + hy - P.tugg * 0.4, 1.4, 1.8, 0x3a3438, G.snout, { ink: true }); k.P(5.2 + hx, 13.6 + hy, 0xe8e0d0, G.snout);
+        oga(k, P, 2.8 + hx, 13.4 + hy, 0xf4efe6);
+      }
       for (const [x, far] of [[0.2, true], [1.4, false]]) { k.P(x + steg(P, far) * 0.7, 0.6, 0x5a5458, G.paw); k.P(x + steg(P, far) * 0.7, -0.4, 0x5a5458, G.paw); }
     },
     fram(k, P, C, bak) {
@@ -155,8 +172,9 @@ const ARTER = {
       if (bak) k.T([[0, 4 + b], [0, 0.4]], 1.3, c3, G.tail);
       if (flax) for (const sx of [-1, 1]) k.Pg([[sx * 2, 9 + b], [sx * 8, 13 + b], [sx * 6.5, 6.5 + b]], c3, G.thigh);
       k.E(0, 6.4 + b, 3.6, 5.0, (i, j, lu, lv) => (Math.abs(lu) > 0.55 ? (lv < -0.1 ? c2 : c3) : c));
-      k.E(0, hy, 3.1, 3.0, (i, j, lu, lv) => (!bak && Math.abs(lu) > 0.35 && lv > -0.3 ? 0xf4efe6 : c), G.head, { ink: 'down' });
+      k.E(0, hy, 3.1, 3.0, (i, j, lu, lv) => (!bak && !C.ring && Math.abs(lu) > 0.35 && lv > -0.3 ? 0xf4efe6 : c), G.head, { ink: 'down' });
       if (bak) return;
+      if (C.ring) { for (const sx of [-1, 1]) { k.E(sx * 1.8, hy + 0.4, 1.0, 0.9, C.ring, G.face); oga(k, P, sx * 1.8, hy + 0.4, C.ring); } k.E(0, hy - 1.3, 1.3, 1.8, 0x2a2630, G.snout, { ink: true }); k.P(0, hy - 2.8, C.ring, G.snout); return; }
       oga(k, P, -1.8, hy + 0.4, 0xf4efe6); oga(k, P, 1.8, hy + 0.4, 0xf4efe6);
       k.E(0, hy - 1.2, 1.1, 1.6, 0x3a3438, G.snout, { ink: true });
     },
@@ -191,13 +209,13 @@ const ARTER = {
       if (!P.sleep) { k.T([[-4 + steg(P, true), 1.6], [-4.6 + steg(P, true), 0]], 1.2, hud); k.T([[3.4 + steg(P), 1.6], [4.2 + steg(P), 0]], 1.2, hud); }
       k.P(-7.4, 1.4, hud, G.tail); k.P(-6.6, 1.6, hud, G.tail);
       k.E(7.4 + hx, 3.4 + hy, 2.4, 2.0, hud, G.head);
-      k.E(0, 2.2 + b, 6.4, 4.6, (i, j, lu, lv) => (lv > 0.34 ? kant : ((i >> 1) + (j >> 1)) % 2 && Math.abs(lu) < 0.8 && lv > -0.7 ? mul(skal, 0.8) : skal), G.body, { clip: (i, j, lu, lv) => lv < 0.52, ink: true });
+      k.E(0, 2.2 + b, 6.4, 4.6, (i, j, lu, lv) => (lv > 0.34 ? kant : C.blom ? blomster(C, i, j, lu, lv) ?? skal : ((i >> 1) + (j >> 1)) % 2 && Math.abs(lu) < 0.8 && lv > -0.7 ? mul(skal, 0.8) : skal), G.body, { clip: (i, j, lu, lv) => lv < 0.52, ink: true });
       if (!P.sleep) oga(k, P, 8.2 + hx, 4.0 + hy, hud);
     },
     fram(k, P, C, bak) {
       const skal = C.c, hud = C.c2 ?? 0x9ab850, kant = C.c3 ?? 0xcdb26a, b = P.by;
       for (const sx of [-1, 1]) k.T([[sx * 4, 1.6], [sx * 5, 0]], 1.1, hud);
-      k.E(0, 2.4 + b, 5.2, 4.4, (i, j, lu, lv) => (lv > 0.34 ? kant : ((i >> 1) + (j >> 1)) % 2 && Math.abs(lu) < 0.75 ? mul(skal, 0.8) : skal), G.body, { clip: (i, j, lu, lv) => lv < 0.52 });
+      k.E(0, 2.4 + b, 5.2, 4.4, (i, j, lu, lv) => (lv > 0.34 ? kant : C.blom ? blomster(C, i, j, lu, lv) ?? skal : ((i >> 1) + (j >> 1)) % 2 && Math.abs(lu) < 0.75 ? mul(skal, 0.8) : skal), G.body, { clip: (i, j, lu, lv) => lv < 0.52 });
       if (bak || P.sleep) return;
       k.E(0, 2.4 + P.hy, 2.2, 2.0, hud, G.head, { ink: true });
       oga(k, P, -1.2, 3.0 + P.hy, hud); oga(k, P, 1.2, 3.0 + P.hy, hud);
@@ -625,6 +643,57 @@ const ARTER = {
       if (P.wag % 2) { k.P(0, 6.4 + hy, 0xd82838); k.P(0, 5.4 + hy, 0xd82838); }
     },
     skugga: [8, 1], hals: [7, 5],
+  },
+  // 🐴 PONNYN (engångsköpet djur-ponny, js/pets/kopdjur.js): en shetlandsponny med ljus man och svans, bläs, vita
+  // strumpor och mörka hovar. Går, travar, äter med mulen nere, lägger sig ner och sover, slänger med svansen.
+  ponny: {
+    sida(k, P, C) {
+      const c = C.c, man = C.c2 ?? 0xf4e6c8, sock = C.c3 ?? 0xfaf4ea, mork = mul(c, 0.72), hov = 0x4a3a36, mule = C.mule ?? 0xe2c4b0;
+      const b = P.by, hx = P.hx, hy = P.hy * 1.3 + b, lig = P.sleep ? -4.4 : 0, sv = (P.wag % 2) * 0.8;
+      const har = (i, j) => (hash(i, j, 7) > 0.74 ? mul(man, 0.88) : man);
+      const ben = (x, far, strumpa) => {
+        const dx = steg(P, far);
+        k.T([[x + dx * 0.8, 6.4 + b], [x + dx, 0.8]], 1.25, (i, j, t) => (strumpa && t > 0.6 ? sock : far ? mork : c), far ? G.far : G.leg, far ? {} : { ink: true });
+        k.P(x + dx, -0.3, hov, G.paw);
+      };
+      if (!P.sleep) { ben(-4.4, true); ben(3.8, true, true); }
+      k.T([[-6.0, 10.6 + b + lig], [-7.8 - sv * 0.5, 7.6 + b + lig], [-7.2 + sv, 3.0 + b + lig * 0.5]], (t) => 1.8 - 0.7 * t, har, G.tail);
+      k.E(0, 9.0 + b + lig, 6.6, 3.9, (i, j, lu, lv) => (lv > 0.62 && Math.abs(lu) < 0.5 ? mul(c, 1.06) : c));
+      if (!P.sleep) { ben(-3.0, false, true); ben(5.0, false); }
+      k.T([[4.0, 10.6 + b + lig], [6.6 + hx, 15.0 + hy + lig]], 2.4, c, G.neck);
+      k.T([[2.8, 12.2 + b + lig], [4.4 + hx * 0.6, 15.4 + hy + lig], [5.8 + hx, 17.6 + hy + lig]], (t) => 1.5 - 0.4 * t, har, G.mane);
+      const hX = 7.8 + hx, hY = 16.0 + hy + lig;
+      k.Pg([[hX - 1.4, hY + 1.6], [hX - 0.3, hY + 1.9], [hX - 1.1, hY + 3.8]], mork, G.ear, { ink: true });
+      k.E(hX, hY, 2.5, 2.1, c, G.head, { ink: 'down' });
+      k.E(hX + 2.1, hY - 1.0 - P.tugg * 0.4, 1.7, 1.4, mule, G.snout, { ink: true });
+      k.P(hX + 3.3, hY - 0.7, mul(mule, 0.55), G.snout);
+      k.P(hX + 0.9, hY + 1.3, sock, G.face); k.P(hX + 1.7, hY + 0.5, sock, G.face);   // bläsen
+      k.E(hX - 0.4, hY + 2.1, 1.5, 0.9, har, G.mane);                                   // pannluggen
+      oga(k, P, hX + 0.4, hY + 0.6, c, true);
+    },
+    fram(k, P, C, bak) {
+      const c = C.c, man = C.c2 ?? 0xf4e6c8, sock = C.c3 ?? 0xfaf4ea, hov = 0x4a3a36, mule = C.mule ?? 0xe2c4b0;
+      const b = P.by, hy = P.hy * 1.3 + b, lig = P.sleep ? -4.4 : 0, h0 = 14.8 + hy + lig;
+      const har = (i, j) => (hash(i, j, 7) > 0.74 ? mul(man, 0.88) : man);
+      if (!P.sleep) for (const sx of [-1, 1]) {
+        const dy = P.gar && P.step % 2 === (sx > 0 ? 0 : 1) ? 0.8 : 0;
+        k.T([[sx * 2.6, 6.0 + b], [sx * 2.6, 0.8 + dy]], 1.3, (i, j, t) => (t > 0.6 ? sock : c), G.leg);
+        k.P(sx * 2.6, -0.3 + dy, hov, G.paw);
+      }
+      if (bak) k.T([[0, 10.4 + b + lig], [(P.wag % 2 ? 0.8 : -0.8), 3.2 + b + lig * 0.5]], (t) => 1.8 - 0.6 * t, har, G.tail);
+      k.E(0, 8.6 + b + lig, 4.7, 4.1, c);
+      k.T([[0, 10.6 + b + lig], [0, h0 - 1.4]], 2.4, c, G.neck);
+      if (bak) k.T([[0, 11.4 + b + lig], [0, h0 + 1.4]], 1.3, har, G.mane);
+      for (const sx of [-1, 1]) k.Pg([[sx * 0.9, h0 + 1.6], [sx * 2.3, h0 + 1.4], [sx * 1.9, h0 + 3.8]], mul(c, 0.72), G.ear);
+      k.E(0, h0, 2.7, 2.6, c, G.head, { ink: 'down' });
+      k.E(0, h0 + 1.9, 1.7, 1.0, har, G.mane);
+      if (bak) return;
+      k.E(0, h0 - 2.0 - P.tugg * 0.4, 1.9, 1.3, mule, G.snout, { ink: true });
+      k.P(-0.8, h0 - 2.3, mul(mule, 0.55), G.snout); k.P(0.8, h0 - 2.3, mul(mule, 0.55), G.snout);
+      k.P(0, h0, sock, G.face); k.P(0, h0 - 1.0, sock, G.face);
+      oga(k, P, -1.5, h0 + 0.4, c); oga(k, P, 1.5, h0 + 0.4, c);
+    },
+    skugga: [7, 2], hals: [5, 13],
   },
 };
 

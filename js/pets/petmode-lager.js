@@ -4,6 +4,7 @@ import * as PM from './petmode-sim.js';
 import { SPECIES } from './sprite-data.js';
 import { SAKER, HEM_SAK, sakAv } from './petmode-saker.js';
 import { SMALL, textW, ctxText } from '../core/floor-pix.js';
+import { kopdjurIn } from './kopdjur.js';   // 🐴 engångsköpta djur (apprapportens s8)
 
 let S = null;
 const finnsArt = (sp, br) => !!SPECIES[sp]?.breeds.some((b) => b.id === br);
@@ -48,7 +49,7 @@ export function pmHem(p) {
 // första djuret. Svar: { p, fick: [sakId] } | null
 export function pmAdoptera({ species, breed, sex, namn }) {
   pmStore();
-  const forsta = S.djur.length === 0;
+  const forsta = S.djur.every((q) => q.kop);   // (ett engångsköpt djur räknas inte – det första adopterade får startpaketet)
   const p = PM.adoptera(S, { species, breed, sex, namn, nu: Date.now() }, prisFor(species, breed));
   if (!p) return null;
   const fick = pmHem(p);
@@ -58,12 +59,14 @@ export function pmAdoptera({ species, breed, sex, namn }) {
 }
 
 // 🛍️ köpta paket (js/core/kop.js djurKo ger varorna): hjärtan och saker rakt in i stället. Svar: varorna som lämnades ut
+// 🐴 och de engångsköpta djuren (js/pets/kopdjur.js) som inte bor hemma än: { namn, tack, p, fick } (tack = hela beskedet)
 export function pmKopIn(L) {
-  if (!Array.isArray(L) || !L.length) return [];
   pmStore();
-  for (const v of L) { S.hjartan = Math.min(99999, S.hjartan + (+v.hj || 0)); for (const [id, n] of v.saker || []) if (SAKER[id]) PM.ge(S, id, n); }
-  pmSpara();
-  return L;
+  const ut = Array.isArray(L) ? [...L] : [];
+  for (const v of ut) { S.hjartan = Math.min(99999, S.hjartan + (+v.hj || 0)); for (const [id, n] of v.saker || []) if (SAKER[id]) PM.ge(S, id, n); }
+  for (const d of kopdjurIn(S, pmHem)) ut.push({ namn: d.p.namn, tack: d.tack, p: d.p, fick: d.fick });
+  if (ut.length) pmSpara();
+  return ut;
 }
 
 // ---------------------------------------------------------------- små ritare som båda scenerna använder

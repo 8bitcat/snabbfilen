@@ -22,7 +22,8 @@ import { oppnaDela, kollaInkorg } from '../pets/petmode-dela.js';
 import { pmKopIn } from '../pets/petmode-lager.js';
 import { gavoText } from '../pets/petmode-extra.js';
 import { djurAdopterat } from '../core/matning.js';   // 📊 djur_adopterat (apprapporten p1)
-import { hjTryck, hjPlus, skyltYta, skyltTryck, ritaSkylt } from '../pets/petmode-butik.js';   // 🛍️ ❤️-saldot och skylten för Djurvännens paket (p4/p6)
+import { hjTryck, hjPlus, skyltYta, skyltTryck, ritaSkylt } from '../pets/petmode-butik.js';
+import { utanKop, sarskildaYta, sarskildaTryck, ritaSarskilda } from '../pets/kopdjur.js';   // 🐴 engångsköpta djur: inte i burarna, en tyst skylt i Djurhörnan (s8)   // 🛍️ ❤️-saldot och skylten för Djurvännens paket (p4/p6)
 
 const FH = 216, GOLV = 126, GANG = 186;          // väggens nederkant, och raden figuren går på
 const HYLLOR = [46, 74, 102];                    // hyllplanens y (sakernas fot)
@@ -109,7 +110,7 @@ const AVD_DJUR = { mys: ['katt', 'kanin', 'hund', 'hamster'], lek: ['hund', 'kan
 const PL_FARG = [0xffd98a, 0xbfe3f5, 0xf8c4d4, 0xc9ecc0, 0xe2d0f5, 0xffe9b8];
 // plansch på väggen: ett djur, och ibland en röd remsa med text
 function plansch(ctx, mx, y, sp, txt, n) {
-  const Sp = SPECIES[sp], tw = txt ? textW(SMALL, txt) : 0, w = Math.max(28, tw + 6), h = txt ? 35 : 26, x = Math.round(mx - w / 2);
+  const Sp = utanKop(SPECIES[sp]), tw = txt ? textW(SMALL, txt) : 0, w = Math.max(28, tw + 6), h = txt ? 35 : 26, x = Math.round(mx - w / 2);
   const bg = Sp?.vatten ? 0x8fd0f2 : PL_FARG[n % PL_FARG.length];
   rc(ctx, x + 1, y + 2, w + 1, h + 1, 'rgba(60,40,30,.22)');
   rc(ctx, x - 1, y - 1, w + 2, h + 2, 0x5a4a3a); rc(ctx, x, y, w, h, bg); rc(ctx, x, y, w, 1, mix(bg, 0xffffff, 0.6));
@@ -413,7 +414,7 @@ export function makePetaffar(A, opts = {}) {
   let t = 0, cam = 0, hej = opts.forsta || !S.djur.length ? 7 : 0, puff = null;
   const snabb = !S.djur.length && taDjurStart();   // 🐾 man valde «Ett husdjur» i första rutan: visa djuren direkt
   // burarnas djur (en ras i taget, byts då och då) och avdelningarnas maskotar
-  const burdjur = (b, n) => { const br = SPECIES[b.sp].breeds; return { id: 'bur-' + b.sp, species: b.sp, breed: br[n % br.length].id, stage: 'ung', sex: 'hona' }; };
+  const burdjur = (b, n) => { const br = utanKop(SPECIES[b.sp]).breeds; return { id: 'bur-' + b.sp, species: b.sp, breed: br[n % br.length].id, stage: 'ung', sex: 'hona' }; };
   const maskot = [];
   const plats = (id) => { for (const d of P.delar) { const p = d.platser.find((q) => q.id === id); if (p) return p; } return null; };
   const lagg = (sak, species, breed, anim, o = {}) => { const p = plats(sak); if (p && SPECIES[species]) maskot.push({ pet: { id: 'mask-' + species, species, breed, stage: 'vuxen', sex: 'hane' }, p, anim, lyft: o.lyft ?? (sakAv(sak).topp || 0), dx: o.dx || 0, sim: o.sim }); };
@@ -446,6 +447,7 @@ export function makePetaffar(A, opts = {}) {
     return { meny: { x: sf.x0 + 2, y, w: 18, h: 16 }, hem: { x: sf.x0 + 22, y, w: 18, h: 16 }, dela: { x: sf.x0 + 42, y, w: 18, h: 16 }, butik: A.butikFinns?.() ? { x: sf.x0 + 62, y, w: 18, h: 16 } : null, hj: { x: sf.x1 - 44, y, w: 42, h: 16 }, chips: chips.map((c, i) => ({ ...c, x: x0 + i * cw, y: yb, w: cw - 1, h: 16 })) };
   };
   const skylt = (R) => skyltYta(A, R.hj, S.djur.length, (R.butik || R.dela).x + R.dela.w + 4);   // (bara i appen, efter första djuret)
+  const sarskilda = (R) => sarskildaYta(A, R.hj, delVid(jag.x).id === 'djur');                  // 🐴 skylten i Djurhörnan (bara i appen)
   const delVid = (x) => P.delar.find((d) => x >= d.x0 && x < d.x0 + d.w) || P.delar[0];
   const gaTill = (x, da = null, fart = 95) => { jag.mal = Math.max(14, Math.min(P.W - 14, x)); jag.da = da; jag.fart = fart; };
   let kopT = 0;
@@ -473,7 +475,7 @@ export function makePetaffar(A, opts = {}) {
     const ik = sakIkon(id, 96); if (ik) dlg.querySelector('[data-ikon]')?.append(ik);
   }
   function oppnaArt(sp, vald = 0, namn = null, sex = 'hona') {
-    const Sp = SPECIES[sp]; if (!Sp) return;
+    const Sp = utanKop(SPECIES[sp]); if (!Sp) return;
     if (S.djur.length >= PM.PM_MAX) { toast($t`🐾 Du har redan ${PM.PM_MAX} djur – fler ryms inte hemma.`); return; }
     namn ??= NAMN[Math.floor(Math.random() * NAMN.length)];
     const ras = Sp.breeds[vald], pris = prisFor(sp, ras.id), rad = S.hjartan >= pris;
@@ -516,6 +518,7 @@ export function makePetaffar(A, opts = {}) {
     if (traff(R.dela, x, y)) { play('click'); oppnaDela(A, null, flyttatIn); return; }
     if (traff(R.hj, x, y) && hjTryck(A, 'petaffar_hjartan')) return;   // ❤️-saldot → Butikens hjärtan
     if (skyltTryck(A, skylt(R), x, y)) return;                        // 🐾 skylten → Djurvännens paket
+    if (sarskildaTryck(A, sarskilda(R), x, y)) return;                // 🐴 skylten → de särskilda djuren i Butiken
     for (const c of R.chips) if (traff(c, x, y)) { play('click'); const d = P.delar.find((q) => q.id === c.id); gaTill(d.x0 + Math.min(d.w / 2, 120), null, 520); return; }
     const wx = x + cam;
     if (wx < 64 && y < GOLV + 16 && y > 40) { gaTill(36, gaHem); return; }
@@ -543,7 +546,7 @@ export function makePetaffar(A, opts = {}) {
       dt = Math.min(0.1, Math.max(0, dt)); t += dt;
       if (hej > 0) hej -= dt;
       if (puff) { puff.t += dt; if (puff.t > 1.2) puff = null; }
-      kopT += dt; if (kopT > 2) { kopT = 0; for (const v of pmKopIn(A.kopDjur?.() || [])) { play('fanfare'); toast($t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); } }
+      kopT += dt; if (kopT > 2) { kopT = 0; for (const v of pmKopIn(A.kopDjur?.() || [])) { play('fanfare'); toast(v.tack || $t`🎁 ${v.namn}: ${gavoText(v)}`, 'good'); } }
       jag.gar = false;
       if (jag.mal != null) {
         const dx = jag.mal - jag.x, steg = jag.fart * dt;
@@ -654,14 +657,14 @@ export function makePetaffar(A, opts = {}) {
       for (const c of R.chips) knapp(ctx, c, c.ikon, { on: c.id === nu, px: 9 });
       ctx.fillStyle = 'rgba(23,21,26,.82)'; ctx.fillRect(R.hj.x, R.hj.y, R.hj.w, R.hj.h); hjarta(ctx, R.hj.x + 4, R.hj.y + 5);
       ctxText(ctx, BIG, String(S.hjartan), R.hj.x + 14, R.hj.y + 4, '#fffdf4');
-      hjPlus(ctx, A, R.hj, S.hjartan); ritaSkylt(ctx, skylt(R));
+      hjPlus(ctx, A, R.hj, S.hjartan); ritaSkylt(ctx, skylt(R)); ritaSarskilda(ctx, sarskilda(R));
       if (puff) { ctx.globalAlpha = Math.max(0, 1 - puff.t / 1.2); ctxText(ctx, BIG, puff.txt, R.hj.x + 10, R.hj.y + 18 + Math.round(puff.t * 8), '#ff9aa8'); ctx.globalAlpha = 1; }
     },
     _debug: {
       plan: () => ({ W: P.W, delar: P.delar.map((d) => ({ id: d.id, x0: d.x0, w: d.w, saker: d.platser.length, burar: d.burar.length })) }),
       ga: (x) => { jag.x = x; jag.mal = null; cam = Math.max(0, Math.min(P.W - vw(), x - vw() / 2)); },
       tryckSak: (id) => oppnaSak(id), tryckArt: (sp) => oppnaArt(sp), jag: () => ({ ...jag }), store: () => S,
-      rader: () => rader(), skylt: () => skylt(rader()), tryck: (x, y) => tryck(x, y),
+      rader: () => rader(), skylt: () => skylt(rader()), sarskilda: () => sarskilda(rader()), tryck: (x, y) => tryck(x, y),
     },
   };
 }
