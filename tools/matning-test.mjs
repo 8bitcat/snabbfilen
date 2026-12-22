@@ -45,6 +45,9 @@ async function kor({ namn, lang, mob }) {
   const stang = () => D(() => { const m = document.querySelector('#modal'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } });
 
   // ---- 1. figurskaparen: en ny spelare ----
+  // (sedan startvalet, apprapporten s1, får en riktig ny spelare först välja «Ett eget liv» eller «Ett husdjur»)
+  await p.waitForFunction(() => !!document.querySelector('.dlg-steg, #modal:not(.hidden) .sv-val'), null, { timeout: 90000 });
+  if (await D(() => !!document.querySelector('#modal:not(.hidden) .sv-liv'))) await p.click('#modal .sv-liv');
   await p.waitForFunction(() => !!document.querySelector('.dlg-steg'), null, { timeout: 90000 });
   await sleep(500);
   ok((await av('figur_steg')).join() === 'steg1', `figurskaparen öppnas: figur_steg steg1 (${(await av('figur_steg')).join()})`);
