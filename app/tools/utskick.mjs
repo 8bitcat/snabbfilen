@@ -3,7 +3,9 @@
 // från spelet 0.189 och framåt (js/net/kbkpush.js allaPushRegistrera); äldre telefoner med vänner eller i KBK är också med.
 //   node app/tools/utskick.mjs lage                  hur många telefoner som finns, per språk
 //   node app/tools/utskick.mjs visa <fil.json>       visar texten på varje språk och hur många som får den – skickar inget
-//   node app/tools/utskick.mjs skicka <fil.json>     skickar (en gång per fil: en kvittens sparas bredvid filen)
+//   node app/tools/utskick.mjs skicka <fil.json> [--vanta] [--tvinga]   skickar (en gång per fil: en kvittens sparas bredvid filen)
+//   Vid varje släpp (självuppdatering eller App Store-version): skriv app/utskick/<ver>-<kort>.json från changelogen,
+//   kort och lockande för spelarna (barn också), alla 14 språk, och kör visa och sedan skicka. Notisen öppnar Nyheter.
 // Filen: { "id": "0189-flytta-ihop", "titel": { "sv": "…", "en": "…" }, "text": { "sv": "…", "en": "…", … } }
 // Språk som saknas i filen får engelska. Högst 178 tecken per text (det som får plats i en notis utan att klippas).
 // Hemligheten läses ur D:\GamesProjects\.secrets\pixelcity-utskick.txt och skrivs aldrig ut. Ett utskick går till riktiga
@@ -36,6 +38,27 @@ function las() {
   return u;
 }
 
+// Spärrar mot spam (Carl 2026-12-22: push vid varje släpp, som stående regel):
+//  · inga priser, «kr» eller «köp» i notisen (Apple 4.5.4)
+//  · högst ett utskick per dygn (släpp samma dag slås ihop till ett)
+//  · inget mellan 21 och 09 svensk tid: med --vanta väntar verktyget till 09:30, annars stoppar det
+//  · inget för rena felrättningar (det avgör sessionen, se BESLUT.md 2026-12-22)
+const PRISORD = /\b(kr|sek|usd|eur|\$|€|köp\w*|pris\w*|price\w*|buy|purchase|gratis|free|rea|sale|rabatt|discount)\b/i;
+function svenskTimme(d = new Date()) { return Number(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', hour12: false }).format(d)); }
+async function sparrar(u) {
+  for (const [l, t] of [...Object.entries(u.text || {}), ...Object.entries(u.titel || {})]) if (PRISORD.test(String(t))) throw new Error(`${l}: prisord i notisen («${String(t).match(PRISORD)[0]}») – ta bort det (Apple 4.5.4)`);
+  const mapp = fil.replace(/[\\/][^\\/]*$/, '') || '.';
+  const senast = fs.readdirSync(mapp).filter((f) => f.endsWith('.skickat.json')).map((f) => { try { return JSON.parse(fs.readFileSync(`${mapp}/${f}`, 'utf8')); } catch { return null; } })
+    .filter(Boolean).map((k) => ({ id: k.id, t: Date.parse(k.nar) })).sort((a, b) => b.t - a.t)[0];
+  if (senast && Date.now() - senast.t < 24 * 3600e3 && !process.argv.includes('--tvinga')) throw new Error(`ett utskick gick redan för ${Math.round((Date.now() - senast.t) / 3600e3)} h sedan (${senast.id}) – högst ett per dygn; slå ihop texten med nästa`);
+  let h = svenskTimme();
+  if (h >= 21 || h < 9) {
+    if (!process.argv.includes('--vanta')) throw new Error(`klockan är ${h} svensk tid – inga utskick mellan 21 och 09. Kör igen efter 09:30, eller med --vanta`);
+    console.log('väntar till 09:30 svensk tid …');
+    for (;;) { await new Promise((f) => setTimeout(f, 60e3)); const n = new Date(); h = svenskTimme(n); const m = Number(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', minute: '2-digit' }).format(n)); if (h > 9 && h < 21 || h === 9 && m >= 30) break; }
+  }
+}
+
 if (cmd === 'lage') {
   const tel = await telefoner();
   console.log(`${tel.length} telefoner: ${perSprak(tel)}`);
@@ -45,6 +68,7 @@ if (cmd === 'lage') {
   console.log(`\n${tel.length} telefoner: ${perSprak(tel)}`);
   if (cmd === 'skicka') {
     if (fs.existsSync(kvitto)) throw new Error(`utskicket är redan skickat (${kvitto})`);
+    await sparrar(u);
     let skickade = 0, borta = 0, fel = 0;
     for (let i = 0; i < tel.length; i += 40) {
       const r = await post('/alla/skicka', { id: u.id, titel: u.titel || {}, text: u.text, telefoner: tel.slice(i, i + 40) });

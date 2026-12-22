@@ -1,0 +1,25 @@
+{
+ "id": "0200-1-staden",
+ "titel": {
+  "sv": "Staden har fått nytt!", "en": "The city got a makeover!", "es": "¡La ciudad tiene nuevo look!", "de": "Die Stadt sieht neu aus!",
+  "fr": "La ville fait peau neuve !", "pl": "Miasto ma nowy wygląd!", "it": "La città si è rifatta il look!", "pt": "A cidade ganhou cara nova!",
+  "nl": "De stad ziet er nieuw uit!", "nb": "Byen har fått nytt utseende!", "da": "Byen har fået nyt look!", "id": "Kota tampil baru!",
+  "tr": "Şehir yenilendi!", "vi": "Thành phố khoác áo mới!"
+ },
+ "text": {
+  "sv": "Kattcaféet, biblioteket, kyrkan, klubben och alla badrum ser helt nya ut. Nu kan du också lyfta andras önskemål i kön!",
+  "en": "The cat café, library, church, club and every bathroom look brand new. And now you can lift other players' wishes in the queue!",
+  "es": "El café de gatos, la biblioteca, la iglesia, el club y todos los baños están como nuevos. ¡Y ahora puedes subir los deseos de otros en la cola!",
+  "de": "Katzencafé, Bibliothek, Kirche, Club und alle Bäder sehen ganz neu aus. Und jetzt kannst du die Wünsche anderer in der Liste nach oben bringen!",
+  "fr": "Le café à chats, la bibliothèque, l'église, le club et toutes les salles de bain sont tout neufs. Et tu peux remonter les souhaits des autres !",
+  "pl": "Kocia kawiarnia, biblioteka, kościół, klub i wszystkie łazienki wyglądają jak nowe. Teraz możesz też podnosić życzenia innych w kolejce!",
+  "it": "Il caffè dei gatti, la biblioteca, la chiesa, il club e tutti i bagni sono nuovi. E ora puoi far salire i desideri degli altri nella coda!",
+  "pt": "O café dos gatos, a biblioteca, a igreja, o clube e todos os banheiros estão novinhos. E agora você pode subir os desejos dos outros na fila!",
+  "nl": "Het kattencafé, de bibliotheek, de kerk, de club en alle badkamers zien er gloednieuw uit. En nu kun je wensen van anderen omhoog tillen!",
+  "nb": "Kattekafeen, biblioteket, kirken, klubben og alle badene ser helt nye ut. Nå kan du også løfte andres ønsker i køen!",
+  "da": "Kattecaféen, biblioteket, kirken, klubben og alle badeværelser ser helt nye ud. Nu kan du også løfte andres ønsker i køen!",
+  "id": "Kafe kucing, perpustakaan, gereja, klub, dan semua kamar mandi tampil baru. Sekarang kamu juga bisa menaikkan keinginan pemain lain!",
+  "tr": "Kedi kafe, kütüphane, kilise, kulüp ve tüm banyolar yepyeni. Artık sıradaki başkalarının dileklerini de öne taşıyabilirsin!",
+  "vi": "Quán cà phê mèo, thư viện, nhà thờ, câu lạc bộ và mọi phòng tắm đều mới tinh. Giờ bạn còn có thể đẩy điều ước của người khác lên!"
+ }
+}

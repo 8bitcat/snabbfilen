@@ -1,29 +1,30 @@
-# Överlämning – Pixelcity, 2026-12-22 (kväll)
+# Överlämning – Pixelcity, 2026-12-22 (eftermiddag)
 
 ## Läget nu
-Inget arbete pågår. Inget väntar på byggkön eller grafikkortet. Inget eget bakgrundsjobb eller vakt körs. Testservrarna är stoppade.
-- **v0.199.0 ute** som självuppdatering (main 598cd50, taggen pushad, `pixelcity-0.199.0.zip` på releasen, Pages visar 0.199.0):
-  hela omritningen («gör om allting så det blir fint») plus andra varvet efter Carls kommentarer på tornsidan
-  https://kingensdator.taildec823.ts.net/rapport/pixelcity-omritning/ (gård, trapphus, dockskåpets golv/badrum/slott, foodtruck,
-  ridhäst, telefon/meny/appfönster). Terrassen = **alternativ B** (423546f). Tornet: pixelcity-omritning 3/3 klara, klart-notis skickad.
-- **v0.198.0 ute** (88d28ed): nio rapportdelar + nyårsfesten. Nyårseventet är inskickat i ASC. snabbfilen 13/17 klara, s5 `--vantar`.
-- Detaljer per del: BESLUT.md (blocken 0.199.0 och 0.198.0). Ändringsartefakten för Carl: https://claude.ai/artifact/Dc2KwaVoHtsp1E4cqtS5p5
+Inget arbete pågår. Byggjobbet bygg:311 är klart. Inga egna agenter eller vakter körs.
+- **Appversion 1.8 (bygge 14) är inskickad** till App Review: reviewSubmission **bd1740d7**, WAITING_FOR_REVIEW sedan 22 dec 12:08 UTC, AFTER_APPROVAL.
+  I samma inskick ligger köpen djur.ponny, djur.ara och djur.skoldpadda (29 kr, inAppPurchaseVersion), Sportlovet (6850625927) och Alla hjärtans dag (6850624627).
+  Bygget gjordes hemma från v0.200.1 i worktreen `../snabbfilen-ut`. TestFlight IN_BETA_TESTING, Carl INSTALLED, 0 kraschrapporter, likhetskoll ≤1 %, inskickskoll 0 fel.
+  Skriptet `tools/out/skicka-1.8.mjs` (ignoreras av git) lade in raderna i utkastet. Apple tillåter bara 2 inskick: det andra är nyårsfesten 90b701f3.
+- **Medan 1.8 granskas: ingen självuppdatering.** Ändringar byggs som 1.8 bygge 15+ till TestFlight (`ios-linux/bygg.sh pixelcity 1.8`).
+- **v0.200.1 ute** (6c489ce): 16 glömda platser omritade (glomda-a…e) + «Lyft med 🥈/🥇» på alla önskemål. Servern driftsatt 6b5a08f3.
+- **v0.200.0 ute** (705fa69): s5–s8. Tornet: rapport-snabbfilen 17/17 klara.
+- Detaljer: BESLUT.md (blocken 0.200.1 och 0.200.0). Före/efter-bilder: `tools/out/glomda/efter`, kontroll: `tools/out/glomda/kontroll`.
+
+## Stående regel: push vid varje släpp (Carl 22 dec)
+Efter varje självuppdatering och varje App Store-version som går ut: skriv `app/utskick/<ver>-<kort>.json` (alla 14 språk, ≤178 tecken,
+lockande, inga priser/kr/köp) och kör `node app/tools/utskick.mjs visa <fil>` och sedan `skicka <fil>`. Verktyget stoppar vid prisord,
+fler än ett utskick per dygn och 21–09 (`--vanta` köar till 09:30). Rena felrättningar får inget utskick. Se BESLUT.md 22 dec.
 
 ## Väntar på Carl
-- **Badrummets golv i dockskåpet:** väggen är bättre, golvet fortfarande enkelt. Ska det göras om ett varv till? (frågat, inget svar)
-- **Terrassen:** B valdes som rekommenderat (tornet skickade alla tre rutorna automatiskt). Kryssar Carl A eller C: cherry-picka
-  A = 06ecc59 (worktree `.claude/worktrees/wf_01b0e4fe-98e-1`) eller C = 6b95b94 (`wf_12b9c9ec-d24-9`) i stället för B (B rör
-  `js/scenes/tradgard.js`, räkna med konflikt där) och släpp nästa självuppdatering.
+- **Badrummets golv i dockskåpet:** fortfarande obesvarat.
+- **Terrassen:** B valdes. A = 06ecc59 (`wf_01b0e4fe-98e-1`), C = 6b95b94 (`wf_12b9c9ec-d24-9`) ligger kvar.
 - Ej omritat: Pixelbergs karusellhäst (`js/scenes/pixelberg.js` `ritaHast`).
 
 ## Nästa steg
-1. Rapportdelar kvar (snabbfilen): s5 Alla hjärtans 10–16 feb och sportlovet som in-app-events (skicka in ≤14 dagar före start,
-   `app/tools/asc-event.mjs skapa|bilder|skicka <key>`, nyckeln inte numeriskt id), s6 veckans djurutställning (behöver servern),
-   s7 barn i familjen, s8 ponny/papegoja/sköldpadda i Pet mode + köp à 29 kr (asc-iap.mjs) med appversion 1.8.
-2. Appversion 1.8: se avsnittet nedan (åldersdeklarationen först), APPLE-FEL, AFTER_APPROVAL, TestFlight-inbjudan.
-3. Städa: agent-worktrees under `.claude/worktrees/` (wf_0d8c992f-120-*, wf_01b0e4fe-98e-2..5, wf_10e1a09b-34c-1,
-   wf_12b9c9ec-d24-8, wf_30a03107-d51-*, wf_8b1475d4-827-*, agent-ad58…) samt `../snabbfilen-omritning` och `../snabbfilen-rapport1`
-   – allt är inne i main. Behåll wf_01b0e4fe-98e-1 och wf_12b9c9ec-d24-9 (terrass A/C) tills Carl bekräftat B.
+1. När 1.8 är godkänd: bekräfta att köpen och eventen är godkända (`app/tools/asc-iap.mjs lista`, `asc-event.mjs lage`). Självuppdateringar får gå ut igen.
+2. Städa: `../snabbfilen-ut` (efter godkännandet), `../snabbfilen-bygge` (app-hemmabygge är inne i main) och resten av agent-worktreesen
+   under `.claude/worktrees/` utom terrass A/C. `../snabbfilen-omritning` och `../snabbfilen-rapport1` är inne i main.
 
 ## Bevis
 - Verify 986aa25 (omritning + main): 537/538 gröna, logg `../snabbfilen-omritning/tools/out/verify-986aa25.log`. Felet

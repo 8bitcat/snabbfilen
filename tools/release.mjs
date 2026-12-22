@@ -144,3 +144,4 @@ if (flag('push')) {
 } else {
   console.log('  Provkör: node tools/verify.mjs   Publicera: git push origin main --follow-tags');
 }
+console.log(`  Utskick (Carl 2026-12-22, inte för rena felrättningar): skriv app/utskick/${V.replace(/^0\./, '0').replace(/\./g, '-')}-<kort>.json på alla språk\n  och kör node app/tools/utskick.mjs visa|skicka <fil> när zippen är ute (högst ett per dygn, inget 21–09: --vanta).`);
