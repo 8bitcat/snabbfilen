@@ -1033,9 +1033,11 @@ html.desk-mobil .dlg-butik .kop-ik { font-size: 40px; }
 html.desk-mobil .bo-butik.btn { min-height: 66px; font-size: var(--f15); }
 /* 🎯 livsmålen på telefonen (apprapporten 17 dec, Carls val 7): alla fyra raderna syns utan att rulla, och valen är större */
 html.desk-mobil .dlg.dlg-goals { width: min(1180px, 96vw); max-width: min(1180px, 96vw); }
-html.desk-mobil .dlg-goals .lm > p:first-child { font-size: var(--f15); line-height: 1.15; margin-bottom: 6px; }
-html.desk-mobil .dlg-goals .lm-presets { margin-bottom: 6px; }
-html.desk-mobil .dlg-goals .lm-row { padding: 3px 8px; margin-bottom: 6px; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+html.desk-mobil .dlg-goals .lm > p:first-child { font-size: var(--f15); line-height: 1.15; margin-bottom: 4px; }
+html.desk-mobil .dlg-goals .lm > p:first-child .pxe { margin-top: -0.3em; margin-bottom: -0.3em; vertical-align: -0.1em; }
+html.desk-mobil .dlg-goals .dlg-body { padding-top: 4px; }   /* (pixelramen i 0.199.0 är tjockare än den gamla kanten – utan de här punkterna rymdes inte Karriär) */
+html.desk-mobil .dlg-goals .lm-presets { margin-bottom: 4px; }
+html.desk-mobil .dlg-goals .lm-row { padding: 3px 8px; margin-bottom: 3px; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
 html.desk-mobil .dlg-goals .lm-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--f15); }
 html.desk-mobil .dlg-goals .lm-chip { min-height: 58px; font-size: var(--f15); }
 /* 🏠 Huvudmenyn (apprapporten 17 dec, Carls val 5): Fortsätt överst och stor, Pet mode/Dockskåpet/Nytt spel/Inställningar
