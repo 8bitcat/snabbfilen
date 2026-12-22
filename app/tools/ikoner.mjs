@@ -4,10 +4,13 @@
 //   familjen  två vuxna och ett barn framför Pixelstaden i skymning      (64×64 → ×16)
 //   portratt  figuren som byst framför solen och staden                  (32×32 → ×32)
 //   skylt     PIXEL CITY i neon på en nattsvart skylt                    (32×32 → ×32)
-// Ikonerna använder spelets egna figurer/fordon/häst (people.js, fordon-art.js, hast-art.js).
+//   djur      valpen och kattungen framför solen och staden (djurikonen) (32×32 → ×32)
+// Ikonerna använder spelets egna figurer/fordon/häst/husdjur (people.js, fordon-art.js, hast-art.js, pets/sprites.js).
 // (Utsnitt ur spelets bild prövades 2026-10-03 men blev brus i hemskärmsstorlek.)
 //   node app/tools/ikoner.mjs                 → app/store/ikoner/<id>.png (1024, RGB) + ark.png
 //   node app/tools/ikoner.mjs --val <id>      → den valda blir appikonen + startbilden i Xcode-projektet
+//   node app/tools/ikoner.mjs --alt <id>      → en alternativ appikon AppIcon-<Id>.appiconset (för ikontest i App Store,
+//                                               PPO; ios-linux/paketera.sh tar med alla ikonuppsättningar). Djurikonen: --alt djur
 // Servern på 8788 (annan port: PORT=…).
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -22,6 +25,7 @@ const OUT = path.join(APP, 'store', 'ikoner');
 const XC = path.join(APP, 'ios/App/App/Assets.xcassets');
 const PORT = process.env.PORT || 8788;
 const VAL = process.argv.includes('--val') ? process.argv[process.argv.indexOf('--val') + 1] : null;
+const ALT = process.argv.includes('--alt') ? process.argv[process.argv.indexOf('--alt') + 1] : null;
 fs.mkdirSync(OUT, { recursive: true });
 
 const b = await chromium.launch();
@@ -43,6 +47,7 @@ const ritade = await p.evaluate(async () => {
   const { drawRide } = await import('/js/core/fordon-art.js');
   const { drawHastRyttare } = await import('/js/landet/hast-art.js');
   const { personSprite } = await import('/js/core/people.js');
+  const { drawPet } = await import('/js/pets/sprites.js');
   const mk = (N) => { const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'); return { c, g, R: (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, P: (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); } }; };
   const hash = (a, b2) => { let h = (a * 374761393 + b2 * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   // himmel i band med en ditherrad mellan varje
@@ -167,6 +172,22 @@ const ritade = await p.evaluate(async () => {
     ord('CITY', 6, 17, '#62e6ff', '#163f5a', '#d8f8ff');
     out.skylt = k.c; }
 
+  // --- djur: valpen och kattungen framför solen och staden (32×32). Djurikonen till ikontestet i App Store (apprapportens
+  // p5, «Pröva också en ikon med ett djur»): samma skymning, sol och hjärta som familjen, så att den känns som samma app.
+  { const N = 32, k = mk(N), { R, P } = k;
+    sky(k, N, [[0, '#2e2152'], [5, '#482c69'], [10, '#6e3775'], [14, '#9c4474'], [18, '#c9556a'], [22, '#e8715a']], 25);
+    P(3, 2, '#f4f1ea'); P(27, 4, '#b8a8d8'); P(22, 1, '#f4f1ea'); P(9, 5, '#b8a8d8');
+    sol(k, 16, 12, 9, false);
+    stad(k, [[0, 5, 15], [5, 4, 18], [9, 5, 16], [14, 4, 19], [18, 5, 15], [23, 4, 17], [27, 5, 14]], 25, 0.5);
+    R(0, 24, N, 1, '#b6aebf'); R(0, 25, N, N - 25, '#8d8597');
+    for (let y = 27; y < N; y += 3) R(0, y, N, 1, '#7a7284');
+    for (let x = 4; x < N; x += 7) for (let y = 25; y < N; y++) if (((y - 25) / 3 | 0) % 2 === (x / 7 | 0) % 2) P(x, y, '#7a7284');
+    drawPet(k.g, 10, 28, { species: 'hund', breed: 'golden', stage: 'vuxen', seed: 1 }, 'happy', 0, 'down');
+    drawPet(k.g, 22, 28, { species: 'katt', breed: 'rodkatt', stage: 'vuxen', seed: 2 }, 'sit', 0, 'down');
+    const hj = [[1, 0], [2, 0], [4, 0], [5, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [2, 4], [3, 4], [4, 4], [3, 5]];
+    for (const [x, y] of hj) P(13 + x, 7 + y, '#e04848'); P(14, 8, '#ff9a9a');
+    out.djur = k.c; }
+
   const res = {};
   for (const [id, c] of Object.entries(out)) res[id] = { url: c.toDataURL('image/png'), n: c.width };
   return res;
@@ -191,6 +212,19 @@ const stora = await q.evaluate(async (alla) => {
 await c2.close();
 for (const [id, url] of Object.entries(stora)) { fs.writeFileSync(path.join(OUT, id + '.png'), Buffer.from(url.split(',')[1], 'base64')); }
 console.log('ikoner:', Object.keys(stora).join(', '), '→', path.relative(process.cwd(), OUT));
+if (ALT) {
+  if (!stora[ALT]) throw new Error(`okänd ikon: ${ALT}`);
+  // alternativ appikon: en egen ikonuppsättning bredvid AppIcon. Xcode tar bara med den med «Include All App Icon Assets»;
+  // hemmabygget (ios-linux/paketera.sh) tar med alla uppsättningar som CFBundleAlternateIcons.
+  const namn = 'AppIcon-' + ALT[0].toUpperCase() + ALT.slice(1);
+  const mapp = path.join(XC, namn + '.appiconset');
+  fs.mkdirSync(mapp, { recursive: true });
+  const fil = path.join(mapp, namn + '.png');
+  fs.copyFileSync(path.join(OUT, ALT + '.png'), fil);
+  fs.writeFileSync(path.join(mapp, 'Contents.json'), JSON.stringify({ images: [{ filename: namn + '.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }], info: { author: 'xcode', version: 1 } }, null, 2) + '\n');
+  execFileSync('python', ['-c', 'import sys\nfrom PIL import Image\nfor f in sys.argv[1:]: Image.open(f).convert("RGB").save(f, optimize=True)', fil]);
+  console.log('alternativ appikon:', namn, '=', ALT);
+}
 if (VAL) {
   if (!stora[VAL]) throw new Error(`okänd ikon: ${VAL}`);
   const ikonFil = path.join(XC, 'AppIcon.appiconset/AppIcon-512@2x.png');

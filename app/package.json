@@ -1,7 +1,7 @@
 {
   "name": "snabbfilen-app",
   "private": true,
-  "appVersion": "1.7",
+  "appVersion": "1.8",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

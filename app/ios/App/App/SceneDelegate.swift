@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import GameKit
 import StoreKit
+import WebKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -28,9 +29,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 // Appens eget tillägg (1.7): Game Center och köp som startas på butikssidan i App Store. Det ligger här och inte i
 // en egen fil, eftersom den här filen redan finns i Xcode-projektet. Spelet når det som Capacitor.Plugins.Pixel
 // (js/core/gc.js och js/core/kop.js).
+//
+// Stats8Brygga (1.8, BESLUT.md 19 dec): JavaScript kan inte se om appen kommer från TestFlight eller App Store. Rotvyn
+// läser kvittot och sätter window.STATS8_KANAL innan spelet laddas, så att TestFlight-testare och App Review inte räknas
+// som App Store-spelare i stats.8bitcat.io (js/core/stats8.js läser värdet).
 class PixelViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(PixelPlugin())
+        let kanal = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" ? "testflight" : "appstore"
+        webView?.configuration.userContentController.addUserScript(WKUserScript(
+            source: "window.STATS8_KANAL='\(kanal)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 }
 
