@@ -456,6 +456,8 @@ async function allaTelefoner(env) {
 // (apple-jws.js), varje transaktion räknas en gång (owk:<transaktion>), önskemålet får g/si (guld/silver) i metadata och
 // flyttas fram i kön (guld före silver före vanliga hjärtan), och ett mejl går direkt till 8bitcat (bindningen MEJL,
 // Cloudflare Email Routing). Går mejlet inte iväg finns köpet ändå i owk: (tools/onskemal.mjs kop).
+// Hjärtat kan ges till vilket önskemål som helst i kön, också någon annans (Carl 22 dec: «lyfta andras förslag i listan»).
+// Mejlet säger vem som önskade och vem som gav hjärtat (givarens smeknamn från hens egna önskemål).
 const OSTAT = ['granskas', 'ko', 'byggs', 'klart', 'nej'];
 const VEM_RE = /^[a-z0-9-]{6,64}$/i;
 const rensa = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -575,12 +577,23 @@ async function guldHjarta(d, vem, env) {
     await env.KBK.put(k, o.value, { metadata: m });
     try { orig = JSON.parse(o.value); } catch { /* trasigt */ }
   }
-  const post = { oid: m ? oid : '', niva, vem, miljo: rensa(tx.environment, 12), t: Date.now(), text: orig?.text || '', namn: orig?.namn || '', status: m?.s || '', mejlad: false };
+  // vem som gav hjärtat (Carl 22 dec: «så man kan lyfta andras förslag»): hjärtat kan ligga på någon annans önskemål, så
+  // givarens smeknamn tas från givarens egna önskemål (owm:<vem>:…) – inget nytt sparas om spelaren
+  const egen = !!(m && orig && orig.vem === vem);
+  let givare = egen ? rensa(orig.namn, 20) : '';
+  if (!givare) {
+    for (const k of (await env.KBK.list({ prefix: `owm:${vem}:` })).keys.slice(0, 20)) {
+      const x = await env.KBK.getWithMetadata(`ow:${k.name.split(':')[2]}`);
+      if (x.metadata?.n) { givare = rensa(x.metadata.n, 20); break; }
+    }
+  }
+  const post = { oid: m ? oid : '', niva, vem, miljo: rensa(tx.environment, 12), t: Date.now(), text: orig?.text || '', namn: orig?.namn || '', givare, egen, status: m?.s || '', mejlad: false };
   await env.KBK.put(kk, JSON.stringify(post));
   post.mejlad = await mejla(env, `${niva === 'guld' ? '🥇 Guldhjärta' : '🥈 Silverhjärta'}: ${post.text ? post.text.slice(0, 60) : '(inget önskemål valt)'}`, [
     `${niva === 'guld' ? '🥇 Ett guldhjärta' : '🥈 Ett silverhjärta'} har köpts i Pixelcity.`, '',
     `Önskemålet: ${post.text || '(inget önskemål valt – hjärtat ligger hos spelaren)'}`,
-    post.namn ? `Smeknamn: ${post.namn}` : 'Smeknamn: (inget)',
+    m ? `Önskat av: ${post.namn || '(inget smeknamn)'}` : '',
+    `Hjärtat gavs av: ${givare || '(inget smeknamn)'}${m ? (egen ? ' – på sitt eget önskemål' : ' – på någon annans önskemål') : ''}`,
     m ? `Status: ${m.s} · hjärtan ${m.h | 0} · guld ${m.g | 0} · silver ${m.si | 0}` : '',
     oid && m ? `Id: ${oid}  →  node tools/onskemal.mjs status ${oid} byggs` : '',
     `Transaktion: ${txid} (${post.miljo || 'okänd miljö'})`,

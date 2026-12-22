@@ -112,7 +112,9 @@ export const kopPengar = () => las().pengar;
 export const onskeVantar = () => las().onske.map((x) => ({ ...x }));
 export function onskeKvittera(tx) { const st = las(); st.onske = st.onske.filter((x) => x.tx !== tx); spara(); }
 export function onskePris(id) { const p = PRODUKTER.find((x) => x.id === id); return (p && priser?.[p.sku]?.pris) || ''; }
-export const onskePriser = () => { st8((s) => s.butik('onskemal')); return hamtaPriser().then(() => true, () => false); };   // (🥇 Flytta fram öppnad = en butiksplats)                         // köpta pengar totalt (dras från livsmålet Rikedom)
+export const onskePriser = () => { st8((s) => s.butik('onskemal')); return hamtaPriser().then(() => true, () => false); };
+// (priset på knappen «Lyft med 🥈 / 🥇» i Kön: samma fråga till Apple, men räknas inte som en öppnad butik)
+export const onskePriserTyst = () => hamtaPriser().then(() => true, () => false);   // (🥇 Flytta fram öppnad = en butiksplats)                         // köpta pengar totalt (dras från livsmålet Rikedom)
 export const kopLage = () => JSON.parse(JSON.stringify(las()));      // (tester)
 // 🐾 har spelaren köpt varan någon gång? (skylten för Djurvännens paket i djuraffären försvinner efter första köpet)
 export const harKopt = (id) => las().logg.some((x) => x?.id === id);

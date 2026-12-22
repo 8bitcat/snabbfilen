@@ -9,7 +9,10 @@
 // skriver syns för andra innan det är granskat (tools/onskemal.mjs). Spelaren känns igen med ett slumpat id i
 // localStorage, inget annat. Kön sparas lokalt, så den syns (som den var) utan nät.
 // 🥇🥈 Guld- och silverhjärtan (Carl 2026-12-19): i iOS-appen har varje önskemål i kön (och spelarens egna) knappen
-// «🥇 🥈». Den fäller ut två köp (js/core/kop.js, Apples egen köpruta) med en rad om vad hjärtat gör – ingen ruta dyker
+// «Lyft med 🥈 9 kr / 🥇 29 kr» – också andras önskemål, så man kan lyfta någon annans förslag (Carl 22 dec: «tydligare
+// med silver- och guldhjärtan, så man kan lyfta andras förslag i listan»). Överst i Kön står en rad om vad hjärtana gör,
+// och varje önskemål har märkena 🥇 och 🥈 med antal. Priserna kommer från Apple (spelarens valuta); tills Apple har
+// godkänt köpen står «kommer snart». Knappen fäller ut två köp (js/core/kop.js, Apples egen köpruta) – ingen ruta dyker
 // upp av sig själv och inget säger «köp» (kop.js-huvudet). Kvittot skickas till servern (/onskemal/guld), som flyttar
 // fram önskemålet (guld före silver före vanliga hjärtan) och mejlar 8bitcat. Utan nät väntar köpet och skickas sen.
 // Test: tools/onskemal-test.mjs
@@ -18,7 +21,7 @@ import { play } from './sound.js';
 import { $t, LANG } from './i18n.js';
 import { pushPost } from '../net/kbkpush.js';
 import { inbyggdaUppfyllda } from '../data/onskemal.js';
-import { butikFinns, kopaOnske, onskePris, onskePriser, onskeVantar, onskeKvittera } from './kop.js';
+import { butikFinns, kopaOnske, onskePris, onskePriser, onskePriserTyst, onskeVantar, onskeKvittera } from './kop.js';
 
 const K_VEM = 'pixelcity:onskemal:vem', K_LISTA = 'pixelcity:onskemal:lista';
 export function onskeVem() {
@@ -33,7 +36,7 @@ export function onskeVem() {
 }
 const sparad = () => { try { return JSON.parse(localStorage.getItem(K_LISTA) || 'null'); } catch { return null; } };
 
-let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '', oppnaGuld = '', kopUpptagen = false, priserSvar = false;
+let flik = 'uppfyllda', lista = null, natFel = false, utkast = { text: '', namn: null }, namnForval = '', oppnaGuld = '', kopUpptagen = false, priserSvar = false, prisFragat = false;
 
 const STATUS = () => ({
   granskas: { ikon: '⏳', text: $t('Granskas') },
@@ -68,17 +71,30 @@ function vyUppfyllda() {
     `<p class="ow-tips">${$t('Har du också en idé? Tryck på ✍️ Önska!')}</p>`;
 }
 
-const medalj = (o) => `${o.guld ? `<span class="ow-medalj" title="${$t('Guldhjärtan')}">🥇${o.guld > 1 ? '×' + o.guld : ''}</span>` : ''}${o.silver ? `<span class="ow-medalj" title="${$t('Silverhjärtan')}">🥈${o.silver > 1 ? '×' + o.silver : ''}</span>` : ''}`;
-// 🥇🥈 knappen och de två köpen (bara i appen, bara på önskemål som inte är klara eller avslagna)
+// märkena 🥇 och 🥈 med antal; i appen på varje önskemål (noll är blekt), på webben bara de som har fått något
+const medalj = (o) => {
+  const alla = butikFinns(), m = (n, ikon, titel, typ) => (n || alla ? `<span class="ow-medalj ow-m${typ} ${n ? '' : 'noll'}" data-m${typ}="${n | 0}" title="${titel}">${ikon}<b>${n | 0}</b></span>` : '');
+  return m(o.guld, '🥇', $t('Guldhjärtan'), 'guld') + m(o.silver, '🥈', $t('Silverhjärtan'), 'silver');
+};
+// texten på knappen: vad den gör och vad det kostar (Apples pris i spelarens valuta)
+function lyftText() {
+  const ps = onskePris('onske-silver'), pg = onskePris('onske-guld');
+  // (märket och priset hålls ihop på raden: «🥈 9 kr» bryts aldrig mitt i)
+  const hel = (x) => `<span class="ow-nw">${esc(x)}</span>`, ihop = (t) => t.replace(/(🥈|🥇) /gu, '$1\u00a0');
+  if (ps && pg) return ihop($t`Lyft med 🥈 ${hel(ps)} / 🥇 ${hel(pg)}`);
+  return ihop($t('Lyft med 🥈 / 🥇')) + (priserSvar ? ` · ${$t('kommer snart')}` : '');
+}
+// 🥇🥈 knappen och de två köpen (bara i appen, bara på önskemål som inte är klara eller avslagna – också andras)
 function guldDel(o) {
   if (!butikFinns() || !['granskas', 'ko', 'byggs'].includes(o.status)) return '';
-  const knapp = `<button class="btn btn-small ow-guldknapp" data-guld="${esc(o.oid)}" aria-expanded="${oppnaGuld === o.oid}">🥇 ${$t('Flytta fram')}</button>`;
+  const knapp = `<button class="btn btn-small ow-guldknapp" data-guld="${esc(o.oid)}" aria-expanded="${oppnaGuld === o.oid}">${lyftText()}</button>`;
   if (oppnaGuld !== o.oid) return knapp;
   // Apple har svarat men saknar priset = köpet är inte godkänt än (granskas hos Apple): säg det i stället för «…»
   const val = (id, ikon, namn) => { const pris = onskePris(id); return `<button class="btn btn-small ow-guldkop ${pris && !kopUpptagen ? 'btn-go' : ''}" data-kopa="${id}" data-oid="${esc(o.oid)}" ${pris && !kopUpptagen ? '' : 'disabled'}>${ikon} ${namn} · <span class="ow-pris">${pris || (priserSvar ? $t('kommer snart') : '…')}</span></button>`; };
   return `${knapp}<div class="ow-guld">
       <p>${$t('🥇 Guldhjärta: önskemålet hamnar först i kön och arbetet med det börjar direkt.')}</p>
       <p>${$t('🥈 Silverhjärta: önskemålet flyttas fram före dem med vanliga hjärtan.')}</p>
+      <p>${$t('Du kan lyfta vilket önskemål som helst i kön, också någon annans.')}</p>
       <div class="ow-guldval">${val('onske-silver', '🥈', $t('Silverhjärta'))}${val('onske-guld', '🥇', $t('Guldhjärta'))}</div>
       <small>${$t('Betalas med riktiga pengar via Apple.')}</small>
     </div>`;
@@ -95,6 +111,8 @@ function kort(o, egen) {
     </div>`;
 }
 function vyKo() {
+  // (priset på knappen: Apple tillfrågas en gång när Kön visas i appen – utan att räknas som en öppnad butik)
+  if (butikFinns() && !prisFragat) { prisFragat = true; onskePriserTyst().then((ok) => { priserSvar = priserSvar || ok; if (oppen() && flik === 'ko') rita(); }); }
   if (!lista) return `<p class="fler-vanta">${natFel ? $t('Kön går inte att hämta just nu. Prova igen när du har nät.') : '⏳'}</p>`;
   const ordning = { byggs: 0, ko: 1, klart: 2 };
   // ordningen: allt öppet före det klara; bland det öppna guld, sedan silver, sedan det som byggs, sedan vanliga hjärtan
@@ -105,6 +123,7 @@ function vyKo() {
     ${mina.length ? `<div class="bl-lbl">${$t('✍️ Dina önskemål')}</div><div class="ow-lista">${mina.map((o) => kort(o, true)).join('')}</div>
       <p class="ow-liten">${$t('Ett önskemål syns i kön när det har lästs igenom.')}</p>` : ''}
     <div class="bl-lbl">${$t('📋 Kön')}</div>
+    ${butikFinns() ? `<p class="ow-regel">${$t('🥈 Silver = före vanliga hjärtan · 🥇 Guld = först i kön, byggs direkt')}</p>` : ''}
     ${ko.length ? `<div class="ow-lista">${ko.map((o) => kort(o, false)).join('')}</div>` : `<p class="ow-liten">${$t('Kön är tom just nu. Bli först – tryck på ✍️ Önska!')}</p>`}
     <p class="ow-liten">${$t('❤️ Ge ett hjärta till det du också vill ha. Det med flest hjärtan byggs först.')}</p>`;
 }
@@ -213,7 +232,7 @@ async function skicka() {
 export function openOnskemal() {
   namnForval = '';
   stil();
-  flik = 'uppfyllda'; oppnaGuld = '';
+  flik = 'uppfyllda'; oppnaGuld = ''; prisFragat = false;
   lista = lista || sparad();
   if (onskeVantar().length) skickaHjartan();
   const dlg = rita();
@@ -256,13 +275,17 @@ function stil() {
 .ow-hjarta { position: absolute; right: 6px; top: 8px; min-width: 56px; min-height: 44px; font-size: var(--f2); }
 .ow-hjarta.mitt { background: #ffd9df; }
 .ow-hjarta:disabled { opacity: .55; }
-.ow-medalj { display: inline-block; margin-left: 6px; font-size: var(--f2); vertical-align: middle; }
-.ow-guldknapp { margin-top: 6px; min-height: 44px; min-width: 64px; font-size: var(--f2); }
+.ow-medalj { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-size: var(--f2); vertical-align: middle; }
+.ow-medalj b { font: var(--f15, 18px) var(--head); }
+.ow-medalj.noll { opacity: .4; }
+.ow-regel { margin: 2px 0 6px; padding: 3px 7px; background: #fff4c7; border: 2px solid var(--ink); font-size: 15px; line-height: 1.15; }
+.ow-guldknapp { margin-top: 6px; min-height: 44px; min-width: 64px; font-size: var(--f15, 18px); white-space: normal; text-align: left; }
+.ow-kort:not(.ow-granskas):not(.ow-nej) .ow-guldknapp { margin-right: -62px; }   /* (under hjärtknappen: hela kortets bredd) */
 .ow-guld { margin: 6px -62px 0 0; padding: 6px 8px; background: #fff4c7; border: 2px solid var(--ink); }
 .ow-guld p { margin: 0 0 6px; font-size: var(--f15, 18px); line-height: 1.2; }
 .ow-guld small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--f15, 18px); }
 .ow-guldval { display: flex; gap: 6px; flex-wrap: wrap; }
-.ow-pris { white-space: nowrap; }
+.ow-pris, .ow-nw { white-space: nowrap; }
 .ow-guldkop { flex: 1 1 100%; min-width: 0; min-height: 44px; font-size: var(--f15, 18px); white-space: normal; }
 .ow-falt { display: block; margin: 0 0 10px; font-size: var(--f2); }
 .ow-falt span { display: block; font: var(--f2) var(--head); margin-bottom: 3px; letter-spacing: .3px; }
