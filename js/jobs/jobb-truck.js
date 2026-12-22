@@ -16,6 +16,7 @@ import { drawShiftHud, drawTimeUp, makePops } from './shift.js';
 import { $t } from '../core/i18n.js';
 import { markVerktyg } from '../landet/karta.js';
 import { propKit } from '../city/props.js';
+import { paintTruckStad } from './truck-stad.js';
 
 const FW = 384, FH = 216;
 export const TRUCK_DUR = 75;
@@ -268,55 +269,8 @@ function paintPark(P, kvall) {
   return cv;
 }
 
-// ---- downtown (Tjurtorget) och förorten (parkeringen)
-function paintStad(P, plats, kvall) {
-  const sky = (top, bot) => { for (let y = 0; y < 70; y++) for (let x = 0; x < FW; x++) P.px(x, y, mix(top, bot, y / 70)); };
-  if (plats === 'downtown') {
-    sky(0x7ab0e0, 0xc8e0f4);
-    // höga hus med fönsterrutor
-    for (let i = 0, x = -10; x < FW; i++) {
-      const w = 40 + hash(i, 1, 9) * 34, h = 60 + hash(i, 2, 9) * 50, top = 96 - h, glas = hash(i, 3, 9) > 0.5;
-      const base = glas ? mix(0x5a7a9a, 0x8aa8c8, hash(i, 4, 9)) : mix(0x9a948a, 0xc8c0b0, hash(i, 4, 9));
-      for (let y = Math.max(0, Math.round(top)); y < 96; y++) for (let xx = Math.round(x); xx < x + w; xx++) {
-        const win = glas ? ((xx - x) % 6 < 4 && (y - top) % 7 < 5) : ((xx - x) % 8 > 2 && (xx - x) % 8 < 6 && (y - top) % 9 > 2 && (y - top) % 9 < 7);
-        P.px(xx, y, win ? (kvall && hash(xx >> 2, y >> 3, i) > 0.6 ? 0xf8d878 : mul(base, glas ? 1.25 : 0.7)) : base);
-      }
-      x += w + 4;
-    }
-    // torgets plattor
-    for (let y = 96; y < FH; y++) for (let x = 0; x < FW; x++) P.px(x, y, ((x + (y >> 3 & 1) * 6) % 12 === 0 || y % 8 === 0) ? 0xb8b0a0 : mix(0xd8d0c0, 0xc8c0b0, hash(x >> 3, y >> 3, 3)));
-    // tjuren på sin sockel
-    const bx = 250;
-    P.rect(bx - 18, 92, 36, 10, 0x6a6a72); P.hl(bx - 18, 92, 36, 0x8a8a92);
-    for (let y = 72; y < 92; y++) for (let x = bx - 20; x < bx + 20; x++) { const body = Math.hypot((x - bx) / 15, (y - 82) / 7) < 1, head = Math.hypot((x - bx - 15) / 6, (y - 77) / 5) < 1, leg = (y > 86 && [bx - 12, bx - 6, bx + 6, bx + 11].some((lx) => Math.abs(x - lx) < 2)); if (body || head || leg) P.px(x, y, mix(0x6a4a2a, 0x9a6a3a, (y - 72) / 20 + hash(x, y, 4) * 0.2)); }
-    P.px(bx + 19, 72, 0xe8d8a0); P.px(bx + 20, 71, 0xe8d8a0); P.px(bx + 12, 72, 0xe8d8a0); P.px(bx + 11, 71, 0xe8d8a0);
-    // kaffevagnen långt bort
-    P.rect(60, 84, 22, 10, 0x2a6a4a); P.rect(58, 80, 26, 4, 0xf0e8d0); P.px(62, 95, 0x1a1a1e); P.px(78, 95, 0x1a1a1e);
-  } else {
-    sky(0x9aa8b8, 0xd0d8e0);
-    // betonghus med balkonger
-    for (let i = 0, x = -6; x < FW; i++) {
-      const w = 70 + hash(i, 1, 5) * 30, h = 50 + hash(i, 2, 5) * 30, top = 92 - h;
-      for (let y = Math.round(top); y < 92; y++) for (let xx = Math.round(x); xx < x + w; xx++) {
-        const r = (y - top) % 10, c = (xx - x) % 14;
-        let col = mix(0x9a9a92, 0xb8b4a8, hash(i, 3, 5));
-        if (r > 2 && r < 7 && c > 3 && c < 11) col = kvall && hash(xx >> 2, y >> 2, i) > 0.55 ? 0xf8d070 : 0x4a5a6a;
-        if (r === 8) col = mul(col, 0.8);
-        P.px(xx, y, col);
-      }
-      x += w + 8;
-    }
-    // asfalt med p-rutor och en parkerad bil
-    for (let y = 92; y < FH; y++) for (let x = 0; x < FW; x++) P.px(x, y, mix(0x4a4a50, 0x5a5a62, hash(x >> 1, y >> 1, 7)));
-    for (let x = 20; x < FW; x += 52) for (let y = 96; y < 128; y++) P.px(x, y, 0xd8d8d0);
-    P.rect(130, 98, 34, 12, 0x3a7bd5); P.rect(136, 92, 22, 7, 0x3a7bd5); P.rect(138, 93, 18, 5, 0x9ac8e8); P.rect(132, 110, 6, 4, 0x1a1a1e); P.rect(156, 110, 6, 4, 0x1a1a1e);
-    // graffiti på en mur
-    P.rect(300, 76, 84, 18, 0x8a8a84);
-    [[0xd8302a, 304], [0xf0c030, 324], [0x3ab8a8, 344], [0xc65fa0, 362]].forEach(([c, x]) => { for (let k = 0; k < 14; k++) P.px(x + k, 82 + Math.round(Math.sin(k / 2) * 3), c); });
-  }
-  if (kvall) for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) P.px(x, y, 0x283868, 0.32);
-  return P.flush();
-}
+// ---- downtown (Finanstorget med tjuren) och förorten (skivhuset och parkeringen): js/jobs/truck-stad.js
+const paintStad = (P, plats, kvall) => paintTruckStad(P, plats, kvall);
 
 // ---- trucken runt luckan: markisen, stolparna, hyllan, väggen och disken med stationerna (samma överallt)
 let RAM = null;
