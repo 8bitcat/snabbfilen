@@ -1,7 +1,7 @@
 {
-  "version": "0.200.0",
+  "version": "0.200.1",
   "date": "2026-12-22",
-  "title": "Alla hjärtans dag, sportlov, djurutställning, barn och nya djur",
+  "title": "De glömda platserna omritade",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -334,8 +334,10 @@
     "js/scenes/gamlastan.js",
     "js/scenes/gym-art.js",
     "js/scenes/hamnen.js",
+    "js/scenes/hem-bad.js",
     "js/scenes/hem-gard.js",
     "js/scenes/hem-inne.js",
+    "js/scenes/hem-start.js",
     "js/scenes/hem-trapphus.js",
     "js/scenes/hopp-art.js",
     "js/scenes/hopp.js",
@@ -358,6 +360,7 @@
     "js/scenes/klader/garment.js",
     "js/scenes/klader/jul.js",
     "js/scenes/klader/paint.js",
+    "js/scenes/klubb-art.js",
     "js/scenes/klubb.js",
     "js/scenes/kok.js",
     "js/scenes/koket.js",

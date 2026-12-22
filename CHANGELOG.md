@@ -10,6 +10,15 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.200.1] – 2026-12-22 – De glömda platserna omritade
+- Kattcafé Kurr och biblioteket är omritade med samma detaljer som resten av stan.
+- Husvagnen, Lilla rummet, Förortsettan och alla hemmens badrum har fått nya tapeter, golv och kakel.
+- Stormarknaden och klädbutikens tre plan har nya golv, väggar och skuggor.
+- Möbeljätten, flygterminalen och Pixelhögskolan har blanka stengolv, nya väggar och markskuggor.
+- Neonklubben, rymdstationen i dockskåpet, spökhuset inne och Söderkyrkans golv är omritade.
+- Paus och Inställningar har fått samma ritade ram som dialogerna.
+- Önskemål: knappen «Lyft med 🥈 / 🥇» finns på alla önskemål i Kön, också andras, med märken som visar antal.
+
 ## [0.200.0] – 2026-12-22 – Alla hjärtans dag, sportlov, djurutställning, barn och nya djur
 - Alla hjärtans dag med djuren (10–16 februari): hjärtpynt i staden och i Pet mode, ett hjärtuppdrag varje dag och ett hjärtgosedjur i present.
 - Sportlovet i Skidbacken (15 februari–14 mars): en sportlovsutmaning i backen och en sportlovsmössa i present.
