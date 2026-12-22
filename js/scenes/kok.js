@@ -830,7 +830,7 @@ export function openKok(A, tab = 'laga') {
     const unknown = RECEPT.length - known.length;
     const niva = g.kockNiva, nasta = KOCK_NIVA_P[niva];
     const chips = PORTIONER.map((p) => `<button class="lm-chip ${p.n === N ? 'on' : ''}" data-port="${p.n}">${p.icon} ${p.name}${p.n > 1 ? ` ×${p.n}` : ''}</button>`).join('');
-    body = `${tabs}<div class="kok-port">${chips}</div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
+    body = `<div class="kok-top">${tabs}<div class="kok-port">${chips}</div></div><p class="kok-note">👩‍🍳 ${$t`<b>${KOCK_TITLAR[niva - 1]}</b> – ${g.kockPortioner | 0} lagade portioner`}${nasta ? ` (${$t`${KOCK_TITLAR[niva]} vid ${nasta}`})` : ''}. ${N > 1 ? $t`${portionOf(N).name}: råvarorna ×${N}, en portion äter du direkt och resten blir matlådor i kylen.` : $t('Storkok och megakok blir matlådor i kylen.')}${unknown ? ` ${$t`<b>${unknown}</b> recept till står i receptboken.`}` : ''}</p><div class="kok-list">${rows || `<p>${$t('Läs ett recept i receptboken först!')}</p>`}</div>`;
   } else {
     const rows = RECEPT.map((r, i) => {
       const kan = g.knowsRecipe(r.id), n = g.kockat?.[r.id] | 0;
@@ -841,7 +841,7 @@ export function openKok(A, tab = 'laga') {
           <small>${$t`${r.min} min vid spisen · +${r.fill} mätt`}${r.glad ? ` · +${r.glad} 😊` : ''}${r.energi ? ` · +${r.energi} ⚡` : ''}</small>
           ${kan ? `<div class="kok-kan">${$t('✓ Du kan den')}${n ? ` – ${n === 1 ? $t`lagad ${n} gång` : $t`lagad ${n} gånger`}` : ''}</div>` : `<button class="btn btn-small btn-gold" data-las="${r.id}">${$t`📖 Läs och lär dig (${RECEPT_LAS_MIN} min)`}</button>`}</div></div>`;
     }).join('');
-    body = `${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}</p><div class="kok-book">${rows}</div>`;
+    body = `<div class="kok-top">${tabs}<p class="kok-note">${$t`📖 <b>Pixelstadens kokbok</b> – läs ett recept så kan du laga det vid spisen. Lagar du samma rätt ${KOCK_STEG[0]} och ${KOCK_STEG[1]} gånger blir den godare (★★, ★★★).`}</p></div><div class="kok-book">${rows}</div>`;
   }
   const dlg = openModal(tab === 'laga' ? $t('🍳 Laga mat') : $t('📖 Receptboken'), body, [{ label: $t('Stäng'), cls: 'btn-go', onClick: closeModal }]);
   dlg.classList.add('dlg-kok');
