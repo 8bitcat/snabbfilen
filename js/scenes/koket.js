@@ -193,6 +193,49 @@ function skap(P, x0, x1, seed) {
   }
   for (let x = x0; x <= x1; x++) { P.px(x, 153, 0x24160a); P.px(x, 154, WOOD[1]); }
 }
+// skärbrädan (bok med ådring, tjocklek, hål att hänga den i), med eller utan kniven, och skuggan på bänken
+function paintBoard(P, knife) {
+  P.darken(BOARD.x1, BOARD.y0 + 2, 2, BOARD.y1 - BOARD.y0, 0.8); P.darken(BOARD.x0 + 2, BOARD.y1, BOARD.x1 - BOARD.x0 - 2, 2, 0.8);
+  for (let y = BOARD.y0; y < BOARD.y1; y++) for (let x = BOARD.x0; x < BOARD.x1; x++) {
+    const e = Math.min(x - BOARD.x0, BOARD.x1 - 1 - x, y - BOARD.y0, BOARD.y1 - 1 - y);
+    let c;
+    if (e === 0) c = BEECH[0];
+    else if (y >= BOARD.y1 - 3) c = BEECH[1];
+    else if (y === BOARD.y0 + 1 || x === BOARD.x0 + 1) c = BEECH[4];
+    else if (x === BOARD.x1 - 2) c = BEECH[2];
+    else c = BEECH[Math.max(0, Math.min(4, 3 + grain(y, x, 4, 13)))];
+    P.px(x, y, c);
+  }
+  for (const [dx, dy, c] of [[1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 1], [2, 1, 1], [3, 1, 2], [0, 2, 0], [1, 2, 1], [2, 2, 2], [3, 2, 3], [1, 3, 2], [2, 3, 3]]) P.px(BOARD.x0 + 4 + dx, BOARD.y0 + 13 + dy, c === 0 ? BEECH[0] : STONE[c - 1]);
+  if (!knife) return;
+  const KX = BOARD.x1 - 13;
+  P.darken(KX + 3, BOARD.y0 + 6, 1, 28, 0.84);
+  for (let y = BOARD.y0 + 4; y < BOARD.y0 + 26; y++) { const tip = y < BOARD.y0 + 7; P.px(KX, y, tip ? STEEL[3] : STEEL[4]); P.px(KX + 1, y, STEEL[3]); if (!tip || y === BOARD.y0 + 6) P.px(KX + 2, y, STEEL[1]); }
+  P.hl(KX - 1, BOARD.y0 + 26, 5, STEEL[2]);
+  P.rect(KX - 1, BOARD.y0 + 27, 5, 7, 0x2a2a32); P.vl(KX - 1, BOARD.y0 + 27, 7, 0x4a4a56); P.vl(KX + 3, BOARD.y0 + 27, 7, 0x1a1a20);
+  for (const y of [BOARD.y0 + 29, BOARD.y0 + 32]) P.px(KX + 1, y, STEEL[3]);
+}
+let BOARDC = null;
+const boardClean = () => BOARDC || (BOARDC = (() => { const P = new Pix(BOARD.x1 - BOARD.x0, BOARD.y1 - BOARD.y0, BOARD.x0, BOARD.y0); paintBoard(P, false); return P.flush(); })());
+// receptkortet: papper med lätt struktur, ljus kant uppe/vänster, ett vikt hörn, röd linje under rubriken,
+// linjer för stegen och en röd nål – med skugga på kaklet. (Texten skrivs varje bild i drawCard.)
+function paintCard(P) {
+  const { x0, x1, y0, y1 } = CARD;
+  for (let y = y0 + 2; y <= y1 + 1; y++) for (let x = x0 + 2; x <= x1 + 1; x++) if (x >= x1 || y >= y1) P.darken(x, y, 1, 1, 0.8);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const ex = x1 - 1 - x, ey = y1 - 1 - y;
+    if (ex + ey < 5) { if (ex + ey === 4) P.darken(x, y, 1, 1, 0.8); continue; }                  // hörnet som är vikt
+    if (ex <= 5 && ey <= 5) { P.px(x, y, ex + ey === 5 ? 0xc4b494 : ex + ey < 7 ? 0xe2d4b6 : 0xd8c9a8); continue; }   // fliken
+    const h = hash(x, y, 21);
+    P.px(x, y, y === y0 || x === x0 ? 0xfffcf4 : ex === 0 || ey === 0 ? 0xd8ccb0 : h > 0.95 ? 0xf0e6d0 : h < 0.02 ? 0xfffaf0 : 0xfaf4e4);
+  }
+  P.hl(x0 + 3, y0 + 19, x1 - x0 - 7, 0xe0a0a0);
+  for (let k = 0; k < 8; k++) { const y = y0 + 28 + k * 8; if (y < y1 - 1) for (let x = x0 + 3; x < x1 - 4; x++) if (x1 - 1 - x + y1 - 1 - y > 6) P.px(x, y, 0xdcd8e6); }
+  const px = (x0 + x1) >> 1, RED = [0x5a0e14, 0x9a1a24, 0xd83a3a, 0xff7a6a, 0xffc0b0];
+  P.darken(px, y0 + 1, 4, 3, 0.8);
+  ['.33.', '3442', '2332', '.11.'].forEach((r, j) => [...r].forEach((ch, i) => ch !== '.' && P.px(px - 2 + i, y0 - 2 + j, RED[+ch])));
+  P.px(px - 1, y0 - 1, 0xfff0e8);
+}
 // små siffror till ugnens display (3×5)
 const DIG = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 0: ['111', '101', '101', '101', '111'] };
 function paintBg() {
@@ -202,6 +245,7 @@ function paintBg() {
     const row = Math.floor(y / 6), off = row & 1 ? 6 : 0, fx = (x + off) % 12, fy = y % 6;
     P.px(x, y, fy === 5 || fx === 11 ? TILE[0] : fy === 0 || fx === 0 ? TILE[3] : fy === 4 || fx === 10 ? TILE[1] : TILE[2]);
   }
+  paintCard(P);
   // grytlisten (stålrör med fästen och S-krokar) + skuggan på kaklet
   P.darken(125, 22, 168, 1, 0.84);
   P.hl(124, 20, 168, STEEL[4]); P.hl(124, 21, 168, STEEL[2]);
@@ -340,32 +384,20 @@ function paintBg() {
   P.darken(294, 98, 1, 2, 0.8); P.rect(291, 96, 3, 4, STEEL[2]); P.vl(291, 96, 4, STEEL[4]); P.vl(293, 96, 4, STEEL[1]); P.hl(291, 96, 3, STEEL[3]);   // spaken på foten
   P.hl(284, 100, 10, STEEL[4]); P.hl(283, 101, 12, STEEL[3]); P.hl(283, 102, 12, STEEL[2]); P.hl(284, 103, 10, STEEL[1]);
 
-  // skärbrädan (bok med ådring, tjocklek, hål att hänga den i) och kniven, med skugga på bänken
-  P.darken(BOARD.x1, BOARD.y0 + 2, 2, BOARD.y1 - BOARD.y0, 0.8); P.darken(BOARD.x0 + 2, BOARD.y1, BOARD.x1 - BOARD.x0 - 2, 2, 0.8);
-  for (let y = BOARD.y0; y < BOARD.y1; y++) for (let x = BOARD.x0; x < BOARD.x1; x++) {
-    const e = Math.min(x - BOARD.x0, BOARD.x1 - 1 - x, y - BOARD.y0, BOARD.y1 - 1 - y);
-    let c;
-    if (e === 0) c = BEECH[0];
-    else if (y >= BOARD.y1 - 3) c = BEECH[1];
-    else if (y === BOARD.y0 + 1 || x === BOARD.x0 + 1) c = BEECH[4];
-    else if (x === BOARD.x1 - 2) c = BEECH[2];
-    else c = BEECH[Math.max(0, Math.min(4, 3 + grain(y, x, 4, 13)))];
-    P.px(x, y, c);
-  }
-  for (const [dx, dy, c] of [[1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 1], [2, 1, 1], [3, 1, 2], [0, 2, 0], [1, 2, 1], [2, 2, 2], [3, 2, 3], [1, 3, 2], [2, 3, 3]]) P.px(BOARD.x0 + 4 + dx, BOARD.y0 + 13 + dy, c === 0 ? BEECH[0] : STONE[c - 1]);
-  const KX = BOARD.x1 - 13;
-  P.darken(KX + 3, BOARD.y0 + 6, 1, 28, 0.84);
-  for (let y = BOARD.y0 + 4; y < BOARD.y0 + 26; y++) { const tip = y < BOARD.y0 + 7; P.px(KX, y, tip ? STEEL[3] : STEEL[4]); P.px(KX + 1, y, STEEL[3]); if (!tip || y === BOARD.y0 + 6) P.px(KX + 2, y, STEEL[1]); }
-  P.hl(KX - 1, BOARD.y0 + 26, 5, STEEL[2]);
-  P.rect(KX - 1, BOARD.y0 + 27, 5, 7, 0x2a2a32); P.vl(KX - 1, BOARD.y0 + 27, 7, 0x4a4a56); P.vl(KX + 3, BOARD.y0 + 27, 7, 0x1a1a20);
-  for (const y of [BOARD.y0 + 29, BOARD.y0 + 32]) P.px(KX + 1, y, STEEL[3]);
+  paintBoard(P, true);
   // markskuggorna under bunken och tallriken (de ritas varje bild ovanpå)
   shadeEll(P, BOWL.x + 2, BOWL.y + 5, 15, 3, 0.8);
   shadeEll(P, PLATE.x + 2, PLATE.y + 2, 21, 9, 0.8);
-  // mixerns fot: svart plast med ljus kant, röd knapp och skugga
+  // mixerns fot: svart plast med kromrand, vred, röd knapp och en lampa (lyser när den mixar), skugga på bänken
   P.darken(MIXER.x - 7, MIXER.y + 1, 17, 2, 0.8); P.darken(MIXER.x + 8, MIXER.y - 6, 2, 7, 0.8);
-  P.rect(MIXER.x - 8, MIXER.y - 8, 16, 9, 0x2a2a32); P.hl(MIXER.x - 8, MIXER.y - 8, 16, 0x6a6a78); P.vl(MIXER.x - 8, MIXER.y - 7, 8, 0x4a4a56); P.vl(MIXER.x + 7, MIXER.y - 7, 8, 0x1a1a20); P.hl(MIXER.x - 7, MIXER.y, 15, 0x1a1a20);
-  P.rect(MIXER.x - 2, MIXER.y - 5, 4, 3, 0xd84a3a); P.px(MIXER.x - 2, MIXER.y - 5, 0xff9a8a); P.hl(MIXER.x - 2, MIXER.y - 3, 4, 0x8a2a20);
+  for (let y = MIXER.y - 8; y < MIXER.y; y++) for (let x = MIXER.x - 8; x < MIXER.x + 8; x++) {
+    const top = y === MIXER.y - 8;
+    if (top && (x === MIXER.x - 8 || x === MIXER.x + 7)) continue;
+    P.px(x, y, top ? 0x6a6a78 : y === MIXER.y - 6 ? (x < MIXER.x - 4 ? STEEL[4] : STEEL[3]) : y === MIXER.y - 1 ? 0x1a1a20 : x === MIXER.x - 8 ? 0x4a4a56 : x === MIXER.x + 7 ? 0x1a1a20 : y === MIXER.y - 7 ? 0x3a3a46 : 0x2a2a32);
+  }
+  for (const [dx, dy, c] of [[-5, -5, 3], [-4, -5, 2], [-5, -4, 2], [-4, -4, 1], [-6, -4, 4], [-5, -3, 1]]) P.px(MIXER.x + dx, MIXER.y + dy, STEEL[c]);
+  P.rect(MIXER.x - 1, MIXER.y - 4, 3, 2, 0xd84a3a); P.px(MIXER.x - 1, MIXER.y - 4, 0xff9a8a); P.hl(MIXER.x - 1, MIXER.y - 2, 3, 0x8a2a20);
+  P.rect(MIXER.x + 4, MIXER.y - 4, 2, 1, 0x1a3a22);
   // salt- och pepparkvarnen mellan spisen och diskhon
   shadeEll(P, 258.5, 109, 4.5, 1.4, 0.8);
   for (const [x0, pal] of [[253, [0xfffaf0, 0xe4ddcf, 0xb0a898]], [257, [0xb27a40, 0x7a4c26, 0x4a2c14]]]) {
@@ -383,93 +415,742 @@ function paintBg() {
   return P.flush();
 }
 
-// ================= kärlen =================
-const ENAMEL = { gryta1: [0x6a0e14, 0xa81c24, 0xd83a3a, 0xf06a5a, 0xffa898], gryta2: [0x1a2e6a, 0x2a4aa8, 0x3a6ad8, 0x6a9af0, 0xb0ccff] };
-const VSIZE = { gryta: { rx: 13, ry: 4.5, h: 15 }, panna: { rx: 15, ry: 5.5, h: 5 }, form: { rx: 15, ry: 5, h: 6 }, skal: { rx: 14, ry: 5, h: 10 }, mixer: { rx: 6, ry: 2.5, h: 26 }, tallrik: { rx: 20, ry: 8.5, h: 2 } };
+// ================= kärlen och maten =================
+// (Carl 2026-12-22: «rita om allt i köket» – kärlen är riktiga föremål i 3/4-vy med ljuset uppifrån vänster:
+// emaljgrytor med stålkant och öron, en svart stekpanna med träskaft och en i koppar, en ugnsform i keramik,
+// en stålbunke, en mixerkanna i glas och en tallrik med blå rand. Kroppen målas en gång och cachas. Maten
+// läggs i öppningen mellan kroppen och den främre kanten: vatten som kokar, sås, smet och bitar som byter
+// färg när de steks – i råvarans egna toner (ravaraPal), cachat per tillstånd så att varje bild är billig.)
+const SO = 0x2a1f3a;
+const selC = (c, f = 0.42) => mix(mul(c, f), SO, 0.3);              // sel-out: grannfärgen, mörk och lila-dragen
+const MEMO = new Map();
+const memo = (k, fn) => { let v = MEMO.get(k); if (v === undefined) { v = fn(); MEMO.set(k, v); } return v; };
+// en liten bild med ankarpunkt (ax, ay): fn ritar i koordinater relativt ankaret
+function spr(w, h, ax, ay, fn) { const P = new Pix(w, h, -ax, -ay); fn(P); const cv = P.flush(); cv.ax = ax; cv.ay = ay; return cv; }
+const put = (c, cv, x, y) => c.drawImage(cv, Math.round(x) - cv.ax, Math.round(y) - cv.ay);
+const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// konturen: varje tom pixel bredvid något ritat får grannens mörka ton (keep(x, y) kan välja bort pixlar)
+function contour(P, keep, f = 0.42) {
+  const { w, h, d } = P, A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 127, add = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (A(x, y)) continue;
+    for (const [dx, dy] of NB4) if (A(x + dx, y + dy)) {
+      if (!keep || keep(x + P.ox, y + P.oy)) { const i = ((y + dy) * w + x + dx) * 4; add.push((y * w + x) * 4, (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); }
+      break;
+    }
+  }
+  for (let k = 0; k < add.length; k += 2) { const o = selC(add[k + 1], f), j = add[k]; d[j] = (o >> 16) & 255; d[j + 1] = (o >> 8) & 255; d[j + 2] = o & 255; d[j + 3] = 255; }
+}
+const ENAMEL = { gryta1: [0x5a0c16, 0x9a1a24, 0xcc3236, 0xee6454, 0xffac94], gryta2: [0x14245a, 0x22429c, 0x3262ca, 0x5c92ec, 0xaacdff] };
+const CREAM = [0xa09682, 0xc8bea8, 0xe2dac8, 0xf3eee0, 0xfffaf0];
+const IRON = [0x141418, 0x22222a, 0x32323c, 0x4a4a58, 0x6e6e7e];
+const COPPER = [0x5a2810, 0x8e481e, 0xc06c2c, 0xe49850, 0xffd29c];
+const BLUE = [0x1a3a7a, 0x2a5aa8, 0x3a7ad0, 0x6aa0e8, 0xa8c8ff];
+const PLATEW = [0x9c98aa, 0xc8c8d6, 0xe4e4ee, 0xf4f4f8, 0xfffcf6];
+const WATER = [0x1c4886, 0x2a66b2, 0x4686d2, 0x76b0ec, 0xc6e4ff];
+const CLOUDY = WATER.map((c) => mix(c, 0xdfe6e8, 0.24));            // vatten med stärkelse i (pasta, ris, potatis)
+const GOLD = [0x8a4a08, 0xc87a10, 0xf0b020, 0xffd848, 0xfff2b0];
+const VSIZE = { gryta: { rx: 13, ry: 4.5, h: 15 }, panna: { rx: 15, ry: 5.5, h: 5 }, form: { rx: 15, ry: 5, h: 6 }, skal: { rx: 14, ry: 5, h: 10 }, mixer: { rx: 7, ry: 2.5, h: 26 }, tallrik: { rx: 20, ry: 8.5, h: 2 } };
 const r1 = (c, x, y, w, h, col) => { c.fillStyle = typeof col === 'number' ? css(col) : col; c.fillRect(Math.round(x), Math.round(y), w, h); };
-const tone = (pal, v, x, y) => { const t = Math.max(0, Math.min(0.999, v)) * (pal.length - 1), i = Math.floor(t); return pal[Math.min(pal.length - 1, i + (t - i > bayer(x, y) ? 1 : 0))]; };
-// rita kärlet v (med innehåll) med öppningens mitt i (cx, cy)
-function drawVessel(c, v, cx, cy, t, opts = {}) {
-  const kind = KIND[v.id], S = VSIZE[kind];
-  cx = Math.round(cx); cy = Math.round(cy);
-  if (kind === 'gryta') {
-    const pal = ENAMEL[v.id];
-    for (let y = 0; y <= S.h; y++) for (let x = -S.rx; x <= S.rx; x++) { const k = y / S.h; const w = S.rx - (y > S.h - 3 ? (y - S.h + 3) : 0); if (Math.abs(x) > w) continue; r1(c, cx + x, cy + y, 1, 1, tone(pal, 0.66 - x / S.rx * 0.3 - k * 0.2, cx + x, cy + y)); }
-    for (const s of [-1, 1]) { r1(c, cx + s * (S.rx + 1) - (s < 0 ? 3 : 0), cy + 3, 4, 2, 0x2a2a32); r1(c, cx + s * (S.rx + 1) - (s < 0 ? 3 : 0), cy + 3, 4, 1, 0x5a5a66); }
-    opening(c, v, cx, cy, S.rx, S.ry, pal, t);
-  } else if (kind === 'panna') {
-    const steel = v.id === 'panna1' ? [0x141418, 0x24242a, 0x34343c, 0x4a4a56, 0x6a6a78] : [0x6a3a1a, 0x9a5a2a, 0xc87a3a, 0xe8a060, 0xffd0a0];
-    for (let y = 0; y <= S.h; y++) for (let x = -S.rx; x <= S.rx; x++) { const nx = x / S.rx, ny = Math.sqrt(Math.max(0, 1 - nx * nx)); if (y > S.ry * ny + 2) continue; r1(c, cx + x, cy + y, 1, 1, tone(steel, 0.5 - nx * 0.3, cx + x, cy + y)); }
-    r1(c, cx + S.rx, cy - 1, 12, 3, steel[1]); r1(c, cx + S.rx, cy - 1, 12, 1, steel[3]); r1(c, cx + S.rx + 8, cy - 1, 5, 3, 0x2a1e18);   // skaftet
-    opening(c, v, cx, cy, S.rx, S.ry, steel, t);
-  } else if (kind === 'form') {
-    const cer = [0x9aa0b0, 0xc8ccd8, 0xe8eaf0, 0xf6f6fa, 0xffffff];
-    for (let y = 0; y <= S.h; y++) for (let x = -S.rx; x <= S.rx; x++) { const nx = x / S.rx; if (Math.abs(nx) > 1 - y / (S.h * 6)) continue; r1(c, cx + x, cy + y, 1, 1, y === 2 ? 0x3a6ab8 : tone(cer, 0.6 - nx * 0.25, cx + x, cy + y)); }
-    opening(c, v, cx, cy, S.rx, S.ry, cer, t);
-  } else if (kind === 'skal') {
-    const st = [0x8a909a, 0xb0b6c0, 0xd0d6de, 0xe8ecf2, 0xffffff];
-    for (let y = 0; y <= S.h; y++) for (let x = -S.rx; x <= S.rx; x++) { const nx = x / S.rx, w = Math.sqrt(Math.max(0, 1 - (y / (S.h + 2)) ** 2)); if (Math.abs(nx) > w) continue; r1(c, cx + x, cy + y, 1, 1, tone(st, 0.65 - nx * 0.3 - y / 30, cx + x, cy + y)); }
-    opening(c, v, cx, cy, S.rx, S.ry, st, t);
-  } else if (kind === 'mixer') {
-    // glaskannan: innehållet fyller nerifrån, snurrar när den mixar
-    const top = cy, bot = cy + S.h, fillH = Math.min(S.h - 4, v.items.length * 5);
-    for (let y = top; y < bot; y++) for (let x = -S.rx; x <= S.rx; x++) {
-      const inside = Math.abs(x) < S.rx;
-      const lvl = bot - y <= fillH;
-      let col = inside ? (lvl ? mixColor(v, x, y, t) : 0xdceef6) : 0x9ab8c8;
-      r1(c, cx + x, y, 1, 1, col);
-    }
-    r1(c, cx - S.rx, top - 2, S.rx * 2 + 1, 2, 0x2a2a32);   // locket
-    r1(c, cx - S.rx + 1, top + 2, 1, S.h - 4, 'rgba(255,255,255,.55)');
-  } else if (kind === 'tallrik') {
-    if (v.dish) { c.drawImage(dishFood(v.dish), cx - (DW >> 1), cy - DH + 9); return; }   // den färdiga rätten (med egen tallrik)
-    for (let y = -S.ry; y <= S.ry; y++) for (let x = -S.rx; x <= S.rx; x++) { const d = (x / S.rx) ** 2 + (y / S.ry) ** 2; if (d > 1) continue; r1(c, cx + x, cy + y, 1, 1, d > 0.9 ? (y > 0 ? 0xa8acbc : 0xe4e6ee) : d > 0.62 ? 0x6a8ac8 : d > 0.55 ? 0xf8f8fc : 0xeef0f6); }
-    drawItems(c, v, cx, cy, S.rx * 0.6, S.ry * 0.55, t, 1);
-  }
-  // mätaren över kärlet medan det lagas: grön stapel, ✓ när allt är klart
-  if (opts.bar && v.items.length && !RAW.has(kind)) {
-    const p = progressOf(v), w = 22, x = cx - 11, y = cy - (kind === 'gryta' ? 10 : 9) - (kind === 'mixer' ? 4 : 0);
-    if (p >= 1) { r1(c, x + 7, y - 1, 9, 7, 0x1a6a2a); ctxText(c, SMALL, $t('KLAR'), x + 3, y, '#ffffff'); }
-    else if (v.heat > 0) { r1(c, x - 1, y - 1, w + 2, 5, 0x1a1a20); r1(c, x, y, Math.round(w * p), 3, p > 0.7 ? 0x6fe08a : 0xf0c040); }
-  }
+// en ton ur rampen: platta band, dither bara i en smal övergång mellan två toner (annars blir ytan brusig)
+const tone = (pal, v, x, y) => { const t = Math.max(0, Math.min(0.999, v)) * (pal.length - 1), i = Math.floor(t), f = (t - i - 0.3) / 0.4; return pal[Math.min(pal.length - 1, i + (f > bayer(x, y) ? 1 : 0))]; };
+const rimLit = (x, y, rx, ry) => 0.56 - (x / rx) * 0.24 - (y / ry) * 0.3;
+function avgRamp(rs) {
+  return [0, 1, 2, 3, 4].map((i) => { let r = 0, g = 0, b = 0; for (const p of rs) { r += (p[i] >> 16) & 255; g += (p[i] >> 8) & 255; b += p[i] & 255; } const n = rs.length; return (((r / n) | 0) << 16) | (((g / n) | 0) << 8) | ((b / n) | 0); });
 }
-// öppningen: kanten, vatten (blått, bubblor när det kokar) och det som ligger i
-function opening(c, v, cx, cy, rx, ry, pal, t) {
-  for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) for (let x = -rx; x <= rx; x++) {
-    const d = (x / rx) ** 2 + (y / ry) ** 2;
-    if (d > 1) continue;
-    let col;
-    if (d > 0.7) col = y < 0 ? pal[4] : pal[3];
-    else if (v.water) col = tone([0x2a5aa8, 0x3a7ac8, 0x5a9ae0, 0x8ac0f0, 0xc8e4ff], 0.55 - x / rx * 0.2 + (v.heat >= 1 ? Math.sin(t * 9 + x * 0.8 + y) * 0.12 : 0), cx + x, cy + y);
-    else col = mul(pal[1], 0.6);
-    r1(c, cx + x, cy + y, 1, 1, col);
-  }
-  drawItems(c, v, cx, cy, rx * 0.68, ry * 0.6, t, v.n || 1);
-  if (v.water && v.heat >= 1) for (let k = 0; k < 5; k++) { const a = hash(k, Math.floor(t * 6), 3) * 6.28, r = hash(k, 9, Math.floor(t * 6)); r1(c, cx + Math.cos(a) * rx * 0.6 * r, cy + Math.sin(a) * ry * 0.6 * r, 1, 1, 0xffffff); }
-}
-// bitarna: varje råvara som små klumpar i sina färger (fler vid storkok), brynta när de är klara
-function drawItems(c, v, cx, cy, rx, ry, t, n = 1) {
-  const many = Math.min(3, 1 + (n >= 5 ? 1 : 0) + (n >= 10 ? 1 : 0));
-  v.items.forEach((it, i) => {
-    const pal = ravaraPal(it.ing), cooked = it.prog >= 1 && !RAW.has(KIND[v.id]);
-    const cnt = (it.ing === 'pasta' || it.ing === 'ris' ? 9 : 5) * many;
-    for (let k = 0; k < cnt; k++) {
-      const a = hash(k, i, 41) * 6.28 + (v.stirSpin || 0), r = Math.sqrt(hash(k, i, 42));
-      const x = Math.round(cx + Math.cos(a) * rx * r), y = Math.round(cy + Math.sin(a) * ry * r);
-      const col = cooked ? pal[1 + (k & 1)] : pal[2 + (k & 1)];
-      if (it.ing === 'pasta') { r1(c, x - 1, y, 3, 1, col); r1(c, x, y + 1, 2, 1, pal[1]); continue; }
-      if (it.ing === 'ris') { r1(c, x, y, 1, 1, col); continue; }
-      if (it.ing === 'agg' && !it.prog && KIND[v.id] !== 'panna') { r1(c, x, y, 2, 1, 0xf4cc40); continue; }
-      r1(c, x, y, 2, 2, col); r1(c, x, y, 1, 1, pal[4]);
-    }
+
+// ---- kropparna (body ritas före maten, front = kanten framtill, efter maten) ----
+// grytan: emalj i fem toner med glans till vänster, stålkant, vit emalj inuti, öron i stål
+function potArt(id) {
+  return memo('pot' + id, () => {
+    const pal = ENAMEL[id], rx = 13, ry = 4.5, h = 14;
+    const inTop = (x, y) => (x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2 <= 1, inIn = (x, y) => (x / (rx - 1.2)) ** 2 + (y / (ry - 1.1)) ** 2 <= 1;
+    const EAR = ['3321', '2..0', '1100'];
+    const paint = (P, front) => {
+      for (let y = -6; y <= 20; y++) for (let x = -rx; x <= rx; x++) {
+        const e = Math.sqrt(Math.max(0, 1 - (x / (rx + 0.5)) ** 2)), bot = h + Math.round(ry * 0.8 * e);
+        if (inTop(x, y)) {
+          if (!inIn(x, y)) { if (!front || y > 0) P.px(x, y, tone(STEEL, rimLit(x, y, rx, ry) + (y > 0 ? 0.12 : 0.1), x, y)); }
+          else if (!front) P.px(x, y, tone(CREAM, 0.84 - (y + ry) / (2 * ry) * 0.62 + x / rx * 0.16, x, y));
+        } else if (!front && y > 0 && y <= bot) {
+          const nx = x / rx;
+          let v = 0.62 - nx * 0.34 - y / h * 0.08;
+          if (nx > -0.66 && nx < -0.44) v += 0.32;                  // glansen
+          else if (nx > 0.52 && nx < 0.64) v += 0.1;                // reflex från höger
+          if (y <= Math.ceil(ry * e) + 1) v -= 0.2;                 // kantens skugga på emaljen
+          if (y >= bot - 1) v -= 0.24;
+          P.px(x, y, tone(pal, v, x, y));
+        }
+      }
+      if (front) return;
+      EAR.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; P.px(rx + 1 + i, 2 + j, STEEL[+ch]); P.px(-rx - 1 - i, 2 + j, STEEL[Math.min(4, +ch + 1)]); }));
+      contour(P);
+    };
+    return { body: spr(40, 30, 20, 7, (P) => paint(P, false)), front: spr(40, 30, 20, 7, (P) => paint(P, true)) };
   });
 }
-function mixColor(v, x, y, t) {
-  if (!v.items.length) return 0xdceef6;
-  const i = Math.abs(Math.floor((y + (v.mixed ? 0 : Math.sin(t * 20 + x) * (v.mixT > 0 ? 3 : 0)))) % v.items.length);
-  const pal = ravaraPal(v.mixed ? v.items[0].ing : v.items[i].ing);
-  return v.mixed ? mix(0xe07ab8, pal[2], 0.3) : pal[2];
+// grytan som hänger på listen: en tunn bygel från kroken till öronen
+const bailArt = () => memo('bail', () => spr(36, 14, 18, 8, (P) => { P.line(0, -7, -15, 2, STEEL[3]); P.line(0, -7, 15, 2, STEEL[1]); P.px(0, -7, STEEL[4]); }));
+// stekpannorna: svart stål med träskaft, koppar med mässingsskaft; låg kant, botten inuti
+function panArt(id) {
+  return memo('pan' + id, () => {
+    const cu = id === 'panna2', ext = cu ? COPPER : IRON, inn = cu ? STEEL : [0x18181e, 0x24242c, 0x30303a, 0x444452, 0x62626f];
+    const rx = 15, ry = 5.5;
+    const inTop = (x, y) => (x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2 <= 1, inIn = (x, y) => (x / (rx - 1)) ** 2 + (y / (ry - 0.9)) ** 2 <= 1;
+    const paint = (P, front) => {
+      for (let y = -6; y <= 10; y++) for (let x = -rx; x <= rx; x++) {
+        const e = Math.sqrt(Math.max(0, 1 - (x / (rx + 0.5)) ** 2)), eb = Math.sqrt(Math.max(0, 1 - (x / (rx - 1.5)) ** 2));
+        const bot = Math.abs(x) < rx - 1.5 ? 3 + Math.round(4.6 * eb) : Math.round(ry * e) + 1;
+        if (inTop(x, y)) {
+          if (!inIn(x, y)) { if (!front || y > 0) P.px(x, y, tone(ext, rimLit(x, y, rx, ry) + 0.2, x, y)); }
+          else if (!front) {
+            const fl = (x / (rx - 3)) ** 2 + ((y - 2) / (ry - 1.8)) ** 2 <= 1;
+            const v = fl ? (cu ? 0.5 : 0.34) - x / rx * 0.08 - y / ry * 0.06 + (!cu && hash(x, y, 3) > 0.93 ? 0.1 : 0) : 0.62 + x / rx * 0.24 - y / ry * 0.1;
+            P.px(x, y, tone(inn, v, x, y));
+          }
+        } else if (!front && y > 0 && y <= bot) {
+          const nx = x / rx;
+          let v = 0.52 - nx * 0.3;
+          if (nx > -0.68 && nx < -0.46) v += 0.3;
+          if (y >= bot) v -= 0.22;
+          P.px(x, y, tone(ext, v, x, y));
+        }
+      }
+      if (front) return;
+      // skaftet: stiger lite åt höger, med ett hål att hänga i längst ut
+      for (let k = 0; k <= 14; k++) {
+        const x = rx - 1 + k, y0 = -1 - Math.floor(k / 6), wood = !cu && k > 5;
+        const col = wood ? [WOOD[5], WOOD[3], WOOD[1]] : cu ? [BRASS[3], BRASS[2], BRASS[1]] : k === 5 ? [STEEL[2], STEEL[1], STEEL[0]] : [STEEL[4], STEEL[2], STEEL[0]];
+        for (let j = 0; j < 3; j++) { if ((k === 12 && j === 1) || (k === 14 && j !== 1)) continue; P.px(x, y0 + j, col[j]); }
+      }
+      P.px(rx, -1, cu ? BRASS[3] : STEEL[4]); P.px(rx + 2, -1, cu ? BRASS[3] : STEEL[4]);   // nitarna
+      contour(P);
+    };
+    return { body: spr(50, 20, 18, 8, (P) => paint(P, false)), front: spr(50, 20, 18, 8, (P) => paint(P, true)) };
+  });
 }
+// ugnsformen: rektangulär keramikform med rundade hörn, blå rand och små grepp på kortsidorna
+const inRR = (x, y, hw, hh, r) => { const dx = Math.max(0, Math.abs(x) - (hw - r)), dy = Math.max(0, Math.abs(y) - (hh - r)); return dx * dx + dy * dy <= r * r + 0.4; };
+function formArt() {
+  return memo('form', () => {
+    const topY = {}; for (let x = -16; x <= 16; x++) { topY[x] = -99; for (let y = -6; y <= 6; y++) if (inRR(x, y, 15, 5, 3)) topY[x] = y; }
+    const paint = (P, front) => {
+      for (let y = -6; y <= 12; y++) for (let x = -16; x <= 16; x++) {
+        if (inRR(x, y, 15, 5, 3)) {
+          if (!inRR(x, y, 13.6, 3.8, 2.2)) { if (!front || y > 0) P.px(x, y, tone(CREAM, rimLit(x, y, 15, 5) + 0.24, x, y)); }
+          else if (!front) { const fl = inRR(x, y - 2, 12.6, 3.2, 1.8); P.px(x, y, tone(CREAM, fl ? 0.4 - x / 15 * 0.08 : 0.6 + x / 15 * 0.14, x, y)); }
+        } else if (!front && y > 0 && topY[x] > -99) {
+          const k = y - topY[x];
+          if (k < 1 || k > 5 || Math.abs(x) > 15 - Math.floor((k - 1) / 2)) continue;
+          const v = 0.62 - x / 15 * 0.26 - k * 0.04 - (k === 1 ? 0.12 : 0) - (k === 5 ? 0.25 : 0);
+          P.px(x, y, tone(k === 3 || k === 4 ? BLUE : CREAM, v, x, y));
+        }
+      }
+      if (front) return;
+      for (const s of [-1, 1]) for (let j = -1; j <= 1; j++) for (let i = 0; i < 2; i++) P.px(s * (16 + i), j, tone(CREAM, 0.74 - j * 0.2 - (s > 0 ? 0.16 : 0), i, j));
+      contour(P);
+    };
+    return { body: spr(40, 22, 20, 8, (P) => paint(P, false)), front: spr(40, 22, 20, 8, (P) => paint(P, true)) };
+  });
+}
+// bunken: halvklot i blankt stål med ränder av reflexer och en rullad kant
+function bowlArt() {
+  return memo('skal', () => {
+    const inTop = (x, y) => (x / 14.5) ** 2 + (y / 5.5) ** 2 <= 1, inIn = (x, y) => (x / 12.8) ** 2 + (y / 4) ** 2 <= 1;
+    const paint = (P, front) => {
+      for (let y = -6; y <= 13; y++) for (let x = -15; x <= 15; x++) {
+        if (inTop(x, y)) {
+          if (!inIn(x, y)) { if (!front || y > 0) P.px(x, y, tone(STEEL, rimLit(x, y, 14, 5) + 0.3, x, y)); }
+          else if (!front) {
+            const nx = x / 12.8, ny = y / 4;
+            let v = 0.3 + nx * 0.2 - ny * 0.08;
+            if (nx > 0.32 && nx < 0.5) v += 0.22;
+            P.px(x, y, tone(STEEL, v, x, y));
+          }
+        } else if (!front && y > 0 && (x / 14.5) ** 2 + (y / 11.5) ** 2 <= 1) {
+          const nx = x / 14;
+          let v = 0.64 - nx * 0.3 - y / 11 * 0.16;
+          if (nx > -0.7 && nx < -0.46) v += 0.3; else if (nx > 0.6) v += 0.08;
+          P.px(x, y, tone(STEEL, v, x, y));
+        } else if (!front && y === 12 && Math.abs(x) <= 5) P.px(x, y, x < -2 ? STEEL[2] : STEEL[1]);
+      }
+      if (!front) contour(P);
+    };
+    return { body: spr(36, 24, 18, 8, (P) => paint(P, false)), front: spr(36, 24, 18, 8, (P) => paint(P, true)) };
+  });
+}
+// tallriken: vit med blå rand, en grund mitt med skugga uppe till vänster, kanten syns framtill
+function plateArt() {
+  return memo('tallrik', () => ({ body: spr(48, 24, 24, 11, (P) => {
+    for (let y = -10; y <= 12; y++) for (let x = -21; x <= 21; x++) {
+      if ((x / 20.5) ** 2 + (y / 9) ** 2 <= 1) {
+        const wl = (x / 13) ** 2 + (y / 5.4) ** 2;
+        let v, pal = PLATEW;
+        if (wl <= 1) {
+          v = 0.54;
+          if (((x + 1.3) / 13) ** 2 + ((y + 1.1) / 5.4) ** 2 > 1) v -= 0.24;
+          else if (((x - 1.2) / 13) ** 2 + ((y - 1) / 5.4) ** 2 > 1) v += 0.22;
+        } else {
+          const b = (x / 17) ** 2 + (y / 7.2) ** 2;
+          v = 0.72 - (x / 20) * 0.16 - (y / 9) * 0.26;
+          if (b <= 1 && b >= 0.84) { P.px(x, y, v > 0.72 ? BLUE[3] : v > 0.6 ? BLUE[2] : BLUE[1]); continue; }   // den blå randen
+        }
+        P.px(x, y, tone(pal, v, x, y));
+      } else if (y > 0 && Math.abs(x) <= 20 && y <= Math.floor(9 * Math.sqrt(Math.max(0, 1 - (x / 20.5) ** 2))) + 1) P.px(x, y, PLATEW[1]);
+    }
+    contour(P);
+  }), front: null }));
+}
+// mixerkannan: glas som man ser igenom (glest dither), lock, handtag och mätstreck
+const jw = (y) => Math.round(7 - y * 1.5 / 25);
+function jugArt() {
+  return memo('jug', () => spr(26, 36, 11, 7, (P) => {
+    for (let y = 0; y <= 25; y++) {
+      const w = jw(y);
+      for (let x = -w; x <= w; x++) {
+        if (y >= 23) { P.px(x, y, x === -w ? 0xf0f8fc : x === w ? 0x7a96a8 : y === 23 ? 0xe4f2f8 : 0xb4ccd8); continue; }
+        if (x === -w) P.px(x, y, 0xf4fbff);
+        else if (x === w) P.px(x, y, 0x7a98ac);
+        else if (x === -w + 2 && y > 2 && y < 21) P.px(x, y, 0xffffff, 0.85);
+        else if (x === -w + 3 && y > 4 && y < 11) P.px(x, y, 0xffffff, 0.5);
+        else if (x === w - 1 && y % 5 === 2 && y > 4 && y < 22) P.px(x, y, 0x7e9cb0);
+        else if (bayer(x + 7, y) < 0.07) P.px(x, y, 0xdcecf4, 0.9);
+      }
+    }
+    for (let x = -8; x <= 8; x++) { P.px(x, -3, x < -5 ? 0x6a6a7a : 0x4a4a58); P.px(x, -2, 0x2e2e38); P.px(x, -1, 0x1e1e26); }   // locket
+    for (let x = -2; x <= 2; x++) { P.px(x, -5, x < 0 ? 0x6a6a7a : 0x5a5a6a); P.px(x, -4, 0x3a3a46); }
+    for (let x = 8; x <= 10; x++) { P.px(x, 3, 0x4a4a58); P.px(x, 4, 0x2a2a34); P.px(x - (x === 8 ? 1 : 0), 17, 0x3a3a46); P.px(x, 18, 0x22222a); }   // handtaget
+    P.px(7, 17, 0x3a3a46); P.px(7, 18, 0x22222a);
+    for (let y = 5; y <= 16; y++) { P.px(9, y, 0x4a4a58); P.px(10, y, 0x22222a); }
+    for (let x = -6; x <= 6; x++) { P.px(x, 26, x < -3 ? 0x7a7a88 : 0x3a3a46); P.px(x, 27, 0x22222a); }   // kragen mot foten
+  }));
+}
+// mixerns kniv i botten (syns genom glaset när kannan är tom), och när den snurrar
+const bladeArt = (spin) => memo('blad' + spin, () => spr(12, 4, 6, 1, (P) => {
+  if (spin) { for (let x = -5; x <= 5; x++) if (bayer(x + 6, 0) < 0.6) P.px(x, 0, STEEL[3]); P.hl(-3, 1, 7, STEEL[2]); P.px(0, 0, STEEL[4]); }
+  else { P.line(-4, -1, 4, 1, STEEL[3]); P.line(-4, 1, 4, -1, STEEL[2]); P.px(0, 0, STEEL[4]); P.vl(0, 1, 2, STEEL[1]); }
+}));
+
+// ---- maten ----
+// öppningens insida per kärl (x, y relativt mitten). Ytan på djupet d syns där den och öppningen överlappar.
+const SHAPE = { gryta: { rx: 11.8, ry: 3.4 }, panna: { rx: 13.6, ry: 4.4 }, skal: { rx: 12.6, ry: 3.9 }, form: { rx: 13.4, ry: 3.6, rr: 2 }, formi: { rx: 10.4, ry: 2.4, rr: 1.4 }, tallrik: { rx: 12, ry: 4.8 }, tallriki: { rx: 8.5, ry: 3.2 } };
+const inS = (S, x, y) => (S.rr ? inRR(x, y, S.rx, S.ry, S.rr) : (x / S.rx) ** 2 + (y / S.ry) ** 2 <= 1);
+function region(kind, d) {
+  return memo(`rg${kind}:${d}`, () => {
+    const S = SHAPE[kind], X = Math.ceil(S.rx), Y = Math.ceil(S.ry), ok = (x, y) => inS(S, x, y) && inS(S, x, y - d), px = [];
+    for (let y = -Y; y <= Y; y++) for (let x = -X; x <= X; x++) if (ok(x, y)) px.push([x, y]);
+    // platserna för bitarna: inte för nära kanten, i en blandad men fast ordning
+    const slots = px.filter(([x, y]) => ok(x - 1, y) && ok(x + 2, y) && ok(x, y - 1) && ok(x, y + 1)).map(([x, y]) => [x, y, hash(x, y, 77)]).sort((a, b) => a[2] - b[2]);
+    return { px, slots, ok, S, X, Y };
+  });
+}
+// ytan (vatten, sås, smet, pasta, ris …): toner med ljus uppe till vänster, väggens skugga där ytan möter den
+// bakre kanten, och ett mönster. pat: water/boil/simmer/gloss/flat/strands/grains/foam/mash/golden/swirl
+function surface(kind, d, ramp, pat, fr = 0, r2 = null) {
+  return memo(`sf${kind}:${d}:${ramp}:${pat}:${fr}:${r2}`, () => {
+    const R = region(kind, d), S = R.S;
+    return spr(2 * R.X + 3, 2 * R.Y + 3, R.X + 1, R.Y + 1, (P) => {
+      for (const [x, y] of R.px) {
+        const nx = x / S.rx, ny = (y - d) / S.ry, h = hash(x, y, 5 + fr);
+        const edge = !inS(S, x, y - 1 - d);
+        let v = 0.62 - nx * 0.16 - ny * 0.1, pal = ramp;
+        if (edge) v -= 0.26; else if (!inS(S, x, y - 2 - d) && nx < 0.2) v -= 0.12;
+        switch (pat) {
+          case 'water': case 'boil':
+            if ((y * 5 + (x >> 2) * 3 + fr) % 7 === 0 && h > 0.3) v += 0.24;
+            if (!edge && nx > -0.64 && nx < -0.3 && ny < -0.1 && ny > -0.7 && (x + y) % 3 === 0) v = 0.95;
+            break;
+          case 'gloss': v += (h - 0.5) * 0.08; if (!edge && nx > -0.62 && nx < -0.22 && ny < 0 && ny > -0.62) v += 0.3; break;
+          case 'simmer': v += (h - 0.5) * 0.12; break;
+          case 'strands': { const s = Math.sin(x * 0.85 + y * 2.3 + Math.sin(x * 0.4 + y) * 1.5); v += s > 0.55 ? 0.26 : s < -0.7 ? -0.24 : 0; break; }
+          case 'grains': v += h > 0.66 ? 0.26 : h < 0.14 ? -0.26 : 0; break;
+          case 'foam': v += h > 0.82 ? 0.3 : h < 0.08 ? -0.16 : 0; break;
+          case 'mash': { const m = hash(x >> 1, y, 9); v += m > 0.62 ? 0.16 : m < 0.2 ? -0.2 : 0; break; }
+          case 'golden': { const b = hash(x >> 1, y, 31); v += b > 0.8 ? -0.42 : b < 0.2 ? 0.16 : 0; if (Math.abs(nx) > 0.8 || ny > 0.55) v -= 0.22; break; }
+          case 'swirl': { const a = Math.atan2(ny, nx) * 2 + Math.hypot(nx, ny) * 5 + fr * 1.4; if (r2 && Math.sin(a) > 0.25) pal = r2; v += (h - 0.5) * 0.08; break; }
+          default: v += (h - 0.5) * 0.08;
+        }
+        P.px(x, y, tone(pal, v, x, y));
+      }
+      // bubblorna: kokande vatten (många) eller en sås som puttrar (några)
+      if (pat === 'boil' || pat === 'simmer') {
+        const nb = pat === 'boil' ? (R.px.length > 90 ? 6 : 4) : 2, hi = pat === 'boil' ? 0xeef8ff : ramp[4];
+        for (let k = 0; k < nb; k++) {
+          const [x, y] = R.px[Math.floor(hash(k, fr, 13) * R.px.length)];
+          const dot = (dx, dy, c) => { if (R.ok(x + dx, y + dy)) P.px(x + dx, y + dy, c); };
+          if (hash(k, fr, 14) > 0.4) { dot(0, -1, hi); dot(1, -1, hi); dot(-1, 0, hi); dot(2, 0, ramp[3]); dot(0, 0, ramp[1]); dot(1, 0, ramp[1]); dot(0, 1, ramp[3]); dot(1, 1, ramp[2]); }
+          else { dot(0, 0, hi); dot(1, 0, ramp[3]); }
+        }
+      }
+    });
+  });
+}
+// bitarna: små figurer i rampens toner (0 mörkast … 4 ljusast). s = skalet/skinnet, k = ben, w = äggvita,
+// y/Y = äggula, b = brödets inkråm, c = brödets kant, d = kärnor. Konturen (sel-out) läggs på efteråt.
+const BITS = {
+  cube: [['443', '321'], ['44', '32', '21'], ['.43', '432', '21.']],
+  skin: [['sss', '432', '321'], ['ss.', 's43', '321']],
+  round: [['.44.', '4332', '.21.'], ['443', '321']],
+  citrus: [['.ss.', 's43s', '.ss.'], ['sss', 's4s', 's3s']],
+  kiwi: [['.33.', '3d43', '.32.']],
+  mush: [['.444.', '44322', '..2..'], ['.43.', '4432', '.2..']],
+  strip: [['22222', '44444', '11111'], ['2222', '4444', '1111']],
+  stripC: [['.2222', '24441', '1....'], ['222.', '4442', '1112']],
+  crumble: [['32', '21'], ['3.', '22', '.1'], ['232']],
+  ball: [['.43.', '4432', '3321', '.21.']],
+  grain: [['43', '.1']],
+  flake: [['43', '2.']],
+  strand: [['44..44', '113311', '..11..'], ['..44..', '441144', '11..11']],
+  bean: [['432', '.21'], ['43', '32']],
+  berry: [['43', '21']],
+  shred: [['43.', '.32'], ['.43', '32.']],
+  melt: [['.444.', '44344', '.343.']],
+  potato: [['.443.', '44332', '23321', '.111.']],
+  leg: [['.443..', '44332k', '33221k', '.221..']],
+  fillet: [['..4444..', '.444433.', '44433322', '.222211.']],
+  bread: [['.cccc.', 'cbbbbc', 'cbbbbc', 'cccccc']],
+  yolk: [['.wwww.', 'wwYyww', 'wwyyww', '.wwww.']],
+  heap: [['..44..', '.4443.', '444332', '333221']],
+  pat: [['4443', '3332', '2221']],
+  puddle: [['.444.', '43334', '.222.']],
+  lump: [['.4433.', '443332', '333221', '.2211.']],
+  chip: [['4..', '43.', '321'], ['.4', '43', '32']],
+};
+const NOOUT = new Set(['grain', 'flake', 'strand']);
+const CNT = { cube: 6, skin: 6, round: 6, citrus: 3, kiwi: 4, mush: 5, strip: 7, stripC: 7, crumble: 10, ball: 4, grain: 16, flake: 12, strand: 7, bean: 8, berry: 7, shred: 8, melt: 6, potato: 3, leg: 3, fillet: 1, bread: 3, yolk: 2, heap: 1, pat: 1, puddle: 1, lump: 1, chip: 6 };
+const ONE = new Set(['fillet', 'heap', 'pat', 'puddle', 'lump']);
+const CH = { k: 0xeedcb4, w: 0xfaf4e8, Y: 0xffd448, y: 0xf0a420, b: 0xf0dcb0, d: 0x2a1e14 };
+function bitSpr(st, ramp, j, sub, sk) {
+  const shapes = BITS[st], vr = j % shapes.length;
+  return memo(`b${st}:${ramp}:${vr}:${sub ? 1 : 0}:${sk}`, () => {
+    const rows = shapes[vr], w = rows[0].length, h = rows.length, ax = (w >> 1) + 1, ay = (h >> 1) + 1;
+    return spr(w + 2, h + 2, ax, ay, (P) => {
+      rows.forEach((r, yy) => [...r].forEach((ch, xx) => {
+        let c = ch === '.' ? null : ch >= '0' && ch <= '4' ? ramp[+ch] : ch === 's' ? sk : ch === 'c' ? ramp[1] : CH[ch];
+        if (c == null) return;
+        if (sub) c = mix(c, WATER[3], 0.35);                       // under vattenytan
+        P.px(xx - ax + 1, yy - ay + 1, c);
+      }));
+      // de stora bitarna får en mjuk kontur; de små bara en skugga under sig (annars blir det grus av konturer)
+      if (BIG_ST.has(st) || st === 'ball') contour(P, null, 0.6);
+      else if (!NOOUT.has(st)) {
+        const { w, h, d } = P, sh = [];
+        for (let y = 1; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, u = ((y - 1) * w + x) * 4; if (!d[i + 3] && d[u + 3]) sh.push(i, (d[u] << 16) | (d[u + 1] << 8) | d[u + 2]); }
+        for (let k = 0; k < sh.length; k += 2) { const c = selC(sh[k + 1], 0.55), i = sh[k]; d[i] = (c >> 16) & 255; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; d[i + 3] = 255; }
+      }
+    });
+  });
+}
+// fruktköttet när något är hackat (insidan har en annan färg än skalet)
+const INNE = {
+  lok: [0xa08a5a, 0xd2c294, 0xeee4c4, 0xfaf4e2, 0xfffdf6], rodlok: [0x6a2a58, 0xa8608e, 0xd6a6c6, 0xeed6e6, 0xfff4fa],
+  potatis: [0x9a8040, 0xd0b870, 0xead690, 0xf6eab8, 0xfffae0], avokado: [0x4a6a1a, 0x7c9e34, 0xb2cc60, 0xd8e894, 0xf4f8cc],
+  applR: [0xa89060, 0xd8c08a, 0xf2e2b8, 0xfaf0d6, 0xfffaf0], applG: [0xa89060, 0xd8c08a, 0xf2e2b8, 0xfaf0d6, 0xfffaf0],
+  aubergine: [0x9a8a60, 0xccbc8a, 0xe8dcb4, 0xf6eed4, 0xfffaf0], banan: [0xb8a050, 0xe0cc80, 0xf4e6a8, 0xfcf4d0, 0xfffcec],
+  kiwi: [0x2a4a10, 0x4a7a1e, 0x7aaa34, 0xa8cc60, 0xd8ec9c], melon: [0x8a9a3a, 0xbccc6a, 0xdce89a, 0xeef4c4, 0xfcfee8],
+  citron: [0xb8a020, 0xe8d050, 0xf8ec90, 0xfff8c4, 0xffffee], lime: [0x5a8a20, 0x8ab840, 0xbcdc78, 0xdcf0b0, 0xf4ffe4],
+};
+const SKAL = { applR: 0xc02a2e, applG: 0x6ab030, aubergine: 0x4a2260, citron: 0xe8c42c, lime: 0x3e7e1c, apels: 0xe0801c };
+// färdiga färger: stekt/i ugnen (brynt) och kokt – resten blandas mot brunt
+const BRUN = [0x2e160a, 0x5a2e12, 0x8a4c1e, 0xb8743a, 0xdca060];
+const STEKT_C = {
+  kottfars: [0x34180e, 0x5a2e1a, 0x7e4a2c, 0xa06a44, 0xc49068], bacon: [0x4a1008, 0x80261a, 0xb24a2a, 0xdc8250, 0xf8c89a],
+  kyckling: [0x6a3a14, 0xa86a2e, 0xd8a058, 0xf0cc8c, 0xfff0d0], fisk: [0x8a6a4a, 0xccb08a, 0xeee0cc, 0xfaf4ea, 0xffffff],
+  agg: [0x8a5a0a, 0xcc9418, 0xf0c438, 0xffe27a, 0xfff6c8], mjol: [0x7a3e10, 0xb46c26, 0xdca050, 0xf2c87e, 0xffe6b4],
+  lok: [0x6a3a0e, 0xa8661e, 0xd8a048, 0xf0cc80, 0xfff0c8], champ: [0x4a3424, 0x7a5a40, 0xa88664, 0xccac8a, 0xeedcc4],
+  potatis: [0x6a4418, 0xa87430, 0xdcae5a, 0xf4d488, 0xfff2c8], tortilla: [0x7a4a18, 0xb87e34, 0xe0b05c, 0xf4d690, 0xfff4d8],
+  ost: [0x8a5a14, 0xcc9a2a, 0xf0c850, 0xffe48a, 0xfff6d0], krossade: [0x4a0a08, 0x841a12, 0xb8321e, 0xdc5a3a, 0xf48a6a],
+};
+const KOKT = {
+  pasta: [0x9a7a30, 0xd0b060, 0xecd48c, 0xf8ecbc, 0xfffbe8], ris: [0xa8a69c, 0xd4d2ca, 0xf0eee8, 0xfbfaf6, 0xffffff],
+  potatis: [0x8a6a30, 0xc8a456, 0xead08a, 0xf8e8bc, 0xfffbe8], havre: [0x8a6a3a, 0xc4a46c, 0xe2c896, 0xf2e2bc, 0xfff6e2],
+};
+const DEG = [0x9a7a4a, 0xccaa74, 0xe8d0a0, 0xf6e6c4, 0xfff6e4];   // mjölet som deg/smet (varmare än det torra mjölet)
+const GROT_M = [0x9a8a6a, 0xd0c09e, 0xeee2c8, 0xf8f2e4, 0xfffcf4];
+const AGGS = [0x9a6a10, 0xd8a830, 0xf2d060, 0xfae69a, 0xfff6d4];   // uppvispat ägg (gult, inte skalets färg)
+function cookRamp(ing, how, prog, hack) {
+  const st = how === 'raw' ? 0 : prog >= 1 ? 2 : prog >= 0.45 ? 1 : 0;
+  return memo(`cr${ing}:${how}:${st}:${hack ? 1 : 0}`, () => {
+    const raw = (hack && INNE[ing]) || (ing === 'mjol' && how !== 'raw' ? DEG : ing === 'agg' && how !== 'raw' ? AGGS : ravaraPal(ing));
+    if (!st) return raw;
+    const done = how === 'kok' ? (KOKT[ing] || raw.map((c) => mix(c, 0xfff4e0, 0.12))) : (STEKT_C[ing] || raw.map((c, i) => mix(c, BRUN[i], 0.42)));
+    return raw.map((c, i) => mix(c, done[i], st === 2 ? 1 : 0.5));
+  });
+}
+function styleOf(ing, hack) {
+  switch (ing) {
+    case 'pasta': return 'strand'; case 'ris': return 'grain'; case 'havre': return 'flake';
+    case 'kottfars': return 'crumble'; case 'bacon': return 'strip'; case 'bonor': return 'bean';
+    case 'bar': case 'granat': return 'berry'; case 'ost': return 'shred'; case 'smor': return 'pat';
+    case 'mjol': return 'heap'; case 'agg': return 'yolk'; case 'fisk': return 'fillet'; case 'brod': return 'bread';
+    case 'tortilla': return 'chip'; case 'kyckling': return hack ? 'cube' : 'leg'; case 'potatis': return hack ? 'cube' : 'potato';
+    case 'citron': case 'lime': case 'apels': return 'citrus'; case 'kiwi': return 'kiwi';
+    case 'banan': case 'morot': return 'round'; case 'champ': return 'mush';
+    case 'applR': case 'applG': case 'aubergine': return 'skin';
+    case 'mjolk': case 'yoghurt': case 'krossade': return null;     // vätskorna blir yta
+  }
+  return 'cube';
+}
+const SAUCE = new Set(['krossade', 'mjolk', 'yoghurt']);
+const BLEND = new Set(['mjol', 'agg', 'mjolk', 'smor', 'yoghurt', 'ost', 'kottfars', 'avokado', 'lime', 'krossade']);   // vispas ihop till en smet
+const depthOf = (v, kind) => { const n = v.n || 1; return kind === 'gryta' ? (v.water || v.items.length > 2 ? 1 : 2) : kind === 'skal' ? (v.items.length >= 3 || n >= 5 ? 1 : 2) : kind === 'form' ? 1 : kind === 'tallrik' ? 0 : 2; };
+// vad syns i kärlet? { base: ytans ramp, pat, r2, top (ett lager ovanpå: pizzasåsen), d, bits, stick (rå spagetti) }
+function compose(v, kind, mixN) {
+  const its = v.items, n = v.n || 1, L = { base: null, pat: 'flat', r2: null, top: null, d: depthOf(v, kind), bits: [], stick: -1 };
+  if (!its.length && !v.water) return L;
+  const how = kind === 'gryta' && v.water ? 'kok' : kind === 'form' ? 'ugn' : kind === 'panna' || kind === 'gryta' ? 'stek' : 'raw';
+  const hot = v.heat >= 1, mixed = Math.min(1, (v.stirs || 0) / mixN);
+  const has = (ing) => its.some((i) => i.ing === ing), find = (ing) => its.find((i) => i.ing === ing);
+  const R = (it) => cookRamp(it.ing, how, it.prog, it.hack);
+  const skip = new Set(), keep = {};
+  if (v.water) {
+    L.base = its.some((i) => ['pasta', 'ris', 'potatis', 'havre'].includes(i.ing) && i.prog > 0.3) ? CLOUDY : WATER;
+    L.pat = hot ? 'boil' : 'water';
+    const hav = find('havre');
+    if (hav) {   // gröten: havren (och mjölken) tjocknar vattnet
+      const g = has('mjolk') ? GROT_M : KOKT.havre;
+      L.base = WATER.map((c, k) => mix(c, g[k], Math.min(1, 0.3 + hav.prog * 0.8))); L.pat = hot ? 'simmer' : 'grains'; skip.add('mjolk');
+      if (hav.prog >= 0.6) keep.havre = 0.4;
+    } else {     // soppan: färdigkokta grönsaker som rörs om blir slät
+      const veg = its.filter((i) => !['smor', 'mjolk', 'pasta', 'ris'].includes(i.ing));
+      if (mixed > 0 && veg.length && !has('pasta') && !has('ris') && veg.every((i) => i.prog >= 1)) {
+        const s = avgRamp(veg.map(R));
+        L.base = mixed >= 1 ? s : WATER.map((c, k) => mix(c, s[k], 0.35 + mixed * 0.5)); L.pat = mixed >= 1 ? 'mash' : 'swirl'; L.r2 = s;
+        for (const i of veg) keep[i.ing] = 1 - mixed * 0.8;
+      }
+    }
+    const pa = find('pasta'); if (pa && pa.prog < 0.5) { L.stick = pa.prog; keep.pasta = 0.3; }
+  } else if (kind === 'skal') {
+    const bl = its.filter((i) => BLEND.has(i.ing));
+    if (mixed > 0 && bl.length) {
+      const s = avgRamp(bl.map((i) => (i.ing === 'mjol' ? DEG : i.ing === 'agg' ? AGGS : R(i))));
+      L.base = s; L.r2 = R(bl[0]);
+      L.pat = mixed >= 1 ? (has('kottfars') || has('avokado') || (has('mjol') && !has('mjolk')) ? 'mash' : 'foam') : 'swirl';
+      for (const i of bl) keep[i.ing] = 1 - mixed;
+    } else { const lq = its.filter((i) => SAUCE.has(i.ing)); if (lq.length) { L.base = R(lq[lq.length - 1]); L.pat = 'gloss'; } }
+  } else if (kind === 'panna' || kind === 'gryta') {
+    const pa = find('pasta'), ri = find('ris'), sauce = find('krossade'), egg = its.filter((i) => ['agg', 'mjol', 'mjolk'].includes(i.ing));
+    if (pa) {          // pastan (avrunnen) med såsen den vänds i
+      L.base = R(pa); L.pat = 'strands'; keep.pasta = 0.35;
+      const coat = its.filter((i) => ['krossade', 'agg', 'ost', 'mjolk'].includes(i.ing));
+      if (coat.length) { const s = avgRamp(coat.map(R)); L.base = L.base.map((c, k) => mix(c, s[k], 0.18 + mixed * 0.42)); for (const i of coat) skip.add(i.ing); }
+    } else if (ri) {   // riset, krämigt när osten rörs i (risotton)
+      L.base = R(ri); L.pat = 'grains'; skip.add('ris');
+      if (has('ost')) { L.base = L.base.map((c) => mix(c, 0xf4e0a0, 0.15 + mixed * 0.3)); keep.ost = 1 - mixed; }
+    } else if (sauce) { L.base = R(sauce); L.pat = hot ? 'simmer' : 'gloss'; skip.add('krossade'); }
+    else if (egg.length && !has('kottfars')) {   // pannkakan och omeletten: smeten stelnar och får färg
+      const e = find('mjol') || egg[0];
+      L.base = R(e); L.pat = e.prog >= 0.45 ? 'golden' : 'gloss'; for (const i of egg) skip.add(i.ing);
+    }
+    if (has('kottfars') && has('agg')) skip.add('agg');      // köttbullarna
+  } else if (kind === 'form') {
+    const m = find('mjol');
+    if (m) { L.base = R(m); L.pat = m.prog >= 0.45 ? 'golden' : 'mash'; for (const x of ['mjol', 'smor', 'agg']) skip.add(x); if (has('applG')) keep.applG = 0.3; }
+    else if (has('smor') && hot) { L.base = cookRamp('smor', 'stek', 1).map((c) => mix(c, BRUN[3], 0.3)); L.pat = 'gloss'; skip.add('smor'); }   // smöret har smält till en gyllene sky
+    const k = find('krossade'); if (k) { L.top = { ramp: R(k), pat: 'gloss' }; skip.add('krossade'); }
+  } else if (kind === 'tallrik') {
+    const tor = find('tortilla'), pk = find('mjol'), pa = find('pasta');
+    if (tor) { L.base = R(tor); skip.add('tortilla'); }
+    else if (pk) { L.base = R(pk); L.pat = 'golden'; for (const x of ['mjol', 'agg', 'mjolk']) skip.add(x); }
+    else if (pa) { L.base = R(pa); L.pat = 'strands'; skip.add('pasta'); }
+    else if (has('havre')) { L.base = GROT_M; L.pat = 'grains'; skip.add('havre'); skip.add('mjolk'); }   // gröten
+    const k = find('krossade'); if (k) { L.top = { ramp: R(k), pat: 'gloss' }; skip.add('krossade'); }
+  }
+  const mult = n >= 10 ? 2 : n >= 5 ? 1.5 : 1;
+  for (const it of its) {
+    if (skip.has(it.ing)) continue;
+    let st = styleOf(it.ing, it.hack);
+    if (!st) continue;
+    if (st === 'crumble' && has('agg') && kind === 'panna') st = 'ball';
+    else if (st === 'crumble' && kind === 'skal') st = 'lump';
+    if (st === 'strip' && it.prog >= 0.45 && how !== 'raw') st = 'stripC';
+    if (st === 'shred' && it.prog >= 0.45 && (how === 'ugn' || (how === 'stek' && hot))) st = 'melt';
+    if (st === 'pat' && (hot || (how !== 'raw' && it.prog >= 1))) st = 'puddle';
+    if (st === 'yolk' && kind !== 'skal') st = 'pat';
+    const cnt = Math.max(1, Math.round(CNT[st] * (ONE.has(st) ? Math.min(mult, 2) : mult) * (keep[it.ing] ?? 1)));
+    if ((keep[it.ing] ?? 1) <= 0.05) continue;
+    const sk = SKAL[it.ing] != null ? (how === 'raw' || it.prog < 0.45 ? SKAL[it.ing] : mix(SKAL[it.ing], BRUN[2], 0.4)) : 0;
+    L.bits.push({ st, ramp: R(it), cnt, sub: !!v.water, sk });
+  }
+  return L;
+}
+// rå spagetti som sticker upp ur grytan och sjunker ner när den mjuknar (p 0 → 0.5)
+function spaghetti(c, cx, cy, p) {
+  const len = Math.max(4, Math.round(12 - p * 16)), pal = ravaraPal('pasta');
+  put(c, memo('spag' + len, () => spr(34, 20, 10, 16, (P) => {
+    for (let k = 0; k < 7; k++) {
+      const x0 = -6 + k * 2, dx = Math.round(len * (0.35 + k * 0.05)), dy = -len;
+      P.line(x0, 1, x0 + dx, 1 + dy, k & 1 ? pal[3] : pal[4]);
+      P.px(x0 + 1, 1, pal[1]);
+    }
+  })), cx, cy);
+}
+// slev och visp som rör runt i kärlet
+const toolArt = (whisk) => memo('tool' + whisk, () => spr(16, 20, 4, 15, (P) => {
+  if (whisk) {
+    P.line(1, -5, 8, -14, STEEL[1]); P.line(0, -5, 7, -14, STEEL[3]);
+    P.line(7, -13, 9, -16, 0x2a2a32); P.line(8, -13, 10, -16, 0x4a4a58);
+    for (let a = 0; a < 40; a++) { const th = a / 40 * Math.PI * 2, x = Math.round(Math.cos(th) * 2.4), y = Math.round(-2 + Math.sin(th) * 3.6); P.px(x, y, Math.cos(th) < 0 ? STEEL[4] : STEEL[2]); }
+    P.vl(0, -5, 7, STEEL[3]);
+  } else {
+    for (let y = -1; y <= 1; y++) for (let x = -2; x <= 2; x++) if ((x / 2.6) ** 2 + (y / 1.6) ** 2 <= 1) P.px(x, y, y < 0 ? WOOD[5] : x > 0 ? WOOD[2] : WOOD[4]);
+    P.line(2, -1, 9, -14, WOOD[4]); P.line(3, -1, 10, -14, WOOD[2]);
+    contour(P);
+  }
+}));
+function pill(c, x, y, w, h, fill, hi, edge) {
+  r1(c, x + 1, y, w - 2, 1, edge); r1(c, x + 1, y + h - 1, w - 2, 1, edge); r1(c, x, y + 1, 1, h - 2, edge); r1(c, x + w - 1, y + 1, 1, h - 2, edge);
+  r1(c, x + 1, y + 1, w - 2, h - 2, fill); r1(c, x + 1, y + 1, w - 2, 1, hi);
+}
+// rita kärlet v (med innehåll) med öppningens mitt i (cx, cy). opts: bar (mätaren), rack (hänger på listen),
+// mixN (antal tag i vispsteget), tool (slev/visp i kärlet: { t0 } eller true)
+function drawVessel(c, v, cx, cy, t, opts = {}) {
+  const kind = KIND[v.id];
+  cx = Math.round(cx); cy = Math.round(cy);
+  if (kind === 'tallrik' && v.dish) { c.drawImage(dishFood(v.dish), cx - (DW >> 1), cy - DH + 9); return; }   // den färdiga rätten (med egen tallrik)
+  if (kind === 'mixer') { drawMixer(c, v, cx, cy, t); return; }
+  const A = kind === 'gryta' ? potArt(v.id) : kind === 'panna' ? panArt(v.id) : kind === 'form' ? formArt() : kind === 'skal' ? bowlArt() : plateArt();
+  if (opts.rack && kind === 'gryta') put(c, bailArt(), cx, cy);
+  put(c, A.body, cx, cy);
+  const L = compose(v, kind, opts.mixN || 4);
+  if (L.base || L.top || L.bits.length) {
+    const fr = L.pat === 'boil' ? Math.floor(t * 9) % 4 : L.pat === 'simmer' ? Math.floor(t * 3) % 4 : L.pat === 'swirl' ? Math.floor((v.stirSpin || 0) * 2.5) % 4 : 0;
+    if (L.base) put(c, surface(kind, L.d, L.base, L.pat, fr, L.r2), cx, cy);
+    if (L.top) put(c, surface(kind + 'i', L.d, L.top.ramp, L.top.pat), cx, cy);
+    const R = region(kind, L.d), sl = R.slots;
+    if (L.bits.length && sl.length) {
+      const list = [], bob = L.pat === 'boil' ? Math.floor(t * 5) : -1;
+      let k = Math.floor((v.stirSpin || 0) * 3.75);
+      for (const b of L.bits) for (let j = 0; j < b.cnt; j++) { const s = sl[k++ % sl.length]; list.push([s[1] - (bob >= 0 && hash(k, bob, 3) > 0.75 ? 1 : 0), s[0], bitSpr(b.st, b.ramp, j, b.sub && (j & 1), b.sk)]); }
+      list.sort((a, b) => a[0] - b[0]);
+      for (const [y, x, cv] of list) put(c, cv, cx + x, cy + y);
+    }
+  }
+  if (A.front) put(c, A.front, cx, cy);
+  if (L.stick >= 0) spaghetti(c, cx, cy, L.stick);
+  if (opts.tool && (v.items.length || v.water)) {
+    const S = SHAPE[kind], a = opts.tool.t0 != null && t - opts.tool.t0 < 0.5 ? (t - opts.tool.t0) * 14 : 0.6;
+    put(c, toolArt(kind === 'skal'), cx + Math.round(Math.cos(a) * S.rx * 0.4), cy + L.d - 1 + Math.round(Math.sin(a) * S.ry * 0.4));
+  }
+  // mätaren över kärlet medan det lagas: en stapel som går från gul till grön, en grön skylt när allt är klart
+  if (opts.bar && v.items.length && !RAW.has(kind)) {
+    const p = progressOf(v), y = cy - (kind === 'gryta' ? 10 : 9);
+    if (p >= 1) { const tw = textW(SMALL, $t('KLAR')), bw = tw + 7, bx = cx - (bw >> 1); pill(c, bx, y - 2, bw, 9, 0x2f8f46, 0x5ac86e, 0x123a1e); ctxText(c, SMALL, $t('KLAR'), bx + 4, y, '#f4ffe8'); }
+    else if (v.heat > 0) {
+      const w = 22, x = cx - 11, fw = Math.round(w * p), col = p > 0.7 ? [0x45b964, 0x8ae89a] : [0xe8b230, 0xffe080];
+      pill(c, x - 1, y - 1, w + 2, 5, 0x3a2e44, 0x3a2e44, 0x1a1426);
+      if (fw > 0) { r1(c, x, y, fw, 3, col[0]); r1(c, x, y, fw, 1, col[1]); }
+    }
+  }
+}
+// mixern: kniven, det som ligger i (lager nerifrån; virvel när den snurrar; slät smoothie efteråt) och glaset
+function drawMixer(c, v, cx, cy, t) {
+  const spin = v.mixT > 0, jig = spin ? (Math.floor(t * 30) & 1) : 0;
+  cx += jig;
+  put(c, bladeArt(spin ? 1 : 0), cx, cy + 21);
+  const n = v.n || 1, lvl = v.items.length ? Math.min(21, v.items.length * 5 + (n >= 5 ? 2 : 0) + (n >= 10 ? 2 : 0)) : 0;
+  if (lvl) {
+    const fr = spin ? Math.floor(t * 14) % 4 : 0;
+    const rs = v.items.map((it) => cookRamp(it.ing, 'raw', 1, it.hack));
+    const cv = memo(`mx${v.items.map((i) => i.ing + (i.hack ? 'h' : ''))}:${v.mixed ? 1 : 0}:${spin ? 1 : 0}:${fr}:${lvl}`, () => spr(16, 26, 7, 0, (P) => {
+      const sm = avgRamp(rs), top = 23 - lvl;
+      for (let y = 22; y >= top; y--) {
+        const w = jw(y) - 1, ft = y - top;
+        for (let x = -w; x <= w; x++) {
+          let pal, v0 = 0.62 - x / 7 * 0.26;
+          if (v.mixed) { pal = sm; if (ft === 0) v0 += 0.3; else if (hash(x, y, 3) > 0.9) v0 += 0.2; }
+          else if (spin) {
+            if (ft < Math.max(0, 3 - Math.abs(x))) continue;          // virveln drar ner ytan i mitten
+            const s = Math.sin(x * 0.9 + y * 0.8 + fr * 1.6); pal = Math.abs(s) < 0.25 ? sm : rs[Math.min(rs.length - 1, Math.floor((s * 0.5 + 0.5) * rs.length))]; v0 -= 0.1;
+          } else {
+            const idx = Math.min(rs.length - 1, Math.floor((22 - y) / 5)); pal = rs[idx];
+            const hh = hash(x, y, idx + 1); v0 -= 0.14; if (hh > 0.72) v0 += 0.25; else if (hh < 0.2) v0 -= 0.28;
+            if ((22 - y) % 5 === 4 || y === top) v0 -= 0.16;
+          }
+          P.px(x, y, tone(pal, v0, x, y));
+        }
+      }
+    }));
+    put(c, cv, cx, cy);
+  }
+  put(c, jugArt(), cx, cy);
+}
+
+// ---- spisen, ugnen, skärbrädan, guiden och rutorna (målade en gång, cachade) ----
+const HOT = [[0x4a1610, 0x6a2014, 0x8a2a14], [0x8a2414, 0xc03c1a, 0xe85a20], [0xc83a18, 0xff6a24, 0xffa848]];
+// plattan som är på: spiralerna glöder i tre steg medan den värms, glaset runt lyser svagt, lite flimmer (f)
+function glowArt(lv, f) {
+  return memo(`glow${lv}:${f}`, () => spr(46, 20, 23, 10, (P) => {
+    const H = HOT[lv];
+    for (let y = -9; y <= 9; y++) for (let x = -22; x <= 22; x++) {
+      const r = Math.hypot(x / 17, y / 6.5);
+      if (r > 1.02 && r < 1.3 && bayer(x + f * 2, y) < (1.3 - r) / 0.28 * (0.2 + lv * 0.16)) P.px(x, y, 0x5a1a12);
+      else if (r < 0.92 && bayer(x, y + f) < 0.05 + lv * 0.06) P.px(x, y, H[0]);
+    }
+    for (const [rx, ry] of [[16.2, 6], [12.5, 4.6], [9.2, 3.4], [6, 2.2]]) for (let a = 0; a < 200; a++) {
+      const th = a / 200 * Math.PI * 2, s = Math.sin(th);
+      P.px(Math.round(Math.cos(th) * rx), Math.round(s * ry), H[(a + f * 7) % 17 === 0 ? 2 : s > 0.2 ? 2 : s > -0.5 ? 1 : 0]);
+    }
+  }));
+}
+// vredet: rund knopp i stål med en pekare – rakt upp när det är av, vriden åt höger (och röd spets) när det är på
+const knobArt = (on) => memo('knob' + on, () => spr(11, 11, 5, 5, (P) => {
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+    const d = x * x + y * y;
+    if (d > 17) continue;
+    P.px(x, y, d > 9 ? tone(STEEL, 0.6 - x * 0.07 - y * 0.09, x, y) : tone(STEEL, 0.8 - x * 0.05 - y * 0.06, x + 1, y));
+  }
+  const ptr = on ? [[1, -1], [2, -2], [3, -3]] : [[0, -1], [0, -2], [0, -3]];
+  for (const [x, y] of ptr) P.px(x, y, 0x2a2a32);
+  if (on) P.px(3, -3, 0xff5a2a);
+  contour(P);
+}));
+// ugnen på: varmt ljus bakom glaset, värmeslingan i taket, gallret och lampan (i skärmkoordinater)
+const WIN = { x0: OVEN.x0 + 10, y0: OVEN.y0 + 10, x1: OVEN.x1 - 10, y1: OVEN.y0 + 40 };
+const OVENR = [0x3a1a0e, 0x6a3214, 0xa85a1e, 0xe0902e, 0xffc860];
+const ovenLitArt = (f) => memo('ovl' + f, () => {
+  const P = new Pix(WIN.x1 - WIN.x0, WIN.y1 - WIN.y0, WIN.x0, WIN.y0), mx = (WIN.x0 + WIN.x1) / 2;
+  for (let y = WIN.y0; y < WIN.y1; y++) for (let x = WIN.x0; x < WIN.x1; x++) {
+    const back = x >= WIN.x0 + 5 && x < WIN.x1 - 5 && y >= WIN.y0 + 3 && y < WIN.y1 - 3;
+    P.px(x, y, tone(OVENR, 0.74 - (y - WIN.y0) / 30 * 0.5 - Math.abs(x - mx) / 42 * 0.3 - (back ? 0 : 0.24), x, y));
+  }
+  for (let x = WIN.x0 + 6; x < WIN.x1 - 6; x++) { const y = WIN.y0 + 2 + ((x >> 2) & 1); P.px(x, y, f ? 0xff7a30 : 0xffb050); P.px(x, y + 2, 0xc8642a, 0.5); }
+  for (let x = WIN.x0 + 2; x < WIN.x1 - 2; x++) { P.px(x, WIN.y0 + 14, 0xffcc70); P.px(x, WIN.y0 + 15, 0x4a2410); }
+  P.rect(WIN.x1 - 8, WIN.y0 + 1, 3, 2, 0xfff6c8); P.px(WIN.x1 - 9, WIN.y0 + 1, 0xffd890); P.px(WIN.x1 - 5, WIN.y0 + 2, 0xffd890);
+  return P.flush();
+});
+// gallrets främre stång (framför formen) och glansen på glaset
+const ovenGlassArt = () => memo('ovg', () => {
+  const P = new Pix(WIN.x1 - WIN.x0, WIN.y1 - WIN.y0, WIN.x0, WIN.y0);
+  for (let x = WIN.x0 + 1; x < WIN.x1 - 1; x++) { P.px(x, WIN.y0 + 27, 0xffc060); P.px(x, WIN.y0 + 28, 0x3a1c0c); }
+  for (let y = WIN.y0; y < WIN.y1; y++) for (let x = WIN.x0; x < WIN.x1; x++) {
+    const u = (x - WIN.x0) + (y - WIN.y0) * 1.4;
+    if (((u >= 3 && u < 7) || (u >= 10 && u < 12)) && bayer(x, y) < 0.5) P.px(x, y, 0xfff0d8, 0.5);
+  }
+  return P.flush();
+});
+// skärbrädans råvara i dubbel storlek: Scale2x av ikonen (rundar diagonalerna), ny kontur och ny kantbelysning
+function bigIcon(id) {
+  return memo('big' + id, () => {
+    const src = ravaraIcon(id), w = src.width, h = src.height, sd = src.getContext('2d').getImageData(0, 0, w, h).data;
+    const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && sd[(y * w + x) * 4 + 3] > 100;
+    const col = (x, y) => { const i = (y * w + x) * 4; return (sd[i] << 16) | (sd[i + 1] << 8) | sd[i + 2]; };
+    const luma = (c) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+    const outer = (x, y) => op(x, y) && NB4.some(([dx, dy]) => !op(x + dx, y + dy)) && (sd[(y * w + x) * 4 + 3] < 250 || luma(col(x, y)) < 70);
+    const C = (x, y) => (op(x, y) && !outer(x, y) ? col(x, y) : -1);
+    const P = new Pix(w * 2 + 2, h * 2 + 2, -1, -1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = C(x, y); if (p < 0) continue;
+      const a = C(x, y - 1), b = C(x + 1, y), c = C(x - 1, y), d = C(x, y + 1);
+      const e = [c === a && c !== d && a !== b ? a : p, a === b && a !== c && b !== d ? b : p, d === c && d !== b && c !== a ? c : p, b === d && b !== a && d !== c ? d : p];
+      e.forEach((q, k) => { if (q >= 0) P.px(x * 2 + (k & 1), y * 2 + (k >> 1), q); });
+    }
+    const { d } = P, W = P.w, H = P.h, A = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0, edit = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!A(x, y)) continue;
+      const i = (y * W + x) * 4, c0 = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      if (!A(x, y - 1) || !A(x - 1, y)) edit.push(i, mix(c0, 0xfff4e0, 0.28));
+      else if (!A(x, y + 1) || !A(x + 1, y)) edit.push(i, mix(mul(c0, 0.78), SO, 0.1));
+    }
+    for (let k = 0; k < edit.length; k += 2) { const i = edit[k], c = edit[k + 1]; d[i] = (c >> 16) & 255; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; }
+    contour(P);
+    return P.flush();
+  });
+}
+// en hög med hackade bitar (fasta platser, de bakersta först)
+const BIG_ST = new Set(['bread', 'fillet', 'leg', 'potato', 'heap', 'pat', 'lump', 'yolk']);
+const pileSpots = (n, rx, ry) => memo(`pile${n}:${rx}:${ry}`, () => {
+  const out = [];
+  for (let k = 0; k < n; k++) { const a = hash(k, 1, 61) * 6.283, r = Math.sqrt(hash(k, 2, 61)); out.push([Math.round(Math.cos(a) * rx * r), Math.round(Math.sin(a) * ry * r - (1 - r) * 2)]); }
+  return out.sort((p, q) => p[1] - q[1]);
+});
+function drawPile(c, ing, n, rx, ry, x, y) {
+  const st = styleOf(ing, true) || 'cube', ramp = cookRamp(ing, 'raw', 0, true), sk = SKAL[ing] || 0;
+  pileSpots(BIG_ST.has(st) ? Math.max(2, n >> 2) : n, rx, ry).forEach(([dx, dy], j) => put(c, bitSpr(st, ramp, j, false, sk), x + dx, y + dy));
+}
+// kniven man hackar med: bladet nedåt (spetsen i ankaret), stålkrage och svart skaft med nitar
+const knifeArt = () => memo('kniv', () => spr(9, 20, 2, 18, (P) => {
+  for (let y = -10; y <= 0; y++) {
+    const tip = y > -2;
+    P.px(0, y, STEEL[4]); P.px(1, y, tip && y === 0 ? STEEL[4] : STEEL[3]);
+    if (!(tip && y === 0)) P.px(2, y, STEEL[2]);
+    if (y < -1) P.px(3, y, STEEL[1]);
+  }
+  P.hl(-1, -11, 6, STEEL[3]);
+  for (let y = -16; y <= -12; y++) { P.px(0, y, 0x4a4a56); P.px(1, y, 0x2a2a32); P.px(2, y, 0x2a2a32); P.px(3, y, 0x1a1a20); }
+  P.px(1, -15, STEEL[3]); P.px(1, -13, STEEL[3]);
+  contour(P);
+}));
+// guiden: en tjock gul pil med mörk kontur och en mjuk skugga, så att den syns mot både kakel och spis
+const arrowArt = () => memo('pil', () => spr(15, 16, 7, 1, (P) => {
+  for (let y = 0; y <= 11; y++) {
+    const hw = y < 6 ? 2 : 5 - (y - 6);
+    for (let x = -hw; x <= hw; x++) P.px(x, y, tone(GOLD, 0.84 - (x + hw) / (2 * hw + 1) * 0.46 - y * 0.012 + (x === -hw ? 0.16 : 0), x + 7, y));
+  }
+  contour(P);
+  const { w, h, d } = P, sh = [];
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) if (d[(y * w + x) * 4 + 3] > 200 && d[((y + 1) * w + x + 1) * 4 + 3] === 0) sh.push(((y + 1) * w + x + 1) * 4);
+  for (const i of sh) { d[i] = 0x2a; d[i + 1] = 0x1f; d[i + 2] = 0x3a; d[i + 3] = 110; }
+}));
+// hörnen runt målet: guld med mörk kant
+function corners(c, x0, y0, x1, y1) {
+  const L = 5, span = (a, b) => [Math.min(a, b), Math.abs(b - a) + 1];
+  for (const [X, Y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+    let [hx, hw] = span(X - sx, X + sx * L), [vy, vh] = span(Y - sy, Y + sy * L);
+    r1(c, hx, Y - 1, hw, 3, 0x5a3008); r1(c, X - 1, vy, 3, vh, 0x5a3008);
+    [hx, hw] = span(X, X + sx * (L - 1)); [vy, vh] = span(Y, Y + sy * (L - 1));
+    r1(c, hx, Y, hw, 1, 0xffd23f); r1(c, X, vy, 1, vh, 0xffd23f);
+  }
+}
+// avbryt-knappen: röd knapp med fas och ett pixelkryss
+const xBtnArt = () => memo('xbtn', () => spr(15, 13, 0, 0, (P) => {
+  const R = [0x3a0a10, 0x6a121a, 0x9e1b22, 0xc9323a, 0xe86a70];
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 15; x++) {
+    if ((x === 0 || x === 14) && (y === 0 || y === 12)) continue;
+    P.px(x, y, x === 0 || y === 0 || x === 14 || y === 12 ? R[0] : y === 1 || x === 1 ? R[4] : y === 11 || x === 13 ? R[1] : R[2]);
+  }
+  for (let k = 0; k < 7; k++) { P.px(5 + k, 4 + k, R[0]); P.px(11 - k, 4 + k, R[0]); }
+  for (let k = 0; k < 7; k++) { P.px(4 + k, 3 + k, 0xfff4e0); P.px(10 - k, 3 + k, 0xfff4e0); }
+}));
+// rutan «I HANDEN» (när man inte pekar någonstans)
+const handPanelArt = () => memo('hpanel', () => spr(54, 40, 0, 0, (P) => {
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 54; x++) {
+    if ((x === 0 || x === 53) && (y === 0 || y === 39)) continue;
+    const e = x === 0 || y === 0 || x === 53 || y === 39;
+    P.px(x, y, e ? 0x0e0c12 : y === 1 || x === 1 ? 0x3a3448 : y === 38 || x === 52 ? 0x15121c : bayer(x, y) < 0.12 ? 0x241f2e : 0x1c1824);
+  }
+  P.hl(4, 9, 46, 0xe8b230); P.hl(4, 10, 46, 0x8a5a10);
+}));
+// ingredienshyllans lapp: tråd, papperslapp med hål (grön när råvaran är använd)
+const tagArt = (used) => memo('tag' + used, () => spr(15, 11, 7, 0, (P) => {
+  const bg = used ? [0x2f6a3a, 0xc8ecc0, 0xe4f8dc] : [0x8a7458, 0xefe4cc, 0xfffaf0];
+  P.vl(0, 0, 2, 0x5a4a3a);
+  for (let y = 2; y < 10; y++) for (let x = -7; x <= 7; x++) {
+    if ((x === -7 || x === 7) && (y === 2 || y === 9)) continue;
+    P.px(x, y, x === -7 || x === 7 || y === 2 || y === 9 ? bg[0] : y === 3 ? bg[2] : bg[1]);
+  }
+  P.px(0, 3, bg[0]);
+}));
+// skugga under det man håller i
+const shadowArt = (rx) => memo('sh' + rx, () => spr(rx * 2 + 3, 5, rx + 1, 2, (P) => {
+  for (let y = -1; y <= 1; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / 1.6) ** 2 <= 1 && bayer(x + 16, y + 4) < 0.5) P.px(x, y, SO);
+}));
+const SHY = { gryta: 20, panna: 11, form: 12, skal: 14, tallrik: 10 };
+// ånga, os och dammet när något läggs i: dithrade moln som växer och glesnar
+function puffArt(k, sz, dn, col = 0xffffff) {
+  return memo(`pf${k}:${sz}:${dn}:${col}`, () => {
+    const r = [1.6, 2.6, 3.6][sz], th = [0.3, 0.55, 0.85][dn];
+    const [li, sh] = k === 'steam' ? [0xfafcff, 0xb4c2d6] : k === 'smoke' ? [0xd6d0cc, 0x8e8682] : [col, mul(col, 0.78)];
+    return spr(9, 9, 4, 4, (P) => {
+      for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+        const d = (x * x + y * y) / (r * r);
+        if (d > 1 || bayer(x + 4, y + 4) > th * (1.15 - d * 0.6)) continue;
+        P.px(x, y, x + y > r * 0.4 ? sh : li);
+      }
+    });
+  });
+}
+
 function progressOf(v) { if (!v.items.length) return 0; return Math.min(...v.items.map((it) => Math.min(1, it.prog))); }
 function needOf(it, v, ovenOn) {
   const kind = KIND[v.id];
@@ -620,7 +1301,7 @@ export function makeKoket(A) {
     // häll av vattnet (grytan kokades torr? då finns inget att hälla av – steget är ändå klart)
     if (v.items.length && avSteg) {
       if (progressOf(v) < 1) { say($t`${best(v.items.find((it) => it.prog < 1)?.ing || '')} ÄR INTE KLAR ÄN - VÄNTA`); play('fel'); return; }
-      if (v.water) { v.water = false; play('slide'); pour(SINK.x0 + 28, SINK.y0 + 20, 0x8ac0f0); }
+      if (v.water) { v.water = false; play('slide'); pour(SINK.x0 + 28, SINK.y0 + 20, 0x8ac0f0, true); }
       else { play('ok'); say($t('INGET VATTEN ATT HÄLLA AV - KLART')); }
       avSteg.flag = true;
       // nästa steg häller eller lägger upp grytan? då behåller man den i handen – annars tillbaka på sin platta
@@ -799,7 +1480,7 @@ export function makeKoket(A) {
     finished = true; finT = t;
     ves.tallrik.dish = R.id;
     play('fanfare');
-    for (let k = 0; k < 40; k++) particles.push({ x: PLATE.x, y: PLATE.y - 10, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 60, life: 1.2 + Math.random(), col: [0xffd23f, 0xff6a8a, 0x6fe08a, 0x8ad8ff][k % 4], grav: 1 });
+    for (let k = 0; k < 40; k++) particles.push({ x: PLATE.x, y: PLATE.y - 10, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 60, life: 1.2 + Math.random(), col: [0xffd23f, 0xff6a8a, 0x6fe08a, 0x8ad8ff, 0xb08af0][k % 5], grav: 1, k: 'conf' });
     setTimeout(() => result(), 1600);
   }
   function result() {
@@ -825,8 +1506,15 @@ export function makeKoket(A) {
   }
 
   // ---------- effekter ----------
-  function puff([x, y], col, n) { for (let k = 0; k < n; k++) particles.push({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 16, vy: -12 - Math.random() * 14, life: 0.7, col }); }
-  function pour(x, y, col) { for (let k = 0; k < 14; k++) particles.push({ x: x + (Math.random() - 0.5) * 4, y: y - 14, vx: (Math.random() - 0.5) * 6, vy: 30 + Math.random() * 30, life: 0.5, col }); }
+  function puff([x, y], col, n) { for (let k = 0; k < n; k++) particles.push({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 16, vy: -12 - Math.random() * 14, life: 0.7, life0: 0.7, col, k: 'poof' }); }
+  // vatten: en stråle från kranen ner i grytan man håller (eller från grytan ner i hon när man häller av – då ångar det)
+  function pour(x, y, col, drain = false) {
+    const from = drain ? (hover ? [hover.x - 13, hover.y - 8] : [x - 6, y - 24]) : [300, 92];
+    const to = drain ? SINK.y1 - 6 : hover && hover.y - 8 > from[1] + 4 ? Math.min(y, hover.y - 8) : y;
+    fx.streams.push({ x: from[0], y0: from[1], y1: to, t0: t, dur: drain ? 0.4 : 0.6 });
+    for (let k = 0; k < 10; k++) particles.push({ x: from[0] + (Math.random() - 0.5) * 6, y: to, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 20, life: 0.45, life0: 0.45, col, k: 'drop', grav: 1 });
+    if (drain) for (let k = 0; k < 7; k++) particles.push({ x: x + (Math.random() - 0.5) * 30, y: y - 4, vx: (Math.random() - 0.5) * 8, vy: -12 - Math.random() * 8, life: 1.4, life0: 1.4, k: 'steam' });
+  }
 
   // ---------- uppdatering ----------
   function update(dt) {
@@ -839,8 +1527,13 @@ export function makeKoket(A) {
       if (RAW.has(KIND[id])) { for (const it of v.items) it.prog = 1; continue; }
       if (v.heat >= 1) for (const it of v.items) { const need = needOf(it, v, inOven); if (need === 0) it.prog = 1; else if (need < Infinity) it.prog = Math.min(1, it.prog + dt / need); }
       for (const it of v.items) if (needOf(it, v, inOven) === 0) it.prog = 1;
-      // ånga när vattnet kokar, fräs när pannan steker
-      if (v.heat >= 1 && (v.water || v.items.length) && Math.random() < dt * (v.water ? 6 : 9)) { const [x, y] = vesPos(v); particles.push({ x: x + (Math.random() - 0.5) * 18, y: y - 2, vx: (Math.random() - 0.5) * 6, vy: v.water ? -16 : -26, life: v.water ? 1.2 : 0.4, col: v.water ? 0xf0f4f8 : 0xfff0a0, steam: v.water }); }
+      // ånga när vattnet kokar (eller såsen puttrar), stänk och lite os när pannan steker – inte inne i ugnen
+      if (v.heat >= 1 && (v.water || v.items.length) && !inOven) {
+        const [x, y] = vesPos(v), pan = KIND[id] === 'panna' && !v.water;
+        if (!pan && Math.random() < dt * (v.water ? 5 : 2.5)) particles.push({ x: x + (Math.random() - 0.5) * 16, y: y - 3, vx: (Math.random() - 0.5) * 5, vy: -10 - Math.random() * 6, life: 1.5, life0: 1.5, k: 'steam' });
+        if (pan && Math.random() < dt * 11) particles.push({ x: x + (Math.random() - 0.5) * 20, y: y + 1, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 24, life: 0.45, life0: 0.45, k: 'spit', grav: 1 });
+        if (pan && Math.random() < dt * 2.2) particles.push({ x: x + (Math.random() - 0.5) * 14, y: y - 2, vx: (Math.random() - 0.5) * 4, vy: -9, life: 1.1, life0: 1.1, k: 'smoke' });
+      }
     }
     for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) p.vy += 120 * dt; p.life -= dt; }
     for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
@@ -848,82 +1541,127 @@ export function makeKoket(A) {
   }
 
   // ---------- ritning ----------
+  // (bara för bilden: när vispen/sleven senast rördes, när plattorna slogs på, när kniven senast högg, vattenstrålarna)
+  const fx = { stirT: {}, stirs: {}, onT: [-9, -9, -9, -9], wasOn: [false, false, false, false], chopT: -9, chops: 0, streams: [] };
+  const isVes = (x, id) => bind[x.v] === id || x.v === id;
+  const mixNOf = (id) => (steps.find((x) => x.t === 'vispa' && !x.done && isVes(x, id)) || steps.find((x) => x.t === 'vispa' && isVes(x, id)))?.n || 4;
+  function toolOf(v) {
+    if ((fx.stirs[v.id] || 0) !== (v.stirs || 0)) { if ((v.stirs || 0) > (fx.stirs[v.id] || 0)) fx.stirT[v.id] = t; fx.stirs[v.id] = v.stirs || 0; }
+    const s = steps[cur], t0 = fx.stirT[v.id] ?? -9;
+    return (s && s.t === 'vispa' && isVes(s, v.id)) || t - t0 < 0.5 ? { t0 } : null;
+  }
+  const vopts = (v, o = {}) => ({ ...o, mixN: mixNOf(v.id), tool: toolOf(v) });
   function draw(ctx) {
     ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(BG, 0, 0);
     const gt = guideTargetSafe(), pulse = 0.5 + Math.sin(t * 6) * 0.5;
-    // receptkortet
+    // receptkortet (papperet ligger i bakgrunden, texten skrivs här)
     drawCard(ctx);
-    // vreden (rött ljus när plattan är på) och plattornas glöd
+    // vreden: pekaren visar av/på, kartan bredvid vilken platta vredet styr och lampan under den lyser när plattan är på
     KNOB.forEach((k) => {
       const on = burners[k.b].on;
-      r1(ctx, k.x - 4, 154, 8, 7, 0xb8bcc6); r1(ctx, k.x - 3, 155, 6, 5, 0xe0e4ec); r1(ctx, k.x - 1, 155, 2, 3, 0x2a2a32);
-      r1(ctx, k.x - 3, 162, 2, 1, on ? 0xff4a2a : 0x5a2a2a);
-      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy], q) => r1(ctx, k.x + 6 + dx * 2, 155 + dy * 2, 1, 1, q === k.b ? 0xffd23f : 0x6a6a76));   // vilken platta vredet styr
+      put(ctx, knobArt(on ? 1 : 0), k.x, 157);
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy], q) => r1(ctx, k.x + 6 + dx * 2, 155 + dy * 2, 1, 1, q === k.b ? (on ? 0xff7a3a : 0xffd23f) : 0x5a5a66));
+      r1(ctx, k.x + 6, 160, 3, 1, on ? 0xff4a2a : 0x4a1e22); if (on) r1(ctx, k.x + 6, 160, 1, 1, 0xffb090);
     });
+    // plattorna glöder: tre steg medan de värms, lite flimmer
     BURN.forEach((b, i) => {
-      const B = burners[i];
-      if (!B.on) return;
-      const glow = 0.55 + Math.sin(t * 3 + i) * 0.1;
-      for (let a = 0; a < 90; a++) { const th = a / 90 * Math.PI * 2; for (const rr of [17, 14, 11]) r1(ctx, b.x + Math.cos(th) * rr, b.y + Math.sin(th) * rr * 0.38, 1, 1, `rgba(255,${rr === 17 ? 60 : 110},30,${glow.toFixed(2)})`); }
+      const on = burners[i].on;
+      if (on && !fx.wasOn[i]) fx.onT[i] = t;
+      fx.wasOn[i] = on;
+      if (on) put(ctx, glowArt(Math.min(2, Math.floor((t - fx.onT[i]) / 0.45)), Math.floor(t * 5 + i) % 2), b.x, b.y);
     });
-    // kärlen: listen och hyllan, spisen, ugnen, bunken, mixern, tallriken
-    for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) { const v = ves[id]; if (v.place === 'rack') { const [x, y] = vesPos(v); drawVessel(ctx, v, x, y, t); } }
-    // ugnen: ljus och formen bakom glaset
+    // kärlen: listen och hyllan
+    for (const id of ['gryta1', 'gryta2', 'panna1', 'panna2', 'form']) { const v = ves[id]; if (v.place === 'rack') { const [x, y] = vesPos(v); drawVessel(ctx, v, x, y, t, { rack: true }); } }
+    // ugnen: varmt ljus bakom glaset, formen på gallret, glansen framför och displayen (värmen, sedan tiden kvar)
     if (oven.v) {
-      ctx.fillStyle = 'rgba(255,170,60,.35)'; ctx.fillRect(OVEN.x0 + 10, OVEN.y0 + 10, OVEN.x1 - OVEN.x0 - 20, 30);
+      ctx.drawImage(ovenLitArt(Math.floor(t * 3) % 2), WIN.x0, WIN.y0);
       const [x, y] = vesPos(ves.form); drawVessel(ctx, ves.form, x, y, t, { bar: true });
-      ctx.fillStyle = 'rgba(40,20,10,.25)'; ctx.fillRect(OVEN.x0 + 10, OVEN.y0 + 10, OVEN.x1 - OVEN.x0 - 20, 30);
+      ctx.drawImage(ovenGlassArt(), WIN.x0, WIN.y0);
+      const f = ves.form, rem = f.items.length ? Math.max(...f.items.map((it) => (1 - Math.min(1, it.prog)) * (UGN[it.ing] ?? 5))) : 0;
+      const s = f.heat < 1 ? String(Math.round(50 + f.heat * 150)) : `0:${String(Math.ceil(rem)).padStart(2, '0')}`;
+      r1(ctx, 187, 155, 20, 5, 0x0e1a14);
+      ctxText(ctx, SMALL, s, 197 - (textW(SMALL, s) >> 1), 155, f.heat < 1 ? '#ffb040' : rem <= 0 && Math.floor(t * 3) % 2 ? '#1a5a32' : '#3ae080');
     }
-    if (!(hand?.type === 'bowl' || (hand?.type === 'ves' && hand.id === 'skal'))) drawVessel(ctx, ves.skal, BOWL.x, BOWL.y - 6, t);
+    // bunken, mixern (lampan på foten blinkar när den snurrar), spisen, tallriken
+    if (!(hand?.type === 'bowl' || (hand?.type === 'ves' && hand.id === 'skal'))) drawVessel(ctx, ves.skal, BOWL.x, BOWL.y - 6, t, vopts(ves.skal));
     drawVessel(ctx, ves.mixer, MIXER.x, MIXER.y - 36, t);
-    burners.forEach((B) => { if (B.v) { const [x, y] = vesPos(ves[B.v]); drawVessel(ctx, ves[B.v], x, y, t, { bar: true }); } });
+    if (ves.mixer.mixT > 0) r1(ctx, MIXER.x + 4, MIXER.y - 4, 2, 1, Math.floor(t * 8) & 1 ? 0x8af0a0 : 0x2f8f46);
+    burners.forEach((B) => { if (B.v) { const v = ves[B.v], [x, y] = vesPos(v); drawVessel(ctx, v, x, y, t, vopts(v, { bar: true })); } });
     drawVessel(ctx, ves.tallrik, PLATE.x, PLATE.y, t);
-    // skärbrädan
+    // skärbrädan: råvaran i dubbel storlek, kniven som hugger där nästa snitt ska gå, sedan en hög med bitar
     if (board.ing) {
+      if (board.chops !== fx.chops) { if (board.chops > fx.chops) fx.chopT = t; fx.chops = board.chops; }
       const cx = (BOARD.x0 + BOARD.x1) / 2 - 6, cy = (BOARD.y0 + BOARD.y1) / 2;
-      if (board.chops >= 3) ctx.drawImage(choppedBits(board.ing), cx - 12, cy - 4, 24, 16);
-      else { ctx.drawImage(ravaraIcon(board.ing), cx - 12, cy - 12, 24, 24); for (let k = 0; k < board.chops; k++) r1(ctx, cx - 8 + k * 7, cy - 12, 1, 24, 0x5a3a1e); }
+      if (board.chops >= 3) drawPile(ctx, board.ing, 14, 11, 4.5, cx, cy + 2);
+      else {
+        ctx.drawImage(boardClean(), BOARD.x0, BOARD.y0);           // kniven ligger inte kvar på brädan – man håller den
+        const big = bigIcon(board.ing), cuts = [[], [8], [8, 16]][board.chops], bx = cx - (big.width >> 1), by = cy + 11 - big.height;
+        const edges = [0, ...cuts, big.width];
+        for (let s = 0; s < edges.length - 1; s++) { const a = edges[s], w = edges[s + 1] - a; ctx.drawImage(big, a, 0, w, big.height, bx + a + s * 2 - cuts.length, by, w, big.height); }
+        const down = t - fx.chopT < 0.12;
+        put(ctx, knifeArt(), bx + [8, 16, 12][board.chops], down ? cy + 5 : cy - 9 - (Math.floor(t * 3) & 1));
+      }
     }
-    // ingredienshyllan: råvarorna × portionerna (avbockade när de är använda)
+    // ingredienshyllan: råvarorna med en skugga på hyllan och en lapp (× portionerna, OK när de är använda)
     ingList.forEach((ing, i) => {
-      const x = SHELF.x0 + 10 + i * 24, used = !remaining().some((s) => s.ing === ing);
-      ctx.globalAlpha = used ? 0.35 : 1;
+      const x = SHELF.x0 + 10 + i * 24, used = !remaining().some((s) => s.ing === ing), lab = used ? $t('OK') : `X${N}`;
+      r1(ctx, x + 2, SHELF.y, 9, 1, WOOD[3]);
+      ctx.globalAlpha = used ? 0.4 : 1;
       ctx.drawImage(ravaraIcon(ing), x, SHELF.y - 12);
       ctx.globalAlpha = 1;
-      ctxText(ctx, SMALL, used ? $t('OK') : `X${N}`, x + 1, SHELF.y + 5, used ? '#3a8a4a' : '#5a3a1e');
+      put(ctx, tagArt(used ? 1 : 0), x + 6, SHELF.y + 3);
+      ctxText(ctx, SMALL, lab, x + 6 - (textW(SMALL, lab) >> 1), SHELF.y + 7, used ? '#2f7a3e' : '#5a3a1e');
     });
-    // partiklar (ånga, fräs, vatten, konfetti)
-    for (const p of particles) { ctx.globalAlpha = Math.max(0, Math.min(1, p.life * (p.steam ? 0.7 : 1.5))); r1(ctx, p.x, p.y, p.steam ? 2 : 1, 1, p.col); }
-    ctx.globalAlpha = 1;
-    // guidepilen och målets glöd
+    // vattenstrålarna (kranen, eller grytan som hälls av)
+    for (let i = fx.streams.length - 1; i >= 0; i--) if (t - fx.streams[i].t0 > fx.streams[i].dur) fx.streams.splice(i, 1);
+    for (const s of fx.streams) {
+      const age = (t - s.t0) / s.dur, len = s.y1 - s.y0;
+      const y0 = Math.round(s.y0 + (age > 0.75 ? (age - 0.75) / 0.25 * len : 0)), y1 = Math.round(s.y0 + Math.min(1, age / 0.15) * len);
+      for (let y = y0; y < y1; y++) { const ph = (y + Math.floor(t * 40)) & 3; r1(ctx, s.x, y, 1, 1, ph < 2 ? WATER[4] : WATER[3]); r1(ctx, s.x + 1, y, 1, 1, ph === 1 ? WATER[3] : WATER[2]); }
+      if (y1 >= s.y1 && age < 0.9) { const k = Math.floor(t * 20) & 1; r1(ctx, s.x - 1 - k, s.y1 - 1, 1, 1, WATER[4]); r1(ctx, s.x + 2 + k, s.y1 - 1, 1, 1, WATER[4]); r1(ctx, s.x - 2, s.y1 - 2 - k, 1, 1, WATER[3]); }
+    }
+    // partiklar: ånga och os (moln som växer och glesnar), stänk från pannan, droppar, konfetti
+    for (const p of particles) {
+      const a = p.life / (p.life0 || 0.7);
+      if (p.k === 'steam' || p.k === 'smoke') put(ctx, puffArt(p.k, a > 0.66 ? 0 : a > 0.33 ? 1 : 2, a > 0.6 ? 2 : a > 0.3 ? 1 : 0), p.x, p.y);
+      else if (p.k === 'poof') put(ctx, puffArt('poof', a > 0.5 ? 0 : 1, a > 0.5 ? 2 : a > 0.25 ? 1 : 0, p.col), p.x, p.y);
+      else if (p.k === 'spit') r1(ctx, p.x, p.y, 1, 1, a > 0.5 ? 0xfff6c8 : 0xf0b040);
+      else if (p.k === 'drop') r1(ctx, p.x, p.y, 1, 2, a > 0.5 ? WATER[4] : WATER[3]);
+      else if (p.k === 'conf') { const f = Math.floor(p.life * 12) & 1; r1(ctx, p.x, p.y, f ? 2 : 1, f ? 1 : 2, p.col); r1(ctx, p.x + (f ? 0 : 1), p.y + (f ? 1 : 0), 1, 1, mul(p.col, 0.6)); }
+      else { r1(ctx, p.x, p.y, 2, 1, p.col); r1(ctx, p.x, p.y + 1, 2, 1, mul(p.col, 0.6)); }
+    }
+    // guidepilen och hörnen runt målet (pulserar en pixel ut och in)
     if (gt) {
       const s = spots().find((x) => x.id === gt);
       if (s) {
-        const [x0, y0, x1, y1] = s.r, a = (0.35 + pulse * 0.4).toFixed(2);
-        ctx.fillStyle = `rgba(255,214,60,${a})`;
-        ctx.fillRect(x0, y0, x1 - x0, 1); ctx.fillRect(x0, y1, x1 - x0, 1); ctx.fillRect(x0, y0, 1, y1 - y0); ctx.fillRect(x1, y0, 1, y1 - y0 + 1);
-        const ax = Math.round((x0 + x1) / 2), ay = Math.round(y0 - 6 - Math.abs(Math.sin(t * 5)) * 4);
-        for (let k = 0; k < 5; k++) r1(ctx, ax - 4 + k, ay - 6 + k, 9 - k * 2, 1, k === 4 ? 0xb07a10 : 0xffd23f);
-        r1(ctx, ax - 1, ay - 11, 3, 5, 0xffd23f);
+        const [x0, y0, x1, y1] = s.r, o = pulse > 0.5 ? 1 : 0;
+        corners(ctx, x0 - o, y0 - o, x1 + o, y1 + o);
+        put(ctx, arrowArt(), Math.round((x0 + x1) / 2), Math.max(15, y0 - 15 - Math.round(Math.abs(Math.sin(t * 5)) * 3)));
       }
     }
-    // det man håller i
+    // det man håller i (med en skugga under), eller rutan «I HANDEN» när man inte pekar någonstans
     if (hand) {
-      const [hx, hy] = hover ? [hover.x, hover.y] : [350, 28];
-      if (!hover) { r1(ctx, 330, 16, 50, 30, 'rgba(20,18,26,.85)'); ctxText(ctx, SMALL, $t('I HANDEN'), 334, 18, '#e8b230'); }
-      if (hand.type === 'ing') { if (hand.hack) ctx.drawImage(choppedBits(hand.id), hx - 6, hy - 10); else ctx.drawImage(ravaraIcon(hand.id), hx - 6, hy - 14); }
-      else if (hand.type === 'ves') drawVessel(ctx, ves[hand.id], hx, hy - 8, t);
-      else if (hand.type === 'bowl') { ctx.globalAlpha = 0.85; drawVessel(ctx, ves.skal, hx, hy - 6, t); ctx.globalAlpha = 1; }
+      const [hx, hy] = hover ? [hover.x, hover.y] : [350, 40];
+      if (!hover) { put(ctx, handPanelArt(), 328, 15); ctxText(ctx, SMALL, $t('I HANDEN'), 333, 18, '#e8b230'); }
+      if (hand.type === 'ing') {
+        put(ctx, shadowArt(5), hx + 1, hy + 1);
+        if (hand.hack) drawPile(ctx, hand.id, 6, 5, 2, hx, hy - 4);
+        else { const ic = ravaraIcon(hand.id); ctx.drawImage(ic, hx - (ic.width >> 1), hy - 2 - ic.height); }
+      } else if (hand.type === 'ves') { const k = KIND[hand.id]; put(ctx, shadowArt(k === 'panna' || k === 'form' || k === 'tallrik' ? 12 : 9), hx + 2, hy - 8 + SHY[k]); drawVessel(ctx, ves[hand.id], hx, hy - 8, t, vopts(ves[hand.id])); }
+      else if (hand.type === 'bowl') { put(ctx, shadowArt(9), hx + 2, hy - 6 + SHY.skal); drawVessel(ctx, ves.skal, hx, hy - 6, t, vopts(ves.skal)); }
     }
-    // textraden högst upp: nästa steg (eller ett besked)
-    const line = topLine();
+    // textraden högst upp: nästa steg (eller ett besked) i en mörk ruta med guldkant
+    const line = topLine(), ty = 2;
     const w = Math.min(248, textW(SMALL, line) + 12), x0 = Math.round(116 + (250 - w) / 2);
-    r1(ctx, x0, 2, w, 12, 'rgba(20,18,26,.9)'); r1(ctx, x0, 13, w, 1, '#e8b230');
-    ctxText(ctx, SMALL, line, x0 + 6, 5, t - msgT < 2.2 && !finished ? '#ff9a7a' : '#ffd23f');
+    r1(ctx, x0 + 1, ty, w - 2, 13, 0x0e0c12); r1(ctx, x0, ty + 1, w, 11, 0x0e0c12);
+    r1(ctx, x0 + 1, ty + 1, w - 2, 9, 0x1c1824); r1(ctx, x0 + 2, ty + 1, w - 4, 1, 0x3a3448);
+    r1(ctx, x0 + 1, ty + 10, w - 2, 1, 0xe8b230); r1(ctx, x0 + 1, ty + 11, w - 2, 1, 0x9a6a14);
+    r1(ctx, x0 + 2, ty + 13, w - 2, 1, 'rgba(20,12,30,.28)');
+    ctxText(ctx, SMALL, line, x0 + 6, ty + 3, t - msgT < 2.2 && !finished ? '#ff9a7a' : '#ffd23f');
     // avbryt-knappen
-    r1(ctx, 366, 2, 15, 13, 0x5a1a1a); ctxText(ctx, SMALL, 'X', 371, 5, '#ffffff');
+    put(ctx, xBtnArt(), 366, ty);
   }
   function topLine() {
     const st = steps[cur];
@@ -932,23 +1670,22 @@ export function makeKoket(A) {
     return line;
   }
   function drawCard(ctx) {
-    const { x0, x1, y0, y1 } = CARD;
-    r1(ctx, x0 + 2, y0 + 2, x1 - x0, y1 - y0, 'rgba(40,30,20,.25)');
-    r1(ctx, x0, y0, x1 - x0, y1 - y0, 0xfaf4e4);
-    for (let y = y0 + 20; y < y1; y += 8) r1(ctx, x0 + 3, y + 6, x1 - x0 - 6, 1, 0xe0d8c4);
-    r1(ctx, (x0 + x1) / 2 - 2, y0 - 1, 4, 4, 0xd83a3a); r1(ctx, (x0 + x1) / 2 - 1, y0 - 1, 1, 1, 0xff9a9a);
+    const { x0, x1, y0 } = CARD;
     const name = R.name.toUpperCase();
     ctxText(ctx, SMALL, name.length > 24 ? name.slice(0, 23) + '.' : name, x0 + 4, y0 + 6, '#7a1e2e');
     ctxText(ctx, SMALL, `${N > 1 ? portionOf(N).name.toUpperCase() + ' X' + N : $t('1 PORTION')}`, x0 + 4, y0 + 13, '#9a7a5a');
     const first = Math.max(0, Math.min(cur - 3, steps.length - 9));
     steps.slice(first, first + 9).forEach((s, k) => {
-      const i = first + k, y = y0 + 22 + k * 8, now = i === cur;
-      const txt = `${s.done ? '+' : now ? ' ' : '-'} ${cardText(s)}`;
-      if (now) { r1(ctx, x0 + 2, y - 2, x1 - x0 - 4, 8, 0xfff0b0); for (let k = 0; k < 3; k++) r1(ctx, x0 + 4 + k, y + k, 1, 5 - k * 2, 0x7a1e2e); }   // pilen vid steget man är på
-      ctxText(ctx, SMALL, txt.length > 26 ? txt.slice(0, 25) + '.' : txt, x0 + 4, y, s.done ? '#9a9a8a' : now ? '#7a1e2e' : '#3a2e24');
+      const i = first + k, y = y0 + 22 + k * 8, now = i === cur, ct = cardText(s), txt = ct.length + 2 > 26 ? ct.slice(0, 23) + '.' : ct;
+      if (now) {   // överstrykningspennan och den röda pilen vid steget man är på
+        r1(ctx, x0 + 2, y - 2, x1 - x0 - 5, 8, 0xffe98a); r1(ctx, x0 + 3, y - 2, x1 - x0 - 7, 1, 0xfff4c0); r1(ctx, x0 + 2, y + 5, x1 - x0 - 5, 1, 0xf4d260);
+        r1(ctx, x0 + 1, y - 1, 1, 6, 0xffe98a); r1(ctx, x1 - 3, y - 1, 1, 5, 0xffe98a);
+        for (let q = 0; q < 3; q++) r1(ctx, x0 + 4 + q, y + q, 1, 5 - q * 2, 0x7a1e2e);
+      } else if (s.done) for (const [dx, dy] of [[0, 2], [1, 3], [2, 2], [3, 1], [4, 0]]) r1(ctx, x0 + 3 + dx, y + dy, 1, 1, 0x2f8f46);   // bocken
+      else r1(ctx, x0 + 4, y + 2, 3, 1, 0x8a7a6a);
+      ctxText(ctx, SMALL, txt, x0 + 11, y, s.done ? '#a8a294' : now ? '#7a1e2e' : '#3a2e24');
     });
   }
-
   return {
     update, draw,
     get worldX() { return hover?.x ?? 192; }, get worldY() { return hover?.y ?? 120; },
