@@ -18,7 +18,7 @@ import { guidePeka } from './startguide.js';
 export const JOBB_HUS = {
   burgare: 'burgare', kok: 'burgare', kafe: 'kafe', frukt: 'frukt', flygplats: 'flyg', incheckning: 'flyg',
   pizzeria: 'pizzeria', posten: 'posten', vard: 'vardcentral', bensinmack: 'bensinmack',
-  bilverkstad: 'bilverkstad', tvatteri: 'tvatteri', datorbygge: 'kontor4', finans: 'kontor1',
+  bilverkstad: 'bilverkstad', tvatteri: 'tvatteri', datorbygge: 'kontor4', finans: 'kontor1', lakare: 'ls_hus5',
 };
 
 let stil = false;

@@ -300,7 +300,7 @@ function uppdatera() {
   if (!knapp) return;
   const host = document.getElementById('hud-snabb');
   if (host && knapp.parentElement !== host) host.prepend(knapp);
-  knapp.hidden = !tidningOlast() || !!A?.attract || !A?.game || modalOpen() || A?.sceneName === 'koket';   // (i köket låg knappen över tallriken på telefonen)
+  knapp.hidden = !tidningOlast() || !!A?.attract || !A?.game || modalOpen() || A?.sceneName === 'koket' || A?.sceneName === 'jobblakare';   // (i köket låg knappen över tallriken på telefonen)
 }
 
 export function mountTidning(app0) {
