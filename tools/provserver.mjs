@@ -22,4 +22,9 @@ const svara = (q, r) => {
     fs.createReadStream(p).on('error', () => r.destroy()).pipe(r);
   });
 };
-for (const host of ['127.0.0.1', '::1']) http.createServer({ keepAliveTimeout: 30000 }, svara).on('error', (e) => { console.error(`${host}: ${e.message}`); if (host === '127.0.0.1') process.exit(1); }).listen(port, host, 511);
+// En adress som är upptagen ett ögonblick (nyss stoppad server) provas igen i en minut. Utan ::1 kostar varje anslutning 2 s.
+for (const host of ['127.0.0.1', '::1']) {
+  const srv = http.createServer({ keepAliveTimeout: 30000 }, svara); let n = 0;
+  srv.on('error', (e) => { console.error(`${host}: ${e.message}`); if (++n > 120) process.exit(1); setTimeout(() => srv.listen(port, host, 511), 500); });
+  srv.listen(port, host, 511);
+}

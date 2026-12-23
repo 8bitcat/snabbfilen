@@ -65,7 +65,7 @@ let code = 1;
 try {
   let up = false;
   for (let i = 0; i < 240 && !up; i++) {   // upp till en minut: python startar långsamt på en lastad dator
-    try { up = (await fetch(`http://127.0.0.1:${port}/index.html`)).ok; } catch { await sleep(250); }
+    try { up = (await fetch(`http://127.0.0.1:${port}/index.html`)).ok && (await fetch(`http://[::1]:${port}/index.html`)).ok; } catch { await sleep(250); }
   }
   if (!up) throw new Error('servern startade inte');
   // Uppvärmning: läs alla spelets filer en gång via servern innan första provet. Provmappen är ny varje gång, och

@@ -131,7 +131,7 @@ const PRODUKTER = [
 // guld som Mellanlådan. Egen granskningsbild (köpen utfällda i kön) och egna Review Notes.
 {
   const BILD = 'D:/GamesProjects/snabbfilen/app/store/iap/onske-sv.png';
-  const NOT = 'Start screen (main menu) → "💌 Wishes" (bottom, next to "More games") → tab "Queue" → tap "🥇 Move up" on a wish (also shown on your own wish after sending one in the "Wish" tab) → "Silver Heart" or "Gold Heart" with StoreKit prices. Consumables: the chosen wish gets a silver or gold heart, which moves it up in the shared wish queue, and the developer is notified to prioritize building it. The StoreKit 2 transaction (jwsRepresentation) is verified on our server. Shown only in the iOS app, only when the player opens Wishes – never as a pop-up.';
+  const NOT = 'Start screen (main menu) → "💌 Wishes" (bottom, next to "More games") → tab "Queue" → tap the "Boost with 🥈 / 🥇 / 💎" button on a wish (also shown on your own wish after sending one in the "Wish" tab) → "Silver Heart" or "Gold Heart" with StoreKit prices. Consumables: the chosen wish gets a silver or gold heart, which moves it up in the shared wish queue, and the developer is notified to prioritize building it. The StoreKit 2 transaction (jwsRepresentation) is verified on our server. Shown only in the iOS app, only when the player opens Wishes – never as a pop-up.';
   const L = (pt) => pt;
   PRODUKTER.push({ namn: 'Silverhjärta', sku: SKU + 'onske.silver', typ: 'CONSUMABLE', pris: 9, usd: 3.99, bild: BILD, review: NOT, loc: {
     sv: ['Silverhjärta', 'Ett önskemål går före vanliga hjärtan.'], en: ['Silver Heart', 'Moves a wish ahead of regular hearts.'],
@@ -250,7 +250,7 @@ const cmd = process.argv[2] || 'lista';
 if (cmd === 'notering') {   // node asc-iap.mjs notering <del av produkt-ID> – skriv om Review Notes (REVIEW) på de varorna
   const filt = process.argv[3] || '___';
   for (const iap of (await befintliga()).filter((x) => x.attributes.productId.includes(filt))) {
-    await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: REVIEW } } });
+    await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: PRODUKTER.find((p) => p.sku === iap.attributes.productId)?.review || REVIEW } } });
     console.log('Review Notes:', iap.attributes.productId);
   }
 }
