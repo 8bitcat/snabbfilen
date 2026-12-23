@@ -1,15 +1,29 @@
 # Överlämning – Pixelcity, 2026-12-23 (natten)
 
 ## Läget nu
+Inget arbete pågår i sessionen (23 dec 04:22). Två notiser väntar i fristående processer, se Utskick.
 - **1.8 är ute i App Store** (22 dec). **v0.201.0** (429b032) och **v0.202.0** (d17d87e) är ute som självuppdateringar, taggade, med zip, och Pages visar 0.202.0.
 - 0.201.0: köket omritat, åtta recept, bjud på maten, veckans recept, garnering, Pixelposten nr 5.
 - 0.202.0: Kockduellen, kockens händer, Pixelstranden, Pixel Hotell, Pixelgallerian, Doktorn, Pixelskolan, Diamanthjärtat, Pixelposten nr 6 (tackar M och Nani). Båda önskemålen är märkta klart. Tornets matlagningsrapport 11/11.
-- Priser: silver 3,99 $, guld 4,99 $, diamant 9,99 $ (`onske.diamant`, skickas till Apple med `asc-iap.mjs skicka onske.diamant`; knappen säger «kommer snart» tills den är godkänd).
+- Priser: silver 3,99 $, guld 4,99 $, diamant 9,99 $ (`onske.diamant`, inskickat till Apple 23 dec 04:01; knappen säger «kommer snart» tills den är godkänd).
 - Servern kbk-push driftsatt: eb7f6c09 (diamant i kön, notisen visar inte Kockduellens märkning).
 
 ## Utskick
-- M:s önskemål: `app/utskick/0202-0-onskemal-m.json`, fristående process som skickar 23 dec 09:30 (logg `tools/out/utskick-0202.log`). Omstart av datorn före 09:30 → starta om med `skicka … --vanta --tvinga`.
+- M:s önskemål: `app/utskick/0202-0-onskemal-m.json`, fristående process (PID 50616) som skickar 23 dec 09:30 (logg `tools/out/utskick-0202.log`). Omstart av datorn före 09:30 → starta om med `node app/tools/utskick.mjs skicka app/utskick/0202-0-onskemal-m.json --vanta --tvinga`. Kolla först att `0202-0-onskemal-m.skickat.json` inte finns.
 - 1.8-notisen (PID 26776/45752, startad 22 dec) väntar och går ca 13:12 samma dag. Carl avgör om den ska stoppas.
+
+## Väntar på
+- **Carl:** ska 1.8-notisen stoppas? Går den får spelarna två notiser samma dag. Rekommenderat: stoppa den före 13:12. Säger Carl ja: stoppa PID 45752 och 26776. Rör dem inte utan hans ja, en tidigare session startade dem.
+- **Apple:** granskningen av Diamanthjärtat. Ingen ny version behövs.
+
+## Nästa steg när du väcks
+1. Efter 09:30: kolla i `tools/out/utskick-0202.log` att det står SKICKAT, committa kvittot `app/utskick/0202-0-onskemal-m.skickat.json` och pusha.
+2. När Apple har svarat om diamanten: `node app/tools/asc-iap.mjs lista`. Godkänd: kolla att knappen visar pris i appen. Nekad: läs orsaken och rätta.
+3. Städa mappen `C:/GamesProjects/snabbfilen-diamant` (redan mergad). Den låses troligen av kvarglömda `wrangler dev --port 8796`, men det är inte säkert att de är våra: kontrollera ägaren innan något stoppas.
+
+## Bevis
+- Provloggar: `tools/out/verify-885f03c-del1av4.log` … `del4av4.log` (102 prov; bjuda-test rättat och sedan 8 av 8 gröna).
+- Skärmbilder: `tools/out/natt-0202/<del>`. Beslut: BESLUT.md, v0.201.0 och v0.202.0. Taggar: v0.201.0, v0.202.0.
 
 ## Proven
 `node tools/verify.mjs <ref> --port P --del k/4` i fyra delar samtidigt tar ungefär 45 min. Egen Node-server (`tools/provserver.mjs`). På lastad dator: `NODE_OPTIONS="--require …/tools/langsam-dator.cjs"`.
