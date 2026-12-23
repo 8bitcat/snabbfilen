@@ -768,7 +768,9 @@ export default {
         rakn.n = (rakn.n | 0) + 1; rakn.p[till] = (rakn.p[till] | 0) + 1;
         await env.KBK.put(tk, JSON.stringify(rakn), { expirationTtl: 60 * 60 * 48 });
         const tel = (await lista(env, `vp:${till}:`)).map((k) => ({ token: k.name.split(':')[2], lang: k.metadata?.lang, glom: k.name }));
-        const kort = [...text].length > 80 ? [...text].slice(0, 79).join('') + '…' : text;
+        // (Kockduellens märkning sist i en utmaning, #kd:<rätt>:<tid>:<fel>, är till för spelet och syns inte i notisen)
+        const syns = text.replace(/\s*#kd:[a-z]{1,24}:\d{1,5}:\d{1,3}/, '') || text;
+        const kort = [...syns].length > 80 ? [...syns].slice(0, 79).join('') + '…' : syns;
         const jobb = Promise.all(tel.map((t) => skicka(env, t.token, (STEXT[t.lang] || STEXT.sv)(jag.namn, kort), { title: (VTEXT[t.lang] || VTEXT.sv).t, glom: t.glom, grupp: `sms-${vid}` }).catch((e) => ({ status: 0, reason: String(e) }))));
         if (d.vanta) { const res = await jobb; return svar({ ok: true, id, text, skickade: tel.length, svar: res }); }
         ctx.waitUntil(jobb);

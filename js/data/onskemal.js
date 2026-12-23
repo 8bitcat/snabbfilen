@@ -44,5 +44,34 @@ export function inbyggdaUppfyllda() {
       ],
       ver: '0.197.0',
     },
+    {
+      id: 'm',
+      namn: 'M',   // namnet i önskemålet 22 dec (kön på servern, oid mxz1o06lphtf)
+      datum: '2026-12-23',
+      t: Date.UTC(2026, 11, 23, 1),
+      citat: 'More recipes to cook. More entertainment activities. More events. And maybe interacting options with the NPCs',
+      onskan: [$t('Fler recept'), $t('Mer att göra'), $t('Fler händelser'), $t('Att kunna umgås med folk i staden')],
+      fick: [
+        { text: $t('Åtta nya recept ligger i receptboken: lasagne, tomatsoppa, pyttipanna, fiskgratäng, bananpannkakor, smoothiebowl, kycklinggryta och svampsoppa.'), bild: 'assets/tidning/koket.jpg' },
+        { text: $t('Kockduellen har börjat! Hela staden lagar samma rätt mot klockan. Tryck på 🏆 i mobilen eller på fliken vid spisen. Den är öppen varje dag till och med 24 januari och sedan varje helg.'), bild: 'assets/tidning/kockduellen.jpg' },
+        { text: $t('Bjud någon på maten: barnet hemma, en kompis eller någon du möter i staden. Har du en matlåda med dig trycker du två gånger på personen, så smakar de och säger vad de tycker.'), bild: 'assets/tidning/bjud.jpg' },
+      ],
+      ver: '0.202.0',
+    },
+    {
+      id: 'nani-2',
+      namn: 'Nani',   // resten av önskemålet (oid mxxflzje5xdh)
+      datum: '2026-12-23',
+      t: Date.UTC(2026, 11, 23),
+      citat: 'More places to visit, like a beach, a hotel and a shopping mall, and more jobs like doctor and teacher.',
+      onskan: [$t('En strand, ett hotell och ett köpcentrum'), $t('Jobb som läkare och lärare')],
+      fick: [
+        { text: $t('Pixelstranden ligger västerut längs kajen. Bada, hoppa från trampolinen, bygg sandslott, spela beachvolley och leta snäckor vid vattnet.'), bild: 'assets/tidning/strand.jpg' },
+        { text: $t('Pixel Hotell i centrum har öppnat. Boka ett rum för natten, simma i takpoolen och ät frukostbuffé i lobbyn på morgonen.'), bild: 'assets/tidning/hotell.jpg' },
+        { text: $t('Pixelgallerian på Betongvägen 5 har butiker, mattorg, önskebrunn och en arkad med klomaskin.'), bild: 'assets/tidning/gallerian.jpg' },
+        { text: $t('Sugen på ett nytt jobb? Nu kan du bli läkare eller lärare. Titta under 💼 Jobb i mobilen.') },
+      ],
+      ver: '0.202.0',
+    },
   ];
 }

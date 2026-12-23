@@ -22,6 +22,9 @@
 //   • Nr 5 (Carl 2026-12-22: «ta med i tidningen att vi ritat om staden att någon har fixat till den»): förstasidan är
 //     mysteriet om vem som fixade till staden i natt (de 16 omritade platserna i 0.200.1), med före/efter från kattcaféet,
 //     borgmästarens tack och en gåta. Inga köp nämns.
+//   • Nr 6 (Carl 2026-12-22: «skrivit i tidningen och markerat önskemålet som gjort … kreditera personen i tidningen»):
+//     förstasidan tackar M, som önskade fler recept, mer att göra, fler händelser och att kunna umgås med folk i staden.
+//     Därefter Nani, vars sista önskningar (strand, hotell, köpcentrum, läkare, lärare) också är klara. Nr 5 ligger kvar under.
 //   • ⭐ Veckans recept (kokrapporten s3) står i varje nummer: en ruta med rätten (bilden från receptboken), råvarorna
 //     och en rad om den. Rätten byts varje vecka i spelets kalender (game.js veckansRecept, dag 1–7 = vecka 1 …), så
 //     rutan visar spelarens egen vecka. Lagar man den vid spisen den veckan mättar den 20 % mer och ger +1 😊, en gång
@@ -40,7 +43,7 @@ import { veckansRecept, spelVecka, ravaraOf, VECKO_BONUS } from '../game.js';   
 import { dishCanvas } from '../scenes/kok.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-22-5', nr: 5, datum: new Date(2026, 11, 22) };
+export const NUMMER = { id: '2026-12-23-6', nr: 6, datum: new Date(2026, 11, 23) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -188,6 +191,40 @@ function stadenSidan() {
     </article>`;
 }
 
+// 🍳 Nr 6: M:s önskemål är uppfyllt
+function mSidan() {
+  const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'm')?.namn || 'M');
+  return `<article class="tn-forsta" data-art="m">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL UPPFYLLT')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade mer att göra – nu dukar hela staden upp`}</h3>
+      <p class="tn-ingress">${$t`Tack, ${namn}! Du önskade fler recept, mer att göra, fler händelser och fler sätt att umgås med folk i staden. Nu finns allt det i Pixelcity.`}</p>
+      ${bild(['assets/tidning/koket.jpg', $t('Köket är nyritat, och du ser dina egna händer laga maten.')])}
+      <p>${$t('Åtta nya recept ligger i receptboken: lasagne, tomatsoppa, pyttipanna, fiskgratäng, bananpannkakor, smoothiebowl, kycklinggryta och svampsoppa.')}</p>
+      ${bild(['assets/tidning/kockduellen.jpg', $t('Kockduellen: dagens rätt mot klockan.')])}
+      <p>${$t('Kockduellen har börjat! Hela staden lagar samma rätt mot klockan. Tryck på 🏆 i mobilen eller på fliken vid spisen. Den är öppen varje dag till och med 24 januari och sedan varje helg.')}</p>
+      ${bild(['assets/tidning/bjud.jpg', $t('En matlåda till en granne på gatan.')])}
+      <p>${$t('Bjud någon på maten: barnet hemma, en kompis eller någon du möter i staden. Har du en matlåda med dig trycker du två gånger på personen, så smakar de och säger vad de tycker.')}</p>
+    </article>`;
+}
+
+// 🏖️ Nr 6: resten av Nanis önskelista är klar
+function platserSidan() {
+  const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'nani')?.namn || 'Nani');
+  return `<article class="tn-forsta" data-art="platser">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL UPPFYLLT')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade nya ställen – nu finns stranden, hotellet och köpcentrumet`}</h3>
+      <p class="tn-ingress">${$t`Tack igen, ${namn}! Resten av din önskelista är klar: tre nya platser att besöka och två nya jobb.`}</p>
+      ${bild(['assets/tidning/strand.jpg', $t('Badbryggan på Pixelstranden en varm eftermiddag.')])}
+      <p>${$t('Pixelstranden ligger västerut längs kajen. Bada, hoppa från trampolinen, bygg sandslott, spela beachvolley och leta snäckor vid vattnet.')}</p>
+      ${bild(['assets/tidning/hotell.jpg', $t('Takpoolen på Pixel Hotell, med utsikt över hela staden.')])}
+      <p>${$t('Pixel Hotell i centrum har öppnat. Boka ett rum för natten, simma i takpoolen och ät frukostbuffé i lobbyn på morgonen.')}</p>
+      ${bild(['assets/tidning/gallerian.jpg', $t('Ljusgården med önskebrunnen i Pixelgallerian.')])}
+      <p>${$t('Pixelgallerian på Betongvägen 5 har butiker, mattorg, önskebrunn och en arkad med klomaskin.')}</p>
+      <p>${$t('Sugen på ett nytt jobb? Nu kan du bli läkare eller lärare. Titta under 💼 Jobb i mobilen.')}</p>
+      <div class="tn-ruta"><b>${$t('Vad önskar du dig? Skriv det i 💌 Önskemål. Kanske står det i nästa nummer!')}</b><button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button></div>
+    </article>`;
+}
+
 // ⭐ Veckans recept: en ruta i varje nummer (spelets vecka, game.js veckansRecept)
 function receptRutan() {
   const g = A?.game, dag = g?.day || 1, r = veckansRecept(dag);
@@ -226,7 +263,6 @@ function karleksSidan() {
       ${bild(['assets/onskemal/brollop.jpg', $t('Vigseln i Söderkyrkan: prästen, löftena och kyssen inför hela staden.')])}
       <p>${$t('Bröllopet hålls i Söderkyrkan. Alla som är inne i världen blir bjudna, sitter i bänkarna och jublar. Efter kyssen går brudparet ut i ett regn av konfetti.')}</p>
       ${bild(['assets/onskemal/konfetti.jpg', $t('Konfetti utanför Söderkyrkan när brudparet kommer ut.')])}
-      <div class="tn-ruta"><b>${$t`${namn} önskade också en strand, ett hotell, ett köpcentrum och jobb som läkare och lärare. De står kvar på önskelistan. Vad önskar du dig?`}</b><button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button></div>
     </article>`;
 }
 
@@ -271,8 +307,10 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
-    ${stadenSidan()}
+    ${mSidan()}
     ${receptRutan()}
+    ${platserSidan()}
+    ${stadenSidan()}
     ${karleksSidan()}
     ${gardSidan()}
     ${djurkontrollen()}
