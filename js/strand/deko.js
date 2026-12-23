@@ -303,7 +303,7 @@ export function ritaLykta(ctx, x, tand) {
 }
 const LAMPF = ['#ffd860', '#f06a60', '#5cc4cc', '#f8b4d0', '#9ad66a'];
 export function ritaSlinga(ctx, cx, vw, t, tand) {
-  for (let k = 0; k < LYKTOR.length - 2; k++) {                                       // (sista biten är tom: där står stadens skylt)
+  for (let k = 0; k < LYKTOR.length - 3; k++) {                                       // (längst i öster är det tomt: där står skylten och hållplatsen)
     const a = LYKTOR[k], b = LYKTOR[k + 1]; if (b < cx || a > cx + vw) continue;
     const y0 = LYKT_Y - 60, n = b - a, h = (x) => y0 + Math.round(Math.sin((x - a) / n * Math.PI) * 9 + Math.sin(t * 0.9 + k) * 0.8 * Math.sin((x - a) / n * Math.PI));
     for (let x = a; x < b; x++) R(ctx, '#3a3a3e', x, h(x));
