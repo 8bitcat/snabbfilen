@@ -19,7 +19,7 @@ import { openModal, closeModal, toast, esc } from '../core/ui.js';
 import { play } from '../core/sound.js';
 import { homeOf, fmt } from '../game.js';
 import { $t } from '../core/i18n.js';
-import { vanLista } from './vanner.js';
+import { vanLista, vanNyNyckel } from './vanner.js';
 import { vanSamboBjud, vanSamboHamta } from './vanpush.js';
 import { pushPlugin } from './kbkpush.js';
 
@@ -34,7 +34,33 @@ let pending = null;          // inbjudan jag skickat: { to, key, until }
 let accepted = null;         // inbjudan jag tackat ja till och väntar på inflytt: { key, until }
 let lastSent = { key: null, ver: -1, id: null };
 const send = (m) => sendJob({ k: 'sambo', key: worldMyKey(), ...m });
-const partner = () => { const S = A?.game?.sambo; return S ? playersList().find((p) => p.key === S.key) || null : null; };
+// 🔑 Sambon känns igen på sin spelarnyckel – eller på hushållet (hu), om nyckeln har bytts (spelarbugg 23 dec: «it kicked
+// me out the farm»). Nyckeln = webbläsarens/appens nätnyckel + figurens id (world.js myKey), och byts den hos den ena
+// (ny nätnyckel, nytt figur-id) med sparfilen kvar, svarade den andra förut 'ut' på varje synk: den inflyttade kastades ut
+// och värden blev kvar som sambo med en nyckel som aldrig mer syns, så att de inte kunde flytta ihop igen («upptagen»).
+// Hushållets id räknas ur båda nycklarna vid inflytten och följer med i varje synk och i närvaron (world.js myHu), och
+// bara de två i hushållet har det i sin sparfil. Den nya nyckeln sparas (samboNyNyckel), sedan synkas allt som vanligt.
+const sammaHushall = (S, hu) => !!(S?.hu && hu && hu === S.hu);
+const partner = () => {
+  const S = A?.game?.sambo;
+  if (!S) return null;
+  const l = playersList(), jag = worldMyKey();
+  const p = l.find((x) => x.key === S.key);
+  if (p) return p;
+  const q = l.find((x) => x.key && x.key !== jag && sammaHushall(S, x.hu));   // (närvaron: samma hushåll, ny nyckel)
+  if (q) samboNyNyckel(S, q.key);
+  return q || null;
+};
+function samboNyNyckel(S, key, namn) {
+  key = String(key || '').slice(0, 64);
+  if (!key || key === S.key) return;
+  const gammal = S.key;
+  S.key = key;
+  if (namn) S.namn = String(namn).slice(0, 16);
+  vanNyNyckel(A.avatar, gammal, key);   // (vännen i 💛 Vänner har samma nyckel – annars blir hen två när ni blir vänner igen)
+  lastSent = { key: null, ver: -1, id: null };
+  A.game.save();
+}
 export const samboPartnerOnline = () => !!partner();
 
 // värden bjuder in någon i 👥-listan
@@ -96,7 +122,7 @@ export function splitSambo() {
   const g = A.game, S = g.sambo;
   if (!S) return;
   const p = partner();
-  if (p) send({ t: 'ut', to: p.id });
+  if (p) send({ t: 'ut', to: p.id, hu: S.hu, namn: String(A.avatar?.name || '').slice(0, 16) });
   const was = g.flyttaIsar();
   lastSent = { key: null, ver: -1, id: null };
   play('door');
@@ -114,7 +140,7 @@ function sendSynk(p) {
   const g = A.game, S = g.sambo;
   if (!S || !p) return;
   lastSent = { key: S.key, ver: S.ver, id: p.id };
-  send({ t: 'synk', to: p.id, ver: S.ver, stamp: S.stamp, hem: S.hem, hu: S.hu, snap: g.samboSnap() });
+  send({ t: 'synk', to: p.id, ver: S.ver, stamp: S.stamp, hem: S.hem, hu: S.hu, namn: String(A.avatar?.name || '').slice(0, 16), snap: g.samboSnap() });
 }
 
 onJob((ev) => {
@@ -161,7 +187,9 @@ onJob((ev) => {
   }
   if (m.t === 'synk') {
     // någon som tror att vi bor ihop – men det gör vi inte (längre): säg det
-    if (!S || S.key !== m.key) { send({ t: 'ut', to: from }); return; }
+    // (min sambo med en ny nyckel – samma hushåll: spara nyckeln och synka vidare)
+    if (S && S.key !== m.key && sammaHushall(S, m.hu)) samboNyNyckel(S, m.key, m.namn);
+    if (!S || S.key !== m.key) { send({ t: 'ut', to: from, namn: String(A.avatar?.name || '').slice(0, 16) }); return; }
     const newer = (m.ver | 0) > (S.ver | 0) || ((m.ver | 0) === (S.ver | 0) && (+m.stamp || 0) > (S.stamp || 0));
     // 🚜 har jag bara en platshållare för Gården (game.js bondeStart, auto) tar jag värdens gårdsdjur oavsett version
     if (!newer && g.bonde?.auto && m.snap?.bonde) { g.samboAdopt({ ...g.samboSnap(), bonde: m.snap.bonde }, S.ver, S.stamp); reloadHome(); return; }
@@ -173,7 +201,9 @@ onJob((ev) => {
     return;
   }
   if (m.t === 'ut') {
-    if (!S || S.key !== m.key) return;
+    // (hu bara när avsändaren själv flyttade isär från vårt hushåll – svaret på en synk har inget, så en främling som
+    // fått en synk med fel adress kan aldrig flytta isär oss)
+    if (!S || (S.key !== m.key && !sammaHushall(S, m.hu))) return;
     const was = g.flyttaIsar();
     lastSent = { key: null, ver: -1, id: null };
     const hem = $t(homeOf(g.home).name), dinSambo = $t('Din sambo');
