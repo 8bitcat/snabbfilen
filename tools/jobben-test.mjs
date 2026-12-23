@@ -1,6 +1,6 @@
 // Regressionstest för 💼 JOBB och 🏠 HEM i mobilen (js/core/jobben.js) – Carl 2026-10-11: "en ikon i mobilen
 // som visar vart alla jobb ligger och en ikon som visar vägen hem":
-//   • Jobb: alla 16 jobb, närmast först, med område/öppettider/avstånd, nivå och lön; jobb som kräver en
+//   • Jobb: alla 17 jobb, närmast först, med område/öppettider/avstånd, nivå och lön; jobb som kräver en
 //     examen säger vilken; 🧭 Visa vägen → pilen i stan pekar på huset, raden markeras nästa gång; 🚕 visar priset
 //   • Hem: i stan → pilen pekar hem; hemma → "Du är redan hemma"; gården (på landet) → vägbeskrivning
 //   • på engelska: appnamnen och listan är engelska och priset i spelets valuta ($)
@@ -46,7 +46,7 @@ let { ctx, p } = await boot();
 ok(await D(p, () => !!document.querySelector('#mobilen [data-app="jobb"]') && !!document.querySelector('#mobilen [data-app="hem"]')), 'mobilen har appen Jobb och appen Hem');
 await app(p, 'jobb');
 const lista = await D(p, () => [...document.querySelectorAll('.jl-rad')].map((r) => ({ id: r.dataset.jobb, text: r.innerText.replace(/\s+/g, ' '), m: +((r.innerText.match(/(\d+) m bort/) || [])[1] ?? 0) })));
-ok(lista.length === 16, `Jobb: alla ${lista.length} jobb i listan`);
+ok(lista.length === 17, `Jobb: alla ${lista.length} jobb i listan`);
 ok(lista.every((r, i) => i === 0 || r.m >= lista[i - 1].m), `närmast först (${lista.slice(0, 3).map((r) => `${r.id} ${r.m} m`).join(', ')} …)`);
 const burg = lista.find((r) => r.id === 'burgare');
 ok(/Centrum/.test(burg?.text || '') && /öppet \d\d:\d\d–\d\d:\d\d/.test(burg?.text || '') && /Van|Proffs|Nybörjare/.test(burg?.text || '') && /per rätt/.test(burg?.text || ''), `en rad visar område, öppettider, nivå och lön (${(burg?.text || '').slice(0, 90)})`);
