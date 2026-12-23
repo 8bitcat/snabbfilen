@@ -14,7 +14,7 @@ import { createWalker, selfDrawable, folkDrawables, createSpeech, sayBubble, syn
 import { vattenlinje } from '../arenan/simhall-vatten.js';
 import { RUM, FRUKOST, POOL_PRIS, BUFFE, SERVICE, bor, natten, boka, frukostOppen, frukostPris, atitFrukost, taFrukost, poolOk, poolbiljett, bestall } from '../core/hotell.js';
 import * as ART from './hotell-art.js';
-import { $t } from '../core/i18n.js';
+import { $t, money } from '../core/i18n.js';
 
 const { LOBBY, POOL, RUMMET } = ART;
 const seeded = (str) => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
@@ -62,7 +62,7 @@ export function makeHotell(A, opts) {
   function openHiss() {
     const R = g.hotell.rum && RUM[g.hotell.rum], hem = bor(g), pool = poolOk(g);
     const rader = [];
-    if (plan !== 'pool') rader.push(rad('data-till="pool"', $t('🏊 Takpoolen – högst upp'), pool ? $t('Ingår') : `${POOL_PRIS} kr`, !pool && g.money < POOL_PRIS));
+    if (plan !== 'pool') rader.push(rad('data-till="pool"', $t('🏊 Takpoolen – högst upp'), pool ? $t('Ingår') : money(POOL_PRIS), !pool && g.money < POOL_PRIS));
     if (plan !== 'rum') rader.push(rad('data-till="rum"', hem ? $t`🔑 Ditt rum – nummer ${g.hotell.nr}` : $t('🔑 Ditt rum'), hem ? R.namn() : $t('Boka i receptionen'), !hem, hem));
     if (plan !== 'lobby') rader.push(rad('data-till="lobby"', $t('🛎️ Lobbyn'), $t('Bottenplan')));
     const dlg = openModal($t('🛗 Hissen'), `<p style="margin-top:0">${$t('Vart vill du åka?')}</p>${rader.join('')}`, [{ label: $t('Stäng'), onClick: closeModal }]);
@@ -104,8 +104,8 @@ export function makeHotell(A, opts) {
       play('ding'); stellaVink = t + 1.6; walker.dir = 'up';
       const R = g.hotell.rum && RUM[g.hotell.rum], hem = bor(g), nu = natten(g);
       const intro = nu ? $t`Du bor i rum ${g.hotell.nr}. Ta hissen upp – sängen är bäddad.` : hem ? $t`Du bor i rum ${g.hotell.nr} till klockan 12. Vill du stanna en natt till?` : $t('Välkommen till Pixel Hotell! Rummet är ditt till klockan 12 i morgon. Frukosten och takpoolen ingår.');
-      const rader = nu ? '' : Object.values(RUM).map((q) => rad(`data-rum="${q.id}"`, `${q.icon} <b>${q.namn()}</b><br><small>${q.id === 'svit' ? $t('Badkar med skum, fin utsikt och extra god sömn') : $t('Mjuk säng, utsikt över stan och god sömn')} · +${q.vila} ⚡ +${q.glad} 😊</small>`, `${q.pris} kr`, g.money < q.pris)).join('');
-      const pool = poolOk(g) ? '' : rad('data-pool="1"', $t('🏊 Dagbiljett till takpoolen'), `${POOL_PRIS} kr`, g.money < POOL_PRIS);
+      const rader = nu ? '' : Object.values(RUM).map((q) => rad(`data-rum="${q.id}"`, `${q.icon} <b>${q.namn()}</b><br><small>${q.id === 'svit' ? $t('Badkar med skum, fin utsikt och extra god sömn') : $t('Mjuk säng, utsikt över stan och god sömn')} · +${q.vila} ⚡ +${q.glad} 😊</small>`, money(q.pris), g.money < q.pris)).join('');
+      const pool = poolOk(g) ? '' : rad('data-pool="1"', $t('🏊 Dagbiljett till takpoolen'), money(POOL_PRIS), g.money < POOL_PRIS);
       const dlg = openModal($t('🛎️ Receptionen'), `<p style="margin-top:0">${intro}</p>${rader}${pool}${nu ? rad('data-upp="1"', $t`🔑 Åk upp till rum ${g.hotell.nr}`, R.namn(), false, true) : ''}`, [{ label: $t('Stäng'), onClick: closeModal }]);
       dlg.querySelectorAll('[data-rum]').forEach((b) => (b.onclick = () => bokaRum(b.dataset.rum)));
       const p = dlg.querySelector('[data-pool]'); if (p) p.onclick = () => { const r = poolbiljett(g); closeModal(); if (!r.ok) toast(r.msg, 'bad'); else { play('coin'); toast($t`🎟️ Dagbiljett till takpoolen. −${POOL_PRIS} kr`, 'good'); stella($t('Hissen går ända upp. Badkläder får du låna!')); } };
@@ -333,7 +333,7 @@ export function makeHotell(A, opts) {
       if (g.hotell.vagn) { toast($t('🛎️ Din mat står redan på vagnen. Ät den först!')); return; }
       if (pim) { toast($t('🛎️ Pim är på väg upp!')); return; }
       play('click'); ring = t + 1.2;
-      const dlg = openModal($t('📞 Rumsservice'), `<p style="margin-top:0">${$t('Vad får det lov att vara? Pim kommer upp med vagnen.')}</p>${SERVICE.map((r) => rad(`data-ratt="${r.id}"`, `${r.icon} ${r.namn()}`, `+${r.mat} 🍔 +${r.energi} ⚡ · ${r.pris} kr`, g.money < r.pris)).join('')}`, [{ label: $t('Lägg på'), onClick: closeModal }]);
+      const dlg = openModal($t('📞 Rumsservice'), `<p style="margin-top:0">${$t('Vad får det lov att vara? Pim kommer upp med vagnen.')}</p>${SERVICE.map((r) => rad(`data-ratt="${r.id}"`, `${r.icon} ${r.namn()}`, `+${r.mat} 🍔 +${r.energi} ⚡ · ${money(r.pris)}`, g.money < r.pris)).join('')}`, [{ label: $t('Lägg på'), onClick: closeModal }]);
       dlg.querySelectorAll('[data-ratt]').forEach((b) => (b.onclick = () => bestallMat(b.dataset.ratt)));
     }
     function bestallMat(id) {
