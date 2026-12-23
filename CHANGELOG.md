@@ -10,6 +10,15 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.201.0] – 2026-12-23 – Köket omritat och Pixelposten nr 5
+- Köket är omritat: riktiga grytor och pannor, mat som syns och kokar, ånga och en ugn med nedräkning. Alla råvaror och rätter är nyritade.
+- Åtta nya recept: lasagne, tomatsoppa, pyttipanna, fiskgratäng, bananpannkakor, smoothiebowl, kycklinggryta och svampsoppa.
+- Bjud någon på maten: ge en portion till barnet hemma, till folk i staden (tryck två gånger på en person) eller till en kompis.
+- Veckans recept i Pixelposten: laga det och maten blir godare hela veckan.
+- Garnera tallriken med persilja, citron, bär eller basilika innan du äter.
+- Lättare att laga mat: större knappar, hacka med två tryck, plattorna slocknar och rätten visas när den är klar.
+- Pixelposten nr 5: någon har fixat till staden i natt. Vem var det?
+
 ## [0.200.1] – 2026-12-22 – De glömda platserna omritade
 - Kattcafé Kurr och biblioteket är omritade med samma detaljer som resten av stan.
 - Husvagnen, Lilla rummet, Förortsettan och alla hemmens badrum har fått nya tapeter, golv och kakel.
