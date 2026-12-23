@@ -52,7 +52,8 @@ onJob((ev) => {
   if (!A || m?.k !== 'van' || m.to !== worldMyId() || !VID_RE.test(String(m.vi || ''))) return;
   const from = ev.from, namn = String(m.namn || $t('En kompis')).slice(0, 16);
   if (m.t === 'fraga') {
-    if (arVan(A.avatar, { vi: m.vi, key: m.key })) { send({ t: 'ja', to: from }); return; }   // redan vänner (t.ex. den andra tappade listan)
+    // redan vänner (t.ex. den andra tappade listan): svara ja direkt – och spara vännens nya vän-id om det har bytts
+    if (arVan(A.avatar, { vi: m.vi, key: m.key })) { send({ t: 'ja', to: from }); vanLaggTill(A.avatar, { vid: m.vi, key: m.key, namn: m.namn, look: looken(from) }); return; }
     if (vanLista(A.avatar).length >= MAX_VANNER) { send({ t: 'nej', to: from }); return; }
     play('knock');
     openModal($t('💛 Bli vänner?'), `<p style="font-size:var(--f2);margin-top:0">${$t`<b>${esc(namn)}</b> vill bli din vän!`}</p>

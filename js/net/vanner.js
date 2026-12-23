@@ -56,9 +56,12 @@ const kortLook = (look) => (look && typeof look === 'object' ? JSON.parse(JSON.s
 export function vanLaggTill(av, v) {
   if (!VID_RE.test(v?.vid || '') || v.vid === vanVid(av)) return false;
   if (vanBorttagen(av, v.vid)) { const e = vanEgen(av); ls.set({ ...ls.get(), [av.id]: { ...e, borttagna: e.borttagna.filter((x) => x !== v.vid) } }); }
-  const lista = vanLista(av).filter((x) => x.vid !== v.vid);
+  // samma vän = samma vän-id ELLER samma spelarnyckel: har vännens vän-id bytts (nytt figur-id, tappad vänlista) ersätts den
+  // gamla raden, i stället för att hen står två gånger och servern har det gamla id:t (då gick SMS och presenter inte fram)
+  const samma = (x) => x.vid === v.vid || (!!v.key && x.key === String(v.key).slice(0, 64));
+  const lista = vanLista(av).filter((x) => !samma(x));
   if (lista.length >= MAX_VANNER) return false;
-  const gammal = vanLista(av).find((x) => x.vid === v.vid);
+  const gammal = vanLista(av).find(samma);
   lista.push({ vid: v.vid, key: String(v.key || gammal?.key || '').slice(0, 64), namn: String(v.namn || gammal?.namn || '?').slice(0, 16), look: kortLook(v.look || gammal?.look), sedan: gammal?.sedan || new Date().toISOString().slice(0, 10), sett: Date.now() });
   spara(av, lista);
   return true;
@@ -68,6 +71,13 @@ export function vanTaBortLokalt(av, vid, minEgen = false) {
   const lista = vanLista(av), ny = lista.filter((x) => x.vid !== vid);
   if (minEgen && VID_RE.test(vid || '')) { const e = vanEgen(av); ls.set({ ...ls.get(), [av.id]: { ...e, borttagna: [...new Set([...(e.borttagna || []), vid])].slice(-MAX_VANNER) } }); }
   if (ny.length !== lista.length) spara(av, ny);
+}
+// 🔑 en väns spelarnyckel har bytts (js/net/sambo.js känner igen sambon på hushållet): spara den nya nyckeln på raden
+export function vanNyNyckel(av, gammal, ny) {
+  const alla = ls.get(), e = av?.id ? alla[av.id] : null, v = e?.lista?.find((x) => gammal && x.key === gammal);
+  if (!v || !ny || v.key === ny) return;
+  v.key = String(ny).slice(0, 64);
+  ls.set({ ...alla });
 }
 export const vanBorttagen = (av, vid) => !!(av?.id && (ls.get()[av.id]?.borttagna || []).includes(vid));
 export function vanGlomBorttagen(av, vid) { const e = av?.id ? ls.get()[av.id] : null; if (e?.borttagna?.includes(vid)) ls.set({ ...ls.get(), [av.id]: { ...e, borttagna: e.borttagna.filter((x) => x !== vid) } }); }
