@@ -17,6 +17,7 @@ import { Pix, mix, mul, hash, bayer, SMALL, BIG, text, textW, eachTextPixel } fr
 import { CITY, BUILDINGS, ALL_BUILDINGS, CROSSWALKS, CROSSWALKS_S, PARK_LAYOUT, BUS_STOP, BUS_STOPS, LOTS, RESERVED, footprint, gateRect, artBox, BUILDINGS_V, VILLA_LAYOUT,
   DOWNTOWN_LAYOUT, LINNE_LAYOUT, PIER, ODLING } from './map.js';
 import { $t } from '../core/i18n.js';
+import { HAGE, paintHage, paintKorg, ritaRast } from './skolan-hus.js';   // 🏫 Pixelskolans skolgård
 
 // Rekvisitan täcker hela v2-världen (Söder, parken, Infarten, förorten) – scenen
 // kopplar bort platshållaren i fallback-v2.js när V2 är satt.
@@ -3934,6 +3935,15 @@ export function createProps(env) {
       if (!L) continue;
       const [x0, y0, x1, y1] = L.rect, s = seedAt(x0, y0), gx = (b.door.x0 + b.door.x1) >> 1;
       postbox(gx + 22, y1 + 8, s);                                               // brevlådan på trottoaren intill grinden
+      if (b.id === 'v_hus8') {                                                   // 🏫 Pixelskolans skolgård: hagen, basketkorgen, flaggan, cykelstället och eleverna på rast
+        const hx = gx + 28, hy = y1 - 8;
+        addFree('hage', hx, hy - HAGE.h, null, [], ((s2) => (ctx) => putW(ctx, s2, hx, hy))(spr(HAGE.w, HAGE.h, 0, HAGE.h, paintHage)));
+        items.push({ x: hx, y: hy - 7, kind: 'rast', draw: (ctx) => ritaRast(ctx, env, hx, hy) });
+        item2('basketkorg', x1 - 14, b.base + 4, [x1 - 18, b.base + 1, x1 - 9, b.base + 5], [[x1 - 17, b.base + 2, x1 - 10, b.base + 4]], 26, 62, 12, 60, paintKorg);
+        flagPole(x0 + 10, y1 - 8, 'se'); bikeRack(gx - 45, y1 - 8);
+        tree('lonn', x0 + 15, b.base - 14, false); hedge((x0 + x1) >> 1, b.base - 70, x1 - x0 - 20);
+        continue;
+      }
       const lx = x0 + ((b.x - x0) >> 1), rx = b.x + b.w + ((x1 - b.x - b.w) >> 1);
       tree(hash(s, 1, 1) > 0.5 ? 'korsbar' : 'bjork', lx, b.base - 4, false);
       if (b.id !== 'v_hus4') { if (hash(s, 2, 1) > 0.45) tree('lonn', rx, b.base - 8, false); else bush(rx, b.base - 2, vpick(['pink', 'white', 'purple'], s, 3)); }

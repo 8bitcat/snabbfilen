@@ -17,6 +17,9 @@ har egna önskningar.
   börjar kommer en lapp («har vuxit»).
 - **Pixelskolan:** barn och tonåringar går i skolan vardagar 08–15 (dag 1 = måndag). Då syns de inte hemma, och rutan
   visar en bild på skolan. Kl 15 kommer de in genom dörren och berättar något om skoldagen (+1 lycka, en gång per dag).
+- **Skolan i staden:** PIXELSKOLAN ligger på Äppelvägen 7 i Villaområdet (se Lärarjobbet i `docs/STADEN.md`). Arbetar
+  spelaren som lärare där på en skoldag sitter det egna barnet i klassen, med namnlapp och hjärta på bänken, och är
+  stolt efter passet (+1 lycka, en gång om dagen).
 - **Sömnen:** bebisen sover 20–07, barnet 21–07 och tonåringen 22–07. Bebisen sover i vaggan med slutna ögon.
 - **Önskningar:** 2 för bebisen, 3 för barnet och 2 för tonåringen. På vardagar är läxhjälpen en av dem för skolbarn.
   Listan väljs med ett slumptal per dag och barn, så den blir densamma om spelet laddas om.

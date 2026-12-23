@@ -19,6 +19,7 @@ export const JOBB_HUS = {
   burgare: 'burgare', kok: 'burgare', kafe: 'kafe', frukt: 'frukt', flygplats: 'flyg', incheckning: 'flyg',
   pizzeria: 'pizzeria', posten: 'posten', vard: 'vardcentral', bensinmack: 'bensinmack',
   bilverkstad: 'bilverkstad', tvatteri: 'tvatteri', datorbygge: 'kontor4', finans: 'kontor1',
+  larare: 'v_hus8',
 };
 
 let stil = false;
