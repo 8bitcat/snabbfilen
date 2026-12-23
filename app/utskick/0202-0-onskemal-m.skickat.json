@@ -1,0 +1,11 @@
+{
+ "id": "0202-0-onskemal-m",
+ "nar": "2026-12-23T08:30:10.708Z",
+ "telefoner": 32,
+ "skickade": 19,
+ "borta": 0,
+ "fel": 13,
+ "orsaker": {
+  "429 TooManyProviderTokenUpdates": 13
+ }
+}

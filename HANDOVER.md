@@ -1,29 +1,39 @@
-# Överlämning – Pixelcity, 2026-12-23 (natten)
+# Överlämning – Pixelcity, 2026-12-23 (eftermiddagen)
 
 ## Läget nu
-Inget arbete pågår i sessionen (23 dec 04:22). Två notiser väntar i fristående processer, se Utskick.
-- **1.8 är ute i App Store** (22 dec). **v0.201.0** (429b032) och **v0.202.0** (d17d87e) är ute som självuppdateringar, taggade, med zip, och Pages visar 0.202.0.
-- 0.201.0: köket omritat, åtta recept, bjud på maten, veckans recept, garnering, Pixelposten nr 5.
-- 0.202.0: Kockduellen, kockens händer, Pixelstranden, Pixel Hotell, Pixelgallerian, Doktorn, Pixelskolan, Diamanthjärtat, Pixelposten nr 6 (tackar M och Nani). Båda önskemålen är märkta klart. Tornets matlagningsrapport 11/11.
-- Priser: silver 3,99 $, guld 4,99 $, diamant 9,99 $ (`onske.diamant`, inskickat till Apple 23 dec 04:01; knappen säger «kommer snart» tills den är godkänd).
-- Servern kbk-push driftsatt: eb7f6c09 (diamant i kön, notisen visar inte Kockduellens märkning).
+Inget arbete pågår (23 dec 15:00). Inga bakgrundsjobb, vakter eller notiser väntar.
+- **1.8 är ute i App Store.** **v0.201.0** (429b032) och **v0.202.0** (d17d87e) är ute som självuppdateringar.
+- Båda önskemålen (M och Nani) är märkta klart.
+- Priser: silver 3,99 $, guld 4,99 $, diamant 9,99 $ (`onske.diamant`, inskickat till Apple 23 dec 04:01).
 
-## Utskick
-- M:s önskemål: `app/utskick/0202-0-onskemal-m.json`, fristående process (PID 50616) som skickar 23 dec 09:30 (logg `tools/out/utskick-0202.log`). Omstart av datorn före 09:30 → starta om med `node app/tools/utskick.mjs skicka app/utskick/0202-0-onskemal-m.json --vanta --tvinga`. Kolla först att `0202-0-onskemal-m.skickat.json` inte finns.
-- 1.8-notisen (PID 26776/45752, startad 22 dec) väntar och går ca 13:12 samma dag. Carl avgör om den ska stoppas.
+## Utskick 23 dec (båda har gått)
+- 09:30, M:s önskemål: 19 av 32 telefoner fick notisen, 13 fel.
+- 13:12, 1.8-notisen: 22 av 32 fick den, 10 fel. Den gick innan Carl hade svarat på om den skulle stoppas, så en del spelare fick två notiser samma dag.
+- Alla fel är Apples 429 `TooManyProviderTokenUpdates`. Troligen (inte utrett) skapar `server/kbk-push` nya APNs-token för ofta. Skicka inte om. Rätta före nästa utskick.
 
 ## Väntar på
-- **Carl:** ska 1.8-notisen stoppas? Går den får spelarna två notiser samma dag. Rekommenderat: stoppa den före 13:12. Säger Carl ja: stoppa PID 45752 och 26776. Rör dem inte utan hans ja, en tidigare session startade dem.
+- **Carl:** vilka platser ska ritas om? Han fick skärmbilder av allt 23 dec. Mitt förslag: Pizzerian (jobbet), Kebaben, Sjöboden, Pantbanken och Pixelbergs karusellhäst (`ritaHast` i `js/scenes/pixelberg.js`). Inget är påbörjat.
+- **Carl:** badrummets golv i dockskåpet är fortfarande obesvarat.
 - **Apple:** granskningen av Diamanthjärtat. Ingen ny version behövs.
 
+## Ej omritat (enligt git-historiken)
+- Butiker: kafé, kebab, närbutik, pantbank, bank, bio, bostad, leksaker, sjöboden (`js/scenes/shop-*.js`).
+- Jobb: pizzeria, kafé, frukt, flyg, incheckning (`js/jobs/jobb-*.js`). Dessutom många av stadens hus.
+
 ## Nästa steg när du väcks
-1. Efter 09:30: kolla i `tools/out/utskick-0202.log` att det står SKICKAT, committa kvittot `app/utskick/0202-0-onskemal-m.skickat.json` och pusha.
-2. När Apple har svarat om diamanten: `node app/tools/asc-iap.mjs lista`. Godkänd: kolla att knappen visar pris i appen. Nekad: läs orsaken och rätta.
-3. Städa mappen `C:/GamesProjects/snabbfilen-diamant` (redan mergad). Den låses troligen av kvarglömda `wrangler dev --port 8796`, men det är inte säkert att de är våra: kontrollera ägaren innan något stoppas.
+1. Apple har svarat om diamanten: `node app/tools/asc-iap.mjs lista`. Godkänd: kolla att knappen visar pris i appen. Nekad: läs orsaken och rätta.
+2. Carl har valt platser: rita om dem i Pixelcitys egen stil (docs/PIXELGRAFIK.md), med agenter utan `model` (Opus 5.6).
+3. Utred 429-felet i `server/kbk-push` (återanvänd token i minst 20 minuter, även mellan anrop) och driftsätt.
+4. Pusha main (överlämningarna och kvittot är bara lokala).
+5. Städa `C:/GamesProjects/snabbfilen-diamant` (redan mergad, troligen låst av `wrangler dev --port 8796`). Kontrollera vem som äger processen först.
+
+## Bra att veta
+- Sju filer i `app/tools/asc-*.mjs` har en rad som laddar `C:/GamesProjects/_lock/asc-vakt.mjs` (spärr för Apples timkvot). En annan session lade in den och den är inte committad.
 
 ## Bevis
+- Notisloggar: `tools/out/utskick-0202.log` och `tools/out/utskick-app-1.8.log`. Kvitton: `app/utskick/*.skickat.json`.
 - Provloggar: `tools/out/verify-885f03c-del1av4.log` … `del4av4.log` (102 prov; bjuda-test rättat och sedan 8 av 8 gröna).
-- Skärmbilder: `tools/out/natt-0202/<del>`. Beslut: BESLUT.md, v0.201.0 och v0.202.0. Taggar: v0.201.0, v0.202.0.
+- Skärmbilder: `tools/out/natt-0202/<del>`. Beslut: BESLUT.md, v0.201.0 och v0.202.0.
 
 ## Proven
 `node tools/verify.mjs <ref> --port P --del k/4` i fyra delar samtidigt tar ungefär 45 min. Egen Node-server (`tools/provserver.mjs`). På lastad dator: `NODE_OPTIONS="--require …/tools/langsam-dator.cjs"`.
