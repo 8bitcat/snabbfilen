@@ -250,7 +250,7 @@ const cmd = process.argv[2] || 'lista';
 if (cmd === 'notering') {   // node asc-iap.mjs notering <del av produkt-ID> – skriv om Review Notes (REVIEW) på de varorna
   const filt = process.argv[3] || '___';
   for (const iap of (await befintliga()).filter((x) => x.attributes.productId.includes(filt))) {
-    await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: REVIEW } } });
+    await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: PRODUKTER.find((p) => p.sku === iap.attributes.productId)?.review || REVIEW } } });
     console.log('Review Notes:', iap.attributes.productId);
   }
 }
