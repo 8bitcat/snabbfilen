@@ -69,7 +69,7 @@ export function inbyggdaUppfyllda() {
         { text: $t('Pixelstranden ligger västerut längs kajen. Bada, hoppa från trampolinen, bygg sandslott, spela beachvolley och leta snäckor vid vattnet.'), bild: 'assets/tidning/strand.jpg' },
         { text: $t('Pixel Hotell i centrum har öppnat. Boka ett rum för natten, simma i takpoolen och ät frukostbuffé i lobbyn på morgonen.'), bild: 'assets/tidning/hotell.jpg' },
         { text: $t('Pixelgallerian på Betongvägen 5 har butiker, mattorg, önskebrunn och en arkad med klomaskin.'), bild: 'assets/tidning/gallerian.jpg' },
-        { text: $t('Sugen på ett nytt jobb? Nu kan du bli läkare eller lärare. Titta under 💼 Jobb i mobilen.') },
+        { text: $t('Sugen på ett nytt jobb? Nu kan du bli läkare eller lärare. Titta under 💼 Jobb i mobilen.'), bild: 'assets/tidning/lakare.jpg' },
       ],
       ver: '0.202.0',
     },

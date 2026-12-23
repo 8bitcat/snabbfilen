@@ -210,6 +210,9 @@ export const JOBS = {
   teater: { id: 'teater', icon: '🎭', name: $t('Teatern'), verb: $t('Gör poserna som regissören ropar – innan publiken tröttnar'), wage: 12, oops: 6, missOops: 4, missPer: $t('missad replik'), bonus: 30, bonusPer: $t('stående ovation'), boxLabel: $t('👏 Stående ovationer'), back: 'gamlastan' },
   // 👮 POLISEN på Kajgatan i Linnéstaden (js/jobs/jobb-polis.js): peka ut rätt person i konfrontationen (spelarönskemål 18 dec)
   polis: { id: 'polis', icon: '👮', name: $t('Polisen'), verb: $t('Jämför signalementet och peka ut rätt person i konfrontationen'), wage: 13, oops: 5, missOops: 4, missPer: $t('tjuv som smet'), bonus: 30, bonusPer: $t('fem rätt i rad'), boxLabel: $t('⭐ Guldstjärnor') },
+  // 🩺 DOKTORN på Kajgatan (js/jobs/jobb-lakare.js): lyssna på hjärtat, välj det som hjälper och sätt plåster (spelarönskemål 22 dec).
+  // wage är per moment (två per patient), tid 1.5 = 90 s eftersom varje patient har flera moment
+  lakare: { id: 'lakare', icon: '🩺', name: $t('Doktorn'), verb: $t('Lyssna på hjärtat, välj det som hjälper och sätt på plåster'), wage: 9, oops: 4, missOops: 4, missPer: $t('patient som gick'), bonus: 30, bonusPer: $t('fem nöjda patienter i rad'), boxLabel: $t('🩺 Guldstetoskop'), tid: 1.5 },
   finans: { id: 'finans', icon: '📈', name: $t('Finanshuset'), verb: $t('Köp och sälj aktierna åt kunderna i rätt läge'), wage: 26, oops: 12, kraver: 'ekonomi' },
 };
 // Pixelhögskolan (universitetet i downtown). En kurs = terminsavgift → föreläsningar
@@ -833,6 +836,7 @@ export class Game {
     this.djurnet = rensaDjurnet(null);   // 🐾 djurNET (js/pets/djurnet.js): annonserna, buden, hälsningarna, sålda djur
     this.galleria = rensaGalleria();   // 🏬 Pixelgallerian (js/kopcentrum/regler.js): galleriakortet, önskan i fontänen, arkadens biljetter
     this.disco = { best: 0, dag: 0 };   // 🪩 discot i Musikpaviljongen (js/scenes/disco.js): bästa dansbattlen, dagen man fick glädjen
+    this.lakare = { hjalpta: 0 };          // 🩺 läkarjobbet (js/jobs/jobb-lakare.js): patienter man har hjälpt
     this.polis = { fangade: 0, larm: 0 };   // 👮 tjuvjakten efter polispasset (js/city/tjuvjakt.js): tjuvar man tagit fast, dagen då ett larm väntar i staden
     this.tivoli = { band: 0 };   // 🎡 Pixelberg (js/scenes/pixelberg.js): dagen man har åkband   // 🎣 fisket på Solön (js/solon/fiske.js): metspöet och fångstboken { [art]: { n, rekord } }   // 🕵️ mysteriet (js/core/mysterium.js): kapitel, steg, dagen förra kapitlet blev klart, ledtrådarna
     // 💪 PIXEL GYM (js/scenes/shop-gym.js): träningspoäng per gren, dagen man köpte dagskortet (kort) och passen per
@@ -1065,6 +1069,7 @@ export class Game {
           g.fiske = { spo: !!Q.spo, arter }; }
         g.galleria = rensaGalleria(p.galleria);
         { const Q = p.disco && typeof p.disco === 'object' ? p.disco : {}; g.disco = { best: Math.max(0, Math.min(99, Q.best | 0)), dag: Math.max(0, Q.dag | 0) }; }
+        g.lakare = { hjalpta: Math.max(0, Math.min(99999, (p.lakare && typeof p.lakare === 'object' ? p.lakare.hjalpta : 0) | 0)) };
         { const Q = p.polis && typeof p.polis === 'object' ? p.polis : {}; g.polis = { fangade: Math.max(0, Math.min(9999, Q.fangade | 0)), larm: Math.max(0, Q.larm | 0) }; }
         g.tivoli = { band: Math.max(0, (p.tivoli && typeof p.tivoli === 'object' ? p.tivoli.band : 0) | 0), ...(p.tivoli?.ballong && typeof p.tivoli.ballong === 'object' ? { ballong: { dag: p.tivoli.ballong.dag | 0, f: Math.max(0, p.tivoli.ballong.f | 0) } } : {}) };   // (🎈 dagens ballong från Pixelberg)
         g.djurnet = rensaDjurnet(p.djurnet);

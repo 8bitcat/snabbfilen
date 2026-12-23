@@ -25,6 +25,7 @@ export const MERIT = {
   mysterium3: { icon: '💌', namn: $t('Mästerdetektiv – Brevet utan avsändare'), form: 'medalj' },
   disco: { icon: '🪩', namn: $t('Discostjärna – sju rundor i dansbattlen'), form: 'stjarna' },
   tjuvjakt: { icon: '🚓', namn: $t('Tjuvfångare – fem tjuvar fast i staden'), form: 'medalj' },
+  lakare: { icon: '🩺', namn: $t('Barnens doktor – 25 patienter har fått hjälp'), form: 'medalj' },
   mysterium4: { icon: '🎠', namn: $t('Mästerdetektiv – Den gyllene karusellhästen'), form: 'medalj' },
   mysterium5: { icon: '🐧', namn: $t('Mästerdetektiv – Pingvinen som rymde'), form: 'medalj' },
   mysterium6: { icon: '🎬', namn: $t('Mästerdetektiv – Filmrullen som försvann'), form: 'medalj' },

@@ -338,7 +338,7 @@ export const BUILDINGS_L = [
   LS('ls_cykel', -678, 80, 92, sw(-638), { sign: $t('CYKELVERKSTAN'), icon: '🚲', soon: $t('Cykelverkstan: "Tillbaka om fem minuter" står det på lappen.') }),
   LS('ls_hus3', -582, 120, 124, sw(-522), { sign: $t('KAJGATAN 14'), icon: '🏡', soon: $t('Ett hus med balkonger fulla av växter. Här bor andra.') }),
   LS('ls_hus4', -446, 100, 104, sw(-396), { sign: $t('POLISEN'), icon: '👮', enter: 'jobb:polis', open: [8, 20], soon: $t('Polisstationen på Kajgatan. Här jobbar man i konfrontationen: jämför signalementet och peka ut rätt person.') }),   // 👮 spelarönskemål 18 dec (förr KAJGATAN 18)
-  LS('ls_hus5', -292, 116, 120, sw(-234), { sign: $t('KAJGATAN 24'), icon: '🏡', soon: $t('Ett rött trähus med en katt i fönstret. Här bor andra.') }),
+  LS('ls_hus5', -292, 116, 120, sw(-234), { sign: $t('DOKTORN'), icon: '🩺', enter: 'jobb:lakare', open: [8, 18], soon: $t('Barnläkaren på Kajgatan. Här jobbar man som doktor: lyssna på hjärtat, välj det som hjälper och sätt på plåster.') }),   // 🩺 spelarönskemål 22 dec (förr KAJGATAN 24)
   LS('ls_hus6', -160, 120, 112, sw(-100), { sign: $t('KAJGATAN 30'), icon: '🏡', soon: $t('Ett hus med en liten trädgård bakom. Här bor andra.') }),
 ];
 // VILLAOMRÅDET (v5, Carl 2026-11-18: "villa området? gräsmattor, picket fence osv"): x 4000–5280, öster om förorten.

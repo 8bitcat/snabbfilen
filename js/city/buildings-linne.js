@@ -14,6 +14,7 @@ import { Pix, SMALL, BIG, text, textW, eachTextPixel, ctxText, mix, mul, hash, b
 import { drawPerson, makeLookRich } from '../core/people.js';
 import { artBox, baseOf } from './map.js';
 import { $t } from '../core/i18n.js';
+import { doktorFront, doktorBack, doktorDisk, doktorSkylt } from './doktorn-fasad.js';   // 🩺 DOKTORN
 
 const O = 8, OUT = 0x221a26, DOOR_H = 30, WHITE = 0xffffff;
 const META = {};
@@ -334,7 +335,8 @@ function hangSign(P, x, y, kind, right = true) {
     if (t > 1) continue;
     P.px(cx + i, top + j, t > 0.85 ? 0x2a2a30 : t > 0.74 ? 0xc8a44a : j < 4 ? 0xf6f0e2 : 0xece4d0);
   }
-  if (kind === 'kopp') {
+  if (kind === 'hjarta') doktorSkylt(G);                                                 // 🩺 DOKTORN: hjärtat
+  else if (kind === 'kopp') {
     for (let i = -3; i <= 2; i++) for (let j = 5; j <= 8; j++) G(i, j, j === 5 ? 0xffffff : i === 2 ? 0xa8a49c : 0xe8e4dc);
     G(3, 6, 0xb8b4ac); G(4, 6, 0xb8b4ac); G(4, 7, 0xb8b4ac); G(3, 8, 0xb8b4ac);
     for (let i = -4; i <= 4; i++) G(i, 9, 0x8a6a4a);
@@ -429,7 +431,7 @@ function mural(P, x, y, w, h, seed) {
 // displayFront både i fasaden och i en egen överbild per fönster (disken/fönsterbänken, glasets
 // reflexer, spröjsen). live() ritar expediten och de små rörelserna MELLAN lagren – då står
 // expediten bakom disken och glaset. anim = [x, y, sort] (canvas-koordinater) för live().
-const BACKS = { klubb: 0x241430, polis: 0xdfe6ee, bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
+const BACKS = { doktor: 0xe2f2ea, klubb: 0x241430, polis: 0xdfe6ee, bling: 0xf7dce8, kafe: 0xf0e0c4, gard: 0x6a4a30, pynt: 0xf4e4e4, bageri: 0xf2e2c0, blommor: 0xd4e8cc, antik: 0x6a4630, loppis: 0xece0c8, cykel: 0xc8ccd2, glass: 0xfce8f0 };
 const BOOKS = [0x8a2a24, 0x2a4a6a, 0x3a5a3a, 0x8a6a2a, 0x5a3a5a, 0xc8b490, 0x6a2a3a, 0x2a5a5a];
 function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
   const back = BACKS[kind] ?? 0xe8e0d0;
@@ -502,6 +504,7 @@ function displayBack(P, x, y, w, h, kind, night, seed, anim, warm) {
     anim.push([x + 4 + (seed % Math.max(1, w - 8)), y + 4, 'glitter']);
   } else if (kind === 'glass') {
     for (let i = x + 2; i < x + w - 4; i += 5) { R(i, y + h - 6, 4, 3, 0xd8dce0); R(i, y + h - 7, 4, 1, [0xf8c8d8, 0xf8f0d0, 0x8a5a3a, 0xa8e0b0, 0xf0d060][(i + seed) % 5]); }
+  } else if (kind === 'doktor') { doktorBack({ G, R, x, y, w, h, seed });                     // 🩺 DOKTORN: synskärpetavlan, hyllan och giraffen
   } else if (kind === 'klubb') {                                                            // 🪩 NEONKLUBBEN: mörkt rum, discokula, dansande skuggor
     R(x, y, w, h, night ? 0x1a0e2a : 0x2a1a38);
     for (let i = x + 1; i < x + w - 1; i += 3) G(i, y + 1, [0xff3fa8, 0x3ff0ff, 0xffe14f][((i - x) / 3 | 0) % 3]);            // ljusslingan i taket
@@ -519,7 +522,8 @@ function displayFront(T, x, y, w, h, kind, night, seed, anim) {
   const R = (px, py, pw, ph, c) => { for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) G(px + i, py + j, c); };
   const by = y + h - 1;
   const counter = (c, ch = 6) => { R(x, by - ch + 1, w, ch, c); R(x, by - ch + 1, w, 1, mix(c, WHITE, 0.3)); R(x, by - ch + 2, w, 1, mul(c, 0.8)); };
-  if (kind === 'polis') {                                                                     // POLISEN: disken med datorn och en blå lampa
+  if (kind === 'doktor') doktorDisk({ G, R, x, w, by, seed });                                // 🩺 DOKTORN: disken med nallen och klubborna
+  else if (kind === 'polis') {                                                                // POLISEN: disken med datorn och en blå lampa
     counter(0x2d3a5c, 5); R(x + w - 10, by - 9, 6, 4, 0x2a2a30); R(x + w - 9, by - 8, 4, 2, 0x8ad0f0); G(x + w - 7, by - 5, 0x2a2a30);
     R(x + 3, by - 7, 2, 2, 0x4f8ff0); G(x + 3, by - 8, 0xc8e0ff);
   } else if (kind === 'kafe') {
@@ -838,6 +842,7 @@ function shopfront(P, K, o) {
       doorWay(P, K, 0x4a4e58);
       return { top, fy: top + 1, fh: 11 };
     }
+    case 'doktor': return doktorFront(P, K, { sign, col, top }, { shopWin, panelRow, pilaster, doorWay, signText });   // 🩺 DOKTORN
     case 'klubb': {   // 🪩 NEONKLUBBEN: svart tegel, neonskylt med glödlampor runt, affischer och mörka fönster med klubbljus
       bricks(P, L, top, R - L, GB - top, 0x2e2430, K.seed);
       const fy = top + 1, fh = 16, tw = textW(BIG, sign), sx = L + ((R - L - tw) >> 1);
@@ -1593,8 +1598,11 @@ const SPEC = {
     shop: { style: 'polis', kind: 'polis', col: 0x2d3a5c, fascia: 0x1e2a48, signFg: 0xf0d040, signHi: 0xfff0a0, sign: $t('POLISEN') }, hang: ['stjarna', true],
     look: { skin: '#c68a5c', hair: '#1d1714', style: 'short', hat: 'cap', cap: '#1e2a48', top: 'police', shirt: '#2d3a5c', accent: '#f0b429', pants: '#1e2a48' }, greet: $t('POLISEN – VI HJÄLPER DIG!'),
     items: [['buxbom', 14], ['cykel2', 86]] },
-  ls_hus5: { type: 'lhus', upper: 'boards', wall: 0xa8442e, stone: 0xb2ac9e, roof: 'tile', roofCol: 0x6a4a40, dormers: [0.6], chimneys: [0.2], floors: 2, crown: 'gable', flowers: SUN, door: 0x2f5a44, num: '24', fretwork: true, cat: 0x2a2a30, catLow: 0xe0902a,
-    items: [['kruka', 36], ['lavendel', 80], ['bank', 100]] },
+  // 🩺 DOKTORN (spelarönskemål 22 dec: «jobs like doctor») – förr KAJGATAN 24. Inne: läkarjobbet (js/jobs/jobb-lakare.js)
+  ls_hus5: { type: 'shop', upper: 'hboards', wall: 0xf2c49a, roof: 'tile', roofCol: 0x3f7f86, dormers: [0.5], chimneys: [0.16], floors: 2, crown: 'gable', flowers: MIX5, flowerP: 0.3, hours: [8, 18],
+    shop: { style: 'doktor', kind: 'doktor', col: 0x4a9a94, sign: $t('DOKTORN') }, hang: ['hjarta', true],
+    look: { skin: '#a06a43', hair: '#1d1714', style: 'bun', top: 'doctor', shirt: '#f4f1ea', accent: '#3a7bd5', pants: '#3f8886', glasses: 'round' }, greet: $t('HEJ! HUR MÅR DU I DAG?'),
+    items: [['kruka', 14], ['bank', 94]] },
   ls_hus6: { type: 'lhus', upper: 'plaster', wall: 0xc4dcb4, stone: 0xb8b2a8, roof: 'metal', roofCol: 0x4a5a56, dormers: [0.25, 0.75], floors: 2, crown: 'arch', flowers: PINK, door: 0x8a3a5a, num: '30', rosesAt: [6, 112],
     items: [['kruka', 38], ['buxbom', 82], ['oliv', 104]] },
 };
