@@ -12,6 +12,7 @@
 import { Pix, SMALL, text, textW, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { PENNOR, FARGER } from '../tassbacken/hus.js';
 import { ART_OVER, artBox, baseOf } from './map.js';
+import { skolaArt } from './skolan-hus.js';   // 🏫 Pixelskolan på Äppelvägen 7
 
 const O = ART_OVER;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -360,5 +361,6 @@ function glow(ctx, b, st) {
 
 const art = { paint: paintVilla, glow };
 export const BUILDING_ART = Object.fromEntries(Object.keys(SPEC).map((k) => [k, art]));
+BUILDING_ART.v_hus8 = skolaArt({ ramp, skugga, skorsten, plattak, takfot, stupror, fonster, door, trappa, lykta, kontur, markskugga });   // 🏫 (egen målare med villornas pennor)
 export const _SPEC = SPEC;
 export const _meta = (id) => META[id] || null;   // (för testerna)

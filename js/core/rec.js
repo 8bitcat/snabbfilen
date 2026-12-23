@@ -255,7 +255,7 @@ const SCENE_BED = {
   terminal: [['flygplats', 1]], jobbflyg: [['flygplats', 0.85]], jobbincheck: [['flygplats', 0.9]],
   jobbverkstad: [['verkstad', 1]], jobbbensin: [['stad-trafik', 0.55], ['verkstad', 0.35]], jobbtvatt: [['verkstad', 0.4], ['hemma', 0.4]], jobbposten: [['verkstad', 0.55]],
   jobbpizzeria: [['diner', 0.8]], universitet: [['cafe', 0.3], ['butik', 0.45]], jobbdatorbygge: [['verkstad', 0.45]], jobbfinans: [['cafe', 0.4], ['butik', 0.5]],
-  bio: [['cafe', 0.35]], hotell: [['cafe', 0.4]], kebab: [['diner', 0.7]], pantbank: [['butik', 0.55]], jobbvard: [['butik', 0.5]], jobblakare: [['butik', 0.4]],
+  bio: [['cafe', 0.35]], hotell: [['cafe', 0.4]], kebab: [['diner', 0.7]], pantbank: [['butik', 0.55]], jobbvard: [['butik', 0.5]], jobblakare: [['butik', 0.4]], jobblarare: [['butik', 0.4]],
 };
 // småljud per ställe: [id-prefix, per minut, nivå, panorering]
 const SCENE_EV = {

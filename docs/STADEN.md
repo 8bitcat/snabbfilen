@@ -587,3 +587,22 @@ världen växte åt vänster, så alla gamla koordinater, sparfält och tester g
   - Test: `tools/sjoboden-test.mjs`.
 - **Test**: `tools/linne-test.mjs`.
 - **Nästa släpp** (planen): Gårdsbutiken (köp närproducerat som råvaror), dekorationsbutiken Pynt & Ting.
+
+## Pixelskolan och lärarjobbet (Nanis önskan 22 dec)
+
+`v_hus8` på `v_tomt8` (Villaområdets södra rad, förr Äppelvägen 7) är PIXELSKOLAN, `enter: 'jobb:larare'`, öppen 8–17.
+
+| Fil | Innehåll |
+|---|---|
+| `js/city/skolan-hus.js` | Tegelhuset (får villornas pennor av `buildings-villa.js`), klockan i gaveln som går med speltiden, hagen, basketkorgen och eleverna på rast (vardagar 9–15). Skolgården ställs ut av `props.js` |
+| `js/core/larare.js` | Reglerna: räknetalen, provet, stjärntavlan `g.larare = { stjarnor, fester }`, barnet i klassen |
+| `js/jobs/larare-fragor.js` | Elevernas frågor: räknetal, klockan, hur många, vad kommer sen och allmänbildning |
+| `js/jobs/larare-art.js` | Klassrummet, bänkarna och klistermärkena |
+| `js/jobs/jobb-larare.js` | Passet: frågan, provet och klistermärkena turas om |
+
+- Fem rätt i rad ger en guldstjärna (+30 kr) på klassens stjärntavla. Tavlan sparas, och 20 stjärnor ger klassfest (+3 lycka).
+- Räknetalen blir svårare med nivån på jobbet: plus och minus först, sedan gånger och delat.
+- Första passet står tiden stilla på den första uppgiften av varje slag, högst 25 sekunder.
+- Frågor med bild ställs alltid från första raden, eftersom telefonen bara visar raderna 36–216 och topplisten täcker de 18 översta.
+- På helgen är det läxhjälp i stället för lektion, och då sitter inte det egna barnet i klassen.
+- Testet: `tools/larare-test.mjs`.

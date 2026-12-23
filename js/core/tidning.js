@@ -220,7 +220,7 @@ function platserSidan() {
       <p>${$t('Pixel Hotell i centrum har öppnat. Boka ett rum för natten, simma i takpoolen och ät frukostbuffé i lobbyn på morgonen.')}</p>
       ${bild(['assets/tidning/gallerian.jpg', $t('Ljusgården med önskebrunnen i Pixelgallerian.')])}
       <p>${$t('Pixelgallerian på Betongvägen 5 har butiker, mattorg, önskebrunn och en arkad med klomaskin.')}</p>
-      ${bild(['assets/tidning/lakare.jpg'])}
+      ${bild(['assets/tidning/lakare.jpg'])}${bild(['assets/tidning/skolan.jpg'])}
       <p>${$t('Sugen på ett nytt jobb? Nu kan du bli läkare eller lärare. Titta under 💼 Jobb i mobilen.')}</p>
       <div class="tn-ruta"><b>${$t('Vad önskar du dig? Skriv det i 💌 Önskemål. Kanske står det i nästa nummer!')}</b><button type="button" class="btn btn-go tn-knapp" data-onskemal>${$t('💌 Skriv ett önskemål')}</button></div>
     </article>`;
@@ -339,7 +339,7 @@ function uppdatera() {
   if (!knapp) return;
   const host = document.getElementById('hud-snabb');
   if (host && knapp.parentElement !== host) host.prepend(knapp);
-  knapp.hidden = !tidningOlast() || !!A?.attract || !A?.game || modalOpen() || A?.sceneName === 'koket' || A?.sceneName === 'jobblakare';   // (i köket låg knappen över tallriken på telefonen)
+  knapp.hidden = !tidningOlast() || !!A?.attract || !A?.game || modalOpen() || A?.sceneName === 'koket' || A?.sceneName === 'jobblakare' || A?.sceneName === 'jobblarare';   // (i köket låg knappen över tallriken på telefonen)
 }
 
 export function mountTidning(app0) {

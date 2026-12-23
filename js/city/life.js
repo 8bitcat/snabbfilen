@@ -142,7 +142,7 @@ const PLACES = {
 };
 // bostadshusen: folk kommer ut ur dem och går hem igen
 const HOMES = ['hem', 'radhus', 'tornhuset', 'hoghus', 'lamell', 'husvagn',
-  'v_hus1', 'v_hus2', 'v_hus3', 'v_hus4', 'v_hus5', 'v_hus6', 'v_hus7', 'v_hus8', 'v_hus9'];   // (v5) villaområdets grannar
+  'v_hus1', 'v_hus2', 'v_hus3', 'v_hus4', 'v_hus5', 'v_hus6', 'v_hus7', 'v_hus9'];   // (v5) villaområdets grannar
 // kontorstornen i downtown: kostymfolket går in på morgonen och kommer ut på eftermiddagen
 const OFFICES = ['kontor1', 'kontor3', 'kontor4'];
 const isOpen = (b, h) => !b.open || (h >= b.open[0] && h < b.open[1]) || (b.open[1] > 24 && h < b.open[1] - 24);
