@@ -1,5 +1,6 @@
 // Speltillståndet för Snabbfilen: klockan, behoven, pengarna, kylskåpet, jobben
 // och bostaden. Ingen rendering här – scenerna läser och kommandona ändrar.
+import { rensaHotell } from './core/hotell.js';   // 🏨 Pixel Hotell
 import { cleanRelation, cleanDejter } from './core/relation.js';
 import { stadaStrand } from './strand/regler.js';
 import { cleanBarn } from './core/barn.js';   // 👶 barnet i huset (del s7)
@@ -839,6 +840,7 @@ export class Game {
     // utlästa böcker i dag (LAS_PER_DAG) och vilka böcker man läst (ger ingen ny poäng andra gången)
     this.las = { poang: 0, dag: -1, n: 0, lasta: [], museumDag: -1 };   // museumDag = dagen man senast tog museidiplomet (js/scenes/museum.js)
     this.bat = null;   // ⚓ Fiskehamnen (js/scenes/hamnen.js): den egna båten, 'rodd' | 'motor' | null (ligger vid båtrampen)
+    this.hotell = rensaHotell(null); // 🏨 Pixel Hotell (js/core/hotell.js): rummet man bokat, frukosten och poolbiljetten
     this.stuga = null; // 🏡 Röda stugan på Solön (js/scenes/stuga.js): { dag } när man hyrt den för natten (gäller till 12 dagen efter)
     this.skridskor = false;   // ⛸️ Arenan (js/scenes/arenan.js): egna skridskor från sportaffären – isen är gratis
     this.egnaSkidor = false;  // 🎿 egna skidor från sportaffären – uthyrningen i Skidbacken är gratis (js/scenes/skidbacken.js)
@@ -1071,6 +1073,7 @@ export class Game {
         { const Q = p.las && typeof p.las === 'object' ? p.las : {};
           g.las = { poang: Math.max(0, Math.min(99, Q.poang | 0)), dag: (Q.dag | 0) || -1, n: Math.max(0, Math.min(9, Q.n | 0)), lasta: (Array.isArray(Q.lasta) ? Q.lasta : []).filter((s) => typeof s === 'string' && /^[a-z0-9]{2,16}$/.test(s)).slice(-60), museumDag: (Q.museumDag | 0) || -1 }; }
         g.bat = p.bat === 'rodd' || p.bat === 'motor' ? p.bat : null;
+        g.hotell = rensaHotell(p.hotell);
         g.stuga = p.stuga && typeof p.stuga === 'object' && Number.isFinite(+p.stuga.dag) ? { dag: p.stuga.dag | 0 } : null;
         g.skridskor = p.skridskor === true;
         g.strand = p.strand ? stadaStrand(p.strand) : null;

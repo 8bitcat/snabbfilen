@@ -256,8 +256,8 @@ export const BUILDINGS_D = [
     soon: $t('Banken öppnar snart – här ska du kunna sätta in lönen, spara och låna.') }),
   DN('elektronik', 2128, 152, 124, { x0: 2188, x1: 2220, type: 'slide' }, { sign: $t('ELEKTRONIK'), icon: '📱', open: [10, 20], enter: 'elektronik',
     soon: $t('Elektronikbutiken öppnar snart – telefoner, surfplattor, datorer och tv-apparater!') }),
-  DN('kontor2', 2304, 80, 174, { x0: 2328, x1: 2356, type: 'revolve' }, { sign: $t('BÖRSHUSET'), icon: '📊', open: [8, 18],
-    soon: $t('Öppnar snart – börsen. Här köps och säljs aktier från morgon till kväll.') }),
+  DN('kontor2', 2304, 80, 174, { x0: 2328, x1: 2356, type: 'revolve' }, { kind: 'hotell', sign: $t('PIXEL HOTELL'), icon: '🏨', enter: 'hotell',   // 🏨 förr BÖRSHUSET (Nanis önskan 22 dec); öppet dygnet runt
+    soon: $t('Pixel Hotell öppnar dörrarna strax – rum för natten, frukostbuffé och takpool.') }),
   DS('kontor3', 1768, 120, 200, { x0: 1812, x1: 1844, type: 'revolve' }, { sign: $t('PIXELHÖGSKOLAN'), icon: '🎓', open: [8, 20], enter: 'universitet',
     soon: $t('Pixelhögskolan i Pixel Tower öppnar snart – kurser, föreläsningar och tentor.') }),
   DS('skor', 1912, 96, 100, { x0: 1948, x1: 1972, type: 'swing' }, { sign: $t('SKOBUTIKEN'), icon: '👟', open: [10, 19], enter: 'skor',
@@ -839,7 +839,7 @@ export const isNightHour = (h) => h >= 19.5 || h < 6.5;
 // Alla enter-värden som scenen (city.js enter()) känner. Scennamnen i andra raden leder in i en egen
 // scen (city.js SCENE_DOORS → main.js): butikerna i downtown, Pixelhögskolan, bion, kebaben, pantbanken och garaget.
 export const ENTER_RE = new RegExp('^(hem|bostad|mat|klader|mobler|kafe|djur|burgare|frukt|flyg|glass|narbutik|leksaker'
-  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb|kyrka'
+  + '|bank|elektronik|frisor|skor|accessoarer|universitet|bio|kebab|pantbank|fordon|maskerad|fiskkrog|bling|gym|disco|klubb|kyrka|hotell'
   + '|jobb:[a-z]+|bostad:[a-z]+)$');
 
 // Kontroll av kontraktet: returnerar en lista med problem (tom = allt stämmer).

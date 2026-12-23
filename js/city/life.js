@@ -135,7 +135,7 @@ const PLACES = {
   frisor: { w: 1, stay: [30, 70], carry: [], hair: true },
   accessoarer: { w: 1.3, stay: [8, 22], carry: [['smyckespase', 0.55]], sun: true },
   kontor1: { w: 0.5, stay: [60, 200], carry: [], office: true },
-  kontor2: { w: 0.5, stay: [60, 200], carry: [], office: true },
+  kontor2: { w: 1.4, stay: [30, 90], carry: [] },   // 🏨 Pixel Hotell: gästerna går ut och in
   kontor3: { w: 0.5, stay: [60, 200], carry: [], office: true },
   kontor4: { w: 0.5, stay: [60, 200], carry: [], office: true },
 };
@@ -143,7 +143,7 @@ const PLACES = {
 const HOMES = ['hem', 'radhus', 'tornhuset', 'hoghus', 'hoghus2', 'lamell', 'husvagn',
   'v_hus1', 'v_hus2', 'v_hus3', 'v_hus4', 'v_hus5', 'v_hus6', 'v_hus7', 'v_hus8', 'v_hus9'];   // (v5) villaområdets grannar
 // kontorstornen i downtown: kostymfolket går in på morgonen och kommer ut på eftermiddagen
-const OFFICES = ['kontor1', 'kontor2', 'kontor3', 'kontor4'];
+const OFFICES = ['kontor1', 'kontor3', 'kontor4'];
 const isOpen = (b, h) => !b.open || (h >= b.open[0] && h < b.open[1]) || (b.open[1] > 24 && h < b.open[1] - 24);
 // butiker man kan fönstershoppa vid (norra och södra raden)
 const WINDOW_SHOPS = ['bostad', 'mat', 'klader', 'mobler', 'kafe', 'burgare', 'frukt', 'pizzeria', 'posten', 'djuraffar', 'bio', 'narbutik', 'pantbank',

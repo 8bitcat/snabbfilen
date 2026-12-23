@@ -2442,6 +2442,9 @@ function glowShop(ctx, b, st) {
   });
 }
 
+// verktygen som Pixel Hotell (buildings-hotell.js) delar med downtowns hus
+export const DT = { begin, finish, area, ashlar, granite, corniceBand, upperWindow, signText, centerX, textGlow, paintLobby, lobbyOf, footShadow, glassAt, liveOffice, glowOffice, metaOf, mul, mix, rgba };
+
 // ================= registret =================
 export const BUILDING_ART = {
   kontor1: { paint: paintKontor1, live: liveOffice, glow: glowOffice },

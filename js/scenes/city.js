@@ -35,7 +35,7 @@ import { openHjartan } from '../core/hjartan.js';            // 💕 hjärtborde
 // modulerna inte täcker ännu (marken/skjulen/staketen i v2-områdena).
 // v3: buildings-downtown (finanskvarterets hus) och bridge (floden, Stora bron, Järnbron).
 const MODS = {};
-await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'nyarsfest', 'hjartfest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
+await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-hotell', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'nyarsfest', 'hjartfest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
   import(`../city/${n}.js`).then((m) => { MODS[n] = m; }).catch((e) => console.error(`stadsmodulen ${n} kunde inte laddas:`, e))));
 
 let VW = CITY.VIEW_W, VH = CITY.VIEW_H; // mobilfyllning: vyn följer skärmen, klampad till världen
@@ -128,6 +128,7 @@ const ART = () => ({
   ...(MODS['buildings-south']?.BUILDING_ART || {}), ...(MODS['buildings-suburb']?.BUILDING_ART || {}), ...(MODS['buildings-leksaker']?.BUILDING_ART || {}),
   ...(MODS['buildings-downtown']?.BUILDING_ART || {}), ...(MODS['buildings-linne']?.BUILDING_ART || {}),
   ...(MODS['buildings-villa']?.BUILDING_ART || {}),   // (v5) villaområdet
+  ...(MODS['buildings-hotell']?.BUILDING_ART || {}),   // 🏨 Pixel Hotell (kontor2 i downtown)
 });
 // (v4) världen börjar i X0 (Linnéstaden väster om centrum): markduken är W − X0 bred, duk-x = världs-x − X0
 const WX0 = CITY.X0 || 0;
@@ -222,6 +223,7 @@ const SCENE_DOORS = {
   maskerad: 'maskerad',                                                                              // MASKERADBUTIKEN i förorten (Halloween)
   disco: 'disco',                                                                                    // 🪩 DISCOT i Musikpaviljongen (kvällar 19–23)
   kyrka: 'kyrka',                                                                                    // ⛪ SÖDERKYRKAN: titta in, eller gifta sig (js/scenes/kyrka.js + js/net/brollop.js)
+  hotell: 'hotell',                                                                                  // 🏨 PIXEL HOTELL i downtown (js/scenes/hotell.js)
   klubb: 'klubb',                                                                                    // 🪩 NEONKLUBBEN på Kajgatan (liveband, bar, dansgolv)
 };
 // Kameran på STORA BRON: på däcket lyfts kameran så att tornens spetsbågar, krönen och kablarnas

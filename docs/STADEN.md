@@ -381,7 +381,7 @@ bredd). Bakgatan (y 8–36), parkgången (462–490) och kanalkajen (760–776) 
 | `kontor1` | n | 1768–1896 | 170 | 1816–1848 revolve | FINANSHUSET | 📈 | 7–19 | `jobb:finans` (examen i Ekonomi) |
 | `bank` | n | 1920–2080 | 136 | 1984–2016 swing | PIXELBANKEN | 🏦 | 9–17 | `bank` |
 | `elektronik` | n | 2128–2280 | 124 | 2188–2220 slide | ELEKTRONIK | 📱 | 10–20 | `elektronik` |
-| `kontor2` | n | 2304–2384 | 174 | 2328–2356 revolve | BÖRSHUSET | 📊 | 8–18 | – (soon) |
+| `kontor2` | n | 2304–2384 | 174 | 2328–2356 revolve | PIXEL HOTELL (`hotell`) | 🏨 | dygnet runt | `hotell` |
 | `kontor3` | s | 1768–1888 | 200 | 1812–1844 revolve | PIXELHÖGSKOLAN (i Pixel Tower) | 🎓 | 8–20 | `universitet` |
 | `skor` | s | 1912–2008 | 100 | 1948–1972 swing | SKOBUTIKEN | 👟 | 10–19 | `skor` |
 | `frisor` | s | 2008–2080 | 92 | 2032–2056 swing | FRISÖR | 💈 | 9–18 | `frisor` |
@@ -389,7 +389,7 @@ bredd). Bakgatan (y 8–36), parkgången (462–490) och kanalkajen (760–776) 
 | `kontor4` | s | 2248–2384 | 216 | 2300–2332 revolve | GLASTORNET | 🖥️ | 7–19 | `jobb:datorbygge` (Pixel Data, examen i Datorteknik) |
 
 Butikerna, högskolan och jobben har egna scener (se *enter i scenen* i avsnitt 2); `soon`-texten visas
-bara om scenen inte gick att ladda. BÖRSHUSET är det enda med bara soon-text. (Tornets egen konst,
+bara om scenen inte gick att ladda. PIXEL HOTELL (förr BÖRSHUSET) har tre plan i samma scen: `A.go('hotell', { plan: 'lobby' | 'pool' | 'rum' })` (js/scenes/hotell.js, bilderna i hotell-art.js, regler och sparfältet `game.hotell` i js/core/hotell.js, fasaden i js/city/buildings-hotell.js). Test: tools/hotell-test.mjs. (Tornets egen konst,
 `buildings-downtown.js`, skriver fortfarande PIXEL TOWER både i LED-kronan och i sockeln – husnamnet
 överst i bild säger PIXELHÖGSKOLAN.) Utanför downtown leder nu även BIO PIXEL (`bio`), KEBAB GRILL
 (`kebab`) och PANTBANKEN (`pantbank`) in i egna scener. Luckor (`STREETS_D`):

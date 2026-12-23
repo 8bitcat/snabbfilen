@@ -276,6 +276,7 @@ function myScene(A, sub = A.roomSub) {
   // pass ser varandra – andra som råkar jobba på samma ställe har sina egna pass
   if (where && A.coop?.sid && A.coop.scene === A.sceneName) return 'away:' + where + '.' + A.coop.sid;
   if (where === 'kyrka' && A.brollop?.bid) return 'away:kyrka.' + A.brollop.bid;   // 💒 alla i samma bröllop ser varandra (js/net/brollop.js)
+  if (where === 'hotell' && A.scene?.worldPlan) return 'away:hotell.' + A.scene.worldPlan;   // 🏨 lobbyn, takpoolen och varje rum för sig (js/scenes/hotell.js)
   return where ? 'away:' + where : 'away';
 }
 const isAway = (s) => String(s).startsWith('away');
