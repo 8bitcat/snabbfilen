@@ -102,7 +102,7 @@ await J((d) => { d.force('prov', { elev: 2 }); }); await sleep(400); await shot(
 const rader = (await J((d) => d.state())).upp.rader;
 for (let i = 0; i < 3; i++) { q = await J((d, g, a) => d.bockSpot(a[0], a[1]), [i, rader[i].stammer]); await D((a) => SF.scene.down(a.x, a.y), q); }
 s = await J((d) => d.state());
-ok(s.stats.ok === 3 && s.stats.fel === 1 && s.upp.st === 'klar', `provet rättat med ✓ och ✗ → 2 rätt (${JSON.stringify(s.stats)})`);
+ok(s.stats.ok === 3 && s.stats.fel === 1 && s.upp.st === 'klar', `provet rättat med bock och kryss → 2 rätt (${JSON.stringify(s.stats)})`);
 await J((d) => { d.tick(3); d.force('prov', { elev: 3 }); }); r = await J((d) => d.bocka(0, !d.state().upp.rader[0].stammer));
 ok(r === 'fel' && (await J((d) => d.stats.fel)) === 2, 'fel bock → avdrag');
 
