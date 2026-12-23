@@ -96,7 +96,7 @@ export function makeJobbLakare(A, { onDone } = {}) {
     const s = p.slagen.find((q) => !q.tagen && Math.abs(q.x - SKARM.ring) <= 13);
     if (!s) { pops.add(SKARM.ring, 158, $t('NÄSTAN!'), '#f8dc88'); p.otakt = 0.25; return 'otakt'; }
     s.tagen = true; p.slaget++; p.puls = 0.3; play('pop');
-    if (p.slaget >= 3) { rattMoment(BRITS.px, 84, $t('HJÄRTAT LÅTER FINT!')); p.st = 'paus'; p.k = 0.7; p.sedan = 'valj'; return 'klar'; }
+    if (p.slaget >= 3) { rattMoment(322, 84, $t('HJÄRTAT LÅTER FINT!')); p.st = 'paus'; p.k = 0.7; p.sedan = 'valj'; return 'klar'; }
     return 'ok';
   }
   function valjKort(i) {
@@ -107,7 +107,7 @@ export function makeJobbLakare(A, { onDone } = {}) {
       pops.add(kortRuta(i, p.kort.length).x + 28, 146, $t('INTE DEN …'), '#ff8a8a');
       return 'fel';
     }
-    if (p.slag === 'sjuk') { rattMoment(BRITS.px, 84, $t('RÄTT!')); klar(p); return 'ok'; }
+    if (p.slag === 'sjuk') { rattMoment(322, 84, $t('RÄTT!')); klar(p); return 'ok'; }
     p.st = 'satt'; play('click'); return 'ok';
   }
   function sattPlaster(x, y) {                      // x, y i världen
