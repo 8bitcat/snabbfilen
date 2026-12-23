@@ -538,7 +538,7 @@ världen växte åt vänster, så alla gamla koordinater, sparfält och tester g
 | Del | Var | Fil |
 |---|---|---|
 | norra raden (10 hus) | Pixelgatan: LINNÉGATAN 3/11/17/23, KAFÉ LINDEN, GÅRDSBUTIKEN, PYNT & TING, BAGERIET, BLOMSTER, ANTIKVARIAT; MARKNADSGATAN (gågata, övergångsställe i 12) | `map.js` `BUILDINGS_L`, `buildings-linne.js` |
-| södra raden (9 hus) | Södergatan: KAJGATAN 2–30, GLASSKIOSKEN, LOPPISEN, CYKELVERKSTAN; KAJGATAN (övergångsställe i 13) och TRÄDGÅRDSGATAN | samma |
+| södra raden (9 hus) | Södergatan: KAJGATAN 2–30 (däribland POLISEN och DOKTORN, nr 24 – jobbet js/jobs/jobb-lakare.js), GLASSKIOSKEN, LOPPISEN, CYKELVERKSTAN; KAJGATAN (övergångsställe i 13) och TRÄDGÅRDSGATAN | samma |
 | Marknadstorget | `LINNE_LAYOUT.torg` [−1024, 306, −464, 462], brunnen i `well` | marken `ground.js` `paintLinneBand`, brunnen/bänkarna `props.js` |
 | stadsodlingen | `odling` med pallkragar `beds` (hinder), boden, regntunnan, solrosorna, fågelskrämman | samma |
 | Lindparken | `green`, `promenade` (möter centrums promenad), `walks`, `pavilion` (musikpaviljongen), `beds2` (rabatter) | samma |
