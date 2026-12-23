@@ -192,7 +192,7 @@ ok(tel.sma.length === 0, `telefonen: alla platser syns och är minst 22 px (${te
 ok(tel.kort.y >= tel.safe.y0 && tel.kort.h >= 22 && tel.kort.w >= 22, 'kortet ligger i den synliga delen');
 await bild('7-telefon');
 await teleTill('kok-smoothie');
-const pt = await D(() => { SF.scene._debug.lockCam(630); const cv = document.querySelector('#app canvas') || document.querySelector('canvas'), b = cv.getBoundingClientRect(), r = SF.scene._debug.ruta('kok-smoothie'), k = SF.pxs * b.width / cv.width; return [b.left + ((r[0] + r[2]) / 2 - SF.scene._debug.state().cam) * k, b.top + 75 * k]; });
+const pt = await D(() => { SF.scene._debug.lockCam(630); const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width - a.width)[0], b = cv.getBoundingClientRect(), r = SF.scene._debug.ruta('kok-smoothie'), k = SF.pxs * b.width / cv.width; return [b.left + ((r[0] + r[2]) / 2 - SF.scene._debug.state().cam) * k, b.top + 75 * k]; });
 await p.touchscreen.tap(pt[0], pt[1]);
 ok(await vanta(() => document.querySelectorAll('[data-ratt]').length === 3), 'ett riktigt tryck på telefonen öppnar smoothiebaren');
 await p.context().close();

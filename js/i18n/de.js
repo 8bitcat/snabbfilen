@@ -4609,7 +4609,7 @@ export default {
   "KLIPP!": "DEAL!",
   "KLIPPNING": "SCHNITT",
   "KLIPPT!": "GEMÄHT!",
-  "KLO": "GREIFER",
+  "KLO": "KRALLE",
   "KLOCKAN": "KLINGEL",
   "KLOCKAN PIPER...": "DIE UHR PIEPT...",
   "KLOMASKINEN": "GREIFAUTOMAT",
