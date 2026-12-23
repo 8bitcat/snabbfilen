@@ -72,6 +72,7 @@ ok(await until(() => /Önskemål/.test(document.querySelector('#modal:not(.hidde
 const saga = await yta();
 ok(/4EHIS önskade/.test(saga) && /mystery tasks everyday/.test(saga) && /more clothes/.test(saga), 'Uppfyllda: berättelsen står under hennes namn i spelet (4EHIS), med hennes egna ord');
 ok(/Tio mysterier/.test(saga) && /Gepard, zebra/.test(saga) && /frisyrer/.test(saga) && /maskeradbutiken/.test(saga), 'Det här fick hon: mysterierna, mönstren, frisyrerna och dräkterna');
+await D(() => document.querySelectorAll('#modal .ow-fick img').forEach((i) => { i.loading = 'eager'; }));   // bilderna längre ner laddas annars först när man rullar dit
 ok(await until(() => [...document.querySelectorAll('#modal .ow-fick img')].length >= 4 && [...document.querySelectorAll('#modal .ow-fick img')].every((i) => i.complete && i.naturalWidth > 100)), 'alla bilder i berättelsen laddas');
 await p.screenshot({ path: 'tools/out/onskemal-uppfyllda.png' }).catch(() => {});
 

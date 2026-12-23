@@ -128,13 +128,13 @@ const doorClicked = await page.evaluate(() => {
   const d = window.SF.scene._debug, tr = d.sim().traffic;
   const bi = tr.busAt?.('betongtorget');
   if (!bi) return false;
-  tr.hold('betongtorget', 30); // ge promenaden till dörren gott om tid
+  tr.hold('betongtorget', 60); // ge promenaden till dörren gott om tid
   const c = d.cam();
   window.SF.scene.down((bi.x0 + bi.x1) / 2 - c.x, bi.y - 20 - c.y);
   return true;
 });
 let lineDlg = false;
-for (let i = 0; i < 40 && !lineDlg; i++) {
+for (let i = 0; i < 160 && !lineDlg; i++) { // upp till 40 s: promenaden går i spelets takt, långsamt på en lastad dator
   await page.waitForTimeout(250);
   lineDlg = (await page.locator('.dlg-head h2').textContent().catch(() => ''))?.includes('Linje 4');
 }
