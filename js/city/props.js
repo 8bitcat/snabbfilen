@@ -3826,8 +3826,9 @@ export function createProps(env) {
   trashBags(2058 + SDX, FN + 2); // (löpsedeln SOL! I HELG vid närbutiken borttagen)
   bollard(2078 + SDX, FN - 1, true); bollard(2142 + SDX, FN - 1, true);
   chair(2156 + SDX, FN + 1); chair(2224 + SDX, FN + 1, 0xd8d0c0); tires(2306 + SDX, FN + 1); trashBags(2378 + SDX, FN + 2);
-  wheelieBin(2432 + SDX, FN + 1, 'gron'); wheelieBin(2443 + SDX, FN + 1, 'gra'); wheelieBin(2454 + SDX, FN + 1, 'brun'); trashBags(2560 + SDX, FN + 2); brokenBench(2590 + SDX, FN + 3);
-  for (const [x, y] of [[1850 + SDX, 200], [1940 + SDX, 210], [2050 + SDX, 198], [2120 + SDX, 214], [2260 + SDX, 200], [2360 + SDX, 212], [2470 + SDX, 214], [2620 + SDX, 200], [2690 + SDX, 212]]) weeds(x, y);
+  // 🏬 framför Pixelgallerian: blomlådor i stället för soptunnorna och säckarna
+  flowerBox(2446 + SDX, FN, 28, ['red', 'yellow', 'orange']); flowerBox(2578 + SDX, FN, 28, ['orange', 'yellow', 'red']);
+  for (const [x, y] of [[1850 + SDX, 200], [1940 + SDX, 210], [2050 + SDX, 198], [2120 + SDX, 214], [2260 + SDX, 200], [2360 + SDX, 212], [2620 + SDX, 200], [2690 + SDX, 212]]) weeds(x, y);
   // tomten: skrot bakom stängslet
   wreck(2672 + SDX, 130); tires(2648 + SDX, 165); sofa(2690 + SDX, 172); tippedCart(2650 + SDX, 96); trashBags(2690 + SDX, 70);
   for (const [x, y] of [[2645 + SDX, 110], [2700 + SDX, 110], [2660 + SDX, 150], [2690 + SDX, 185], [2640 + SDX, 60], [2705 + SDX, 150]]) weeds(x, y);

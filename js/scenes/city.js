@@ -35,7 +35,7 @@ import { openHjartan } from '../core/hjartan.js';            // 💕 hjärtborde
 // modulerna inte täcker ännu (marken/skjulen/staketen i v2-områdena).
 // v3: buildings-downtown (finanskvarterets hus) och bridge (floden, Stora bron, Järnbron).
 const MODS = {};
-await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-hotell', 'buildings-linne', 'buildings-villa', 'marknad', 'pir', 'odling', 'fest', 'nyarsfest', 'hjartfest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
+await Promise.all(['buildings-shops', 'buildings-work', 'buildings-south', 'buildings-suburb', 'buildings-leksaker', 'buildings-downtown', 'buildings-hotell', 'buildings-linne', 'buildings-villa', 'buildings-kopcentrum', 'marknad', 'pir', 'odling', 'fest', 'nyarsfest', 'hjartfest', 'ground', 'props', 'traffic', 'life', 'weather', 'walk', 'fallback-v2', 'bridge', 'tjuvjakt'].map((n) =>
   import(`../city/${n}.js`).then((m) => { MODS[n] = m; }).catch((e) => console.error(`stadsmodulen ${n} kunde inte laddas:`, e))));
 
 let VW = CITY.VIEW_W, VH = CITY.VIEW_H; // mobilfyllning: vyn följer skärmen, klampad till världen
@@ -127,6 +127,7 @@ const ART = () => ({
   ...(MODS['buildings-shops']?.BUILDING_ART || {}), ...(MODS['buildings-work']?.BUILDING_ART || {}),
   ...(MODS['buildings-south']?.BUILDING_ART || {}), ...(MODS['buildings-suburb']?.BUILDING_ART || {}), ...(MODS['buildings-leksaker']?.BUILDING_ART || {}),
   ...(MODS['buildings-downtown']?.BUILDING_ART || {}), ...(MODS['buildings-linne']?.BUILDING_ART || {}),
+  ...(MODS['buildings-kopcentrum']?.BUILDING_ART || {}),   // 🏬 PIXELGALLERIAN
   ...(MODS['buildings-villa']?.BUILDING_ART || {}),   // (v5) villaområdet
   ...(MODS['buildings-hotell']?.BUILDING_ART || {}),   // 🏨 Pixel Hotell (kontor2 i downtown)
 });
@@ -214,6 +215,7 @@ const busStopHit = (x, y) => BUS_STOPS.find((s) => x >= s.x - 30 && x < s.x + 30
 // main.js laddar de här scenerna tåligt (A.hasScene) – saknas en visar dörren husets soon-text
 // i stället för att krascha. Nytt ställe: lägg namnet här, i map.js ENTER_RE och i main.js DOOR_SCENES.
 const SCENE_DOORS = {
+  kopcentrum: 'kopcentrum',                                                                          // 🏬 PIXELGALLERIAN i förorten (butiker, mattorg, fontän, arkad)
   gym: 'gym',                                                                                        // 💪 PIXEL GYM i förorten (v0.138)
   bank: 'bank', elektronik: 'elektronik', frisor: 'frisor', skor: 'skor', accessoarer: 'accessoarer', // downtown
   universitet: 'universitet',                                                                        // Pixelhögskolan (PIXEL TOWER)

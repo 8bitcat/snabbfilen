@@ -388,6 +388,7 @@ export function pickMusic(s = {}) {
     case 'mat': return { track: 'butik', fx: 'inne', lvl: 0.9 };
     case 'narbutik': return { track: 'butik', fx: 'radio', lvl: 0.65 };
     case 'mobler': case 'moblerGammal': case 'moblergammal': return { track: 'butik', fx: 'inne', lvl: 0.9 };
+    case 'kopcentrum': return { track: 'butik', fx: 'inne', lvl: 0.8 };   // 🏬 Pixelgallerian
     case 'klader': return { track: 'klader', fx: 'inne', lvl: 1 };
     case 'bostad': return { track: 'klader', fx: 'inne', lvl: 0.75 };
     case 'kafe': case 'jobbkafe': return { track: 'kafe', fx: 'inne', lvl: 1 };
