@@ -88,7 +88,7 @@ export function paintGround() {
   }
   // ---- sanddynerna bakom promenaden: kullar av sand med gräs på krönen
   for (let x = 0; x < TW; x++) for (let y = YD[x]; y < G.GANG[0]; y++) {
-    const dep = y - YD[x], gr = dep < 5 + vnoise(x, y, 9, 155) * 16 && vnoise(x, 0, 40, 156) > 0.3;
+    const dep = y - YD[x], gr = dep < Math.min(5 + vnoise(x, y, 9, 155) * 16, (vnoise(x, 0, 40, 156) - 0.3) * 70);   // (gräset tunnas ut mot kanterna)
     if (gr) { put(x, y, dep < 1 ? mul(grassPx(x, y, 0.2, 1), 1.08) : grassPx(x, y, dep > 9 ? -0.12 : 0.06, 1)); continue; }
     const l = (dyA(x - 1, y) - dyA(x + 1, y)) * 9 + (dyB(x, y - 1) - dyB(x, y + 1)) * 4;
     put(x, y, BSAND[Math.max(0, Math.min(4, sandIdx(x, y, dep < 2 ? 0.25 : 0.02, 0.3) + Math.round(Math.max(-1, Math.min(1, l)))))]);
@@ -154,7 +154,7 @@ export function paintGround() {
   const kr = (x, y) => nA(x * 0.36, y * 1.5) * 0.65 + nB(x * 0.15, y) * 0.35;
   for (let x = 0; x < TW; x++) for (let y = YW[x] + 1; y < TH; y++) {
     const d = y - YW[x], kaj = x >= KAJ_X - 6;
-    let i = kaj ? 7 : band(0.5 + clamp01(d / 118) * 7.2 + (vnoise(x, y * 2, 40, 170) - 0.5) * 1.1, x, y);
+    let i = kaj ? 7 : band(0.5 + clamp01((d + clamp01((x - 1310) / 88) ** 2 * 112) / 118) * 7.2 + (vnoise(x, y * 2, 40, 170) - 0.5) * 1.1, x, y);
     const r = kr(x, y), r1 = kr(x, y - 1);
     if (d > 7 && d < 44 && (y + Math.round(Math.sin(x / 17) * 2 + Math.sin(x / 5.3) * 0.6)) % 6 === 0) i -= 1;   // ribborna på botten
     if (d > 4) { if (r > 0.7) i -= r > 0.8 ? 3 : 2; else if (r1 > 0.7) i += 1; else if (r < 0.26) i += 1; }
