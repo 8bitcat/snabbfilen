@@ -1,3 +1,27 @@
+# Överlämning – Pixelcity, 2026-12-23 (natten)
+
+## Läget nu
+- **1.8 är ute i App Store** (22 dec). **v0.201.0** (429b032) och **v0.202.0** (d17d87e) är ute som självuppdateringar, taggade, med zip, och Pages visar 0.202.0.
+- 0.201.0: köket omritat, åtta recept, bjud på maten, veckans recept, garnering, Pixelposten nr 5.
+- 0.202.0: Kockduellen, kockens händer, Pixelstranden, Pixel Hotell, Pixelgallerian, Doktorn, Pixelskolan, Diamanthjärtat, Pixelposten nr 6 (tackar M och Nani). Båda önskemålen är märkta klart. Tornets matlagningsrapport 11/11.
+- Priser: silver 3,99 $, guld 4,99 $, diamant 9,99 $ (`onske.diamant`, skickas till Apple med `asc-iap.mjs skicka onske.diamant`; knappen säger «kommer snart» tills den är godkänd).
+- Servern kbk-push driftsatt: eb7f6c09 (diamant i kön, notisen visar inte Kockduellens märkning).
+
+## Utskick
+- M:s önskemål: `app/utskick/0202-0-onskemal-m.json`, fristående process som skickar 23 dec 09:30 (logg `tools/out/utskick-0202.log`). Omstart av datorn före 09:30 → starta om med `skicka … --vanta --tvinga`.
+- 1.8-notisen (PID 26776/45752, startad 22 dec) väntar och går ca 13:12 samma dag. Carl avgör om den ska stoppas.
+
+## Proven
+`node tools/verify.mjs <ref> --port P --del k/4` i fyra delar samtidigt tar ungefär 45 min. Egen Node-server (`tools/provserver.mjs`). På lastad dator: `NODE_OPTIONS="--require …/tools/langsam-dator.cjs"`.
+
+## Kvar / kända småsaker
+- linne-test: «varje butik har skyltfönster … ls_hus2» föll redan före natten (Neonklubben har ingen expedit i fönstret).
+- Kockduellens utmaning är inte provad mellan två riktiga telefoner. De nya platserna är inte provade på en riktig telefon.
+- Apples text för guldhjärtat säger «först i kön», men diamant går numera före. Spelets egen text är rätt.
+- På dator täcker Tidningen-knappen delvis svaren i några jobb.
+
+---
+
 # Överlämning – Pixelcity, 2026-12-22 (eftermiddag)
 
 ## Läget nu
