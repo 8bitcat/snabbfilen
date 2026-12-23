@@ -10,6 +10,17 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.202.0] – 2026-12-23 – Ms och Nanis önskemål: Kockduellen, stranden, hotellet, gallerian och två jobb
+- M:s önskemål är klart: Kockduellen har börjat! Hela staden lagar dagens rätt mot klockan, och du kan utmana en kompis.
+- Nanis önskemål är klart: Pixelstranden, Pixel Hotell och köpcentrumet Pixelgallerian har öppnat.
+- Pixelstranden: bada, hoppa från trampolinen, bygg sandslott, spela beachvolley och leta snäckor.
+- Pixel Hotell: boka ett rum för natten, simma i takpoolen och ät frukostbuffé.
+- Pixelgallerian: butiker, mattorg, önskebrunn och en arkad med klomaskin.
+- Två nya jobb: bli läkare hos Doktorn på Kajgatan eller lärare i Pixelskolan i Villaområdet.
+- Du ser dina egna händer när du lagar mat.
+- Diamanthjärta i Önskemål: lyfter ett önskemål först i kön.
+- Pixelposten nr 6 med tack till M och Nani.
+
 ## [0.201.0] – 2026-12-23 – Köket omritat och Pixelposten nr 5
 - Köket är omritat: riktiga grytor och pannor, mat som syns och kokar, ånga och en ugn med nedräkning. Alla råvaror och rätter är nyritade.
 - Åtta nya recept: lasagne, tomatsoppa, pyttipanna, fiskgratäng, bananpannkakor, smoothiebowl, kycklinggryta och svampsoppa.
