@@ -121,9 +121,11 @@ await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList
 await p.evaluate(() => SF.go('city'));
 await until(() => SF.sceneName === 'city' && !!SF.scene?._debug?.sim, 15000);
 await sleep(1500);
-const pick = () => p.evaluate(() => {
+// (en dörr går före folk som går förbi, så provet väljer någon som inte står framför en dörr)
+const pick = () => p.evaluate(async () => {
+  const { ALL_BUILDINGS } = await import('/js/city/map.js'), vidDorr = (x) => ALL_BUILDINGS.some((b) => x >= b.door.x0 - 40 && x < b.door.x1 + 40);
   const D = SF.scene._debug, L = D.sim().life, cam = D.cam();
-  const list = L._debug.peds().filter((q) => !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && !q.samtal
+  const list = L._debug.peds().filter((q) => !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && !q.samtal && !vidDorr(q.x + (q.ox || 0))
     && q.x - cam.x > 60 && q.x - cam.x < 320 && q.y - cam.y > 70 && q.y - cam.y < 200);
   return list[0] ? list[0].id : null;
 });
