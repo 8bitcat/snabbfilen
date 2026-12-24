@@ -1,7 +1,7 @@
 {
-  "version": "0.202.1",
-  "date": "2026-12-23",
-  "title": "Sambon och vännen hittar varandra igen",
+  "version": "0.202.2",
+  "date": "2026-12-24",
+  "title": "Köpen säger till om något går fel",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -265,6 +265,7 @@
     "js/kopcentrum/konst.js",
     "js/kopcentrum/regler.js",
     "js/kopcentrum/spel.js",
+    "js/kopskydd.js",
     "js/kyrka/kyrka-art.js",
     "js/landet/deko.js",
     "js/landet/djur.js",

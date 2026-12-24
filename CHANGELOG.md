@@ -10,6 +10,11 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.202.2] – 2026-12-24 – Köpen säger till om något går fel
+- Går ett köp inte igenom visar spelet varför och har knappen Försök igen.
+- Köp som blir klara när spelet är stängt kommer in nästa gång du startar.
+
+
 ## [0.202.1] – 2026-12-23 – Sambon och vännen hittar varandra igen
 - Bor du ihop med någon och har spelet bytt din spelarnyckel (till exempel efter en uppdatering eller ett byte av figur) känner sambon igen dig ändå. Förut kastades den inflyttade ut från hemmet, och ni kunde inte flytta ihop igen.
 - En vän som har fått ett nytt vän-id står inte två gånger i 💛 Vänner, och SMS och presenter kommer fram igen.
