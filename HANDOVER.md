@@ -13,9 +13,12 @@ Två önskemål står som «granskas»:
 - `my3erwqd8ag7` (spanska, inget namn): fler husdjur, saker att göra, hus och dekorationer, och figurer (NPC:er) man kan prata med.
 - `my1r6zumb5v4` (Kyosa): en pojk- eller flickvän som är en figur i spelet, och familj, utan att bjuda in en spelare.
 
-Mitt förslag, i två uppdateringar:
-1. **Vänner i staden:** fasta figurer med namn, hem och personlighet, samtal med svarsval, presenter, vänskap och minne. Dessutom ett nytt hus och nya dekorationer.
-2. **Kärlek och familj:** dejta, bli ihop, gifta sig och få barn med en figur. Bygger på del 1.
+Carl vill (25 dec): en egen relation med ALLA figurer i staden. Först bara prata, sedan mer ihop: bänken i parken, middag, klubb och dans, beroende på vilken relation man har.
+Förslaget med bilder är visat för Carl och väntar på hans ja:
+1. **Vänner i stan:** 60 fasta invånare, mätare 0–100 i sex steg (Främling 0, Bekant 10, Kompis 25, God vän 45, Nära vän 70, Bästa vän 90), personkort, appen «Folk i stan», bänk, fika, middag, bio, klubb.
+2. **Kärlek och familj:** Kyosas önskemål. Bara mellan vuxna figurer.
+3. **Husbåten** i Fiskehamnen, sengångare och axolotl, minnessaker, och resten av butikspersonalen.
+Skisskoden (figurer, husbåt, djur, saker) och sidan ligger i `tools/out/forslag/` (ignoreras av git).
 
 Äldre frågor utan svar:
 - Vilka platser ska ritas om (pizzerian, kebaben, Sjöboden, pantbanken, karusellhästen)?
@@ -25,7 +28,8 @@ Mitt förslag, i två uppdateringar:
 Granskningen av Diamanthjärtat. Läget är inte kollat sedan 23 dec: `node app/tools/asc-iap.mjs lista`.
 
 ## Nästa steg när du väcks
-1. Carl säger ja: `node tools/onskemal.mjs godkann <oid>`, bygg del 1 och visa honom bilder på figurerna innan något släpps.
+1. Carl säger ja: `node tools/onskemal.mjs godkann <oid>`, bygg del 1 enligt förslaget.
+   Stadens folk slumpas i dag i `js/city/life.js` (`spawn`, `makeLook`) och behöver bli fasta invånare med id.
    Det som finns i dag: `js/core/bjuda.js` (bjuda folk på mat), `js/core/relation.js` + `docs/RELATIONER.md` (kärlek mellan spelare), `js/core/barn.js`.
    Rita i Pixelcitys egen stil (docs/PIXELGRAFIK.md), agenter utan `model`.
 2. Apple har svarat om diamanten: godkänd → kolla att priset visas i appen, nekad → läs orsaken och rätta.
