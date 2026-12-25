@@ -1,7 +1,7 @@
 # Överlämning – Pixelcity, 2026-12-25 (kvällen)
 
 ## Läget nu
-Inget arbete pågår. Inga bakgrundsjobb, vakter eller köjobb väntar. Äldre överlämningar finns i git-historiken (50e964e).
+Avslutande överlämning, uppdaterad efter att förslaget visades för Carl. Inget arbete pågår. Inga bakgrundsjobb, vakter eller köjobb väntar. Äldre överlämningar finns i git-historiken (50e964e).
 
 ## Klart
 - **v0.203.0 är ute** (hygien: dusch, bad, tandborstning, bubbelpool). Miris önskemål är märkt klart med svar.
@@ -14,7 +14,7 @@ Två önskemål står som «granskas»:
 - `my1r6zumb5v4` (Kyosa): en pojk- eller flickvän som är en figur i spelet, och familj, utan att bjuda in en spelare.
 
 Carl vill (25 dec): en egen relation med ALLA figurer i staden. Först bara prata, sedan mer ihop: bänken i parken, middag, klubb och dans, beroende på vilken relation man har.
-Förslaget med bilder är visat för Carl och väntar på hans ja:
+Förslaget med bilder är visat för Carl och väntar på hans ja (https://claude.ai/artifact/HHZkfcEjLTQB6PE397FDvn, privat):
 1. **Vänner i stan:** 60 fasta invånare, mätare 0–100 i sex steg (Främling 0, Bekant 10, Kompis 25, God vän 45, Nära vän 70, Bästa vän 90), personkort, appen «Folk i stan», bänk, fika, middag, bio, klubb.
 2. **Kärlek och familj:** Kyosas önskemål. Bara mellan vuxna figurer.
 3. **Husbåten** i Fiskehamnen, sengångare och axolotl, minnessaker, och resten av butikspersonalen.
