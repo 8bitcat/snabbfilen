@@ -400,15 +400,11 @@ async function lista(env, prefix) {
 }
 
 // ---------- Apples token (ES256-JWT, giltig i en timme – vi gör en ny var 50:e minut) ----------
-// ETT token åt alla: utskicket skickar till 40 telefoner samtidigt, och förut gjorde varje anrop ett eget token innan det
-// första var klart. Apple svarade då 429 TooManyProviderTokenUpdates och en tredjedel fick ingen notis (23 dec 2026).
-// Därför delar samtidiga anrop samma löfte, och tokenet ligger i KV så att serverns andra instanser använder samma.
-let jwt = null, jwtT = 0, jwtVag = null;
+let jwt = null, jwtT = 0;
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const JWT_LIV = 50 * 60;
-async function nyJwt(env, now) {
-  const delad = await env.KBK.get('apns:jwt', 'json').catch(() => null);
-  if (delad?.jwt && delad.kid === env.APNS_KEY_ID && now - delad.t < JWT_LIV) { jwt = delad.jwt; jwtT = delad.t; return jwt; }
+async function apnsJwt(env) {
+  const now = Math.floor(Date.now() / 1000);
+  if (jwt && now - jwtT < 50 * 60) return jwt;
   const pem = String(env.APNS_KEY || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
@@ -416,17 +412,11 @@ async function nyJwt(env, now) {
   const huvud = enc({ alg: 'ES256', kid: env.APNS_KEY_ID }), kropp = enc({ iss: env.TEAM_ID, iat: now });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(`${huvud}.${kropp}`));
   jwt = `${huvud}.${kropp}.${b64u(sig)}`; jwtT = now;
-  await env.KBK.put('apns:jwt', JSON.stringify({ jwt, t: now, kid: env.APNS_KEY_ID }), { expirationTtl: JWT_LIV }).catch(() => {});
   return jwt;
-}
-function apnsJwt(env) {
-  const now = Math.floor(Date.now() / 1000);
-  if (jwt && now - jwtT < JWT_LIV) return jwt;
-  return (jwtVag ||= nyJwt(env, now).finally(() => { jwtVag = null; }));
 }
 async function skicka(env, token, text, { title = 'KBK', glom = `tok:${token}`, grupp = '', data = null } = {}) {
   const host = env.APNS_HOST || 'https://api.push.apple.com';
-  const forsok = async () => fetch(`${host}/3/device/${token}`, {
+  const r = await fetch(`${host}/3/device/${token}`, {
     method: 'POST',
     headers: {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC || 'io.eightbitcat.pixelcity',
@@ -435,9 +425,6 @@ async function skicka(env, token, text, { title = 'KBK', glom = `tok:${token}`, 
     },
     body: JSON.stringify({ aps: { alert: { title, body: text }, sound: 'default', ...(grupp ? { 'thread-id': grupp } : {}) }, ...(data || {}) }),   // (data: appen läser den när man trycker på notisen)
   });
-  // 429 och 5xx är tillfälliga: vänta lite och försök igen med samma token (högst två gånger)
-  let r = await forsok();
-  for (let i = 0; i < 2 && (r.status === 429 || r.status >= 500); i++) { await r.body?.cancel?.(); await new Promise((f) => setTimeout(f, (env.APNS_VANTA ?? 1500) * (i + 1))); r = await forsok(); }
   if (r.status !== 200) {
     const fel = await r.json().catch(() => ({}));
     // telefonen finns inte längre (appen borttagen, ny telefon) → glöm pushkoden

@@ -1,4 +1,4 @@
-# ⚽ Pixelcity KBK-push – Cloudflare Worker. Driftsätt: cd server/kbk-push && npx wrangler deploy
+# ⚽ Pixelcity KBK-push – Cloudflare Worker. Driftsätt: node D:/GamesProjects/spelservrar/tools/deploy.mjs server/kbk-push (ALDRIG wrangler deploy: Workern hos Cloudflare förmedlar bara mejl sedan 24 dec 2026)
 # Hemligheten APNS_KEY (innehållet i Apples .p8-fil) lägger Carl in själv:
 #   Cloudflare → Workers & Pages → pixelcity-kbk → Settings → Variables and Secrets → Add → Secret → APNS_KEY
 name = "pixelcity-kbk"
