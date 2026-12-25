@@ -16,6 +16,7 @@ Två önskemål står som «granskas»:
 Carl vill (25 dec): en egen relation med ALLA figurer i staden. Först bara prata, sedan mer ihop: bänken i parken, middag, klubb och dans, beroende på vilken relation man har.
 Förslaget med bilder är visat för Carl och väntar på hans ja (https://claude.ai/artifact/HHZkfcEjLTQB6PE397FDvn, privat):
 1. **Vänner i stan:** 60 fasta invånare, mätare 0–100 i sex steg (Främling 0, Bekant 10, Kompis 25, God vän 45, Nära vän 70, Bästa vän 90), personkort, appen «Folk i stan», bänk, fika, middag, bio, klubb.
+   Carl (26 dec): en valuta ska styra hur mycket man kan umgås. Förslag, inte godkänt: **Stunder**, 10 per speldag (+2 glad, +1 ren), prata 1, present 1, bänk 2, fika 2, middag/bio 3, hemma 3, klubb 4. En större sak per person och dag. Säljs inte för riktiga pengar.
 2. **Kärlek och familj:** Kyosas önskemål. Bara mellan vuxna figurer.
 3. **Husbåten** i Fiskehamnen, sengångare och axolotl, minnessaker, och resten av butikspersonalen.
 Skisskoden (figurer, husbåt, djur, saker) och sidan ligger i `tools/out/forslag/` (ignoreras av git).
