@@ -663,7 +663,7 @@ function renderHud() {
   if (fb) { fb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget)); const ft = `${A.fest ? '🥳' : '🎉'} ${$t('Fest')}`; if (fb.textContent !== ft) fb.textContent = ft; }
   const pb = document.getElementById('hud-djur');   // 🐾 bara hemma (inte på besök)
   if (pb) pb.classList.toggle('hidden', !(A.sceneName === 'room' && !A.visitTarget));
-  const key = `${g.day}|${Math.floor(g.min)}|${visade}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${A.avatar?.name}|${online}`;
+  const key = `${g.day}|${Math.floor(g.min)}|${visade}|${Math.round(g.hunger)}|${Math.round(g.energy)}|${Math.round(g.lycka)}|${Math.round(g.hygien)}|${A.avatar?.name}|${online}`;
   if (key === hudKey) return;
   hudKey = key;
   $('#hud-friends').textContent = online > 1 ? `👥 ${online}` : '👥';
@@ -676,6 +676,7 @@ function renderHud() {
   setBar('#bar-hunger', g.hunger);
   setBar('#bar-energy', g.energy);
   setBar('#bar-lycka', g.lycka);
+  setBar('#bar-hygien', g.hygien);
   $('#hud-name').textContent = A.avatar?.name || '';
 }
 function setBar(sel, v) {

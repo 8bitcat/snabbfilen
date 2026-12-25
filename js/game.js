@@ -435,6 +435,7 @@ export const KATALOG = [
   { kind: 'tvattmaskin', icon: '🫧', name: $t('Tvättmaskin'), price: 2000, vars: 1, room: 'BADRUM', function: 'tvatta' },
   { kind: 'dusch', icon: '🚿', name: $t('Dusch'), price: 2200, vars: 8, room: 'BADRUM', function: 'tvatta' },
   { kind: 'badkar', icon: '🛁', name: $t('Badkar'), price: 2800, vars: 2, room: 'BADRUM', function: 'tvatta' },
+  { kind: 'bubbelpool', icon: '♨️', name: $t('Bubbelpool'), price: 6500, vars: 1, room: 'BADRUM', function: 'tvatta' },   // ritas i js/core/visning.js
   { kind: 'tvattpelare', icon: '🧺', name: $t('Tvättpelare'), price: 3500, vars: 1, room: 'BADRUM', function: 'tvatta' },
   // ---- BARNRUM ----
   { kind: 'byggklossar', icon: '🧱', name: $t('Byggklossar'), price: 120, vars: 2, room: 'BARNRUM' },
@@ -799,6 +800,7 @@ export const homeOf = (id) => HOMES.find((h) => h.id === id) || HOMES.find((h) =
 const DAY = 24 * 60;
 export const REALTIME_RATE = 2;
 const HUNGER_PER_MIN = 0.05; // 3 mätthet per timme
+const HYGIEN_PER_MIN = 0.035; // 🫧 2 hygien per timme (js/core/hygien.js)
 
 export const FORSTA_LON = 40;   // 🌱 första passet någonsin ger minst så här mycket (endShift)
 export class Game {
@@ -808,6 +810,9 @@ export class Game {
     this.money = 250;
     this.hunger = 70;
     this.energy = 90;
+    this.hygien = 85;                     // 🫧 hygienen 0–100 (Miris önskan, js/core/hygien.js)
+    this.tander = { dag: 0, pass: 0 };    // 🪥 tandborstningen: dagen och vilka halvor (1 = före 14, 2 = efter)
+    this.hygTips = 0;                     // dagen då «dags att tvätta sig» senast sades
     this.home = 'husvagn';                // alla börjar i husvagnen (Carl 2026-09-28)
     this.fridge = { nudlar: 1 };          // itemId -> antal
     this.skafferi = {};                   // råvaror hemma (RAVAROR-id -> antal)
@@ -949,6 +954,8 @@ export class Game {
         for (const [key, val] of Object.entries(p)) if (!(key in g) && !LEGACY_FIELDS.includes(key)) keep.top[key] = val;
         g.day = Math.max(1, p.day | 0); g.min = Math.min(DAY - 1, Math.max(0, +p.min || 0));
         g.money = Math.round(+p.money || 0); g.hunger = clamp(p.hunger); g.energy = clamp(p.energy);
+        g.hygien = p.hygien == null ? 85 : clamp(p.hygien); g.hygTips = p.hygTips | 0;
+        g.tander = { dag: p.tander?.dag | 0, pass: (p.tander?.pass | 0) & 3 };
         g.home = homeOf(p.home).id;
         g.toys = {}; for (const [k, v] of Object.entries(p.toys && typeof p.toys === 'object' ? p.toys : {})) if ((v | 0) > 0) g.toys[k] = Math.min(999, v | 0);
         g.edu = {};
@@ -1148,6 +1155,7 @@ export class Game {
     this.min += minutes;
     const eaten = Math.min(this.hunger, minutes * HUNGER_PER_MIN);
     this.hunger -= eaten;
+    this.smuts(minutes * HYGIEN_PER_MIN);
     if (this.hunger <= 0) {
       this.energy = Math.max(0, this.energy - (minutes * HUNGER_PER_MIN - eaten) * 0.6);
       // svälta gör en ledsen: −1 lycka per hungrig timme
@@ -1161,6 +1169,32 @@ export class Game {
       this.sleep(nyar ? 1 : 0.55);
       this.collapsed = nyar ? 'nyar' : true;
     }
+  }
+
+  // 🫧 HYGIENEN (js/core/hygien.js). smuts = den sjunker; under 30 kommer en påminnelse, högst en om dagen.
+  smuts(n) {
+    this.hygien = clamp(this.hygien - n);
+    if (this.hygien < 30 && this.hygTips !== this.day) { this.hygTips = this.day; toast($t('🫧 Du börjar bli smutsig. Duscha eller bada hemma – och borsta tänderna!')); }
+  }
+  // tvätta sig: dusch +70, badkar och bubbelpool = helt ren, handfatet räcker till 60. Svaret: { ren, glad }
+  tvattaSig(hur) {
+    const fore = this.hygien;
+    if (hur === 'handfat') this.hygien = Math.max(this.hygien, Math.min(60, this.hygien + 25));
+    else this.hygien = hur === 'dusch' ? clamp(this.hygien + 70) : 100;
+    const stor = hur !== 'handfat';
+    if (stor) this.energy = clamp(this.energy + 5); else this.energy = clamp(this.energy + 2);
+    const glad = stor && fore < 80 ? this.glad(hur === 'dusch' ? 2 : 3, '', 'tvatt', 3) : 0;
+    return { ren: Math.round(this.hygien - fore), glad };
+  }
+  // 🪥 två gånger om dagen: före 14 och efter
+  get tandHalva() { return this.min < 14 * 60 ? 1 : 2; }
+  get tandDags() { return this.tander.dag !== this.day || !(this.tander.pass & this.tandHalva); }
+  borstaTander() {
+    if (!this.tandDags) return null;
+    const pass = (this.tander.dag === this.day ? this.tander.pass : 0) | this.tandHalva, fore = this.hygien;
+    this.tander = { dag: this.day, pass };
+    this.hygien = clamp(this.hygien + 12);
+    return { ren: Math.round(this.hygien - fore), glad: this.glad(1, '', 'tander', 2), bada: pass === 3 };
   }
 
   // Sova till 07:00. quality < 1 = dålig sömn (t.ex. somnade på gatan).
@@ -1179,6 +1213,7 @@ export class Game {
     if (this.sistaPass !== this.day) glad(6, $t('Ledig dag'));
     if (quality < 1) glad(-8, $t('Somnade utmattad'));
     else if (this.hunger <= 10) glad(-3, $t('Hungrig i sängen'));
+    if (this.hygien <= 20) glad(-2, $t('Smutsig i sängen')); else if (this.hygien >= 80) glad(1, $t('Ren och fräsch'));
     const sleepGlad = gladSleep(this.lycka);                                                // lyckan påverkar sömnen
     this.day += 1;
     this.min = 7 * 60;
@@ -1186,6 +1221,7 @@ export class Game {
     const rested = (55 + 45 * Math.min(1, this.hunger / 50)) * quality + this.homeInfo.restBonus + sleepGlad;
     this.energy = clamp(Math.max(this.energy, Math.round(rested)) + gadgetBonus);
     this.hunger = clamp(this.hunger - 15);
+    this.hygien = clamp(this.hygien - 8);
     glad(this.homeInfo.glad || 0, $t(this.homeInfo.name));
     const mobler = this.placedFurniture();
     glad(mobler >= 30 ? 3 : mobler >= 15 ? 2 : mobler >= 5 ? 1 : 0, $t('Fint möblerat'));
@@ -1815,6 +1851,7 @@ export class Game {
     this.money += finalPay;
     this.earned += finalPay;
     this.energy = clamp(this.energy - plan.energy);
+    this.smuts(plan.len === 'langt' ? 9 : 6);
     // ett nattpass slutar vid midnatt (nightEnd): man tar nattbussen hem och sover i stället
     // för att somna där man står (även ett långt pass som började sent – t.ex. när en kompis
     // bjöd in på kvällen)
@@ -2210,6 +2247,7 @@ export class Game {
     H.hopp = (H.hopp | 0) + 1;
     this.passTime(45);
     this.energy = clamp(this.energy - 12);
+    this.smuts(6);
     const glad = this.glad(plats === 1 ? 6 : plats <= 3 ? 4 : 2, '', 'hopp', 8);
     this.save();
     return { plats, pris, alla, upplast, glad, felfri: fel === 0 };

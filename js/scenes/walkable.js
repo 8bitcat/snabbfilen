@@ -2,6 +2,7 @@
 // miljöer (staden, butikerna, jobben). En scen skapar en walker, matar in
 // hinder-rektanglar och får gång med utslätade vägar. Dessutom gemensam
 // ritning av andra spelare (världen) och namnskyltar/pratbubblor.
+import { SMUTSIG, ritaFlugor } from '../core/hygien.js';
 import { foto } from '../core/fotolage.js';   // 📸 fotoläget (js/core/foto.js)
 import { drawPerson } from '../core/people.js';
 import { drawRide, rideLift } from '../core/fordon-art.js';   // cykeln/moppen i staden
@@ -165,6 +166,7 @@ export function selfDrawable(A, walker, t, { carry = false, folksHere = 0, ride 
       const act = myAction();
       if (act) drawActing(ctx, walker.px, walker.py, A.avatar.look, walker.dir, act); // 🎭 dräktens rörelse
       else drawPerson(ctx, walker.px, walker.py, A.avatar.look, walker.dir, frame);
+      if ((A.game?.hygien ?? 100) <= SMUTSIG) ritaFlugor(ctx, walker.px, walker.py, t);   // 🫧
       if (folksHere) nameTag(ctx, walker.px, walker.py - 50, A.avatar);
       const mine = worldMyEmote();
       if (mine && !actionByEmote(mine)) emoteBubble(ctx, walker.px, walker.py - 60, mine);

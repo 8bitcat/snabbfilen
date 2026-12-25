@@ -152,7 +152,7 @@ export function makeShopGym(A) {
     if (!kanTrana()) return false;
     const S = STATION[typ];
     walker.stop(); walker.px = S.x; walker.py = S.y; walker.dir = S.dir;
-    g.energy = Math.max(0, g.energy - ENERGI);
+    g.energy = Math.max(0, g.energy - ENERGI); g.smuts(8);   // svettigt
     if (g.gym.dag !== g.day) { g.gym.dag = g.day; g.gym.pass = {}; }
     spel = { typ, t: 0, cx: S.cx, klar: false, perf: 0, max: 1, pose: 0, poseT: 0, combo: 0, best: 0, text: '', textT: 0 };
     if (typ === 'vikter') Object.assign(spel, { fas: 0.1, dir: 1, hast: 0.9, zon: [0.62, 0.84], reps: 0, miss: 0, max: 10, lyft: 0, fel: 0 });

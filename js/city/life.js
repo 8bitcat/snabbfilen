@@ -33,6 +33,7 @@
 //   { id, x, y, dir, walk: {x, y}, stop?, broken?, bench } – saknas den räknar livet ut
 //   platserna själv ur hindren. Extra: busySeats() → Set med upptagna plats-id,
 //   seatBusy(id), dogs() (för tools/dog-test.mjs), _debug.
+import { luktRad } from '../core/hygien.js';
 import * as MAP from './map.js';
 import { drawPerson, makeLook, isValid } from '../core/people.js';
 import { Pix, mix, mul, hash } from '../core/floor-pix.js';
@@ -3666,6 +3667,7 @@ export function createLife(env, traffic, props) {
     villa: [$t('Har du sett våra rosor?'), $t('Gräset behöver klippas igen …'), $t('Grannens katt sover på vår veranda.'), $t('Vi grillar i kväll, kom förbi!'), $t('Posten har inte kommit än.'), $t('Jag ska vattna rabatterna.'), $t('Studsmattan är ledig!'), $t('Vilken fin trädgård, va?')],   // (v5)
   };
   function smalltalk(p) {
+    const lukt = luktRad(); if (lukt) return lukt;   // 🫧 man är smutsig (js/core/hygien.js)
     const w = W(), h = env.hour, t = w.temp ?? 15, pools = [];
     const add = (k, n = 1) => { for (let i = 0; i < n; i++) pools.push(SMALLTALK[k]); };
     if (p.call > 0) add('telefon', 4);

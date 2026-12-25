@@ -15,9 +15,10 @@
 import { FRAMES } from '../data/frames.js';
 import { Pix, mix, mul } from './floor-pix.js';
 
-export const VISNING = new Set(['mobilhylla', 'smyckestavla', 'vaskkrokar', 'pokal', 'trofeskap']);
+export const VISNING = new Set(['mobilhylla', 'smyckestavla', 'vaskkrokar', 'pokal', 'trofeskap', 'bubbelpool']);
 const BAS_H = 443, RAD_H = 40;   // möbelarkets höjd och den extra raden
 const RUTOR = { mobilhylla0: [0, BAS_H, 44, 26], smyckestavla0: [46, BAS_H, 34, 26], vaskkrokar0: [82, BAS_H, 40, 24], pokal0: [124, BAS_H + 8, 12, 18], pokal1: [138, BAS_H + 8, 12, 18], pokal2: [152, BAS_H + 8, 12, 18], trofeskap0: [168, BAS_H, 40, 38] };
+RUTOR.bubbelpool0 = [210, BAS_H + 2, 48, 34];
 Object.assign(FRAMES, RUTOR);
 
 const hexInt = (h, fb) => (typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h) ? parseInt(h.slice(1), 16) : fb);
@@ -139,6 +140,34 @@ function ritaTrofeskap(P, x0, y0, mer) {
   P.rect(x0 + 1, y0 + 36, 3, 2, mork); P.rect(x0 + W - 4, y0 + 36, 3, 2, mork);
 }
 
+// ---------- bubbelpoolen: en rund tunna i ceder med stålband, varmt vatten och bubblor (js/core/hygien.js badar i den) ----------
+function ritaBubbelpool(P, x0, y0) {
+  const W = 48, tra = [0x5e3420, 0x8a5230, 0xa86a3e, 0xc48a54], kant = 0x2a1f3a;
+  const el = (X, cx, a, b) => { const u = (X - cx) / a; return Math.abs(u) > 1 ? -1 : Math.sqrt(1 - u * u) * b; };
+  const cx = 23.5, cy = 10;
+  // tunnans sida: stavar med skugga åt höger, två band
+  for (let X = 0; X < W; X++) {
+    const e = el(X, cx, 23.6, 9.5); if (e < 0) continue;
+    const y1 = Math.round(cy + 13 + e), y2 = Math.round(cy + e);
+    for (let y = y2; y <= y1; y++) {
+      const stav = X % 5 === 4, ton = X < 5 ? 1 : X < 15 ? 3 : X < 34 ? 2 : 1;
+      let c = stav ? tra[Math.max(0, ton - 2)] : tra[ton];
+      const d = y - y2; if (d === 6 || d === 7) c = X < 16 ? 0xd8dee6 : X < 36 ? 0xaab2be : 0x7a828e; if (d === 8) c = tra[0];
+      if (y === y1) c = kant;
+      P.px(x0 + X, y0 + y, c);
+    }
+  }
+  // sargen, insidan och vattnet
+  for (let X = 0; X < W; X++) {
+    const e = el(X, cx, 23.6, 9.5), i = el(X, cx, 20.4, 7.2);
+    if (e >= 0) for (let y = Math.round(cy - e); y <= Math.round(cy + e); y++) P.px(x0 + X, y0 + y, y === Math.round(cy - e) || X === 0 || X === W - 1 ? kant : y > cy + e - 2 ? tra[1] : tra[3]);
+    if (i >= 0) for (let y = Math.round(cy - i); y <= Math.round(cy + i); y++) P.px(x0 + X, y0 + y, y < cy - i + 2 ? 0x2a6a8a : (X * 7 + y * 13) % 17 < 3 ? 0x9ae4f0 : y < cy ? 0x4ab4d0 : 0x62c8de);
+  }
+  for (const [x, y] of [[12, 10], [18, 13], [27, 8], [33, 12], [22, 6], [37, 9]]) { P.px(x0 + x, y0 + y, 0xffffff); P.px(x0 + x + 1, y0 + y, 0xd8f4fa); P.px(x0 + x, y0 + y + 1, 0xd8f4fa); }
+  // reglaget på framsidan
+  P.rect(x0 + 21, y0 + 28, 6, 3, 0x3a3f4a); P.px(x0 + 22, y0 + 29, 0x7ee06a); P.px(x0 + 25, y0 + 29, 0xff6a5a);
+}
+
 // designernas färger (de senaste först)
 function innehall() {
   const d = designer().slice().reverse();
@@ -161,12 +190,13 @@ function bygg() {
   const cv = document.createElement('canvas'); cv.width = KALLA.naturalWidth; cv.height = BAS_H + RAD_H;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   g.drawImage(KALLA, 0, 0, KALLA.naturalWidth, BAS_H, 0, 0, KALLA.naturalWidth, BAS_H);
-  const P = new Pix(208, RAD_H);
+  const P = new Pix(260, RAD_H);
   ritaMobilhylla(P, 0, 0, inn.skal);
   ritaSmyckestavla(P, 46, 0, inn.halsband);
   ritaVaskkrokar(P, 82, 0, inn.vaskor);
   for (let i = 0; i < 3; i++) ritaPokal(P, 124 + i * 14, 8, i);
   ritaTrofeskap(P, 168, 0, inn.mer);
+  ritaBubbelpool(P, 210, 2);
   g.drawImage(P.flush(), 0, BAS_H);
   ATL.src = cv.toDataURL();
 }

@@ -98,7 +98,7 @@ const N = await page.evaluate(() => {
   const g = window.SF.game, rnd = Math.random, out = {};
   Math.random = () => 0.9;                                                              // ingen dagshändelse
   try {
-    const night = (lycka, prep) => { g.lycka = lycka; g.energy = 0; g.hunger = 0; g.money = 500; g.sistaPass = g.day; g.min = 22 * 60; prep?.(); g.sleep(); return { l: g.lycka, e: g.energy, n: g.gladNatt.map((x) => `${x.t} ${x.n}`) }; };
+    const night = (lycka, prep) => { g.lycka = lycka; g.energy = 0; g.hunger = 0; g.hygien = 50; g.money = 500; g.sistaPass = g.day; g.min = 22 * 60; prep?.(); g.sleep(); return { l: g.lycka, e: g.energy, n: g.gladNatt.map((x) => `${x.t} ${x.n}`) }; };
     g.home = 'husvagn'; g.deco = {};
     out.jobb = night(50);                                                               // jobbade i går
     out.ledig = night(50, () => { g.sistaPass = g.day - 1; });                          // ledig dag

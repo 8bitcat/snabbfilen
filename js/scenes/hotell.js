@@ -6,6 +6,7 @@
 //     teven, minibaren, duschen – och badkaret med skum i Pixelsviten
 // Rummet gäller natten och morgonen därpå till klockan 12. Allt betalas med spelets kronor.
 // worldPlan skiljer planen åt i flerspelarvärlden (js/net/world.js). _debug-API för tools/hotell-test.mjs.
+import { ritaSkummoln, ritaBubblor } from '../core/hygien.js';
 import { drawPerson, makeLookRich } from '../core/people.js';
 import { SMALL, ctxText, textW, hash } from '../core/floor-pix.js';
 import { toast, openModal, closeModal } from '../core/ui.js';
@@ -380,7 +381,7 @@ export function makeHotell(A, opts) {
         { id: 'tv', r: [TV.x - 24, TV.y - 62, TV.x + 24, TV.y - 27], go: [TV.x - 6, TV.y + 12], label: $t('TEVEN'), act: () => { walker.dir = 'up'; kanal = kanal >= 2 ? -1 : kanal + 1; play('tv'); toast([$t('📺 Fotboll! KBK leder med ett mål.'), $t('📺 Ett naturprogram om katter på promenad.'), $t('📺 Nyheterna: «Nytt hotell gör succé i Pixelcity.»')][kanal] || $t('📺 Du stänger av teven.')); } },
         { id: 'minibar', r: [TV.x - 1, TV.y - 26, TV.x + 25, TV.y + 3], go: [TV.x + 12, TV.y + 10], label: $t('MINIBAREN'), act: () => { walker.dir = 'up'; if (forsta('minibar')) { ork(5); play('pop'); toast($t('🧃 En kall juice ur minibaren – den ingår. +5 ⚡'), 'good'); } else toast($t('🧃 Minibaren fylls på i morgon.')); } },
         { id: 'bad', r: [BADRUM.x0 - 4, 16, BADRUM.x1 + 4, WALL_Y + 4], go: [(BADRUM.x0 + BADRUM.x1) / 2, WALL_Y + 10], label: $t('BADRUMMET – DUSCHA'), act: () => { if (g.hotell.dusch === g.day) { toast($t('🚿 Du har redan duschat i dag. Skinande ren!')); return; } play('door'); dusch = 2.6; setTimeout(() => play('shower'), 200); } },
-        ...(svit ? [{ id: 'kar', r: [KAR.x - 34, KAR.y - 36, KAR.x + 34, KAR.y + 2], go: [KAR.x - 42, KAR.y], label: $t('BADKARET – SKUMBAD'), act: () => { badar = true; play('splash'); if (forsta('kar')) { ork(8); const h = g.glad?.(2, '', 'hotellkar', 2) || 0; toast($t('🛁 Ett skumbad med utsikt. +8 ⚡') + plus(h), 'good'); } else toast($t('🛁 Skummet doftar jordgubbe.')); } }] : []),
+        ...(svit ? [{ id: 'kar', r: [KAR.x - 34, KAR.y - 36, KAR.x + 34, KAR.y + 2], go: [KAR.x - 42, KAR.y], label: $t('BADKARET – SKUMBAD'), act: () => { badar = true; g.tvattaSig('badkar'); play('splash'); if (forsta('kar')) { ork(8); const h = g.glad?.(2, '', 'hotellkar', 2) || 0; toast($t('🛁 Ett skumbad med utsikt. +8 ⚡') + plus(h), 'good'); } else toast($t('🛁 Skummet doftar jordgubbe.')); } }] : []),
         ...(g.hotell.vagn && !ratt ? [{ id: 'vagn', r: [VAGN.x - 17, VAGN.y - 38, VAGN.x + 17, VAGN.y + 3], go: [VAGN.x + 22, VAGN.y + 2], label: $t('ÄT MATEN'), act: atVagn }] : []),
       ].reverse(),                                                              // det som ligger överst först
       gaster: () => [],
@@ -390,7 +391,7 @@ export function makeHotell(A, opts) {
         if (seq) { seq.t += dt; if (seq.t >= 4.2) vakna(); return; }
         if (!halsad && t > 0.8) { halsad = true; if (chokladKvar()) toast($t('🍫 Någon har lagt choklad på kudden!')); }
         if (hoppar) { hoppar.t += dt; const n = Math.floor(hoppar.t / 0.62); if (n !== hoppar.n) { hoppar.n = n; play('boing'); } }
-        if (dusch > 0) { dusch -= dt; if (dusch <= 0) { dusch = 0; g.hotell.dusch = g.day; ork(6); play('door'); toast($t('🚿 Varm dusch, stor handduk och hotelltvål. +6 ⚡'), 'good'); } }
+        if (dusch > 0) { dusch -= dt; if (dusch <= 0) { dusch = 0; g.hotell.dusch = g.day; ork(6); g.tvattaSig('dusch'); play('door'); toast($t('🚿 Varm dusch, stor handduk och hotelltvål. +6 ⚡'), 'good'); } }
         if (ater > 0) { ater -= dt; if (ater <= 0) klarAt(); }
         updPim(dt);
         if (!bor(g) && !borta) { closeModal(); if (g.hotell.vagn) g.hotell.vagn = null; toast($t('🧳 Klockan är 12 – dags att checka ut. Tack för att du bodde hos oss!'), 'good'); byt('lobby'); }
@@ -407,7 +408,7 @@ export function makeHotell(A, opts) {
         if (pim && ['in', 'ut', 'sager'].includes(pim.fas)) { const p = pim, gar = p.fas !== 'sager'; if (p.fas === 'in') list.push({ fy: p.y + 1, draw: () => ART.ritaServicevagn(ctx, p.x + (p.dir === 'left' ? -20 : 20), p.y + 1, p.id, t) }); list.push({ fy: p.y, draw: () => drawPerson(ctx, Math.round(p.x), Math.round(p.y), PIM, p.dir, gar ? (p.fas === 'in' ? [7, 9, 8, 9] : [1, 3, 2, 3])[Math.floor(t * 8) % 4] : 11) }); }
         if (hoppar) { const u = (hoppar.t % 0.62) / 0.62, y = SANG.y - 14 - Math.sin(u * Math.PI) * 26; list.push({ fy: SANG.y + 1, draw: () => { ctx.fillStyle = 'rgba(28,14,22,.3)'; ctx.fillRect(SANG.x - 8, SANG.y - 15, 16, 2); drawPerson(ctx, SANG.x, Math.round(y), A.avatar.look, 'down', u > 0.15 && u < 0.85 ? 10 : 0); } }); }
         for (const [x, y] of [[20, 206], [462, 140]]) list.push({ fy: y, draw: () => ART.ritaPalm(ctx, x, y, t + x) });
-        if (svit) { list.push({ fy: KAR.y - 1, draw: () => ART.ritaKar(ctx, KAR.x, KAR.y, false) }); list.push({ fy: KAR.y, draw: () => { if (badar) { ctx.save(); ctx.beginPath(); ctx.rect(KAR.x - 20, KAR.y - 70, 40, 47); ctx.clip(); drawPerson(ctx, KAR.x, KAR.y - 6, badLook(A.avatar.look), 'down', 0); ctx.restore(); } ART.ritaSkum(ctx, KAR.x, KAR.y, t, badar); ART.ritaKar(ctx, KAR.x, KAR.y, true); } }); }
+        if (svit) { list.push({ fy: KAR.y - 1, draw: () => ART.ritaKar(ctx, KAR.x, KAR.y, false) }); list.push({ fy: KAR.y, draw: () => { if (badar) { ctx.save(); ctx.beginPath(); ctx.rect(KAR.x - 20, KAR.y - 70, 40, 47); ctx.clip(); drawPerson(ctx, KAR.x, KAR.y - 6, badLook(A.avatar.look), 'down', 0); ctx.restore(); } ART.ritaSkum(ctx, KAR.x, KAR.y, t, badar); ART.ritaKar(ctx, KAR.x, KAR.y, true); if (badar) { ritaSkummoln(ctx, KAR.x, KAR.y - 31, KAR.y - 17, 27, t); ritaBubblor(ctx, KAR.x, KAR.y - 34, 26, t, 6, 30); } } }); }
       },
       over(ctx) {
         const n = tid();

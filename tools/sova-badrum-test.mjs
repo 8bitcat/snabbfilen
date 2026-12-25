@@ -200,7 +200,7 @@ for (const id of HOMES) {
   ok(toiletsIn(bath).length === 1 && toiletsIn(bath)[0].fx, `${id}: toaletten (${toiletsIn(bath)[0]?.k}) står i badrummet i startmöbleringen`);
   ok(rooms.every((r, i) => i === bath || toiletsIn(i).length === 0), `${id}: ingen toalett i de andra rummen`);
   const bathKinds = (deco[`${id}:${bath}`] || []).map((d) => d.k);
-  ok(bathKinds.some((k) => k === 'handfat' || k === 'tvattstall') && (id === 'husvagn' || bathKinds.some((k) => k === 'dusch' || k === 'badkar')), `${id}: handfat${id === 'husvagn' ? '' : ' och dusch/badkar'} i badrummet (${bathKinds.join(', ')})`);
+  ok(bathKinds.some((k) => k === 'handfat' || k === 'tvattstall') && bathKinds.some((k) => k === 'dusch' || k === 'badkar'), `${id}: handfat och dusch/badkar i badrummet (${bathKinds.join(', ')})`);
   ok(via >= 0, `${id}: öppningen till badrummet går från ${rooms[via]?.name}`);
   // gå in genom dörren
   await enterSub(via);
@@ -220,7 +220,7 @@ for (const id of HOMES) {
   const ss = await dbg('spot', sinkId);
   await ev(() => { document.querySelector('#toasts').innerHTML = ''; });
   if (ss) await sceneDown(ss.x, ss.y);
-  ok(!!ss && await until(() => /🧼|🚿|🛁/.test(document.querySelector('#toasts').textContent)), `${id}: ${sinkId === 'handfat' ? 'handfatet' : 'tvättstället'} fungerar (tvätta händerna)`);
+  ok(!!ss && await until(() => { const d = window.SF.scene._debug; if (d?.tvatt?.()) d.tvattKlar(); return /🧼|🚿|🛁|🪥/.test(document.querySelector('#toasts').textContent); }), `${id}: ${sinkId === 'handfat' ? 'handfatet' : 'tvättstället'} fungerar (borsta tänderna)`);
   ok(await walkThrough(via), `${id}: gick ut ur badrummet tillbaka till ${rooms[via].name}`);
 
   // ----- sömnen -----

@@ -1,5 +1,11 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-25: **Hygienen (Miris önskan) byggd på grenen `hygien`, inte släppt.** Ritad i kod på Opus 5.6.
+  - Fjärde mätaren Hygien. Dusch, bad, tandborstning (en gång före 14 och en gång efter) och bubbelpool gör en ren. Den som är smutsig får flugor och kommentarer, men förlorar aldrig pengar.
+  - Skumslottet ligger framför den som badar eller duschar. Kroppen ritas aldrig (spelet är för alla åldrar).
+  - Alla hem har handfat och dusch eller bad. Gamla sparfiler får det som saknas. Rekommenderat val: husvagnen får en dusch.
+  - Ny möbel: bubbelpool, 6 500 kr i spelets pengar. Prov: `tools/hygien-test.mjs`.
+
 - 2026-12-23: v0.202.1 – spelarbugg via mejl («we were living together on the farm … made us stop being friends … can't add each other at all and it kicked me out the farm»). Rotorsak, bevisad med tools/van-sambo-uppdatering-test.mjs (11 fel före, grönt efter): sambon kändes bara igen på spelarnyckeln (nätnyckel + figur-id). Byttes den hos den ena medan sparfilen låg kvar svarade den andra 'ut' på varje synk. Den inflyttade kastades då ut, och värden blev kvar med en spöksambo, så de kunde inte flytta ihop igen («upptagen»). Rättning (agent, gren worktree-agent-aad291d11369f200a): sambon känns också igen på hushållet (hu) och den nya nyckeln sparas; vänner med nytt vän-id ersätter den gamla raden. Vad som bytte nyckeln hos spelaren är inte bevisat (troligen ett figurbyte eller delvis tömd lagring på enheten). Paret som drabbats: värden måste trycka 🏠 Flytta isär en gång och sedan bjuda in igen. Ren felrättning, så inget utskick.
 
 - 2026-12-23 (natten): **v0.202.0 – M:s och Nanis önskemål, Diamanthjärtat och Pixelposten nr 6.** Byggt på Opus 5.6 enligt nattens uppdrag, ihopslaget i grenen `natt`. Självuppdatering.

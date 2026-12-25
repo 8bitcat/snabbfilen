@@ -121,6 +121,13 @@ const smiley = (v) => (ctx, x, y) => {
   if (v < 30) { ctx.fillRect(x + 2, y + 3, 2, 1); ctx.fillRect(x + 1, y + 4, 1, 1); ctx.fillRect(x + 4, y + 4, 1, 1); }
   else { ctx.fillRect(x + 1, y + 3, 1, 1); ctx.fillRect(x + 4, y + 3, 1, 1); ctx.fillRect(x + 2, y + 4, 2, 1); }
 };
+// 🫧 hygienen: en såpbubbla med glans
+function bubbla(ctx, x, y) {
+  ctx.fillStyle = '#5a9ac8'; ctx.fillRect(x + 1, y, 4, 6); ctx.fillRect(x, y + 1, 6, 4);
+  ctx.fillStyle = '#c8ecfa'; ctx.fillRect(x + 1, y + 1, 4, 4);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 2, 1); ctx.fillRect(x + 1, y + 2, 1, 1);
+  ctx.fillStyle = '#e8b8e0'; ctx.fillRect(x + 4, y + 3, 1, 1); ctx.fillRect(x + 3, y + 4, 2, 1);
+}
 // 💰 plånbokens mynt i remsan: var det står (remsans spelpixlar) – mynten från lönerutan flyger dit (js/core/lonen.js)
 let myntPos = null, remsPxs = 2;
 export function planbokPunkt() {
@@ -173,9 +180,11 @@ function drawPhoneStrip(ctx, A, g, Wv) {
   }
   const day = `${String(g.dayName || '').slice(0, 3).toUpperCase()} ${clock(g.min)}`;
   ctxText(ctx, SMALL, day, x, y, PAPER2); x += textW(SMALL, day) + 10;
-  bar(ctx, x, y, 28, g.hunger, burger); x += 28 + 9 + 7;
-  bar(ctx, x, y, 28, g.energy, zz); x += 28 + 9 + 7;
-  bar(ctx, x, y, 28, g.lycka ?? 60, smiley(g.lycka ?? 60));
+  const mb = 24, ms = mb + 9 + 5;   // fyra mätare: lite smalare så att de får plats bredvid knapparna
+  bar(ctx, x, y, mb, g.hunger, burger); x += ms;
+  bar(ctx, x, y, mb, g.energy, zz); x += ms;
+  bar(ctx, x, y, mb, g.lycka ?? 60, smiley(g.lycka ?? 60)); x += ms;
+  bar(ctx, x, y, mb, g.hygien ?? 85, bubbla);
 }
 
 // Ritas varje bildruta från spelets loop (ctx-argumentet är spelbildens och används inte)
@@ -205,8 +214,8 @@ export function drawPixHud(_ctx, A) {
   const day = $t`${String(g.dayName || '').toUpperCase()} DAG ${g.day}  ${clock(g.min)}`;
   ctxText(ctx, SMALL, day, tx, 17, PAPER2);
   // mätare: mat, sömn och lycka (smalare när remsan bara är 384 bred – plats för ONLINE till höger)
-  const bw = Wv >= 470 ? 64 : 46, step = bw + 9 + (Wv >= 470 ? 15 : 10);
-  const mx = Math.max(128, ((Wv / 2) | 0) - ((step * 3) >> 1)); // mätarna i mitten när remsan är bred
+  const bw = Wv >= 470 ? 50 : 32, step = bw + 9 + (Wv >= 470 ? 13 : 5);
+  const mx = Math.max(Wv >= 470 ? 128 : 122, ((Wv / 2) | 0) - (step * 2)); // mätarna i mitten när remsan är bred
   const lycka = g.lycka ?? 60;
   ctxText(ctx, SMALL, $t('MAT'), mx, 3, PAPER2);
   bar(ctx, mx, 12, bw, g.hunger, burger);
@@ -214,6 +223,8 @@ export function drawPixHud(_ctx, A) {
   bar(ctx, mx + step, 12, bw, g.energy, zz);
   ctxText(ctx, SMALL, $t('LYCKA'), mx + step * 2, 3, PAPER2);
   bar(ctx, mx + step * 2, 12, bw, lycka, smiley(lycka));
+  ctxText(ctx, SMALL, $t('HYGIEN'), mx + step * 3, 3, PAPER2);
+  bar(ctx, mx + step * 3, 12, bw, g.hygien ?? 85, bubbla);
   // höger: online + skuld / dagens händelse
   const online = A.worldInfo?.().online || 1;
   const onTxt = online > 1 ? $t`${online} ONLINE` : $t('ENSAM I STAN');

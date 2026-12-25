@@ -34,6 +34,7 @@
 // man går, med slutna ögon, huvudet på kudden), lamporna släcks, zzz stiger, månen lyser
 // genom fönstren, sedan gryr det, figuren kliver upp och först då räknas natten
 // (onWake: g.sleep + veckan). Klockan står still under tiden; ett klick spolar fram.
+import { TVATT, PLASKAR, SMUTSIG, ritaDusch, ritaBad, ritaTander, ritaTvattaAv, ritaFlugor } from '../core/hygien.js';
 import { openMeriter } from '../core/meriter.js';   // 🏆 troféskåpet: Mina meriter
 import { foto } from '../core/fotolage.js';   // 📸 fotoläget (js/core/foto.js)
 import { drawPerson } from '../core/people.js';
@@ -282,6 +283,7 @@ const SEEDS = {
   'husvagn:1': [ // toaskrubben: toa, litet tvättställ på väggen med spegel ovanför, soptunna
     { k: 'toalett', v: 3, x: 16, y: 100, fx: 1 }, { k: 'tvattstall', v: 1, x: 38, y: 80, fx: 1 },
     { k: 'rundspegel', v: 0, x: 38, y: 60 }, { k: 'soptunna', v: 1, x: 58, y: 104 }, { k: 'lillmatta', v: 0, x: 16, y: 128 },
+    { k: 'dusch', v: 1, x: 80, y: 120, fx: 1 },   // 🫧 varje hem har handfat och dusch eller bad (Carl 2026-12-25)
   ],
   'rum:1': [ // Lilla rummets sjabbiga badrum: dasset, ett sprucket handfat och en dusch med plastdraperi
     { k: 'dass', v: 0, x: 10, y: 104, fx: 1 }, { k: 'handfat', v: 1, x: 49, y: 98, fx: 1 },
@@ -439,7 +441,7 @@ export function topProfile(k, v, r) {
 // vad skylten över en funktionsmöbel säger
 const FN_LABEL = { meriter: $t('TROFÉER'), brasa: $t('BRASA'), lykta: $t('PUMPA'), sova: $t('SÄNG'), garderob: $t('GARDEROB'), ata: $t('KYLSKÅP'), laga: $t('SPIS'), recept: $t('RECEPT'), toalett: $t('TOALETT'), tvatta: $t('TVÄTTA'), tv: $t('TV'), musik: $t('MUSIK') };
 const KIND_LABEL = { koksspis: $t('SPIS'), mikro: $t('MIKRO'), dusch: $t('DUSCH'), badkar: $t('BADKAR'), tvattmaskin: $t('TVÄTT'), tvattpelare: $t('TVÄTT'),
-  handfat: $t('HANDFAT'), tvattstall: $t('HANDFAT'), dator: $t('DATOR'), laptop: $t('DATOR'), spelkonsol: $t('KONSOL'), dass: $t('DASSET'), kladskap: $t('KLÄDSKÅP'), linneskap: $t('LINNESKÅP') };
+  bubbelpool: $t('BUBBELPOOL'), handfat: $t('HANDFAT'), tvattstall: $t('HANDFAT'), dator: $t('DATOR'), laptop: $t('DATOR'), spelkonsol: $t('KONSOL'), dass: $t('DASSET'), kladskap: $t('KLÄDSKÅP'), linneskap: $t('LINNESKÅP') };
 const labelOf = (k) => { const fn = functionOf(k); return fn && fn !== 'lykta' ? KIND_LABEL[k] || FN_LABEL[fn] : null; }; // (pumplyktorna slipper skylt)
 // namn på startmöbler som inte finns i katalogen (till förrådspanelen)
 const FX_NAMES = { kylskap: $t('Kylskåp'), dass: $t('Dasset'), vaxt: $t('Monstera'), receptbok: $t('Receptboken') };
@@ -797,8 +799,17 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     if (!all.some((d) => d && d.k === 'receptbok')) put('receptbok');
     return n;
   }
+  // 🫧 en sparad bostad som saknar handfat eller dusch/bad (husvagnen före 0.203) får dem i badrummet
+  function addBath(list) {
+    if (visit || !roomDef.bath) return 0;
+    const alla = [...plan.rooms.flatMap((r, i) => (i === sub ? list : g.deco[`${home}:${i}`] || [])), ...g.storage].filter(Boolean), seed = SEEDS[decoKey] || [];
+    let n = 0;
+    for (const ks of [['handfat', 'tvattstall'], ['dusch', 'badkar', 'bubbelpool']]) if (!alla.some((d) => ks.includes(d.k))) { const d = seed.find((x) => ks.includes(x.k)); if (d) { list.push({ ...d }); n++; } }
+    return n;
+  }
   function fitRoom() {
     if (visit) return;
+    if (addBath(decoList())) { g.save(); toast($t('🚿 Nu finns en dusch i badrummet – håll dig ren!'), 'good'); }
     if (addKitchen(decoList())) { g.save(); toast($t('🍳 Nu finns en spis och en receptbok i köket – laga mat hemma!'), 'good'); }
     const { changed, nudged, stored, stuck, byDoor } = settle(decoList(), true);
     if (changed) g.save();
@@ -837,7 +848,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       case 'laga': return () => openKok(A, 'laga');
       case 'recept': return () => openKok(A, 'bok');
       case 'toalett': return () => useToilet(A, kind);
-      case 'tvatta': return () => wash(A, kind);
+      case 'tvatta': return () => wash(A, kind, p, startaTvatt);
       case 'tv': return () => tvMenu(A, kind, p);
       case 'musik': return () => openMusik(A, kind, p ? { k: p.k, decoIdx: p.decoIdx } : {});
       case 'meriter': return () => { play('click'); openMeriter(A); };   // 🏆 troféskåpet
@@ -1187,6 +1198,25 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     return true;
   }
   const sleepPhase = () => sleepState(seq);
+  // 🫧 tvätten (js/core/hygien.js): duscha, bada, borsta tänderna. tv = { typ, p, t, dur, klar }
+  let tv = null;
+  function startaTvatt(typ, p, klar) {
+    if (tv || seq) return;
+    path = []; onArrive = null;
+    tv = { typ, p: p && { k: p.k, decoIdx: p.decoIdx }, t: 0, dur: TVATT[typ] || 2, klar, ljud: 0, x: px, y: py };
+  }
+  function slutTvatt() { const s = tv; if (!s) return; tv = null; dir = 'down'; s.klar?.(); }
+  function updateTvatt(dt) {
+    tv.t += dt; tv.ljud -= dt;
+    if (tv.ljud <= 0) { tv.ljud = tv.typ === 'tander' ? 0.55 : 1.5; play(tv.typ === 'dusch' ? 'shower' : tv.typ === 'tander' ? 'slide' : 'splash'); }
+    if (tv.t >= tv.dur) slutTvatt();
+  }
+  const tvProp = () => (tv && PLASKAR.has(tv.typ) ? props.find((q) => q.k === tv.p?.k && q.decoIdx === tv.p?.decoIdx) || null : null);
+  function drawTvatt(ctx, p) {
+    const d = decoList()[p.decoIdx], m = d && dimsOf(d.k, d.v, d.r), u = tv.t / tv.dur;
+    if (!m) { p.draw(ctx); return; }
+    (tv.typ === 'dusch' ? ritaDusch : ritaBad)(ctx, { x: d.x, y: d.y, w: m.w, h: m.h }, A.avatar.look, t, u, () => p.draw(ctx), !(d.k === 'badkar' && d.v === 1));
+  }
   // spola fram: först till gryningen, sedan till slutet
   function skipSleep() {
     if (!seq) return;
@@ -1357,6 +1387,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       // husdjurslagret (null vid besök) och figurens läge/väg – för tools/pets-home-test.mjs
       layer: () => L,
       koppel: () => (kop ? { id: kop.pet.id, namn: kop.pet.namn, x: kop.x, y: kop.y, anim: kop.anim } : null),   // 🦮 (tools/koppel-test.mjs)
+      tvatt: () => (tv ? { typ: tv.typ, t: tv.t, dur: tv.dur } : null), tvattKlar: slutTvatt,
       me: () => ({ x: px, y: py, dir, walking: path.length > 0 }),
       walkable: (x, y) => walkable(x, y),
     },
@@ -1364,6 +1395,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     update(dt) {
       t += dt;
       if (seq) updateSleep(dt);
+      if (tv) updateTvatt(dt);
       if (path.length && isActive()) {
         const [gx, gy] = path[0];
         // (lägenheten: på väg genom flera rum går figuren raskare)
@@ -1401,6 +1433,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       if (canPlaceCarry(x, y)) { play('ok'); commitPlace(); } else play('fel');
     },
     down(x, y) {
+      if (tv) { if (tv.t > 0.6) slutTvatt(); return; }   // ett tryck avslutar badet
       if (seq) { skipSleep(); return; } // ett klick medan man sover spolar fram till morgonen
       decor.mx = x; decor.my = y;
       if (decor.on) {
@@ -1449,6 +1482,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       if ((k === 'r' || k === 'R') && decor.on && decor.carry) rotateCarry();
     },
     exit() {
+      if (tv) slutTvatt();
       festRoom.exit(); barnRoom.exit();
       // byts scenen mitt i sömnen (sker inte i spelet – klicken spolar bara fram) sover man
       // ändå klart: natten räknas och veckan visas när den nya scenen har tagit över
@@ -1482,6 +1516,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       ctx.drawImage(bgImg, 0, 0);
       drawWindowLife(ctx, roomDef.view || 'sky', winDrawn, winY[0], winY[1], t, dawnU == null ? !!night : dawnU < 0.5); // grannar, bilar, katten på staketet
       for (const w of wallItems) w.draw(ctx);
+      if (!visit && !tv && !decor.on) for (const w of wallItems) if (w.k === 'tvattstall') ctxPlate(ctx, Math.round(w.x + w.w / 2) + 1, w.top + w.h + 3, KIND_LABEL.tvattstall);   // väggens tvättställ (husvagnen) får också en skylt
       const festNu = festHere(A, { visit: !!visit, home, sub });
       if (festNu) festRoom.drawWall(ctx);   // girlanger, ballonger och discokulan
       if (plan.shabby) drawSpider(ctx, RIGHT, t);
@@ -1500,8 +1535,9 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         drawArt(c, art, left, top);
         headAt = [left + art.head[0], top + art.head[1]];
       };
-      const drawables = props.map((p) => ({ fy: p.sort, draw: () => { if (p === sleeper) drawSleeper(ctx, p); else p.draw(ctx); } }));
-      for (const p of props) if (p.drawPlate && p.label && p !== sleeper) drawables.push({ fy: p.plateFy ?? p.sort + 0.01, draw: () => p.drawPlate(ctx) });
+      const badar = tvProp();   // 🫧 duschen eller badkaret man står i
+      const drawables = props.map((p) => ({ fy: p.sort, draw: () => { if (p === badar) drawTvatt(ctx, p); else if (p === sleeper) drawSleeper(ctx, p); else p.draw(ctx); } }));
+      for (const p of props) if (p.drawPlate && p.label && p !== sleeper && p !== badar && !(tv && p.k === tv.p?.k && p.decoIdx === tv.p?.decoIdx)) drawables.push({ fy: p.plateFy ?? p.sort + 0.01, draw: () => p.drawPlate(ctx) });
       const mine = worldMyEmote();
       // husdjuren, deras prylar och olyckor (plus mätare/bubblor/spöken med fy ≥ 10000 överst)
       if (L) for (const d of L.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });
@@ -1509,7 +1545,8 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       for (const d of djursynDrawables(A, sub, t)) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🐾 de andras djur här
       for (const d of festRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // festgästerna, festbordet, skräpet
       for (const d of barnRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 👶 barnet / vaggan
-      if (!sleeper && isActive()) drawables.push({ fy: py, draw: () => {
+      if (!sleeper && !badar && isActive()) drawables.push({ fy: py, draw: () => {
+        if (tv) { if (tv.typ === 'tander') ritaTander(ctx, px, py, A.avatar.look, t, tv.t / tv.dur); else ritaTvattaAv(ctx, px, py, A.avatar.look, t); return; }
         // bär man en matsäck (A.carrying) ritas figuren med bär-bildrutorna; nyvaken: sträcker på sig
         const frame = st ? (st.t >= SLEEP.up && st.t < SLEEP.up + 0.35 ? 4 : 0)
           : A.carrying ? (path.length ? CARRY_SEQ[Math.floor(stride / 7.3) % 4] : 9)
@@ -1517,6 +1554,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         const act = !st && myAction();
         if (act) drawActing(ctx, px, py, A.avatar.look, dir, act);
         else drawPerson(ctx, px, py, A.avatar.look, dir, frame);
+        if (!visit && g.hygien <= SMUTSIG) ritaFlugor(ctx, px, py, t);
         if (folks.length) nameTag(ctx, px, py - 50, A.avatar);
         if (mine && !actionByEmote(mine)) emoteBubble(ctx, px, py - 60, mine);
       } });
@@ -2187,15 +2225,29 @@ function useToilet(A, kind) {
   g.passTime(5);
   g.save();
 }
-function wash(A, kind) {
+// 🫧 duschen, badkaret och bubbelpoolen gör en ren, vid handfatet borstar man tänderna (en gång på förmiddagen och en
+// på kvällen) och tvättar annars av sig. Mätaren fylls när animationen är klar (starta = startaTvatt i rummet).
+function wash(A, kind, p, starta) {
   const g = A.game;
-  play('slide');
-  const long = kind === 'dusch' || kind === 'badkar';
-  const msg = { dusch: $t('🚿 Fräsch och ren!'), badkar: $t('🛁 Ett långt varmt bad. Ahh.'), tvattmaskin: $t('🫧 Tvätten snurrar. Rena kläder i morgon!'), tvattpelare: $t('🧺 Tvätt och tork i ett – lyx!') }[kind] || $t('🧼 Rena händer!');
-  g.energy = Math.min(100, g.energy + (long ? 5 : 2));
-  g.passTime(long ? 20 : 5);
-  g.save();
-  toast(msg, 'good');
+  const vad = (r) => `${r.ren > 0 ? ` +${r.ren} 🫧` : ''}${r.glad > 0 ? ` +${r.glad} 😊` : ''}`;
+  if (kind === 'tvattmaskin' || kind === 'tvattpelare') {
+    play('slide'); g.energy = Math.min(100, g.energy + 2); g.passTime(5); g.save();
+    toast(kind === 'tvattmaskin' ? $t('🫧 Tvätten snurrar. Rena kläder i morgon!') : $t('🧺 Tvätt och tork i ett – lyx!'), 'good');
+    return;
+  }
+  if (PLASKAR.has(kind)) {
+    starta(kind, p, () => {
+      g.passTime(20);
+      const r = g.tvattaSig(kind); g.save();
+      toast({ dusch: $t('🚿 Fräsch och ren!'), badkar: $t('🛁 Ett långt varmt bad. Ahh.'), bubbelpool: $t('♨️ Bubblor överallt. Så skönt!') }[kind] + vad(r), 'good');
+    });
+    return;
+  }
+  if (g.tandDags) {
+    starta('tander', p, () => { g.passTime(5); const r = g.borstaTander(); g.save(); toast((r?.bada ? $t('🪥 Borstat både morgon och kväll – bra jobbat!') : $t('🪥 Rena och vita tänder!')) + (r ? vad(r) : ''), 'good'); });
+    return;
+  }
+  starta('handfat', p, () => { g.passTime(5); const r = g.tvattaSig('handfat'); g.save(); toast($t('🧼 Rena händer!') + vad(r), 'good'); });
 }
 // TV:n, datorn, laptopen och konsolen: titta/surfa/spela en stund – eller sätta på musik (hemmusik.js)
 function tvMenu(A, kind, p) {
