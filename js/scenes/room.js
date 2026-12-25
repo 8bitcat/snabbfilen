@@ -92,6 +92,7 @@ const WIN_Y = [17, 49];             // fönstrens glas (över-/underkant); takv�
 let hopping = false;
 // tipset om att toan kan flyttas in i badrummet visas en gång per spelomgång (fitRoom)
 let toiletHinted = false;
+let duschTips = false;   // rådet om duschen i förrådet visas en gång per spelomgång
 
 export const ATLAS = typeof Image !== 'undefined' ? new Image() : null;
 if (ATLAS) ATLAS.src = 'assets/interior.png';
@@ -810,6 +811,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
   function fitRoom() {
     if (visit) return;
     if (addBath(decoList())) { g.save(); toast($t('🚿 Nu finns en dusch i badrummet – håll dig ren!'), 'good'); }
+    if (!visit && roomDef.bath && !duschTips && g.tvattPlats() === 'forrad') { duschTips = true; toast($t('🚿 Din dusch eller ditt badkar ligger i förrådet. Tryck på 🛋️ Möblera och ställ ut det i badrummet.')); }
     if (addKitchen(decoList())) { g.save(); toast($t('🍳 Nu finns en spis och en receptbok i köket – laga mat hemma!'), 'good'); }
     const { changed, nudged, stored, stuck, byDoor } = settle(decoList(), true);
     if (changed) g.save();

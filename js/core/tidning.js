@@ -25,6 +25,8 @@
 //   • Nr 6 (Carl 2026-12-22: «skrivit i tidningen och markerat önskemålet som gjort … kreditera personen i tidningen»):
 //     förstasidan tackar M, som önskade fler recept, mer att göra, fler händelser och att kunna umgås med folk i staden.
 //     Därefter Nani, vars sista önskningar (strand, hotell, köpcentrum, läkare, lärare) också är klara. Nr 5 ligger kvar under.
+//   • Nr 7 (Carl 2026-12-25: «släpp det med notis till alla»): förstasidan tackar Miri, som önskade hygienen (dusch, bad och
+//     tandborste). Nr 6 ligger kvar under.
 //   • ⭐ Veckans recept (kokrapporten s3) står i varje nummer: en ruta med rätten (bilden från receptboken), råvarorna
 //     och en rad om den. Rätten byts varje vecka i spelets kalender (game.js veckansRecept, dag 1–7 = vecka 1 …), så
 //     rutan visar spelarens egen vecka. Lagar man den vid spisen den veckan mättar den 20 % mer och ger +1 😊, en gång
@@ -43,7 +45,7 @@ import { veckansRecept, spelVecka, ravaraOf, VECKO_BONUS } from '../game.js';   
 import { dishCanvas } from '../scenes/kok.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-23-6', nr: 6, datum: new Date(2026, 11, 23) };
+export const NUMMER = { id: '2026-12-25-7', nr: 7, datum: new Date(2026, 11, 25) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -191,6 +193,22 @@ function stadenSidan() {
     </article>`;
 }
 
+// 🫧 Nr 7: Miris önskemål är uppfyllt
+function miriSidan() {
+  const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'miri')?.namn || 'Miri');
+  return `<article class="tn-forsta" data-art="miri">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL UPPFYLLT')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade renare tider – nu bubblar det i hela staden`}</h3>
+      <p class="tn-ingress">${$t`Tack, ${namn}! Du önskade en hygienmätare och att man ska kunna bada, duscha och borsta tänderna. Nu finns allt det i Pixelcity.`}</p>
+      ${bild(['assets/tidning/hygien-bad.jpg', $t('Skum överallt: duschen till vänster och badkaret till höger.')])}
+      <p>${$t('Titta efter såpbubblan bredvid de andra mätarna. Den sjunker under dagen, och när du jobbar eller tränar går det fortare. Duscha eller bada hemma så blir du ren igen.')}</p>
+      ${bild(['assets/tidning/hygien-tander.jpg', $t('Tandborsten vid handfatet och den nya bubbelpoolen.')])}
+      <p>${$t('Borsta tänderna vid handfatet två gånger om dagen: en gång före klockan 14 och en gång efter.')}</p>
+      <p>${$t('Alla hem har handfat och dusch eller badkar. Saknar du något står det där när du går in i badrummet. Bland badrumsmöblerna finns också en bubbelpool.')}</p>
+      <p>${$t('Den som glömmer att tvätta sig får sällskap av flugor, och folk på stan säger till. Men du förlorar aldrig pengar på det.')}</p>
+    </article>`;
+}
+
 // 🍳 Nr 6: M:s önskemål är uppfyllt
 function mSidan() {
   const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'm')?.namn || 'M');
@@ -308,8 +326,9 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
-    ${mSidan()}
+    ${miriSidan()}
     ${receptRutan()}
+    ${mSidan()}
     ${platserSidan()}
     ${stadenSidan()}
     ${karleksSidan()}

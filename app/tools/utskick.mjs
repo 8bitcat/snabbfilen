@@ -139,8 +139,8 @@ else if (cmd === 'lage') {
     if (fs.existsSync(kvitto)) throw new Error(`utskicket är redan skickat (${kvitto})`);
     await sparrar(u);
     let skickade = 0, borta = 0, fel = 0; const orsaker = {};
-    for (let i = 0; i < tel.length; i += 40) {
-      const r = await post('/alla/skicka', { id: u.id, titel: u.titel || {}, text: u.text, telefoner: tel.slice(i, i + 40) });
+    for (let i = 0; i < tel.length; i += 20) {
+      const r = await post('/alla/skicka', { id: u.id, titel: u.titel || {}, text: u.text, telefoner: tel.slice(i, i + 20) });
       skickade += r.skickade; borta += r.borta; fel += r.fel;
       for (const [k, n] of Object.entries(r.orsaker || {})) orsaker[k] = (orsaker[k] || 0) + n;
     }

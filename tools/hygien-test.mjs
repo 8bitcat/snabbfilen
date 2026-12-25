@@ -52,6 +52,11 @@ await Promise.all([
     const p = await oppna({ home: 'husvagn', deco: gammal }); await rum(p, 1); await rum(p, 1);
     const n = await p.evaluate(() => SF.game.deco['husvagn:1'].filter((d) => d.k === 'dusch').length); ok(n === 1, `en gammal husvagn får en dusch, bara en (${n})`);
     await p.screenshot({ path: OUT + 'husvagn.png' });
+    // den som har packat ner eller blivit av med sin dusch får hjälp (Carl 25 dec: «så måste vi hjälpa dem att skaffa det»)
+    const hj = await p.evaluate(() => { const g = SF.game, o = {}, d = g.deco['husvagn:1']; o.hemma = g.tvattPlats(); g.storage.push(...d.splice(d.findIndex((x) => x.k === 'dusch'), 1).map(({ k, v, fx }) => ({ k, v, fx }))); o.forrad = g.tvattPlats(); g.hygTips = 0; g.hygien = 31; g.smuts(3); o.rad = document.querySelector('#toasts').textContent; return o; });
+    ok(hj.hemma === 'hemma' && hj.forrad === 'forrad' && /ligger i förrådet/.test(hj.rad), `duschen i förrådet: spelet säger hur man ställer ut den (${hj.forrad})`);
+    await p.evaluate(() => { document.querySelector('#toasts').innerHTML = ''; }); await rum(p, 0); await rum(p, 1); ok(await p.evaluate(() => /ligger i förrådet/.test(document.querySelector('#toasts').textContent) && !SF.game.deco['husvagn:1'].some((d) => d.k === 'dusch')), 'rådet kommer också när man går in i badrummet, och man får ingen extra dusch');
+    const sak = await p.evaluate(() => { SF.game.storage.length = 0; return SF.game.tvattPlats(); }); await rum(p, 0); await rum(p, 1); ok(sak === 'saknas' && await p.evaluate(() => SF.game.tvattPlats() === 'hemma' && !SF.game.sellable(SF.game.deco['husvagn:1'].find((d) => d.k === 'dusch'))), 'ingen dusch alls: en ny står i badrummet, och den går inte att sälja');
     for (const [h, s] of Object.entries({ hoghus: 1, rum: 1, lagenhet: 2, radhus: 2, villa: 3, gard: 3, takvaning: 3 })) { await p.evaluate((h) => { SF.game.home = h; }, h); await rum(p, s); const k = await p.evaluate(([h, s]) => (SF.game.deco[`${h}:${s}`] || []).map((d) => d.k), [h, s]); ok(k.some((x) => ['handfat', 'tvattstall'].includes(x)) && k.some((x) => ['dusch', 'badkar'].includes(x)), `${h}: handfat och dusch eller bad`); }
     await p.close();
   })(),

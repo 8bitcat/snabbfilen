@@ -1174,7 +1174,21 @@ export class Game {
   // 🫧 HYGIENEN (js/core/hygien.js). smuts = den sjunker; under 30 kommer en påminnelse, högst en om dagen.
   smuts(n) {
     this.hygien = clamp(this.hygien - n);
-    if (this.hygien < 30 && this.hygTips !== this.day) { this.hygTips = this.day; toast($t('🫧 Du börjar bli smutsig. Duscha eller bada hemma – och borsta tänderna!')); }
+    if (this.hygien < 30 && this.hygTips !== this.day) {
+      this.hygTips = this.day;
+      const plats = this.tvattPlats();
+      toast(plats === 'forrad' ? $t('🚿 Din dusch eller ditt badkar ligger i förrådet. Tryck på 🛋️ Möblera och ställ ut det i badrummet.')
+        : plats === 'saknas' ? $t('🫧 Du börjar bli smutsig. Gå in i badrummet hemma – där väntar en ny dusch på dig!')
+        : $t('🫧 Du börjar bli smutsig. Duscha eller bada hemma – och borsta tänderna!'));
+    }
+  }
+  // var kan man tvätta sig? 'hemma' (utställd dusch, bad eller bubbelpool), 'forrad' (bara nerpackad) eller 'saknas'
+  // (sparad bostad utan: rummet ger en gratis när man går in i badrummet, room.js addBath). Ett badrum man aldrig har
+  // varit i är inte sparat än – där står startmöblerna, och det räknas som 'saknas' (samma råd: gå in i badrummet).
+  tvattPlats() {
+    const tvatt = (d) => !!d && ['dusch', 'badkar', 'bubbelpool'].includes(d.k);
+    if (Object.entries(this.deco).some(([key, l]) => key.startsWith(this.home + ':') && Array.isArray(l) && l.some(tvatt))) return 'hemma';
+    return this.storage.some(tvatt) ? 'forrad' : 'saknas';
   }
   // tvätta sig: dusch +70, badkar och bubbelpool = helt ren, handfatet räcker till 60. Svaret: { ren, glad }
   tvattaSig(hur) {

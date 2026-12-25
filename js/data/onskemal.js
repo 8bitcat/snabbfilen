@@ -45,6 +45,19 @@ export function inbyggdaUppfyllda() {
       ver: '0.197.0',
     },
     {
+      id: 'miri',
+      namn: 'Miri',   // namnet i önskemålet 25 dec (kön på servern, oid my34ldiqw6t7)
+      datum: '2026-12-25',
+      t: Date.UTC(2026, 11, 25),
+      citat: 'A status bar where hygiene matters. Make sure to bath, shower and brush teeth.',
+      onskan: [$t('En hygienmätare'), $t('Att kunna bada, duscha och borsta tänderna')],
+      fick: [
+        { text: $t('Titta efter såpbubblan bredvid de andra mätarna. Den sjunker under dagen, och när du jobbar eller tränar går det fortare. Duscha eller bada hemma så blir du ren igen.'), bild: 'assets/tidning/hygien-bad.jpg' },
+        { text: $t('Borsta tänderna vid handfatet två gånger om dagen: en gång före klockan 14 och en gång efter.'), bild: 'assets/tidning/hygien-tander.jpg' },
+      ],
+      ver: '0.203.0',
+    },
+    {
       id: 'm',
       namn: 'M',   // namnet i önskemålet 22 dec (kön på servern, oid mxz1o06lphtf)
       datum: '2026-12-23',
