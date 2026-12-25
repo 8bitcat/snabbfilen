@@ -16,8 +16,10 @@ Två önskemål står som «granskas»:
 Carl vill (25 dec): en egen relation med ALLA figurer i staden. Först bara prata, sedan mer ihop: bänken i parken, middag, klubb och dans, beroende på vilken relation man har.
 Förslaget med bilder är visat för Carl och väntar på hans ja (https://claude.ai/artifact/HHZkfcEjLTQB6PE397FDvn, privat):
 1. **Vänner i stan:** 60 fasta invånare, mätare 0–100 i sex steg (Främling 0, Bekant 10, Kompis 25, God vän 45, Nära vän 70, Bästa vän 90), personkort, appen «Folk i stan», bänk, fika, middag, bio, klubb.
-   Carl (26 dec): en valuta ska styra hur mycket man kan umgås. Förslag, inte godkänt: **Stunder**, 10 per speldag (+2 glad, +1 ren), prata 1, present 1, bänk 2, fika 2, middag/bio 3, hemma 3, klubb 4. En större sak per person och dag.
-   Carl (26 dec): banken ska gå att öka med en **socialiseringskurs på högskolan** och boostas med **relationspiller för 1,99 $**. Mitt förslag: kursen i tre delar (10 → 15 → 20 → 25 stunder), köpet heter Kompisgodis i stället för piller (barn spelar, Apples granskning), 5 bitar, +10 stunder per bit, en bit per speldag. Namnet väntar på Carls svar.
+   Carl (26 dec): en valuta styr hur mycket man kan umgås, en **socialiseringskurs på högskolan** ökar banken, och **relationspiller, 10 st för 1,99 $**, fyller mätaren helt. Siffrorna ska följa balansguiden (`C:/GamesProjects/balansagenten/NYTT-SPEL.md`).
+   Mina siffror: **Stunder**, 5 per speldag, efter kursens tre delar 7, 9, 12 (+1 om man är glad och ren). Fylls på efter sömn, men bara om man varit vaken minst 6 speltimmar. Kostnad: prata 1, present 1, bänk 2, fika 2, middag/bio 3, hemma 3, klubb 4. Poäng: första mötet +8, prata 2, present 1,5, bänk/fika 1,5, middag/hemma 2, klubb 2,5. Per person och speldag: prata en gång, en present, en större sak.
+   Beräknat (`tools/out/forslag/balans.mjs`, ej mätt i spelet): första steget 2–3 min, första bästa vän dag 6–9, alla sex dag 19–26 (mål 21), köpare högst 1,24× fortare, nytt 9–13 av 14 dagar (måste fyllas med händelser). Mät i spelet före släpp.
+   Öppet: namnet «piller». Jag föreslår Kompisgodis (barn spelar, Apples granskning).
 2. **Kärlek och familj:** Kyosas önskemål. Bara mellan vuxna figurer.
 3. **Husbåten** i Fiskehamnen, sengångare och axolotl, minnessaker, och resten av butikspersonalen.
 Skisskoden (figurer, husbåt, djur, saker) och sidan ligger i `tools/out/forslag/` (ignoreras av git).
