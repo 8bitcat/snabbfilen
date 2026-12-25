@@ -1,7 +1,7 @@
 {
-  "version": "0.202.2",
-  "date": "2026-12-24",
-  "title": "Köpen säger till om något går fel",
+  "version": "0.203.0",
+  "date": "2026-12-25",
+  "title": "Miris önskemål: dusch, bad och tandborstning",
   "files": [
     "CHANGELOG.md",
     "assets/flerspel/6821125548.png",
@@ -29,6 +29,8 @@
     "assets/tidning/gallerian.jpg",
     "assets/tidning/gard.jpg",
     "assets/tidning/hotell.jpg",
+    "assets/tidning/hygien-bad.jpg",
+    "assets/tidning/hygien-tander.jpg",
     "assets/tidning/klubb.jpg",
     "assets/tidning/kockduellen.jpg",
     "assets/tidning/koket.jpg",
@@ -114,6 +116,7 @@
     "js/core/hjartan.js",
     "js/core/hotell.js",
     "js/core/hud-pix.js",
+    "js/core/hygien.js",
     "js/core/i18n-html.js",
     "js/core/i18n.js",
     "js/core/jobben.js",

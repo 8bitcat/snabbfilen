@@ -10,6 +10,15 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.203.0] – 2026-12-25 – Miris önskemål: dusch, bad och tandborstning
+- Miris önskemål är klart: nu spelar hygienen roll! Såpbubblan bredvid de andra mätarna visar hur ren du är.
+- Duscha eller bada hemma, med massor av skum. Borsta tänderna vid handfatet morgon och kväll.
+- Alla hem har handfat och dusch eller badkar. Saknar du något står det i badrummet när du går in.
+- Ny möbel: bubbelpoolen. Den i simhallen gör dig också ren.
+- Är du riktigt smutsig kommer flugorna, och folk på stan säger till.
+- Pixelposten nr 7 är ute.
+
+
 ## [0.202.2] – 2026-12-24 – Köpen säger till om något går fel
 - Går ett köp inte igenom visar spelet varför och har knappen Försök igen.
 - Köp som blir klara när spelet är stängt kommer in nästa gång du startar.

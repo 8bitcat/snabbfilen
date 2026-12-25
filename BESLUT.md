@@ -1,5 +1,7 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-25: v0.203.0 släpps som självuppdatering. hygien-test körs från och med nu i varje verify.
+
 - 2026-12-25: **Hygienen (Miris önskan) byggd, släpps som v0.203.0 med notis till alla (Carl: «bygg detta och släpp det med notis till alla»).** Ritad i kod på Opus 5.6.
   - Fjärde mätaren Hygien. Dusch, bad, tandborstning (en gång före 14 och en gång efter) och bubbelpool gör en ren. Den som är smutsig får flugor och kommentarer, men förlorar aldrig pengar.
   - Skumslottet ligger framför den som badar eller duschar. Kroppen ritas aldrig (spelet är för alla åldrar).
