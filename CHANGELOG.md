@@ -10,6 +10,11 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.204.1] – 2026-12-26 – Diamanthjärtat är här
+- 💎 Diamanthjärtat har kommit i appen: ett önskemål som får det hamnar allra först i kön.
+- Vanliga hjärtan är gratis, precis som förut, och alla önskemål blir lästa.
+- Pixelposten nr 9 är ute i appen.
+
 ## [0.204.0] – 2026-12-26 – Vänner i stan
 - Lär känna hela stan! De 60 invånarna har namn, yrken och egna minnen. Tryck på någon och säg hej.
 - Prata, ge presenter, sitt på bänken, ta en fika, ät middag, gå på bio, häng hemma och dansa på Neonklubben. Mer öppnas ju bättre ni känner varandra.

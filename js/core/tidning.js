@@ -30,6 +30,8 @@
 //   • Nr 8 (Carl 2026-12-26: «när allt är klart.... skicka en notis... till alla och lägg i tidningen»): förstasidan tackar
 //     Kyosa (kärlek och familj utan att bjuda in en spelare) och den som skrev på spanska (folk att prata med, djur, hus,
 //     saker): vänner i stan, Husbåten, sengångaren och axolotlen. Kompisgodiset nämns inte (tidningen säljer ingenting).
+//   • Nr 9 (Carl 2026-12-26: «kan du släppa ut det och skriva i tidningen?»): 💎 Diamanthjärtat är godkänt av Apple. Artikeln
+//     visas bara i appen, där hjärtat går att ge. Inget pris och ingen köpknapp, och den säger att vanliga hjärtan är gratis.
 //   • ⭐ Veckans recept (kokrapporten s3) står i varje nummer: en ruta med rätten (bilden från receptboken), råvarorna
 //     och en rad om den. Rätten byts varje vecka i spelets kalender (game.js veckansRecept, dag 1–7 = vecka 1 …), så
 //     rutan visar spelarens egen vecka. Lagar man den vid spisen den veckan mättar den 20 % mer och ger +1 😊, en gång
@@ -43,18 +45,20 @@ import { borttappade, antalBorttappade, openBorttappade } from '../pets/aterfinn
 import { drawPet } from '../pets/sprites.js';
 import { seededRng } from '../pets/sim.js';
 import { drawPerson, makeLook } from './people.js';
+import { butikFinns } from './kop.js';
 import { openOnskemal } from './onskemal.js';   // 💌 knappen i önskemålsartikeln (Nr 3)
 import { veckansRecept, spelVecka, ravaraOf, VECKO_BONUS } from '../game.js';   // ⭐ veckans recept
 import { dishCanvas } from '../scenes/kok.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-26-8', nr: 8, datum: new Date(2026, 11, 26) };
+const NR9 = { id: '2026-12-26-9', nr: 9, datum: new Date(2026, 11, 26) }, NR8 = { id: '2026-12-26-8', nr: 8, datum: new Date(2026, 11, 26) };
+export const nummer = () => (butikFinns() ? NR9 : NR8);   // nr 9 handlar om något som bara finns i appen, så på webben är nr 8 det senaste
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* ok */ } },
 };
-export const tidningOlast = () => ls.get(LAST_KEY) !== NUMMER.id;
+export const tidningOlast = () => ls.get(LAST_KEY) !== nummer().id;
 
 // ---------------------------------------------------------------- numret
 // { rubrik, ingress, text: [stycken], bilder: [[src, bildtext]], stor }
@@ -127,7 +131,7 @@ function notiser() {
   ];
 }
 
-const fmtDatum = (d) => { try { return d.toLocaleDateString(document.documentElement.lang || 'sv', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return NUMMER.id; } };
+const fmtDatum = (d) => { try { return d.toLocaleDateString(document.documentElement.lang || 'sv', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return nummer().id; } };
 const bild = ([src, bt]) => `<figure><img src="${esc(src)}" alt="${esc(bt || '')}" loading="lazy">${bt ? `<figcaption>${esc(bt)}</figcaption>` : ''}</figure>`;
 
 // 🚐 Djurkontrollens bil med de hittade djuren (ritas i kod, 120 × 64, förstoras med heltal i CSS)
@@ -193,6 +197,18 @@ function stadenSidan() {
       ${bild(['assets/tidning/staden-bad.jpg', $t('Ett av badrummen med nytt kakel och frostat fönster.')])}
       <p>${$t('– Jag vet inte vem det var, men tack! säger borgmästaren. Vi har bara hittat en penselfläck och några pixlar på trottoaren.')}</p>
       <div class="tn-ruta"><b>${$t('Gåtan: Vem fixade staden? Ledtråd: hen jobbar bara på natten och har alltid en pensel bakom örat.')}</b><p>${$t('Hitta alla ställena: kattcaféet, biblioteket, stormarknaden, klädbutiken, Möbeljätten, flygterminalen, Pixelhögskolan, Neonklubben, rymdstationen i dockskåpet, spökhuset, Söderkyrkan, de första bostäderna och alla hemmens badrum.')}</p></div>
+    </article>`;
+}
+
+// 💎 Nr 9: Diamanthjärtat (bara i appen – på webben finns det inte)
+function diamantSidan() {
+  if (!butikFinns()) return '';
+  return `<article class="tn-forsta" data-art="diamant">
+      <div class="tn-kicker">${$t('NYTT I ÖNSKEKÖN')}</div>
+      <h3 class="tn-stor">${$t('💎 Diamanthjärtat har kommit')}</h3>
+      <p class="tn-ingress">${$t('Ett önskemål som får ett diamanthjärta hamnar allra först i kön, och arbetet med det börjar direkt.')}</p>
+      <p>${$t('Diamanthjärtat finns i Kön under 💌 Önskemål. Det går att ge till vilket önskemål som helst, också någon annans.')}</p>
+      <p>${$t('Vanliga hjärtan är gratis, precis som förut. Alla önskemål blir lästa, med eller utan diamant.')}</p>
     </article>`;
 }
 
@@ -358,8 +374,9 @@ function html() {
   return `<div class="tidning">
     <header class="tn-huvud">
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
-      <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
+      <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${nummer().nr}`}</span><span>${esc(fmtDatum(nummer().datum))}</span></div>
     </header>
+    ${diamantSidan()}
     ${vannerSidan()}
     ${miriSidan()}
     ${receptRutan()}
@@ -379,7 +396,7 @@ function html() {
 let A = null, knapp = null;
 
 export function openTidning() {
-  ls.set(LAST_KEY, NUMMER.id);
+  ls.set(LAST_KEY, nummer().id);
   play('click');
   const dlg = openModal('📰 ' + $t('Pixelposten'), html());
   const dh = dlg?.querySelector?.('[data-djurhem]');   // 🐾 Djurkontrollen: djuren hem

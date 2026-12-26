@@ -15,8 +15,9 @@ const ok = (v, t) => { console.log((v ? 'ok: ' : 'FEL: ') + t); if (!v) fel++; }
 const browser = await chromium.launch();
 const konsol = [];
 
-async function sida(viewport) {
+async function sida(viewport, app) {
   const p = await browser.newPage({ viewport });
+  if (app) await p.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, Plugins: { NativePurchases: { getProducts: async () => ({ products: [] }), restorePurchases: async () => {}, getPurchases: async () => ({ purchases: [] }), addListener: async () => ({ remove() {} }) } } }; });
   p.on('pageerror', (e) => konsol.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|favicon|stats|kbk/i.test(m.text())) konsol.push(m.text()); });
   await p.goto(`http://127.0.0.1:${PORT}/index.html?nomenu&world=tidn${Date.now().toString(36)}`);
@@ -154,6 +155,19 @@ for (const vp of [{ width: 1200, height: 760 }, { width: 844, height: 390 }]) {
 }
 
 ok(!konsol.length, 'inga fel i konsolen' + (konsol.length ? ': ' + konsol.join(' | ') : ''));
+// 5. Nr 9 (Carl 26 dec): 💎 Diamanthjärtat överst i appen, utan pris och köpknapp. På webben finns det inte, så där är nr 8 det senaste
+ok(!/Diamanthjärta/.test(t?.text || '') && /Nr 8/.test(t?.text || ''), 'webben: nr 8, ingen artikel om Diamanthjärtat');
+{
+  const q = await sida({ width: 844, height: 390 }, true);
+  await q.evaluate(() => document.getElementById('hud-tidning').click());
+  await q.waitForSelector('#modal .tidning');
+  const d = await q.evaluate(() => { const el = document.querySelector('#modal .tidning'), a = el.querySelector('article'); return { forst: a.dataset.art, text: a.textContent, knappar: a.querySelectorAll('button').length, nr: /Nr 9/.test(el.textContent) }; });
+  ok(d.forst === 'diamant' && d.nr && /allra först i kön/.test(d.text) && /Vanliga hjärtan är gratis/.test(d.text), 'appen: nr 9 med Diamanthjärtat överst');
+  ok(!d.knappar && !/\d ?(kr|\$|€)|köp /i.test(d.text), 'appen: artikeln har inget pris och ingen köpknapp');
+  if (SHOT) await q.screenshot({ path: `${SHOT}/tidning-9-diamant.png` });
+  await q.close();
+}
+
 await browser.close();
 console.log(fel ? `\n${fel} FEL` : '\nALLT GRÖNT');
 process.exit(fel ? 1 : 0);
