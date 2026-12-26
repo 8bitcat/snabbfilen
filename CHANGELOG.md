@@ -10,6 +10,15 @@ utbyggnaden (djur, alla jobb, storstaden, varuhuset i våningar) är på plats.
 
 <!-- släpp: tools/release.mjs lägger nya versioner direkt under denna rad -->
 
+## [0.204.0] – 2026-12-26 – Vänner i stan
+- Lär känna hela stan! De 60 invånarna har namn, yrken och egna minnen. Tryck på någon och säg hej.
+- Prata, ge presenter, sitt på bänken, ta en fika, ät middag, gå på bio, häng hemma och dansa på Neonklubben. Mer öppnas ju bättre ni känner varandra.
+- Kyosas önskemål är klart: bli kär i en invånare, flytta ihop, gifta er i Söderkyrkan och skaffa barn, utan att bjuda in någon. Du väljer själv vem.
+- Allt ni gör tar stunder. Du får nya varje morgon, och Socialiseringskursen på Pixelhögskolan ger dig fler.
+- Nytt hem: Husbåten i Fiskehamnen. Nya djur: sengångare och axolotl.
+- Din bästa vän ger dig en minnessak att ställa fram hemma.
+- Pixelposten nr 8 är ute.
+
 ## [0.203.0] – 2026-12-25 – Miris önskemål: dusch, bad och tandborstning
 - Miris önskemål är klart: nu spelar hygienen roll! Såpbubblan bredvid de andra mätarna visar hur ren du är.
 - Duscha eller bada hemma, med massor av skum. Borsta tänderna vid handfatet morgon och kväll.

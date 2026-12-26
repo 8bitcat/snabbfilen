@@ -1,5 +1,13 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-26: **Vänner i stan, kärlek och familj, husbåten: byggs som v0.204.0 (Carl: «släpp allting», «lägg in alla 60 npc:s», «alla kombinationer ska funka», «när allt är klart … skicka en notis till alla och lägg i tidningen»).** Kontraktet: `docs/INVANARE.md`. Ritat i kod på Opus 5.6.
+  - 60 fasta invånare med egen relation i sex steg. De som går i staden, står i butikerna och hör av sig är samma personer. Kön styr ingenting och nämns aldrig. Kärlek bara mellan vuxna, en partner åt gången. Fem vill bara vara vänner.
+  - Valutan heter **Stunder**: 5 per speldag, 7/9/12 med Socialiseringskursens tre delar, påfyllda efter sömn om man varit vaken minst 6 speltimmar.
+  - Carl kallade köpet «relationspiller». Rekommenderat val: **Kompisgodis, 10 bitar, 1,99 $** (`folk.kompisgodis`), eftersom barn spelar och Apple granskar. Rutan «Stunderna räcker inte» kommer bara när spelaren själv trycker på något, och visar också de gratis vägarna. Köpet syns inte förrän Apple har godkänt det.
+  - Balansen mätt med `tools/folk-regler.mjs` (Pixelcity ligger utanför balansagenten): alla sex berättelser tidigast dag 21, något nytt 14 av 14 dagar, den som köper går högst 1,23 gånger fortare.
+  - Rekommenderade val: Husbåten insats 6 000 kr och hyra 900 kr, den gamla salamanderrasen «axolotl» säljs inte längre (den som har en behåller den).
+  - Första gången visar en gul pil vem man kan trycka på, tills man har pratat med någon.
+
 - 2026-12-25: v0.203.0 släpps som självuppdatering. hygien-test körs från och med nu i varje verify. Verify: 91 av 92 prov gröna, det röda (burgare-disk-test, slumpgäster) faller ibland även på 0.202.2. Ute 18:15, provad skarpt, notisen gick fram till 42 av 42 telefoner 18:19. Paketet laddas upp med `GH_TOKEN=$(gh auth token -u 8bitcat)`, annars nekas det.
 
 - 2026-12-25: **Hygienen (Miris önskan) byggd, släpps som v0.203.0 med notis till alla (Carl: «bygg detta och släpp det med notis till alla»).** Ritad i kod på Opus 5.6.
