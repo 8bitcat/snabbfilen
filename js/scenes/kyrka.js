@@ -23,9 +23,11 @@ import { play, toner } from '../core/sound.js';
 import { createWalker, nameTag, emoteBubble, sayBubble, createSpeech, WALK_SEQ, synligRuta } from './walkable.js';
 import { worldFolksHere, worldMyEmote, worldMySay } from '../net/world.js';
 import { KY, UTE, PLATSER, utePlats, paintKyrkaInne, paintKyrkaUte, ritaAltare, ritaStake, ritaBage, ritaPredikstol, ritaBank, ritaUrna, ritaHjarta, ritaLaga, KONFETTI } from '../kyrka/kyrka-art.js';
-import { brollopLage, brollopTid, brollopBorja, brollopFramme, brollopLamna, brollopVidPorten, onBrollop, FASTID, FART } from '../net/brollop.js';
+import * as NAT from '../net/brollop.js';
+import { lokalVigsel, folkVidPorten } from '../core/folkbrollop.js';   // 💒 vigseln med en invånare: samma faser, utan nät
 import { $t } from '../core/i18n.js';
 
+const { brollopVidPorten, FART } = NAT;
 const { W, H, WALL_Y, KOR_Y, GANG, ALTARE, PRAST, PAR, STAKAR, PREDIK, RADER, BANK, ORGEL } = KY;
 const UTE_Y = 600;                                   // världens y för dem som står på kyrktrappan
 const PRASTEN = { skin: '#eec3a0', hair: '#b9b3ab', style: 'side', top: 'sweater', shirt: '#22222c', accent: '#22222c', bottom: 'pants', pants: '#22222c', shoes: '#1c1c1c', glasses: 'round', beard: false, phones: false, bag: null, hat: null, apron: false, build: 5, blush: true, kid: false };
@@ -47,6 +49,7 @@ const TRUDELUTT = [[392, 0, 0.3], [440, 0.3, 0.3], [494, 0.6, 0.3], [523, 0.9, 0
 
 export function makeKyrka(A) {
   const g = A.game;
+  const { brollopLage, brollopTid, brollopBorja, brollopFramme, brollopLamna, onBrollop, FASTID } = lokalVigsel() || NAT;
   const vigsel = !!brollopLage();                    // byggd för en vigsel? (annars den tysta kyrkan)
   const B0 = brollopLage();
   let VW = 384, VH = 216;
@@ -81,7 +84,9 @@ export function makeKyrka(A) {
 
   // ---------- publiken: påhittade gäster så att kyrkan inte är tom (bara när det är vigsel) ----------
   const NPC = [];
-  if (vigsel) {
+  const hen = B0?.lokal ? { x: 200, y: 270, dir: 'up', gar: false, look: B0.inv.look, av: { name: B0.inv.namn, look: B0.inv.look, color: '#ffb3c4' } } : null;   // invånaren man gifter sig med
+  if (hen) B0.gaster.forEach((q, nr) => NPC.push({ nr, look: q.look, i: nr + 100 }));   // de man känner bäst sitter längst fram
+  else if (vigsel) {
     const R = lcg(strH(B0.bid) || 1848), tagna = new Set();
     for (let k = 0; k < 15; k++) {
       let nr; do { nr = 3 + ((R() * 37) | 0); } while (tagna.has(nr));
@@ -129,6 +134,7 @@ export function makeKyrka(A) {
       const folk = worldFolksHere(A);
       for (let i = 0; i < 2; i++) {
         if (b.roll === 'par' && b.idx === i) startPos[i] = { x: walker.px, y: walker.py };
+        else if (hen) startPos[i] = { x: hen.x, y: hen.y };
         else { const q = folk.find((x) => x.id === b.par[i].id); startPos[i] = q && q.y < UTE_Y - 100 ? { x: q.x, y: q.y } : { x: PAR[i].x, y: PAR[i].y + 30 }; }
       }
       walker.stop();
@@ -199,6 +205,15 @@ export function makeKyrka(A) {
     for (const q of worldFolksHere(A)) if (q.y >= UTE_Y - 100 && !b?.par?.some((p) => p.id === q.id)) out.push({ x: q.x, y: q.y - UTE_Y });
     return out;
   }
+  // invånaren går bredvid en fram till prästen (i mittgången, aldrig in i bänkarna)
+  function foljMed(dt) {
+    const sida = walker.py > KOR_Y + 16 ? Math.max(GANG.x0 + 6, Math.min(GANG.x1 - 6, walker.px + 16)) : walker.px + 16;
+    const tx = Math.abs(sida - walker.px) < 9 ? walker.px - 14 : sida, dx = tx - hen.x, dy = walker.py - hen.y, d = Math.hypot(dx, dy), s = 66 * dt;
+    hen.gar = d > (hen.gar ? 1 : 5);
+    if (!hen.gar) { hen.dir = walker.path.length ? walker.dir : 'up'; return; }
+    hen.x += dx / d * Math.min(s, d); hen.y += dy / d * Math.min(s, d);
+    hen.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  }
   // publikens emotes i omgångar: vem som visar vad just nu (i = personens nummer) → { e } | { s } | null
   function publik(i, f, tt) {
     const jubel = (f === 'kyss' && tt > 3.9) || f === 'ut' || f === 'konfetti' || f === 'slut';
@@ -213,7 +228,7 @@ export function makeKyrka(A) {
   // ---------- den tysta kyrkan: platserna man kan trycka på ----------
   function ut() { play('door'); go(() => A.go('city')); }
   const spots = () => (vigsel ? [] : [
-    { id: 'prast', r: [PRAST.x - 9, PRAST.y - 40, PRAST.x + 9, PRAST.y + 2], go: [PRAST.x, PRAST.y + 14], label: $t('PRÄSTEN'), act: () => { play('knock'); const r = g?.relation; if (r?.status === 'par') { brollopVidPorten(A); if (!document.querySelector('#modal:not(.hidden)')) pSay($t`När du och ${r.namn} är inne samtidigt kan jag viga er. Kom hit då!`); } else if (r?.status === 'gift') pSay($t`Vad roligt att se dig! Hälsa ${r.namn} så gott.`); else pSay(PRAST_TYST[sayIdx++ % PRAST_TYST.length]); } },
+    { id: 'prast', r: [PRAST.x - 9, PRAST.y - 40, PRAST.x + 9, PRAST.y + 2], go: [PRAST.x, PRAST.y + 14], label: $t('PRÄSTEN'), act: () => { play('knock'); if (folkVidPorten(A)) return; const r = g?.relation; if (r?.status === 'par') { brollopVidPorten(A); if (!document.querySelector('#modal:not(.hidden)')) pSay($t`När du och ${r.namn} är inne samtidigt kan jag viga er. Kom hit då!`); } else if (r?.status === 'gift') pSay($t`Vad roligt att se dig! Hälsa ${r.namn} så gott.`); else pSay(PRAST_TYST[sayIdx++ % PRAST_TYST.length]); } },
     { id: 'orgel', r: [ORGEL.x0, 10, ORGEL.x1, WALL_Y], go: [(ORGEL.x0 + ORGEL.x1) / 2, WALL_Y + 12], label: $t('ORGELN'), act: () => { toner(TRUDELUTT, { type: 'square', vol: 0.06 }); toner(TRUDELUTT.map(([hz, a, d]) => [hz / 2, a, d]), { type: 'triangle', vol: 0.09 }); toast($t('🎹 Orgeln brusar genom kyrkan.')); } },
     { id: 'ljus', r: [STAKAR[1].x - 8, STAKAR[1].y - 48, STAKAR[1].x + 8, STAKAR[1].y + 2], go: [STAKAR[1].x, STAKAR[1].y + 10], label: $t('LJUSEN'), act: () => { play('ding'); toast($t('🕯️ Ljusen fladdrar stilla. Det är fridfullt här.')); } },
     { id: 'ut', r: [GANG.x0 - 14, H - 16, GANG.x1 + 14, H], go: [192, H - 6], label: $t('UT TILL STADEN'), act: ut },
@@ -270,13 +285,14 @@ export function makeKyrka(A) {
           if (skriptad(f)) { const p = parPos(b.idx, f, tt); if (bild === 'inne') { walker.px = p.x; walker.py = Math.min(H - 3, p.y); } walker.path = []; walker.dir = p.dir; }
           else {
             walker.update(dt);
+            if (hen) foljMed(dt);
             if (f === 'fram' && walker.py < KOR_Y + 24 && Math.abs(walker.px - 192) < 72) brollopFramme();
           }
         }
         if (f === 'slut' && tt > FASTID.slut && !klar) { klar = true; go(() => { brollopLamna(); A.go('city'); }); }
       } else {
         walker.update(dt);
-        if (!kollatPorten && t > 0.9 && !A.attract) { kollatPorten = true; brollopVidPorten(A); }
+        if (!kollatPorten && t > 0.9 && !A.attract) { kollatPorten = true; brollopVidPorten(A); folkVidPorten(A); }
       }
       // kameran: följer det man ska titta på (sig själv, paret eller altaret)
       const S = synligRuta(VH), fy = fokusY();
@@ -344,6 +360,10 @@ export function makeKyrka(A) {
         if (ute) { const kastar = Math.sin(t * 6 + q.x) > 0.2; items.push({ fy: y, draw: () => figur(ctx, q.x, y, q.av.look, q.x < 192 ? 'right' : 'left', kastar ? 10 : 0, { av: q.av, emote: q.emote || e?.e, say: q.say || e?.s }) }); }
         else if (q.sit && !q.walking) items.push({ fy: y, draw: () => figur(ctx, q.x, y - 1, q.av.look, 'up', 5, { av: q.av, sitter: true, emote: q.emote || e?.e, say: q.say || e?.s }) });
         else items.push({ fy: y, draw: () => figur(ctx, q.x, y, q.av.look, 'down', gangFrame(q.walking, q.x), { av: q.av, emote: q.emote, say: q.say }) });
+      }
+      if (hen && b) {   // invånaren jag gifter mig med
+        if (skriptad(f)) ritaPar(1, hen.av, hen.look, false);
+        else items.push({ fy: hen.y, draw: () => figur(ctx, hen.x, hen.y, hen.look, hen.dir, gangFrame(hen.gar, 1), { av: hen.av }) });
       }
       // jag själv
       if (b?.roll === 'par' && skriptad(f)) ritaPar(b.idx, A.avatar, A.avatar.look, true);

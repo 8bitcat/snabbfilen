@@ -88,6 +88,18 @@ const LECTURES = {
     lines: [$t('HEJ ALLIHOP! I DAG: ATT LEDA ETT LAG.'), $t('EN BRA CHEF LYSSNAR FÖRST OCH BESTÄMMER SEN.'), $t('SCHEMAT: TILLRÄCKLIGT MÅNGA PÅ VARJE PASS – OCH ALLA FÅR VILA.'), $t('BERÖM DET SOM GÅR BRA. LÖS PROBLEMEN LUGNT, ETT I TAGET.'), $t('TACK! NÄSTA GÅNG: KUNDERNA OCH BUDGETEN.')],
     board: 'ledare',
   },
+  social1: {
+    lines: [$t('HEJ OCH VÄLKOMNA! I DAG: ATT LÄRA KÄNNA NÅGON.'), $t('SÄG HEJ FÖRST. DE FLESTA BLIR GLADA.'), $t('STÄLL EN FRÅGA – OCH LYSSNA PÅ SVARET.'), $t('PRATA OM DET DEN ANDRA TYCKER OM.'), $t('TACK FÖR I DAG! ÖVA PÅ EN NY PERSON I KVÄLL.')],
+    board: 'social',
+  },
+  social2: {
+    lines: [$t('I DAG: FRÅN BEKANT TILL VÄN.'), $t('MINNS VAD FOLK BERÄTTAR OCH FRÅGA IGEN NÄSTA GÅNG.'), $t('BJUD PÅ NÅGOT SOM PASSAR JUST DEN PERSONEN.'), $t('ETT NEJ ÄR HELT OKEJ. FRÅGA EN ANNAN DAG.'), $t('BRA JOBBAT! VI SES NÄSTA GÅNG.')],
+    board: 'social',
+  },
+  social3: {
+    lines: [$t('I DAG: ATT VARA EN RIKTIG VÄN.'), $t('EN LEDSEN VÄN BEHÖVER OFTA BARA ATT NÅGON LYSSNAR.'), $t('BLEV DET FEL? SÄG FÖRLÅT OCH MENA DET.'), $t('TA HAND OM DIG SJÄLV OCKSÅ. SOV OCH ÄT ORDENTLIGT.'), $t('TACK FÖR I DAG – NI ÄR ETT FINT GÄNG!')],
+    board: 'social',
+  },
 };
 // Tentafrågor: [fråga, rätt svar, fel, fel] – tre slumpas per tenta, svaren blandas.
 const QUIZ = {
@@ -106,6 +118,24 @@ const QUIZ = {
     [$t('Vad är ränta?'), $t('Det man får för att låna ut pengar'), $t('En avgift för att gå in på banken'), $t('En sorts aktie')],
     [$t('Vad är en budget?'), $t('En plan för inkomster och utgifter'), $t('Ett kontokort'), $t('En aktie i banken')],
     [$t('Du köper 10 aktier för 20 kr styck. Vad kostar det?'), $t('200 kr'), $t('30 kr'), $t('2 kr')],
+  ],
+  social1: [
+    [$t('Du vill lära känna någon ny. Vad gör du först?'), $t('Säger hej'), $t('Går därifrån'), $t('Väntar i tre år')],
+    [$t('Vad är bäst när någon berättar något?'), $t('Lyssna och ställa en fråga'), $t('Titta i mobilen'), $t('Prata om dig själv hela tiden')],
+    [$t('Någon älskar tulpaner. Vad kan ni prata om?'), $t('Blommor'), $t('Skatter'), $t('Ingenting')],
+    [$t('Personen har bråttom. Vad säger du?'), $t('Vi ses en annan dag!'), $t('Stanna genast!'), $t('Ingenting, du suckar högt')],
+  ],
+  social2: [
+    [$t('Din vän berättade att katten är sjuk. Vad gör du nästa gång ni ses?'), $t('Frågar hur katten mår'), $t('Berättar om din dator'), $t('Låtsas att du har glömt')],
+    [$t('Du vill bjuda ut någon och får ett nej. Vad gör du?'), $t('Säger att det är okej'), $t('Blir arg'), $t('Frågar tio gånger till')],
+    [$t('Vilken present är bäst?'), $t('En som passar personen'), $t('Den dyraste'), $t('En du själv vill ha')],
+    [$t('Hur blir man nära vänner?'), $t('Man gör saker ihop, lite i taget'), $t('Man bestämmer det på en dag'), $t('Man köper det')],
+  ],
+  social3: [
+    [$t('En vän är ledsen. Vad hjälper oftast?'), $t('Att du lyssnar'), $t('Att du skrattar bort det'), $t('Att du går hem')],
+    [$t('Du råkade såra någon. Vad gör du?'), $t('Säger förlåt och menar det'), $t('Skyller på vädret'), $t('Säger ingenting')],
+    [$t('Vännen berättar en hemlighet. Vad gör du?'), $t('Behåller den för dig själv'), $t('Skriver den på torget'), $t('Berättar för alla på bussen')],
+    [$t('Du är trött och orkar inte ses. Vad är bäst?'), $t('Säga som det är och ses en annan dag'), $t('Sluta svara'), $t('Komma dit och vara sur')],
   ],
   ledarskap: [
     [$t('Vad gör en bra ledare först?'), $t('Lyssnar på laget'), $t('Bestämmer allt själv'), $t('Går hem tidigt')],
@@ -705,6 +735,17 @@ const BOARDS = {
     (c, k) => chalkText(c, $t('3 SCHEMA + VILA'), BOARD.x0 + 100, BOARD.y0 + 34, k, '#f0a8a8'),
     (c, k) => chalkText(c, $t('ETT PROBLEM I TAGET!'), BOARD.x0 + 100, BOARD.y0 + 44, k),
   ],
+  // SOCIALISERINGSKURSEN: två personer med pratbubblor, och tre råd
+  social: [
+    (c, k) => chalkText(c, $t('ATT FÅ EN VÄN'), BOARD.x0 + 6, BOARD.y0 + 4, k),
+    (c, k) => { for (const x of [18, 66]) { chalkBox(c, BOARD.x0 + x, BOARD.y0 + 24, 7, 7, k, '#a8d8f0'); if (k > 0.5) { chalkLine(c, BOARD.x0 + x - 3, BOARD.y0 + 42, BOARD.x0 + x, BOARD.y0 + 34, 1, '#a8d8f0'); chalkLine(c, BOARD.x0 + x, BOARD.y0 + 34, BOARD.x0 + x + 7, BOARD.y0 + 34, 1, '#a8d8f0'); chalkLine(c, BOARD.x0 + x + 7, BOARD.y0 + 34, BOARD.x0 + x + 10, BOARD.y0 + 42, 1, '#a8d8f0'); } } },
+    (c, k) => { chalkBox(c, BOARD.x0 + 28, BOARD.y0 + 14, 14, 8, k, '#f8e878'); if (k > 0.7) for (let i = 0; i < 3; i++) chalk(c, BOARD.x0 + 32 + i * 3, BOARD.y0 + 18, 1, 1, '#f8e878'); },
+    (c, k) => { chalkBox(c, BOARD.x0 + 48, BOARD.y0 + 14, 14, 8, k, '#f0a8a8'); if (k > 0.7) for (const [x, y] of [[53, 17], [54, 17], [56, 17], [57, 17], [53, 18], [54, 18], [55, 18], [56, 18], [57, 18], [54, 19], [55, 19], [56, 19], [55, 20]]) chalk(c, BOARD.x0 + x, BOARD.y0 + y, 1, 1, '#f0a8a8'); },
+    (c, k) => chalkText(c, $t('1 SÄG HEJ'), BOARD.x0 + 100, BOARD.y0 + 14, k, '#a8f0a8'),
+    (c, k) => chalkText(c, $t('2 FRÅGA'), BOARD.x0 + 100, BOARD.y0 + 24, k, '#f8e878'),
+    (c, k) => chalkText(c, $t('3 LYSSNA'), BOARD.x0 + 100, BOARD.y0 + 34, k, '#f0a8a8'),
+    (c, k) => chalkText(c, $t('4 KOM IHÅG!'), BOARD.x0 + 100, BOARD.y0 + 44, k),
+  ],
   // mellan föreläsningarna: schemat och en gammal formel
   idle: [
     (c) => chalkText(c, $t('VÄLKOMMEN TILL AULA 1'), BOARD.x0 + 6, BOARD.y0 + 5),
@@ -806,7 +847,7 @@ export function makeShopUniversitet(A /* , opts */) {
   // ---------- expeditionen: kurserna ----------
   function openCourses() {
     if (!hasEdu()) { guide.talk.say($t('Kurserna har inte börjat än – kom tillbaka snart!'), guideAt(), 4); return; }
-    const rows = Object.values(COURSES()).map((c) => {
+    const rows = Object.values(COURSES()).filter((c) => !c.krav || eduOf(c.id) || eduOf(c.krav)?.klar).map((c) => {   // (kursens nästa del syns när den förra är klar)
       const st = courseStatus(c.id), job = GM.JOBS?.[c.job];
       const btn = st.key === 'ny'
         ? `<button class="btn btn-go" data-kurs="${c.id}" ${g.money < c.fee ? 'disabled' : ''}>${$t`📝 Anmäl mig – ${GM.fmt(c.fee)}`}</button>`
@@ -815,7 +856,7 @@ export function makeShopUniversitet(A /* , opts */) {
         <div style="font-size:var(--f2)"><b>${c.icon} ${esc(c.name)}</b></div>
         <div style="font-size:var(--f2);margin:4px 0">${esc(c.blurb)}</div>
         <div style="font-size:var(--f2)">${$t`📚 ${c.lectures} föreläsningar i Aula 1 (2 timmar var, en om dagen) · ✏️ tenta i biblioteket`}</div>
-        ${job ? `<div style="font-size:var(--f2)">${$t`💼 Examen ger jobb: <b>${job.icon} ${esc(job.name)}</b> – ${job.wage} kr per rätt`}</div>` : c.id === 'ledarskap' ? `<div style="font-size:var(--f2)">${$t('💼 Examen krävs för att bli <b>biträdande chef</b> och <b>chef</b> på jobben')}</div>` : ''}
+        ${job ? `<div style="font-size:var(--f2)">${$t`💼 Examen ger jobb: <b>${job.icon} ${esc(job.name)}</b> – ${job.wage} kr per rätt`}</div>` : c.stunder ? `<div style="font-size:var(--f2)">${$t`💬 Examen ger ${c.stunder} stunder om dagen att umgås med folk i stan.`}</div>` : c.id === 'ledarskap' ? `<div style="font-size:var(--f2)">${$t('💼 Examen krävs för att bli <b>biträdande chef</b> och <b>chef</b> på jobben')}</div>` : ''}
         <div style="margin-top:6px">${btn}</div></div>`;
     }).join('');
     const dlg = openModal($t('🎓 Studentexpeditionen'), `<p style="font-size:var(--f2);margin-top:0">${$t('"Välkommen till Pixelhögskolan! Vilken utbildning lockar?"')}</p>${rows}
@@ -918,7 +959,7 @@ export function makeShopUniversitet(A /* , opts */) {
       const job = GM.JOBS?.[c.job];
       openModal($t('🎓 GODKÄND – EXAMEN!'), `<div style="text-align:center"><img src="${diplomaURL(c)}" alt="${$t('Examensbevis')}" style="width:360px;max-width:100%;image-rendering:pixelated"></div>
         <p style="font-size:var(--f2)">${$t`${r.right} av ${r.of} rätt – du har nu examen i <b>${esc(c.name)}</b>!`}</p>
-        ${job ? `<p style="font-size:var(--f2)">${$t`💼 Nu kan du jobba som <b>${job.icon} ${esc(job.name)}</b> i downtown – ${job.wage} kr per rätt.`}</p>` : c.id === 'ledarskap' ? `<p style="font-size:var(--f2)">${$t('💼 Nu kan du söka befordran till <b>biträdande chef</b> och <b>chef</b> på jobben du är van vid.')}</p>` : ''}`, [{ label: $t('🎉 Hurra!'), cls: 'btn-go', onClick: closeModal }]);
+        ${job ? `<p style="font-size:var(--f2)">${$t`💼 Nu kan du jobba som <b>${job.icon} ${esc(job.name)}</b> i downtown – ${job.wage} kr per rätt.`}</p>` : c.stunder ? `<p style="font-size:var(--f2)">${$t`💬 Nu får du ${c.stunder} stunder om dagen att umgås med folk i stan.`}</p>` : c.id === 'ledarskap' ? `<p style="font-size:var(--f2)">${$t('💼 Nu kan du söka befordran till <b>biträdande chef</b> och <b>chef</b> på jobben du är van vid.')}</p>` : ''}`, [{ label: $t('🎉 Hurra!'), cls: 'btn-go', onClick: closeModal }]);
       librarian.talk.say($t('Grattis till examen! 🎓'), librAt(), 4);
     } else {
       play('fel');

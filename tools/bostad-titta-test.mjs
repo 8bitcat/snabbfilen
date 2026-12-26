@@ -1,6 +1,6 @@
 // Bostäderna (Carl 2026-09-28 natt):
 //  1) nya spel börjar i husvagnen
-//  2) listan: Husvagnen, Förortsettan, Lilla rummet, Lägenheten, Radhuset, Villan, Gården (i landet), Takvåningen
+//  2) listan: Husvagnen, Förortsettan, Lilla rummet, Lägenheten, Radhuset, Husbåten, Villan, Gården (i landet), Takvåningen
 //  3) 👁 Titta in visar bilder inifrån varje bostad (alla delrum, dag/kväll) utan att
 //     spelet ändras – varken hemmet, möblerna eller sparfilen.
 // Kör: node tools/bostad-titta-test.mjs   (servern på 8788, eller SMOKE_PORT)
@@ -68,12 +68,12 @@ await page.waitForTimeout(300);
 await page.evaluate(() => { window.SF.game.money = 600; window.SF.openHousing(); });
 await page.waitForTimeout(300);
 const names = await page.evaluate(() => [...document.querySelectorAll('#modal .homerow .nm')].map((n) => n.childNodes[0].textContent.trim()));
-ok(names.join('|') === 'Husvagnen|Förortsettan|Lilla rummet|Lägenheten|Radhuset|Villan|Gården|Takvåningen', `ordningen i listan (${names.join(', ')})`);
-ok(await page.locator('#modal [data-look]').count() === 8, 'alla åtta har en 👁 Titta in-knapp');
+ok(names.join('|') === 'Husvagnen|Förortsettan|Lilla rummet|Lägenheten|Radhuset|Husbåten|Villan|Gården|Takvåningen', `ordningen i listan (${names.join(', ')})`);
+ok(await page.locator('#modal [data-look]').count() === 9, 'alla nio har en 👁 Titta in-knapp');
 
 // 3) titta in i varje bostad
 const before = await page.evaluate(() => ({ home: window.SF.game.home, deco: JSON.stringify(window.SF.game.deco), save: localStorage.getItem('snabbfilen_save1'), scene: window.SF.sceneName }));
-const ids = ['husvagn', 'hoghus', 'rum', 'lagenhet', 'radhus', 'villa', 'takvaning'];
+const ids = ['husvagn', 'hoghus', 'rum', 'lagenhet', 'radhus', 'husbat', 'villa', 'takvaning'];
 for (const id of ids) {
   await page.evaluate(() => window.SF.openHousing());
   await page.waitForTimeout(150);
@@ -96,6 +96,7 @@ for (const id of ids) {
   }
   if (tabs > 1) ok(await page.evaluate((n) => document.querySelector(`#modal .look-tabs button:nth-child(${n})`).classList.contains('btn-go'), tabs), `${id}: alla ${tabs} delrum går att visa`);
   await page.screenshot({ path: `tools/out/titta-${id}.png` });
+  if (tabs > 1) { await page.click('#modal .look-tabs button:nth-child(1)'); await page.waitForTimeout(120); } // samma rum som dagsbilden
   await page.click('#modal .look-tabs button:last-child'); // kväll
   await page.waitForTimeout(150);
   const lum2 = await page.evaluate(() => { const c = document.querySelector('#modal .homelook-canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 28) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 28); });
@@ -109,7 +110,7 @@ await page.waitForTimeout(200);
 ok(/Radhuset/.test(await page.locator('#modal h2').textContent()), 'klick på planschbilden öppnar Titta in');
 await page.click('#modal .dlg-foot button:first-child'); // ← Alla bostäder
 await page.waitForTimeout(200);
-ok(await page.locator('#modal .homerow').count() === 8, '"← Alla bostäder" tar en tillbaka till listan');
+ok(await page.locator('#modal .homerow').count() === 9, '"← Alla bostäder" tar en tillbaka till listan');
 const after = await page.evaluate(() => ({ home: window.SF.game.home, deco: JSON.stringify(window.SF.game.deco), save: localStorage.getItem('snabbfilen_save1'), scene: window.SF.sceneName }));
 ok(after.home === before.home && after.deco === before.deco && after.scene === before.scene, 'titta in ändrade varken hemmet, möblerna eller scenen');
 ok(after.save === before.save, 'sparfilen är orörd efter alla förhandsbilder');

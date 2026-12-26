@@ -40,6 +40,8 @@ export const NEW_HOMES = [
     desc: $t('Ett rum och kök på sjunde våningen i Betongvägen 1. Hissen går ibland.') },
   { id: 'radhus', icon: '🏡', name: $t('Radhuset'), deposit: 4000, rent: 800, restBonus: 15, building: 'radhus',
     desc: $t('Eget radhus på Söder med en liten trädgård. Grannarna grillar på lördagar.') },
+  { id: 'husbat', icon: '🛥️', name: $t('Husbåten'), deposit: 6000, rent: 900, restBonus: 18, building: 'hamnen',   // ⚓ vid kajen i Fiskehamnen (HAMNPLATS i js/hamnen/vagen.js)
+    desc: $t('En egen båt vid kajen i Fiskehamnen – runda fönster, takterrass och vatten som kluckar.') },
   { id: 'takvaning', icon: '🏙️', name: $t('Takvåningen'), deposit: 20000, rent: 2000, restBonus: 25, building: 'tornhuset',
     desc: $t('Högst upp i Tornhuset – terrass med utsikt över hela Pixelstaden.') },
 ];

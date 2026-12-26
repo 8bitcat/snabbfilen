@@ -36,6 +36,7 @@ import { openVannerApp, vanInneAntal } from './vannerapp.js';   // 💛 Vänner 
 import { openPresenter, presenterVantar } from './presenter.js';
 import { openSmsApp, smsOlast } from './smsapp.js';   // 💬 SMS till vännerna (Carl 2026-10-13)
 import { openDejtApp, dejtBadge, dejtInbjudningar, dejtStart } from './dejtapp.js';   // 💕 dejter och att vara ihop (Carl 2026-12-21)
+import { openFolk, folkBadge } from './folkapp.js';   // 👥 Folk i stan (Carl 2026-12-25)
 import { openFamilj, barnBadge, barnStart } from './barnapp.js';   // 👶 Familj: Familjecentralen och barnet i huset (del s7)
 import './barn-art.js';   // (appikonen «familj» läggs in i pixikonernas karta)
 import { openKamera, openBilder } from './foto.js';   // 📷 fotoläget och 🖼️ albumet
@@ -63,6 +64,7 @@ const APPAR = [
   { id: 'taxi', src: 'hud-taxi', ik: 'taxi', namn: $t('Taxi') },
   { id: 'kompisar', src: 'hud-friends', ik: 'kompisar', namn: $t('Kompisar') },
   { id: 'vanner', fn: (A) => openVannerApp(A), ik: 'vanner', namn: $t('Vänner') },
+  { id: 'folk', fn: (A) => openFolk(A), ik: 'folk', namn: $t('Folk i stan') },   // 👥
   { id: 'sms', fn: (A) => openSmsApp(A), ik: 'sms', namn: $t('SMS') },
   { id: 'dejter', fn: (A) => openDejtApp(A), ik: 'dejter', namn: $t('Dejter') },   // 💕
   { id: 'familj', fn: (A) => openFamilj(A), ik: 'familj', namn: $t('Familj') },   // 👶
@@ -180,6 +182,7 @@ function uppdatera() {
   badge('sms', sms ? String(sms) : '');
   const dj = dejtBadge(A);
   badge('dejter', dj ? String(dj) : '');
+  const fb = folkBadge(A); badge('folk', fb ? String(fb) : '');
   const bn = barnBadge(A);
   badge('familj', bn ? String(bn) : '');
   badge('djurnet', djur ? String(djur) : '');

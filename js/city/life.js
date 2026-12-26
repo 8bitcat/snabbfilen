@@ -38,6 +38,7 @@ import * as MAP from './map.js';
 import { drawPerson, makeLook, isValid } from '../core/people.js';
 import { Pix, mix, mul, hash } from '../core/floor-pix.js';
 import { $t } from '../core/i18n.js';
+import { INVANARE, VUXNA, BARNEN } from '../data/invanare.js';   // 👥 de 60 som bor i staden
 
 // ---------- kartan (tåligt: allt som saknas får ett v1-värde) ----------
 const CITY = MAP.CITY;
@@ -1848,7 +1849,34 @@ export function createLife(env, traffic, props) {
   // ------------------------------------------------------------------
   let peds = [];
   let nextId = 1;
+  // 👥 INVÅNARNA (js/data/invanare.js): de som går runt i staden är de 60 man kan lära känna – en av varje åt gången.
+  // Oftare den som har sitt ställe i närheten, den man redan känner och dagens tips i appen Folk i stan. Räcker de inte
+  // till (många barn på lekplatsen) fylls det på med besökare.
+  const husX = new Map(ALL_B.map((b) => [b.id, [doorCenter(b).x, baseOf(b)]]));
+  function valjInvanare(o) {
+    const ute = new Set(peds.map((p) => p.inv).filter(Boolean)), F = env.folk?.() || {};
+    const L = (o.kid ? BARNEN : VUXNA).filter((q) => !ute.has(q.id) && q.id !== F.hemma && !F.vantar?.includes(q.id) && !(o.youth && q.look.marks === 'wrinkles'));
+    if (!L.length || (o.kid && rnd() < 0.25)) return null;
+    return wpick(L.map((q) => { const h = husX.get(q.hus), nara = h && o.x !== undefined && Math.abs(h[0] - o.x) < 420 && Math.abs(h[1] - (o.y ?? h[1])) < 420; return [q, (nara ? 5 : 1) * (F.nytt === q.id ? 3 : 1) * (1 + (F.steg?.(q.id) || 0) * 0.5)]; }));
+  }
+  const OVERPLAGG = ['coat', 'puffer', 'parka', 'jacket', 'trench', 'downVest', 'fleece', 'bomber'];
+  function invanarLook(q, o) {   // samma ansikte, hår och färger varje gång – bara plaggen följer vädret
+    const w = env.weather || {}, t = w.temp ?? 15, vinter = w.season === 'vinter' || t < 3, nr = INVANARE.indexOf(q);
+    if (o.jog) { const L = dress(q.look, { ...o, w, rain: env.rain }); return { ...L, hat: null, neck: 'none' }; }
+    if (o.suit && nr % 2 && !q.barn) { const L = dress(q.look, { ...o, w, rain: env.rain }); o.suited = !!L && L.top !== q.look.top; return { ...L, hair: q.look.hair, hair2: q.look.hair2, style: q.look.style, beard: q.look.beard, glasses: q.look.glasses, marks: q.look.marks, hairAcc: q.look.hairAcc }; }
+    const L = { ...q.look };
+    if (vinter) {
+      if (!OVERPLAGG.includes(L.top) && L.top !== 'raincoat') { L.top = OVERPLAGG[nr % 5]; }
+      if (['shorts', 'skirt', 'bermuda', 'sportShorts', 'bikeShorts', 'capri', 'tutu', 'jeansRipped'].includes(L.bottom)) L.bottom = L.bottom === 'skirt' || L.bottom === 'tutu' ? 'longSkirt' : 'jeans';
+      if (!['boots', 'rubberBoots', 'winterBoots'].includes(L.shoeType)) L.shoeType = 'winterBoots';
+      if (['straw', 'visor', 'headband', 'bandana'].includes(L.hat)) L.hat = 'beanie';
+      if (!L.neck || L.neck === 'whistle' || L.neck === 'lanyard') { L.neck = 'scarf'; L.neckColor = q.look.accent && q.look.accent !== '#f4f1ea' ? q.look.accent : ['#d9433b', '#3a7bd5', '#f0b429', '#46a35a'][nr % 4]; }
+    }
+    return L;
+  }
   function lookFor(o = {}) {
+    const q = valjInvanare(o); o.inv = q?.id || null;
+    if (q) return invanarLook(q, o);
     let L = makeLook();
     for (let i = 0; i < 40 && !!L.kid !== !!o.kid; i++) L = makeLook();
     const oo = { ...o, w: env.weather, rain: env.rain };
@@ -1856,8 +1884,9 @@ export function createLife(env, traffic, props) {
     o.suited = !!oo.suited;             // kostymfolk (downtown) – spawn() ger dem portfölj, kaffe och mobil
     return L;
   }
-  function mkPed(look) {
+  function mkPed(look, inv = null) {
     return {
+      inv,
       id: nextId++, look, x: 0, y: 0, ox: 0, oy: 0, hx: 1, hy: 0, lane: rr(2.5, 9), speed: look.kid ? rr(30, 38) : rr(24, 34),
       anim: rnd() * 4, face: 'down', path: [], plan: [], hold: 0, node: -1, moving: false, hidden: false, door: null,
       carry: null, carryCol: pick(PASE_COLORS), caseCol: pick(CASE_COLORS), umb: rnd() < 0.8 ? pick(UMB_COLORS) : null,
@@ -1897,8 +1926,8 @@ export function createLife(env, traffic, props) {
     if (p.look.kid || p.kind !== 'folk') return;
     if (rnd() < (p.suit ? 0.04 : late ? 0.4 : 0.22)) addDog(p, late);
     else if (!late && rnd() < 0.2 && ordinary() < targetCount(h)) {
-      const o = { kid: !p.suit && rnd() < 0.5, sub: subAt(p.x), suit: dtAt(p.x) };
-      const c = mkPed(lookFor(o));
+      const o = { kid: !p.suit && rnd() < 0.5, sub: subAt(p.x), suit: dtAt(p.x), x: p.x, y: p.y };
+      const L = lookFor(o), c = mkPed(L, o.inv);
       c.leader = p; c.x = p.x - 6; c.y = p.y; c.node = p.node; c.umb = rnd() < 0.5 ? c.umb : null;
       if (o.suited) { suitUp(c); c.caller = false; c.call = 0; }   // (sällskapet pratar med ledaren, inte i telefon)
       p.comp = c; p.speed = Math.min(p.speed, 30);
@@ -1915,7 +1944,8 @@ export function createLife(env, traffic, props) {
     // kontorsdörrarna och banken släpper ut kostymfolk även utanför downtown-bandet
     const office = kind === 'door' && (OFFICES.includes(arg.id) || arg.id === 'bank');
     const lo = { kid: o.kid ?? (!late && !jog && !dtAt(at.x) && rnd() < 0.1), jog, youth: o.youth, sub: subAt(at.x), suit: o.suit ?? (office || dtAt(at.x)) };
-    const p = mkPed(lookFor(lo));
+    lo.x = at.x; lo.y = at.y;
+    const L = lookFor(lo), p = mkPed(L, lo.inv);
     if (o.special) p.kind = o.special;
     if (jog) { p.jogger = true; p.speed = rr(58, 70); p.umb = null; }
     else if (lo.suited) suitUp(p);
@@ -3889,6 +3919,8 @@ export function createLife(env, traffic, props) {
       }
       return best;
     },
+    // 📍 den som väntar vid sitt hus (js/core/folkplats.js): går hen redan runt i bild? Utanför bild tas hen bort härifrån.
+    invUte(id) { let syns = false; for (const p of peds) if (p.inv === id && !p.gone) { if (visible(p.x, p.y, 40)) syns = true; else p.gone = true; } return syns; },
     talkTo,
     holdFor,
     // 🍽️ bjud på mat (js/core/bjuda.js): vem personen är (barn, kostymfolk, granne i villaområdet eller folk) och
@@ -3900,6 +3932,9 @@ export function createLife(env, traffic, props) {
       holdFor(p, 0, fx, fy);
       (p.leader || p).hold = p.talk.t + 0.8;   // (står kvar medan hen säger det – inte längre)
     },
+    // 👥 personkortet: vad hen säger i bubblan när man pratar (js/core/folkapp.js), och var en viss invånare går just nu
+    sager(p, text, fx, fy) { p.lastSaid = text; p.talk = { text, t: 2.4 + text.length * 0.06 }; holdFor(p, p.talk.t + 0.6, fx, fy); return text; },
+    invanare: (id) => { const p = peds.find((q) => q.inv === id && !q.gone && !q.hidden); return p ? { x: p.x, y: p.y, p } : null; },
     slapp: (p) => { const lead = p.leader || p; lead.hold = Math.min(lead.hold || 0, 0.4); },   // (gå vidare nu)
     cheer,
     // (v5) samtalen mellan figurerna (tools/samtal-test.mjs)

@@ -27,6 +27,9 @@
 //     Därefter Nani, vars sista önskningar (strand, hotell, köpcentrum, läkare, lärare) också är klara. Nr 5 ligger kvar under.
 //   • Nr 7 (Carl 2026-12-25: «släpp det med notis till alla»): förstasidan tackar Miri, som önskade hygienen (dusch, bad och
 //     tandborste). Nr 6 ligger kvar under.
+//   • Nr 8 (Carl 2026-12-26: «när allt är klart.... skicka en notis... till alla och lägg i tidningen»): förstasidan tackar
+//     Kyosa (kärlek och familj utan att bjuda in en spelare) och den som skrev på spanska (folk att prata med, djur, hus,
+//     saker): vänner i stan, Husbåten, sengångaren och axolotlen. Kompisgodiset nämns inte (tidningen säljer ingenting).
 //   • ⭐ Veckans recept (kokrapporten s3) står i varje nummer: en ruta med rätten (bilden från receptboken), råvarorna
 //     och en rad om den. Rätten byts varje vecka i spelets kalender (game.js veckansRecept, dag 1–7 = vecka 1 …), så
 //     rutan visar spelarens egen vecka. Lagar man den vid spisen den veckan mättar den 20 % mer och ger +1 😊, en gång
@@ -45,7 +48,7 @@ import { veckansRecept, spelVecka, ravaraOf, VECKO_BONUS } from '../game.js';   
 import { dishCanvas } from '../scenes/kok.js';
 
 const LAST_KEY = 'snabbfilen_tidning_last';
-export const NUMMER = { id: '2026-12-25-7', nr: 7, datum: new Date(2026, 11, 25) };
+export const NUMMER = { id: '2026-12-26-8', nr: 8, datum: new Date(2026, 11, 26) };
 
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -193,6 +196,37 @@ function stadenSidan() {
     </article>`;
 }
 
+// 👥 Nr 8: vänner i stan, kärlek och familj, husbåten – Kyosas och en spansk spelares önskemål
+function vannerSidan() {
+  const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'kyosa')?.namn || 'Kyosa');
+  return `<article class="tn-forsta" data-art="vanner">
+      <div class="tn-kicker">${$t('ÖNSKEMÅL UPPFYLLT')}</div>
+      <h3 class="tn-stor">${$t('Nu kan du bli vän med hela stan')}</h3>
+      <p class="tn-ingress">${$t`Sextio invånare har fått namn, yrken och egna minnen. Tack, ${namn}, och tack till dig som skrev på spanska! Det var ni som önskade det.`}</p>
+      ${bild(['assets/tidning/folk-bank.jpg', $t('En stund på bänken i parken.')])}
+      <p>${$t('Tryck på någon ute i stan och säg hej. Först pratar ni bara. När ni känner varandra bättre kan ni ta en fika, äta middag, gå på bio och dansa på Neonklubben.')}</p>
+      <p>${$t('Varje sak du gör tar stunder, och varje morgon har du nya. Den som går Socialiseringskursen på Pixelhögskolan får fler stunder om dagen.')}</p>
+      ${bild(['assets/tidning/folk-middag.jpg', $t('Middag för två. Samma ställe känns annorlunda när man känner varandra.')])}
+      <p>${$t('Titta i appen 👥 Folk i stan i mobilen. Där står alla du känner, var du hittar dem och vem du inte har träffat än. Sex av dem har en egen berättelse som du får höra lite i taget.')}</p>
+    </article>
+    <article class="tn-forsta" data-art="familj">
+      <div class="tn-kicker">${$t('KÄRLEK')}</div>
+      <h3 class="tn-stor">${$t`${namn} önskade kärlek – nu ringer klockorna i Söderkyrkan`}</h3>
+      <p class="tn-ingress">${$t`${namn} önskade en egen familj i spelet utan att behöva bjuda in en annan spelare. Nu går det.`}</p>
+      ${bild(['assets/tidning/folk-brollop.jpg', $t('Bröllop i Söderkyrkan.')])}
+      <p>${$t('När du är nära vän med en vuxen i stan kan ni bli kära. Sedan kan ni flytta ihop, gifta er och få barn. Alla kan bli ihop med alla.')}</p>
+      <p>${$t('Några vill bara vara vänner, och det säger de snällt.')}</p>
+    </article>
+    <article class="tn-forsta" data-art="husbat">
+      <div class="tn-kicker">${$t('NYTT HEM')}</div>
+      <h3 class="tn-stor">${$t('Till uthyrning: en husbåt i Fiskehamnen')}</h3>
+      ${bild(['assets/tidning/husbat.jpg', $t('Husbåten vid kajen. Den guppar lite när det blåser.')])}
+      <p>${$t('På spanska kom också en önskan om fler hem, fler djur och mer att pynta med. Fråga på Bostadsbyrån om Husbåten.')}</p>
+      ${bild(['assets/tidning/folk-djur.jpg', $t('Sengångaren tar det lugnt. Axolotlen ler hela tiden.')])}
+      <p>${$t('En sengångare och en axolotl väntar på ett hem. Och av din bästa vän får du en minnessak att ställa fram hemma.')}</p>
+    </article>`;
+}
+
 // 🫧 Nr 7: Miris önskemål är uppfyllt
 function miriSidan() {
   const namn = esc(inbyggdaUppfyllda().find((x) => x.id === 'miri')?.namn || 'Miri');
@@ -326,6 +360,7 @@ function html() {
       <div class="tn-namn">${$t('PIXELPOSTEN')}</div>
       <div class="tn-rad"><span>${$t('Stadens egen tidning')}</span><span>${$t`Nr ${NUMMER.nr}`}</span><span>${esc(fmtDatum(NUMMER.datum))}</span></div>
     </header>
+    ${vannerSidan()}
     ${miriSidan()}
     ${receptRutan()}
     ${mSidan()}

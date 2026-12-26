@@ -151,7 +151,7 @@ export const SPECIES = {
     id: 'salamander', sma: true, hem: 'terrarium', namn: $t('Salamander'), plural: $t('Salamandrar'), unge: $t('Salamanderunge'), ung: $t('Ung salamander'), vuxen: $t('Salamander'), ljud: $t('…'),
     breeds: [
       { id: 'eld', namn: $t('Eldsalamander'), pris: 700, beskr: $t('Svart med gula fläckar.'), c: 0x2a2630, c2: 0xf2c832 },
-      { id: 'axolotl', namn: $t('Axolotl'), pris: 900, beskr: $t('Rosa med gälar som en krona – ser alltid glad ut.'), c: 0xf6bcc8, c2: 0xe0607a, form: 'axolotl' },
+      { id: 'axolotl', gammal: 1, namn: $t('Axolotl'), pris: 900, beskr: $t('Rosa med gälar som en krona – ser alltid glad ut.'), c: 0xf6bcc8, c2: 0xe0607a, form: 'axolotl' },
     ],
   },
   orm: {
@@ -201,6 +201,22 @@ export const SPECIES = {
     breeds: [
       { id: 'gra', namn: $t('Tvättbjörn'), pris: 4600, beskr: $t('Svart ögonmask, randig svans och fingrar som hittar allt.'), c: 0x8a8a90, c2: 0xe8e4dc, c3: 0x2e2a30 },
       { id: 'brun', namn: $t('Brun tvättbjörn'), pris: 4800, beskr: $t('Kanelbrun med samma busiga mask.'), c: 0xa87850, c2: 0xf0e4d0, c3: 0x3e2c22 },
+    ],
+  },
+  // 👥 med Folk i stan: sengångaren och axolotlen (som egen art – den gamla rasen hos salamandrarna finns kvar för den som har en)
+  sengangare: {
+    id: 'sengangare', sma: true, namn: $t('Sengångare'), plural: $t('Sengångare'), unge: $t('Sengångarunge'), ung: $t('Ung sengångare'), vuxen: $t('Sengångare'), ljud: $t('*gäääsp*'),
+    breeds: [
+      { id: 'brun', namn: $t('Sengångare'), pris: 6800, beskr: $t('Gör allt i sin egen takt och ler hela tiden.'), c: 0xa88a68, c2: 0xf0e2c8, c3: 0x5a4030 },
+      { id: 'gra', namn: $t('Grå sengångare'), pris: 7000, beskr: $t('Silvergrå och lurvig. Kramas gärna länge.'), c: 0x98948e, c2: 0xf2ece0, c3: 0x4a4248 },
+    ],
+  },
+  axolotl: {
+    id: 'axolotl', sma: true, namn: $t('Axolotl'), plural: $t('Axolotlar'), unge: $t('Axolotlunge'), ung: $t('Ung axolotl'), vuxen: $t('Axolotl'), ljud: $t('*blubb*'),
+    breeds: [
+      { id: 'rosa', namn: $t('Axolotl'), pris: 5400, beskr: $t('Rosa med gälar som en krona. Älskar att bada.'), c: 0xf6bccb, c2: 0xe0507e, belly: 0xffe6ea },
+      { id: 'guld', namn: $t('Guldaxolotl'), pris: 5800, beskr: $t('Gyllengul med orange gälar.'), c: 0xf4d47c, c2: 0xe8803a, belly: 0xfff2c8 },
+      { id: 'bla', namn: $t('Blå axolotl'), pris: 6200, beskr: $t('Himmelsblå och ovanlig, med lila gälar.'), c: 0x8cbce8, c2: 0x7a58c8, belly: 0xdcf0fc },
     ],
   },
   koala: {

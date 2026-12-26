@@ -23,7 +23,7 @@
 
 export const STEG = { bebis: 0, barn: 5, tonaring: 20 };   // speldagar hemma innan steget börjar
 export const STEG_ORDNING = ['bebis', 'barn', 'tonaring'];
-export const HEM_MED_PLATS = ['lagenhet', 'radhus', 'villa', 'gard', 'takvaning'];
+export const HEM_MED_PLATS = ['lagenhet', 'radhus', 'husbat', 'villa', 'gard', 'takvaning'];
 export const SKOLA = [8 * 60, 15 * 60];   // vardagar 08:00–15:00
 export const SOVER = { bebis: [20 * 60, 7 * 60], barn: [21 * 60, 7 * 60], tonaring: [22 * 60, 7 * 60] };   // [lägger sig, vaknar]
 export const ONSK_GLAD = 3, ALLA_GLAD = 3, GLAD_TAK = 12, SKOLA_GLAD = 1;   // lycka (g.glad med nyckeln 'barn')
@@ -58,6 +58,15 @@ export function rensaLook(l) {
 export function slumpLook(rng = Math.random) {
   const p = (a) => a[Math.floor(rng() * a.length) % a.length];
   return { skin: p(HUD), hair: p(HAR.slice(0, 7)), style: p(FRISYR), shirt: p(TROJA), pants: p(BYXOR) };
+}
+
+// ett barn som liknar två vuxna: huden och håret från den ena eller den andra (närmaste färg på barnens kartor)
+export function liknarLook(a, b, rng = Math.random) {
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(String(c).slice(i, i + 2), 16));
+  const nara = (lista, c, fb) => (typeof c === 'string' && HEX.test(c) ? lista.reduce((m, x) => (rgb(x).reduce((s, v, i) => s + (v - rgb(c)[i]) ** 2, 0) < rgb(m).reduce((s, v, i) => s + (v - rgb(c)[i]) ** 2, 0) ? x : m)) : fb);
+  const L = slumpLook(rng), v = () => (rng() < 0.5 ? a : b) || a || b || {};
+  const s = v().style;
+  return { ...L, skin: nara(HUD, v().skin, L.skin), hair: nara(HAR.slice(0, 7), v().hair, L.hair), style: FRISYR.includes(s) ? s : L.style };
 }
 
 // gamla sparfiler (före barnen) har inget fält: null. Okända steg/önskningar rensas bort.

@@ -14,6 +14,8 @@ import { portrait, personSprite } from './people.js';
 import { homeOf } from '../game.js';
 import * as B from './barn.js';
 import { vaggaBild, skolaBild } from './barn-art.js';
+import { folkIhop } from './folk.js';   // 👥 partnern bland stadens invånare är med och tar hem barnet
+import { invanare } from '../data/invanare.js';
 import { toyBag } from '../data/toys.js';   // (g.toys saknas efter en omladdning tills toyBag hämtat det sparade)
 
 let A = null;
@@ -158,8 +160,8 @@ export function openFamiljecentralen(A0) {
   A = A0 || A; stil();
   const g = sf(); if (!g) return;
   const plats = B.harPlats(g.home), hem = homeOf(g.home);
-  const sambo = !!(g.sambo || g.relation);
-  const body = `<p style="margin-top:0;font-size:var(--f2)">${$t('Välkommen till Familjecentralen! Här kan du adoptera ett barn som flyttar hem till dig.')}</p>
+  const sambo = !!(g.sambo || g.relation), partner = folkIhop(g);
+  const body = `<p style="margin-top:0;font-size:var(--f2)">${partner ? esc($t`Välkomna, du och ${partner.namn}! Här kan ni adoptera ett barn som flyttar hem till er.`) : $t('Välkommen till Familjecentralen! Här kan du adoptera ett barn som flyttar hem till dig.')}</p>
     <ul class="barn-lista"><li>${$t('Barnet växer från bebis till barn och sedan tonåring.')}</li><li>${$t('Barn går i Pixelskolan på vardagarna och berättar om dagen när de kommer hem.')}</li>
     <li>${$t('Varje dag har barnet 1–3 små önskningar. Uppfyll dem, så blir hela familjen gladare.')}</li><li>${$t('Det kostar ingenting.')}</li></ul>
     ${plats ? '' : `<p class="barn-rad" data-bplats>${esc($t`Ett barn behöver ett eget hörn. Du bor i ${$t(hem.name)} – flytta till Lägenheten eller något större på Bostadsbyrån först.`)}</p>`}
@@ -179,11 +181,12 @@ const slumpNamn = () => { const L = NAMNEN(); return L[Math.floor(Math.random() 
 export function openValj(A0, { andra = false } = {}) {
   A = A0 || A; stil();
   const g = sf(); if (!g) return;
-  const val = { namn: andra && g.barn ? g.barn.namn : slumpNamn(), look: andra && g.barn ? B.rensaLook(g.barn.look) : B.slumpLook() };
+  const partner = invanare(folkIhop(g)?.id), likt = () => B.liknarLook(A.avatar?.look, partner.look);
+  const val = { namn: andra && g.barn ? g.barn.namn : slumpNamn(), look: andra && g.barn ? B.rensaLook(g.barn.look) : partner ? likt() : B.slumpLook() };
   const farg = (falt, lista) => lista.map((c) => `<button type="button" data-bfarg="${falt}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
   const body = `<div class="barn-val"><div class="forh"><span data-bvagga></span><span data-bbarn></span></div>
     <div class="falt"><label>${$t('Namn')} <input data-bnamn maxlength="${B.NAMN_MAX}" value="${esc(val.namn)}" autocomplete="off"></label>
-      <button type="button" class="btn btn-small" data-bslump>${$t('🎲 Slumpa')}</button>
+      <button type="button" class="btn btn-small" data-bslump>${$t('🎲 Slumpa')}</button>${partner ? ` <button type="button" class="btn btn-small" data-blik>${$t`💞 Lik dig och ${esc(partner.namn)}`}</button>` : ''}
       <div class="barn-rubrik">${$t('Hud')}</div><div class="barn-farg">${farg('skin', B.HUD)}</div>
       <div class="barn-rubrik">${$t('Hår')}</div><div class="barn-farg">${farg('hair', B.HAR)}</div>
       <div class="barn-rubrik">${$t('Frisyr')}</div><div class="barn-farg">${B.FRISYR.map((s) => `<button type="button" class="stil" data-bstil="${s}"></button>`).join('')}</div>
@@ -210,6 +213,7 @@ export function openValj(A0, { andra = false } = {}) {
   dlg.querySelectorAll('[data-bfarg]').forEach((x) => (x.onclick = () => { val.look[x.dataset.bfarg] = x.dataset.v; play('click'); ritaForh(); }));
   dlg.querySelectorAll('[data-bstil]').forEach((x) => (x.onclick = () => { val.look.style = x.dataset.bstil; play('click'); ritaForh(); }));
   dlg.querySelector('[data-bslump]').onclick = () => { val.look = B.slumpLook(); dlg.querySelector('[data-bnamn]').value = slumpNamn(); play('click'); ritaForh(); };
+  const lk = dlg.querySelector('[data-blik]'); if (lk) lk.onclick = () => { val.look = likt(); play('click'); ritaForh(); };
   ritaForh();
   function klar() {
     const namn = B.rensaNamn(dlg.querySelector('[data-bnamn]').value) || slumpNamn();
@@ -220,7 +224,7 @@ export function openValj(A0, { andra = false } = {}) {
     g.save();
     stats('barn_adopterat', { text: g.home });
     closeModal(); play('fanfare');
-    toast($t`👶 ${namn} har flyttat hem till dig! Välkommen hem!`, 'good');
+    toast(partner ? $t`👶 ${namn} har flyttat hem till dig och ${partner.namn}! Välkommen hem!` : $t`👶 ${namn} har flyttat hem till dig! Välkommen hem!`, 'good');
     if (!hemmaNu()) setTimeout(() => toast($t`🏠 Gå hem och hälsa på ${namn}.`), 1400);
   }
 }

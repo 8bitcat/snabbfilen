@@ -9,6 +9,7 @@
 // skottkärran. Skyltarna vid hagarna berättar om djuren. Kvällen mörknar, lyktorna tänds och djuren sover.
 //
 // _debug-API för tools/djurparken-test.mjs.
+import { personalLook, foljer } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { createCityWalker } from '../city/walk.js';
 import { selfDrawable, folkDrawables, folkTapAt, createSpeech, WALK_SEQ, synligRuta } from './walkable.js';
 import { openSpelarkort } from '../core/vannerapp.js';
@@ -151,7 +152,8 @@ export function makeDjurparken(A) {
 
   // ---------- folket ----------
   const folk = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ look: { ...makeLook(), kid: i % 3 === 2 }, x: 200 + i * 220, y: i % 2 ? 300 : 254 + (i % 3) * 10, dir: i % 2 ? 'left' : 'right', fart: rnd(16, 26), vila: 0, rad: FOLKRAD[i % FOLKRAD.length], ballong: i % 4 === 1 ? ['#d8343c', '#f0c030', '#3a7bd5', '#46a35a'][i % 4] : null }));
-  const skotare = { look: { ...makeLook(), hat: 'cap', shirt: '#3e7e2a', apron: false }, x: 1200, y: 288, dir: 'left', fart: 18, vila: 0 };
+  const skotare = { look: personalLook('mio', { bag: null }), x: 1200, y: 288, dir: 'left', fart: 18, vila: 0 };
+  foljer('mio', 'djurparken', () => skotare, () => { skotare.vila = Math.max(skotare.vila, 1.5); });   // 👥 djurskötaren Mio
   function updLiv(dt) {
     for (const o of folk) {
       if (o.vila > 0) { o.vila -= dt; continue; }

@@ -25,6 +25,8 @@ import { fyrBild, farjaBild } from '../solon/karta.js';
 import { openFiske, kopSpo, fiskeOf, SPO_PRIS } from '../solon/fiske.js';
 import { TW, TH, H, HALLPLATS, ANKARE, HUS, HUSLISTA, STAND, FISKBIL, TRAILERS, KRAN, PIR, PIRHUVUD, FYR, FARJA, RAMP, BATAR, POLLARE, LYKTOR, LADOR, TINOR, NATSTALL, TUNNOR, BANKAR, REP, SKYLT, MAS, SAL, FARJA_PRIS, HYRA_PRIS, BATTYPER, hinder, vattenHinder, takCanvas, paintGround } from '../hamnen/karta.js';
 import { ritaHus, ritaStand, ritaFiskbil, ritaTrailer, ritaKran, ritaAnkare, ritaPollare, ritaHamnlykta, ritaLada, ritaTina, ritaNatstall, ritaTunna, ritaRep, ritaPirstolpe, ritaKatting, ritaBoj, ritaSkylt, ritaHallplats, ritaBat, ritaMas, ritaSal, ritaRok } from '../hamnen/deko.js';
+import { HUSBAT, ritaHusbat, husbatSken } from '../hamnen/husbat.js'; // 🛥️ bostaden vid kajen
+import { openHouseSign } from '../shops/bostad.js';
 import { $t } from '../core/i18n.js';
 import { agerEvig } from '../core/kop.js';
 
@@ -49,7 +51,7 @@ export function makeHamnen(A) {
   if (agerEvig('motorbat') && g.bat !== 'motor') { g.bat = 'motor'; g.save(); }   // 🔑 köpt motorbåt (js/core/kop.js): ligger vid rampen i varje spel
   let VW = Math.max(384, Math.min(A.W || 384, TW)), VH = Math.max(160, Math.min(A.H || 216, TH));
   const from = A.hamnFran || null; A.hamnFran = null;
-  const walker = createCityWalker({ W: TW, H: TH, left: 2, right: TW - 2, top: H.TOP, bottom: H.BOTTOM, spawn: from?.marknad ? [(HUS.marknad.door.x0 + HUS.marknad.door.x1) / 2, H.BASE + 30] : [HALLPLATS.x + 16, HALLPLATS.y - 8] });
+  const walker = createCityWalker({ W: TW, H: TH, left: 2, right: TW - 2, top: H.TOP, bottom: H.BOTTOM, spawn: from?.marknad ? [(HUS.marknad.door.x0 + HUS.marknad.door.x1) / 2, H.BASE + 30] : from?.husbat ? [HUSBAT.land[0], HUSBAT.land[1] - 10] : [HALLPLATS.x + 16, HALLPLATS.y - 8] });
   let tur = null;   // båtturen: { typ, hyrd, t } när man är ute på vattnet
   const fordon = () => g.aker;
   const applyRide = () => { if (tur) return; const F = fordon(); walker.speed = GANG * (F ? F.fart : 1); };
@@ -174,6 +176,14 @@ export function makeHamnen(A) {
   }
   function go(cb) { if (fade.phase === 1) return; fade.phase = 1; fade.cb = cb; }
 
+  // 🛥️ husbåten: bor man där går man ombord och hem, annars står skylten att den hyrs ut av Bostadsbyrån
+  const bor = () => g.home === 'husbat';
+  function husbaten() {
+    if (bor()) { play('door'); go(() => { A.visitTarget = null; A.roomSub = 0; A.go('room'); }); return; }
+    play('click');
+    openHouseSign(A, { sign: $t('HUSBÅTEN'), icon: '🛥️', homes: ['husbat'] });
+  }
+
   // ---------- platserna ----------
   const dorr = (id) => { const h = HUS[id]; return { r: [h.door.x0 - 4, H.BASE - 40, h.door.x1 + 4, H.BASE], go: [(h.door.x0 + h.door.x1) / 2, H.BASE + 8] }; };
   const spots = () => tur ? [
@@ -197,6 +207,7 @@ export function makeHamnen(A) {
     { id: 'kran', r: [KRAN.x - 20, KRAN.y - 108, KRAN.x + 80, KRAN.y], go: [KRAN.x + 20, KRAN.y + 10], label: $t('HAMNKRANEN'), act: () => toast($t('🏗️ Hamnkranen lyfter 20 ton. Kranföraren Berit har lyft 11 000 containrar och tappat noll.')) },
     { id: 'ankare', r: [ANKARE.x - 16, ANKARE.y - 48, ANKARE.x + 16, ANKARE.y], go: [ANKARE.x + 20, ANKARE.y + 6], label: $t('ANKARET'), act: () => toast($t('⚓ Ankaret kommer från skonaren Hoppet som förliste 1902. Alla ombord räddades – av Hulda i fyren.')) },
     ...BATAR.filter((b) => b.namn).map((b) => ({ id: 'bat-' + b.id, r: [b.x - 36, b.y - 50, b.x + 36, b.y + 4], go: [b.x, H.KANT - 8], label: b.namn, act: () => toast(b.id === 'elsa' ? $t('🐟 ELSA lossar nattens fångst – lådor med torsk och sill bärs i land.') : $t`⛵ ${b.namn} ligger och väntar på bättre väder. Skepparen sover.`) })),
+    { id: 'husbat', r: [HUSBAT.x - 76, HUSBAT.y - 66, HUSBAT.x + 76, HUSBAT.y + 4], go: [HUSBAT.land[0], HUSBAT.land[1] - 4], label: bor() ? $t('HEM TILL HUSBÅTEN') : $t('HUSBÅTEN – ATT HYRA'), act: husbaten },
     { id: 'skylt', r: [SKYLT.x - 24, SKYLT.y - 40, SKYLT.x + 24, SKYLT.y], go: [SKYLT.x + 12, SKYLT.y + 6], label: $t('FISKEHAMNEN'), act: () => toast($t('⚓ FISKEHAMNEN – fiskmarknad, båtaffär, färja till Solön och pir med fyr. Bussen hem står på hamnplanen.')) },
   ];
   const spotAt = (x, y) => spots().find((s) => x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
@@ -269,6 +280,7 @@ export function makeHamnen(A) {
       items.push({ fy: FARJA.y + 6, draw: () => ctx.drawImage(farjaBild(), FARJA.x, FARJA.y - FARJA.h + 8 + Math.round(Math.sin(t * 0.9) * 1.5)) });
       for (const [bx, byy, c] of [[1150, 420, '#d8343c'], [700, 440, '#f0c030'], [300, 430, '#d8343c'], [1700, 440, '#46a35a']]) items.push({ fy: byy, draw: () => ritaBoj(ctx, bx, byy, c, t) });
       for (const b of BATAR) if (syns(b.x)) items.push({ fy: b.y + 2, draw: () => ritaBat(ctx, b, t, N) });
+      if (syns(HUSBAT.x, 100)) items.push({ fy: HUSBAT.y + 2, draw: () => ritaHusbat(ctx, t, N || D, bor()) });
       fiskare.forEach((f, i) => items.push({ fy: f.y, draw: () => ritaFiskare(ctx, f, i) }));
       items.push({ fy: SAL.y, draw: () => { if (salK > 0) ritaSal(ctx, SAL.x, SAL.y, salK); } });
       for (const m of masar) if (m.borta <= 0) items.push({ fy: m.y + (m.flyg > 0 ? 100 : 0), draw: () => ritaMas(ctx, m.x, m.y, t, m.flyg > 0) });
@@ -286,6 +298,7 @@ export function makeHamnen(A) {
         for (const l of LYKTOR) if (syns(l.x)) sken(ctx, l.x, l.y - 38, 36, `rgba(255,200,110,${N ? 0.45 : 0.22})`);
         if (N) { const a = (t * 0.8) % (Math.PI * 2); ctx.fillStyle = 'rgba(255,240,180,.18)'; ctx.beginPath(); ctx.moveTo(FYR.x, FYR.y - 108); ctx.lineTo(FYR.x + Math.cos(a) * 160 - Math.sin(a) * 18, FYR.y - 108 + Math.sin(a) * 60 - Math.cos(a) * 6); ctx.lineTo(FYR.x + Math.cos(a) * 160 + Math.sin(a) * 18, FYR.y - 108 + Math.sin(a) * 60 + Math.cos(a) * 6); ctx.closePath(); ctx.fill(); sken(ctx, FYR.x, FYR.y - 108, 30, 'rgba(255,240,180,.5)'); }
         for (const b of BATAR) if (N && syns(b.x)) sken(ctx, b.x, b.y - 20, 16, 'rgba(255,200,120,.25)');
+        if (syns(HUSBAT.x, 100)) husbatSken(ctx, sken, t, N);
         ctx.globalCompositeOperation = 'source-over'; ctx.restore();
       }
       ctx.save(); ctx.translate(-cx, -cy); talk.draw(ctx, { x0: cx, x1: cx + VW }); ctx.restore();

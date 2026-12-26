@@ -14,6 +14,7 @@
 // piren) → husen, rekvisitan, båtarna, folket y-sorterade (deko.js) → kvällens mörker och lyktornas sken.
 import { Pix, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { $t } from '../core/i18n.js';
+import { HUSBAT } from './husbat.js';
 
 export const TW = 1800, TH = 460;
 export const H = { BASE: 196, KAJ: [200, 300], KANT: 300, VATTEN: [304, 460], TOP: 200, BOTTOM: 452 };
@@ -88,6 +89,7 @@ export function vattenHinder() {
   o.push([0, 0, TW, H.KANT + 6]);
   o.push([PIR.x0 - 6, H.KANT, PIR.x1 + 6, PIRHUVUD.y1 + 4], [PIRHUVUD.x0 - 4, PIRHUVUD.y0 - 4, PIRHUVUD.x1 + 4, TH]);
   for (const b of BATAR) o.push([b.x - 36, b.y - 20, b.x + 36, b.y + 6]);
+  o.push([HUSBAT.x - 78, HUSBAT.y - 24, HUSBAT.x + 78, HUSBAT.y + 8]);                    // 🛥️ husbåten
   o.push([FARJA.x - 4, FARJA.y - 30, FARJA.x + FARJA.w + 4, FARJA.y + 8]);
   o.push([0, TH - 8, TW, TH], [0, 0, 16, TH], [TW - 16, 0, TW, TH]);
   return o;

@@ -12,6 +12,7 @@
 // sedan säger Greta att ögonen behöver vila. Det man lärt sig visas som en tanke när boken är slut.
 //
 // _debug-API för tools/bibliotek-test.mjs.
+import { personalLook, foljer } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { drawPerson, makeLook } from '../core/people.js';
 import { SMALL, ctxText, textW } from '../core/floor-pix.js';
 import { openModal, closeModal, toast, esc } from '../core/ui.js';
@@ -44,13 +45,14 @@ const LASTID = 7;   // sekunder att läsa ut en bok (en timme på klockan)
 const GASTER = [
   { x: BORD[0].x + 15, y: BORD[0].y + 2, dir: 'left', sitter: true, bok: true, look: makeLook(LR) },
   { x: BORD[3].x + 15, y: BORD[3].y + 2, dir: 'left', sitter: true, bok: true, look: { ...makeLook(LR), glasses: 'round' } },
-  { x: BARN.cx + 22, y: BARN.cy + 4, dir: 'left', sitter: true, bok: true, kid: true, look: { ...makeLook(LR), kid: true } },
+  { x: BARN.cx + 22, y: BARN.cy + 4, dir: 'left', sitter: true, bok: true, kid: true, look: (makeLook(LR), personalLook('kenzo')) },   // 👥 Kenzo
   { x: 150, y: WALL_Y + 14, dir: 'up', look: makeLook(LR) },
 ];
 const DEWEY = { id: 'bib-dewey', name: 'Dewey', species: 'katt', breed: 'rodkatt', sex: 'hane', stage: 'vuxen', seed: 'dewey' };
 
 // ================= scenen =================
 export function makeBibliotek(A) {
+  foljer('kenzo', 'bibliotek', () => ({ x: BARN.cx + 22, y: BARN.cy + 4 }));
   const g = A.game;
   const natt = () => { const h = g.min / 60; return h >= 20 || h < 6; };
   let VW = 384;

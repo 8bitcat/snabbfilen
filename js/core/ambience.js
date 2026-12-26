@@ -1647,9 +1647,10 @@ export function recipe(s) {
   switch (sc) {
     case 'room': case 'visit': {
       const home = s.home || 'rum';
-      const where = /lagenhet|villa/.test(home) ? 'centrum' : /radhus|takvaning/.test(home) ? 'soder' : 'fororten';
+      const where = /lagenhet|villa/.test(home) ? 'centrum' : /radhus|takvaning/.test(home) ? 'soder' : home === 'husbat' ? 'hamnen' : 'fororten';
       add('kyl', 0.55); add('klocka', 0.8);
-      add('trafik', (where === 'centrum' ? 0.25 : 0.18) * (1 - 0.5 * n) * (home === 'takvaning' ? 0.5 : 1));
+      add('trafik', (where === 'centrum' ? 0.25 : 0.18) * (1 - 0.5 * n) * (home === 'takvaning' ? 0.5 : where === 'hamnen' ? 0.3 : 1));
+      if (where === 'hamnen') { add('vatten', 0.5 + 0.3 * clamp01(wind)); P.vatten = { flow: 0 }; }   // 🛥️ husbåten: kluckandet mot skrovet
       P.trafik = { muffle: true };
       const thin = home === 'husvagn' ? 1.5 : 1;
       if (rain) { add('regn', rain * 0.75 * thin); P.regn = { muffle: true, heavy: k > 0.85 ? 1 : 0 }; }

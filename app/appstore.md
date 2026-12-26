@@ -236,6 +236,7 @@ nivåerna i `app/tools/asc-iap.mjs` (källan för priserna; spelet visar alltid 
 | Silverhjärta | `io.eightbitcat.pixelcity.onske.silver` | Consumable |
 | Guldhjärta | `io.eightbitcat.pixelcity.onske.guld` | Consumable |
 | Diamanthjärta | `io.eightbitcat.pixelcity.onske.diamant` | Consumable |
+| Kompisgodis, 10 bitar (0.204, 👥 Folk i stan) | `io.eightbitcat.pixelcity.folk.kompisgodis` | Consumable |
 
 Display name / description (en): «Silver Heart» – «Moves a wish up the queue, ahead of regular hearts.» ·
 «Gold Heart» – «Puts a wish first in the queue.» (stämmer inte sedan diamanten kom – byts till «Moves a wish ahead of silver hearts.») · «Diamond Heart» – «Puts a wish at the very top of the

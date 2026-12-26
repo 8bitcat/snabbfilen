@@ -45,6 +45,33 @@ export function inbyggdaUppfyllda() {
       ver: '0.197.0',
     },
     {
+      id: 'kyosa',
+      namn: 'Kyosa',   // namnet i önskemålet 24 dec (kön på servern, oid my1r6zumb5v4)
+      datum: '2026-12-26',
+      t: Date.UTC(2026, 11, 26, 1),
+      citat: 'Can we make a bf or gf in the game without ever inviting a player like just a character on the game that is offline, we cant date and have a family of our own',
+      onskan: [$t('Att kunna bli ihop med en figur i spelet'), $t('En egen familj utan att bjuda in en spelare')],
+      fick: [
+        { text: $t('När du är nära vän med en vuxen i stan kan ni bli kära. Sedan kan ni flytta ihop, gifta er och få barn. Alla kan bli ihop med alla.'), bild: 'assets/tidning/folk-brollop.jpg' },
+        { text: $t('Tryck på någon ute i stan och säg hej. Först pratar ni bara. När ni känner varandra bättre kan ni ta en fika, äta middag, gå på bio och dansa på Neonklubben.'), bild: 'assets/tidning/folk-middag.jpg' },
+      ],
+      ver: '0.204.0',
+    },
+    {
+      id: 'spanska',
+      namn: $t('En spelare som skrev på spanska'),   // (inget namn i önskemålet 25 dec, oid my3erwqd8ag7)
+      datum: '2026-12-26',
+      t: Date.UTC(2026, 11, 26),
+      citat: 'Quiero más mascotas, más cosas que hacer, más casas para vivir y cosas para decorar la casa, que los npc también formen parte del juego, se pueda hablar con ellos',
+      onskan: [$t('Fler husdjur, hem och saker att pynta med'), $t('Att folk i stan är med i spelet och går att prata med')],
+      fick: [
+        { text: $t('Sextio invånare med namn, yrken och egna minnen. Du lär känna dem ett steg i taget, från främling till bästa vän.'), bild: 'assets/tidning/folk-bank.jpg' },
+        { text: $t('Husbåten i Fiskehamnen, ett nytt hem att hyra på Bostadsbyrån.'), bild: 'assets/tidning/husbat.jpg' },
+        { text: $t('En sengångare och en axolotl väntar på ett hem. Och av din bästa vän får du en minnessak att ställa fram hemma.'), bild: 'assets/tidning/folk-djur.jpg' },
+      ],
+      ver: '0.204.0',
+    },
+    {
       id: 'miri',
       namn: 'Miri',   // namnet i önskemålet 25 dec (kön på servern, oid my34ldiqw6t7)
       datum: '2026-12-25',

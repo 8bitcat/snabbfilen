@@ -32,6 +32,7 @@
 // MOBILEN (fyll-läget beskär över- och nederkant, A.view.safe): kameran följer figuren i
 // höjdled, sitter man i salongen under filmen ligger hela duken i bild, och alla pratbubblor
 // hålls inom den synliga remsan.
+import { platsDrawables } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { Pix, SMALL, textW, ctxText, mix, hash, bayer } from '../core/floor-pix.js';
 import { $t } from '../core/i18n.js';
 import { drawPerson, makeLook } from '../core/people.js';
@@ -973,6 +974,7 @@ export function makeShopBio(A, opts = {}) {
     const fl = folksHere();
     markRemoteSeats(fl);
     for (const f of fl) add(f.y, (c) => drawFolk(c, f));
+    if (rum === 'foaje') for (const d of platsDrawables(A, t)) add(d.fy, (c) => d.draw(c));   // 📍 Juno och Edla
     if (me.state !== 'sit') {
       const carry = !!me.pop;
       const sd = selfDrawable(A, walker, t, { carry, folksHere: fl.length });

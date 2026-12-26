@@ -1,6 +1,6 @@
 // 🐾 SMÅDJUREN (pet mode, Carl 2026-12-02: "lägga till flera sorters husdjur"): hamster, marsvin, undulat,
 // papegoja, fisk, sköldpadda, capybara, utter, bäver, igelkott, minipanda, minigris, salamander, orm,
-// mini-ren, ekorre, tvättbjörn, koala, pingvin, alpacka, anka, groda, kameleont, surikat och iller. (Räv och varg är också nya men går på hundens rigg – sprite-data.js, rigg: 'hund'.)
+// mini-ren, ekorre, tvättbjörn, koala, sengångare, axolotl, pingvin, alpacka, anka, groda, kameleont, surikat och iller. (Räv och varg är också nya men går på hundens rigg – sprite-data.js, rigg: 'hund'.)
 // De har inget 3D-skelett som hund/katt/kanin (pet-art.js) utan målas direkt i pixelduken, en målare per art:
 //   sida(k, P, C)  – djuret från sidan, vänt åt höger ('left' speglas av toCanvas)
 //   fram(k, P, C, bak) – framifrån ('down') och bakifrån ('up', bak = true: inget ansikte)
@@ -425,6 +425,24 @@ const ARTER = {
     fram: (k, P, C, bak) => framBlob(k, P, C, bak, { bw: 4.6, bh: 4.2, hr: 3.5, hy: 7.8, oron: 'runda', or: 1.1, ben: 2, tass: C.c3 ?? 0x2e2a30, nos: INK, kropp: () => C.c, huvud: (lu, lv, bk) => (bk ? C.c : Math.abs(lv + 0.05) < 0.3 && Math.abs(lu) > 0.15 ? (C.c3 ?? 0x2e2a30) : lv > 0.1 ? (C.c2 ?? 0xe8e4dc) : C.c), svans: (kk, PP, CC) => kk.T([[0, 4], [5, 2 + (PP.wag % 2)]], 1.8, (i, j, t) => (Math.floor(t * 5) % 2 ? (CC.c3 ?? 0x2e2a30) : CC.c), G.tail) }),
     skugga: [6, 2], hals: [5, 7],
   },
+  sengangare: { sida(k, P, C) { const c = C.c, b = P.by, hx = P.hx, hy = P.hy + b;
+      k.T([[-3, 3 + b], [-4.6 + steg(P, true), 0.4]], 1.4, mul(c, 0.78), G.leg); k.T([[2.4, 4 + b], [5.4 + steg(P, true), 0.4]], 1.3, mul(c, 0.78), G.leg);
+      k.E(-0.6, 5 + b, 5.6, 4.6, (i, j, lu, lv) => (((i * 3 + j * 5) % 11) < 2 ? mul(c, 0.86) : c));
+      k.T([[-2, 3.4 + b], [-2.4 + steg(P), 0.4]], 1.5, c, G.leg, { ink: true }); k.T([[2.6, 5 + b], [4 + steg(P), 2.4], [7 + steg(P), 0.6]], 1.4, c, G.leg, { ink: true });
+      k.P(8.4 + steg(P), 0, 0xf8ecd0, G.paw); k.P(8.4 + steg(P), 1, 0xf8ecd0, G.paw);
+      k.E(5 + hx, 9.6 + hy, 3.8, 3.5, (i, j, lu, lv) => (lu > -0.15 && lv > -0.45 ? C.c2 : c), G.head, { ink: 'down' });
+      k.T([[4.6 + hx, 9.6 + hy], [6.4 + hx, 10.2 + hy]], 0.8, C.c3, G.face); oga(k, P, 6.4 + hx, 10.2 + hy, c, true); k.E(8.4 + hx, 9 + hy, 0.9, 0.9, C.c3, G.snout); k.P(7 + hx, 7.6 + hy, C.c3); k.P(6 + hx, 8 + hy, C.c3); },
+    fram: (k, P, C, bak) => framBlob(k, P, C, bak, { bw: 4.8, bh: 4.4, hr: 4, hy: 9, ben: 2, tass: 0xf8ecd0, nos: C.c3, huvud: (lu, lv, bk) => (bk ? C.c : Math.abs(lu) > 0.28 && Math.abs(lu) < 0.8 && Math.abs(lv + 0.1) < 0.26 ? C.c3 : lu * lu + lv * lv < 0.72 ? C.c2 : C.c) }), skugga: [6, 2], hals: [5, 7] },
+  axolotl: { sida(k, P, C) { const c = C.c, b = P.by, hx = P.hx, hy = P.hy + b;
+      k.Pg([[-4, 5 + b], [-12, 7 + b], [-13, 3.6 + b], [-4, 2 + b]], C.c2, G.tail); k.T([[-3, 3.2 + b], [-12, 4.6 + b]], (t) => 1.9 - 1.2 * t, c, G.tail);
+      k.T([[-3, 2 + b], [-4 + steg(P, true), 0.2]], 0.9, mul(c, 0.85), G.leg);
+      k.E(-0.6, 3.6 + b, 5.4, 2.8, (i, j, lu, lv) => (lv > 0.35 ? C.belly : c));
+      k.T([[-2, 2 + b], [-2.6 + steg(P), 0.2]], 0.9, c, G.leg, { ink: true }); k.T([[2.6, 2 + b], [3.6 + steg(P), 0.2]], 0.9, c, G.leg, { ink: true });
+      for (const [a, d] of [[-2.8, 4.6], [-4.2, 2.6], [-4.4, 0.4]]) { k.T([[4 + hx, 5 + hy], [5 + a + hx, 5.4 + d + hy]], 0.8, C.c2, G.earFar); k.P(4.4 + a + hx, 6 + d + hy, 0xff8aa8, G.earFar); }
+      k.E(6 + hx, 5 + hy, 4, 3.3, (i, j, lu, lv) => (lv > 0.5 ? C.belly : c), G.head, { ink: 'down' });
+      oga(k, P, 7.6 + hx, 6 + hy, c, true); k.P(9 + hx, 4 + hy, C.c2); k.P(8 + hx, 3.6 + hy, C.c2); k.P(6 + hx, 4.2 + hy, 0xff94ac); },
+    fram: (k, P, C, bak) => { const hy = 5.4 + P.hy + P.by; for (const s of [-1, 1]) for (const [a, d] of [[5.6, 3.6], [6.6, 0.8], [5.8, -1.8]]) { k.T([[s * 3, hy], [s * a, hy + d]], 0.8, C.c2, G.earFar); k.P(s * a, hy + d + 0.6, 0xff8aa8, G.earFar); }
+      framBlob(k, P, C, bak, { bw: 3.6, bh: 2.8, hr: 4.2, hk: 0.78, hy: 5.4, ben: 2, nos: false, ansikte: (kk, PP, CC, h) => { for (const x of [-1, 0, 1]) kk.P(x, h - 1.4 - (x ? 0 : 0.4), CC.c2); kk.P(-3, h - 0.8, 0xff94ac); kk.P(3, h - 0.8, 0xff94ac); } }); }, skugga: [8, 2], hals: [6, 5] },
   koala: {
     sida(k, P, C) {
       const c = C.c, ljus = C.c2 ?? 0xf2f0ec, b = P.by, hx = P.hx, hy = P.hy + b;

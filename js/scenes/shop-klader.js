@@ -25,6 +25,7 @@
 //
 // MOBILEN (NÄRA-läget beskär upptill och nertill, main.js v.safe): en lodrät kamera följer
 // figuren inom det synliga radbandet, och skyltarna läggs alltid innanför det.
+import { personalLook, platsDrawables } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { foto } from '../core/fotolage.js';   // 📸 fotoläget (js/core/foto.js)
 import { drawPerson } from '../core/people.js';
 import { SMALL, BIG, ctxText, textW, mix, mul, hex, css } from '../core/floor-pix.js';
@@ -75,7 +76,7 @@ function dollColors(it, look) {
   }
 }
 
-const CLERK = { skin: '#c68a5c', hair: '#1d1714', style: 'bun', top: 'shirt', shirt: '#f4f1ea', accent: '#b83d7a', bottom: 'pants', pants: '#2d3a5c', shoes: '#1c1c1c', glasses: 'round', beard: false, phones: false, bag: null, hat: null, blush: true, build: 5 };
+const CLERK = personalLook('omid');   // 👥 skräddaren Omid (js/data/invanare.js)
 const TOMTE_LOOK = { skin: '#eec3a0', hair: '#f4f1ea', style: 'short', top: 'santa', shirt: '#c9323a', bottom: 'pants', pants: '#c9323a', shoes: '#1c1c1c', glasses: 'round', beard: 'santa', phones: false, bag: null, hat: 'santa', cap: '#c9323a', blush: true, build: 6 };
 const COACH_LOOK = { skin: '#a06a43', hair: '#1d1714', style: 'buzz', top: 'track', shirt: '#7a1f2e', accent: '#f4f1ea', bottom: 'trackPants', pants: '#1d1d22', pants2: '#f4f1ea', shoeType: 'sneakers', shoes: '#f4f1ea', shoes2: '#d9434b', beard: 'short', glasses: false, phones: false, bag: null, hat: null, build: 6 };
 const POSTER = [
@@ -538,7 +539,7 @@ export function makeShopKlader(A, opts = {}) {
     drawPoster(ctx);
     if (g.eventIs('rea')) drawRea(ctx, t);
     for (const p of PLACES1) if (p.kind === 'wall') drawGarments(ctx, p, focus);
-    const list = [...folkDrawables()];
+    const list = [...folkDrawables(), ...platsDrawables(A, t)];
     if (!climb) list.push(selfDrawable(A, W(), t, { folksHere: folksHere().length }));
     for (const d of DUMMIES) list.push({
       fy: d.y,

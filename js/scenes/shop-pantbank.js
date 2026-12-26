@@ -27,6 +27,7 @@
 // husid 'pantbank'); efter stängning är rullgallret nere över luckan.
 // Allt målas en gång med Pix-pennan (ett pixelkorn, ramper med 3–5 toner, mörk kontur) och
 // cachas; varje bildruta ritar bara färdiga bilder plus det som lever.
+import { minneBild } from '../core/minnessaker.js';
 import { Pix, SMALL, BIG, ctxText, textW, text, eachTextPixel, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { drawPerson, makeLook, portrait } from '../core/people.js';
 import { openModal, closeModal, toast, esc, modalOpen } from '../core/ui.js';
@@ -48,6 +49,7 @@ const MAXS = () => (typeof GM.MAX_STORAGE === 'number' ? GM.MAX_STORAGE : 80);
 const INTEREST = () => (typeof GM.PANT_INTEREST === 'number' ? GM.PANT_INTEREST : 0.2);
 export const loanOf = (k) => (typeof GM.pantLoanOf === 'function' ? GM.pantLoanOf(k) : Math.max(1, Math.round((katalogOf(k)?.price || 0) * RATE())));
 export const debtOf = (lan) => (typeof GM.pantDebtOf === 'function' ? GM.pantDebtOf(lan) : Math.ceil((Math.round(lan) * (100 + INTEREST() * 100)) / 100 - 1e-9));
+const ejPant = (it) => (GM.arMinne?.(it.k) ? $t('Ett minne från en vän – det behåller du') : $t('Startmöbel – den tar pantlånaren inte emot'));
 export const saleOf = (k) => Math.round((katalogOf(k)?.price || 0) / 2); // samma som g.sellStorage
 const pantList = (g) => (Array.isArray(g.pant) ? g.pant : []);
 const canPawn = (g) => typeof g.pawnStorage === 'function';
@@ -1146,6 +1148,10 @@ if (ATLAS) ATLAS.src = 'assets/interior.png';
 const FURN = new Map();
 // möbelns bild (k, v, c, r) → { img, sx, sy, w, h, flip } eller null om atlasen inte har laddats
 function furnImg(k, v = 0, c = null, r = 0) {
+  if (GM.arMinne?.(k)) {   // 🎁 minnessakerna ritas i kod (js/core/minnessaker.js)
+    const id = `${k}:${v}`; if (!FURN.has(id)) { const b = minneBild(k, v, globalThis.SF?.avatar?.look); FURN.set(id, b && { img: b, sx: 0, sy: 0, w: b.width, h: b.height, flip: false }); }
+    return FURN.get(id);
+  }
   if (!ATLAS?.complete || !ATLAS.naturalWidth) return null;
   const key = `${k}:${v}:${c || ''}:${r | 0}`;
   if (FURN.has(key)) return FURN.get(key);
@@ -1660,13 +1666,13 @@ export function makePantbank(A) {
       intro = $t`Pantlånaren köper möbler ur ditt förråd för <b>halva katalogpriset</b>. Såld är såld – <b>inga returer</b>.`;
       rows = st.map((it, i) => (g.sellable(it)
         ? row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), $t`Katalogpris ${fmt(katalogOf(it.k).price)} · du får hälften`, fmt(saleOf(it.k)), `<button class="btn btn-small btn-go" data-salj="${i}">${$t('💰 Sälj')}</button>`)
-        : row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), $t('Startmöbel – den tar pantlånaren inte emot'), '–', `<button class="btn btn-small" disabled>${$t('Behåll')}</button>`))).join('');
+        : row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), ejPant(it), '–', `<button class="btn btn-small" disabled>${$t('Behåll')}</button>`))).join('');
     } else if (tab === 'pant') {
       intro = canPawn(g)
         ? `${$t`Lämna en möbel som pant och få <b>${Math.round(RATE() * 100)} % av katalogpriset</b> direkt. Betala tillbaka lånet + <b>${Math.round(INTEREST() * 100)} % ränta</b> inom <b>${DAYS()} dagar</b> så får du tillbaka möbeln – annars behåller pantbanken den.`}${full ? ` <b class="bad">${$t`Du har redan ${MAXP()} panter – lös ut något först.`}</b>` : ''}`
         : $t('Pantlånet har inte öppnat än – men du kan sälja.');
       rows = st.map((it, i) => {
-        if (!g.sellable(it)) return row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), $t('Startmöbel – den tar pantlånaren inte emot'), '–', `<button class="btn btn-small" disabled>${$t('Behåll')}</button>`);
+        if (!g.sellable(it)) return row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), ejPant(it), '–', `<button class="btn btn-small" disabled>${$t('Behåll')}</button>`);
         const lan = loanOf(it.k);
         return row(`<span data-furn="${i}"></span>`, esc(nameOf(it.k)), $t`Lån ${fmt(lan)} nu · betala ${fmt(debtOf(lan))} senast ${dayLabel(g.day + DAYS())}`, fmt(lan),
           `<button class="btn btn-small btn-go" data-pant="${i}" ${full || !canPawn(g) ? 'disabled' : ''}>${$t('🤝 Pantsätt')}</button>`);

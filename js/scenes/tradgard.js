@@ -5,6 +5,7 @@
 //   (ritat i Landets stil sedan 2026-12-21: Landets mark-, deko- och huspennor och stadens träd)
 //   husvagn   husvagnens sida och grustomten med tre pallkragar
 //   takvaning terrassen: trädäck, glasräcke, stadens tak bakom – fyra stora krukor
+//   husbat    takdäcket (js/scenes/tradgard-bat.js): teak, vitt räcke, hamnbassängen bakom – fyra stora krukor
 // Klick på en bädd → figuren går dit: tom = så (välj fröpåse), torr = vattna, växer = hur långt,
 // mogen = skörda (till skafferiet), vissen = rensa. Redskapsbänken: vattna alla. Dörren: in igen.
 // Odlingen räknas i game.js (GRODOR, TRADGARD, plant/waterGarden/harvest/growGarden).
@@ -21,6 +22,7 @@ import { DEKOPENNOR } from '../landet/deko.js';
 import { HUSPENNOR } from '../landet/hus.js';
 import { PENNOR, FARGER } from '../tassbacken/hus.js';
 import { propKit } from '../city/props.js';
+import { paintBatdack, batdackFram, batdackLiv, batdackFore, batdackSken, BATDACK_HINDER } from './tradgard-bat.js';   // 🛥️ husbåtens takterrass
 
 const FW = 384, FH = 216, GROUND = 82;
 // bäddarna per bostad: [x, y] = bäddens nedre vänstra hörn (fotlinjen), w × h
@@ -29,6 +31,7 @@ const BEDS = {
   villa: [[100, 124], [150, 124], [200, 124], [250, 124], [100, 172], [150, 172], [200, 172], [250, 172]],
   husvagn: [[150, 140], [204, 140], [258, 140]],
   takvaning: [[140, 150], [196, 150], [252, 150], [308, 150]],
+  husbat: [[140, 150], [196, 150], [252, 150], [308, 150]],
 };
 const BW = 44, BH = 22;
 const DOOR = { x0: 36, x1: 64 };
@@ -74,6 +77,7 @@ function paintBg(kind) {
   const efter = [];   // bilder som läggs på bakgrunden när pixlarna är klara: (ctx) => …
   if (kind === 'radhus' || kind === 'villa') paintGard(P, K, kind, efter);
   else if (kind === 'husvagn') paintTomt(P, K, efter);
+  else if (kind === 'husbat') paintBatdack(P);
   else { const Q = new Pix(FW, FH); paintTerrass(P, K, Q); TERRASS_FRAM = Q.flush(); }
   const cv = P.flush(), ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
@@ -792,7 +796,7 @@ const PALLK = [0x4a3a2a, 0x6e5a42, 0x947c5c, 0xb69c76, 0xd2bc94];   // pallkrage
 // Lådan ses snett uppifrån: bakre kanten, jorden, den ljusa framkanten och framsidan i plankor.
 // wet: jorden är mörk när den är vattnad i dag, ljus och sprucken när den är torr
 function baddBild(kind, wet) {
-  const pot = kind === 'takvaning', pall = kind === 'husvagn';
+  const pot = kind === 'takvaning' || kind === 'husbat', pall = kind === 'husvagn';
   return DK.bild(`tg-badd|${kind}|${wet ? 1 : 0}`, BW + 14, BH + 18, 4, BH + 10, (P) => {
     const J = wet ? JORDV : JORDT;
     const jord = (x, y) => { let v = 0.5 + (hash(x >> 1, y, 760) - 0.5) * 0.5 + (hash(x, y, 761) > 0.9 ? 0.3 : 0) - (y === -BH - 4 ? 0.3 : 0); if (!wet && hash(x, y >> 1, 762) > 0.92) v = 0; P.px(x, y, tone(J, v, x, y)); };
@@ -877,6 +881,7 @@ export function makeTradgard(A) {
   obst.push([BENCH.x0, BENCH.y - 10, BENCH.x1, BENCH.y]);
   if (T.trad) obst.push([TREE.x - 5, TREE.y - 6, TREE.x + 6, TREE.y + 1]);
   if (kind === 'takvaning') obst.push(...TERRASS_HINDER);
+  if (kind === 'husbat') obst.push(...BATDACK_HINDER);
   walker.setObstacles(obst); walker.snapFree();
   walker.speed = 70;
   let t = 0, hover = null, watering = 0;
@@ -927,6 +932,7 @@ export function makeTradgard(A) {
       // kvällsljus (gult → blått) efter klockan
       const h = (g.min / 60) % 24, dusk = h >= 19 ? Math.min(1, (h - 19) / 3) : h < 6 ? 1 : 0;
       if (kind === 'takvaning') { terrassLiv(ctx, t); ctx.drawImage(TERRASS_FRAM, 0, 0); terrassGlod(ctx, dusk); }
+      if (kind === 'husbat') { batdackLiv(ctx, t); ctx.drawImage(batdackFram(), 0, 0); batdackFore(ctx, t); }
       const items = [];
       beds.forEach(([x, y], i) => items.push({ fy: y, draw: () => drawBed(ctx, kind, x, y, gd().beds[i], stateOf(i), t) }));
       if (T.trad) items.push({ fy: TREE.y, draw: () => drawTree(ctx, g.treeReady()) });
@@ -939,6 +945,7 @@ export function makeTradgard(A) {
       for (const d of drops) r1(ctx, d.x, d.y, 1, 2, 0x8ac8ff);
       if (dusk > 0) { ctx.fillStyle = `rgba(20,24,60,${(0.45 * dusk).toFixed(2)})`; ctx.fillRect(0, 0, FW, FH); }
       if (kind === 'takvaning') terrassSken(ctx, t, dusk);
+      if (kind === 'husbat') batdackSken(ctx, t, dusk);
       // namnet på platsen
       const name = $t(T.namn).toUpperCase(); r1(ctx, 4, 4, textW(SMALL, name) + 10, 11, 'rgba(20,18,26,.85)'); ctxText(ctx, SMALL, name, 9, 7, '#8edc4c');
       label(ctx);

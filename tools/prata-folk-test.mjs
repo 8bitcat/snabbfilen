@@ -38,14 +38,17 @@ ok(api, 'stadslivet har personAt, talkTo och talks');
 
 // en vanlig fotgängare som går på trottoaren (inte i en dörr, inte joggare, inte på övergångsstället)
 const pickPed = (maxD) => page.evaluate((maxD) => {
-  const D = window.SF.scene._debug, L = D.sim().life, me = D.pos(), cam = D.cam();
-  const list = L._debug.peds().filter((p) => !p.hidden && !p.gone && !p.door && !p.jogger && !p.leader && !p.sit && p.onCross < 0 && p.kind === 'folk'
+  const D = window.SF.scene._debug, L = D.sim().life, me = D.pos(), cam = D.cam(), H = window.__hus || [];
+  const list = L._debug.peds().filter((p) => !H.some((b) => p.x >= b[0] - 40 && p.x < b[1] + 40) && !p.hidden && !p.gone && !p.door && !p.jogger && !p.leader && !p.sit && p.onCross < 0 && p.kind === 'folk'
     && p.x - cam.x > 40 && p.x - cam.x < 440 && p.y - cam.y > 60 && p.y - cam.y < 300);
   const withD = list.map((p) => ({ p, d: Math.hypot(p.x - me.x, p.y - me.y) })).filter((o) => o.d <= maxD).sort((a, b) => a.d - b.d);
   const o = withD[0];
   return o ? { id: o.p.id, x: o.p.x, y: o.p.y, d: o.d } : null;
 }, maxD);
 
+const hejda = () => page.evaluate(() => { const m = document.querySelector('#modal:not(.hidden) .dlg-folk'); if (!m) return false; [...m.querySelectorAll('.dlg-foot .btn')].pop().click(); return true; });
+
+await page.evaluate(async () => { const { ALL_BUILDINGS } = await import('./js/city/map.js'); window.__hus = ALL_BUILDINGS.map((b) => [b.door.x0, b.door.x1]); });   // (inte framför en dörr: då går man in)
 // 1) nära: flytta figuren bredvid en fotgängare och klicka på hen
 let ped = null;
 for (let i = 0; i < 40 && !ped; i++) { ped = await pickPed(2000); if (!ped) await sleep(250); }
@@ -71,6 +74,9 @@ if (ped) {
   const voice = await page.evaluate(async () => { const V = await import('./js/core/voices.js'); const s = V.voicesStats(); return { babbel: s.byTag.babbel || 0, unlocked: s.unlocked }; });
   ok(!voice.unlocked || voice.babbel > 0, `repliken hörs med personens röst (babbel ${voice.babbel}, ljud ${voice.unlocked ? 'på' : 'låst'})`);
   await page.locator('#scene').screenshot({ path: 'tools/out/prata-folk.png' }).catch(() => {});
+  // (0.204) en invånare öppnar sitt personkort: stäng det med «Hej då», så går hen vidare
+  const inv = await page.evaluate((id) => !!window.SF.scene._debug.sim().life._debug.peds().find((q) => q.id === id)?.inv, ped.id);
+  ok((await hejda()) === inv, inv ? 'personkortet öppnades, och «Hej då» stänger det' : 'en besökare har inget personkort');
   ok(await until(() => page.evaluate((id) => !window.SF.scene._debug.sim().life._debug.peds().find((q) => q.id === id)?.talk, ped.id), 9000), 'bubblan försvinner efter en stund');
 }
 
@@ -92,6 +98,7 @@ ok(!!far, `en fotgängare en bit bort (${far ? Math.round(far.d) + ' px' : 'inge
 if (far) {
   ok(far.hold > 1 && !far.talk, `hen väntar på mig (${far.hold.toFixed(1)} s) och pratar inte förrän jag är framme`);
   ok(await until(() => page.evaluate((id) => !!window.SF.scene._debug.sim().life._debug.peds().find((q) => q.id === id)?.talk, far.id), 9000), 'framme → hen säger något');
+  await hejda();
 }
 
 // 3) klick bredvid folk: vanlig gång, ingen replik

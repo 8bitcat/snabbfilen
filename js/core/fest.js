@@ -23,7 +23,7 @@ import { $t } from './i18n.js';
 
 export const FEST_LANGD = 180;      // minuter spelklocka
 export const FEST_SENAST = 20 * 60;  // sista starttid (slut 23:00)
-export const FEST_MAX = { husvagn: 3, rum: 3, hoghus: 4, lagenhet: 6, radhus: 8, villa: 10, takvaning: 12 };
+export const FEST_MAX = { husvagn: 3, rum: 3, hoghus: 4, lagenhet: 6, radhus: 8, husbat: 9, villa: 10, takvaning: 12 };
 export const FEST_MAT = [
   { id: 'chips', icon: '🥤', namn: $t('Chips och dricka'), per: 20, mat: 10 },
   { id: 'pizza', icon: '🍕', namn: $t('Pizza och dricka'), per: 45, mat: 25 },

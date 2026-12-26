@@ -16,6 +16,7 @@ import { vanEgen, vanLista, VID_RE } from './vanner.js';
 import { pushPost, pushPlugin } from './kbkpush.js';
 import { vanPushSynka, vanOnHamta } from './vanpush.js';
 import { dejtById, laggTillDejt, platsAv, blivIhop, slutaIhop, ihopMed, dejtId } from '../core/relation.js';
+import { folkIhop, slutaTraffas } from '../core/folk.js';   // 👥 ihop med en invånare i staden
 
 let A = null;
 export const relInit = (A0) => { A = A0; };
@@ -105,7 +106,9 @@ export function relTaEmot(fv, namn0, m) {
     case 'ihopsvar':
       if (!harFragatIhop(fv)) return false;
       satFragat(fv, false);
+      if (m.svar === 'ja' && !g.relation && folkIhop(g)) { relSkicka(fv, { t: 'slut' }); krok('ihopForSent', { ...v, namn }); return true; }   // (jag hann bli ihop med en invånare)
       if (m.svar === 'ja' && !g.relation) {
+        if (g.folk?.karlek) slutaTraffas(g);
         const sedan = +m.sedan > nu - 30 * 864e5 && +m.sedan <= nu + 60e3 ? +m.sedan : nu;
         blivIhop(g, { vid: fv, namn, look: v.look }, sedan);
         andrat(); krok('ihopJa', { ...v, namn }); return true;

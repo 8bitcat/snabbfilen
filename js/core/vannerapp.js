@@ -15,7 +15,7 @@ import { avatarPortrait } from './avatar.js';
 import { sendJob, onJob, worldMyId, worldMyKey, playersList } from '../net/world.js';
 import { vanEgen, vanLista, arVan, vanLaggTill, vanTaBortLokalt, vanInne, vanBorttagen, vanGlomBorttagen, vanKrokar, VID_RE, MAX_VANNER } from '../net/vanner.js';
 import { vanPushRegistrera, vanPushLage, vanPresentSkicka } from '../net/vanpush.js';
-import { FOOD, foodOf, katalogOf, fmt } from '../game.js';
+import { FOOD, foodOf, katalogOf, arMinne, fmt } from '../game.js';
 import { samboFragaVan } from '../net/sambo.js';   // 🏠 flytta ihop med en vän (också en som inte är inne)
 import { openSamtal } from './smsapp.js';   // 💬 SMS till vännen (Carl 2026-10-13)
 import { dubbletter } from './pixelkort.js';   // 🃏 dubbletterna kan bli vänskapspresenter
@@ -176,7 +176,7 @@ function openSkickaPresent(A0, v, val = { fri: skickatGet()[v.vid] !== idagStr()
   A = A0;
   const G = A.game, friOk = skickatGet()[v.vid] !== idagStr();
   if (!friOk) val.fri = false;
-  const mobler = G.storage.map((it, i) => ({ i, it, kat: katalogOf(it.k) })).filter((x) => x.kat).slice(0, 12);
+  const mobler = G.storage.map((it, i) => ({ i, it, kat: katalogOf(it.k) })).filter((x) => x.kat && !arMinne(x.it.k)).slice(0, 12);
   const mat = Object.entries(G.fridge || {}).filter(([id, n]) => n > 0 && foodOf(id));
   const lador = ladorAttBjuda(G);   // 🍱 matlådorna (lagad mat) – hamnar i vännens kylskåp
   const kort = dubbletter(G).slice(0, 16);   // 🃏 byteshandel: dubbletterna i albumet

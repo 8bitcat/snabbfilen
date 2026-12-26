@@ -11,6 +11,7 @@ import { SMALL, ctxText, textW } from '../core/floor-pix.js';
 import { worldFolksHere, worldMyEmote, worldMySay } from '../net/world.js';
 import { myAction, folkAction, drawActing, actionByEmote } from '../core/drakt.js';   // 🎭 dräkternas rörelser
 import { speak, heardBubble, guessAnimal, selfTalkMode } from '../core/voices.js';
+import { platsDrawables, noteraJag } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { holdToasts } from '../core/ui.js';   // lappkön: lapparna väntar medan någon pratar
 
 // Ljud när en pratbubbla dyker upp: heardBubble(text, x, y, voice, { pan, gain }) anropas
@@ -138,6 +139,7 @@ export function createWalker({ W: WW = FW, H: WH = FH, left = 8, right = WW - 8,
 // åkte när man stannar (gående vänder sig mot kameran).
 let rideDir = 'right';
 export function selfDrawable(A, walker, t, { carry = false, folksHere = 0, ride = null } = {}) {
+  noteraJag(A, walker);
   if (ride) {
     selfAt = { x: walker.px, y: walker.py, scene: A?.sceneName ?? null };
     const moving = walker.path.length > 0;
@@ -209,7 +211,7 @@ export function folkDrawables(A, t) {
       if (f.emote && !act) emoteBubble(ctx, f.x, f.y - 58, f.emote);
       if (f.say) sayBubble(ctx, f.x, f.y - (f.emote ? 76 : 60), f.say, { voice: f.av || f.id });
     },
-  }));
+  })).concat(platsDrawables(A, t));   // 📍 invånarna på sina ställen, sist i listan (js/core/folkplats.js)
 }
 
 // Pratbubbla med text (chatten och NPC-repliker): radbruten pixeltext, högst fyra rader,
@@ -333,7 +335,7 @@ const REL_PIX = {
 const REL_FARG = { k: '#17151a', r: '#e0405a', R: '#a02040', w: '#ffd0da', c: '#a8e4ff', y: '#ffd23f', Y: '#c89018' };
 export function relMark(ctx, x, y, av) {
   const SF = typeof window !== 'undefined' ? window.SF : null;
-  const rl = av?.rl || (SF && av === SF.avatar && SF.game?.relation ? { s: SF.game.relation.status } : null);
+  const rl = av?.rl || (SF && av === SF.avatar && SF.game?.relation ? { s: SF.game.relation.status } : SF && av === SF.avatar && !SF.brollop && ['par', 'gift'].includes(SF.game?.folk?.karlek?.status) ? { s: SF.game.folk.karlek.status } : null);   // (ihop med en invånare: bara på den egna skärmen)
   const karta = rl ? REL_PIX[rl.s === 'gift' ? 'gift' : 'par'] : null;
   if (!karta) return;
   x = Math.round(x); y = Math.round(y);   // hela punkter, annars blir hjärtat suddigt när kameran står mellan två

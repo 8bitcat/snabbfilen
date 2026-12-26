@@ -18,6 +18,9 @@ import { play } from '../core/sound.js';
 import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { worldFolksHere } from '../net/world.js';
 import { clock, JOBS, HOMES } from '../game.js';
+import { vantarIStan } from '../core/folkplats.js';   // 📍 den som väntar vid sitt hus (dagens tips)
+import { openPerson } from '../core/folkapp.js';   // 👥 personkortet: lär känna invånarna
+import { steg as folkSteg, antalMotta, dagensNya, partnerLage, karleken } from '../core/folk.js';
 import * as GAME from '../game.js'; // (namnrymd: COURSES finns bara när Pixelhögskolan är inkopplad i game.js)
 import { WORKPLACES, NEW_HOMES } from '../city/places.js';
 import { createPetWalk } from '../pets/outdoors.js'; // husdjuren på promenad (hunden i koppel)
@@ -280,11 +283,12 @@ function skyltINatten(ctx, rita, x, y, w, h, dark) {
 
 export function makeCity(A) {
   const g = A.game;
+  env.folk = () => (g ? { nytt: dagensNya(g)?.id, hemma: ['hemma', 'sover'].includes(partnerLage(g)) ? karleken(g).id : null, vantar: vantarIStan(A), steg: (id) => folkSteg(g, id) } : null);   // 👥 vilka invånare som går runt (js/city/life.js)
   const S = sim();
   // Ut genom den egna ytterdörren: man kliver alltid ut ur sitt eget hus (husvagnen,
   // höghuset …) – även första gången och efter en omladdning, då ingen stadsposition finns
   // sparad (förr hamnade man då vid första huset i centrum). Menyns bakgrundsstad rörs inte.
-  const homeB = !A.attract && ALL_BUILDINGS.find((b) => (b.homes || []).includes(g.home));
+  const homeB = !A.attract && (ALL_BUILDINGS.find((b) => (b.homes || []).includes(g.home)) || (g.home === 'husbat' ? buildingById('hamnen') : null));   // 🛥️ husbåten: hållplatsen där hamnbussen går
   if (homeB && (A.leftHome || !A.cityPos)) { const dc = doorCenter(homeB); A.cityPos = [dc.x, dc.y + 4]; }
   A.leftHome = false;
   const start = A.cityPos || [doorCenter(BUILDINGS[0]).x, doorCenter(BUILDINGS[0]).y];
@@ -319,6 +323,11 @@ export function makeCity(A) {
     let seen = false;
     try { seen = localStorage.getItem('snabbfilen_tips_hus') === '1'; localStorage.setItem('snabbfilen_tips_hus', '1'); } catch { /* ok */ }
     if (!seen) setTimeout(() => toast($t('👆 Tryck på ett hus – eller på husnamnet överst – så går du dit och in.'), 'good'), 1200);
+    // 👥 … och att man kan lära känna folk (tills man har pratat med någon, högst tre gånger)
+    if (g && !antalMotta(g)) {
+      let n = 9; try { n = +localStorage.getItem('snabbfilen_tips_folk') || 0; localStorage.setItem('snabbfilen_tips_folk', String(n + 1)); } catch { /* ok */ }
+      if (n < 3) setTimeout(() => { if (A.sceneName === 'city' && !antalMotta(g)) toast($t('👋 Nu kan du lära känna alla i stan. Tryck på personen med pilen och säg hej!'), 'good'); }, seen ? 2000 : 9000);
+    }
   }
   // husdjuren som är ute (js/pets/outdoors.js): följer figuren, promenaden räknas med spelklockan
   let pets = null;
@@ -417,6 +426,11 @@ export function makeCity(A) {
   function pratat(who) {
     senastPratat = { p: who, t: performance.now() };
     if (tipsNu(g)) setTimeout(() => toast($t('🍱 Tryck på personen igen för att bjuda på en matlåda.')), 1400);
+  }
+  // 👥 en invånare: hen säger hej i bubblan och personkortet öppnas (js/core/folkapp.js). Besökare utan namn småpratar som förut.
+  function motInvanare(who) {
+    openPerson(A, who.inv, { nara: true, sag: (text) => S.life.sager?.(who, text, walker.px, walker.py), vanta: () => S.life.holdFor?.(who, 30, walker.px, walker.py), slapp: () => S.life.slapp?.(who),
+      bjud: ladorAttBjuda(g).length ? () => openBjud(who) : null });
   }
   const kanBjuda = (who) => !!(senastPratat && senastPratat.p === who && performance.now() - senastPratat.t < 9000 && !who.gone && !who.hidden && ladorAttBjuda(g).length);
   function openBjud(who) {
@@ -880,6 +894,18 @@ export function makeCity(A) {
   function drawPin(ctx, x, y) {
     PIN.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = PIN_C[row[i]]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 4 + i, y + j, 1, 1); } } });
   }
+  // 👋 första gången: en pil över närmaste invånare tills man har pratat med någon (guiden: spelaren gör det själv).
+  // Den räknas om två gånger i sekunden och ligger kvar på samma person så länge hen syns.
+  let nyPil = null, nyPilT = 0;
+  function drawForstaMotet(ctx, cx, cy) {
+    if (!g || A.attract || A.guide || riding || taxi || fade.phase || foto.pa || antalMotta(g)) { nyPil = null; return; }
+    const syns = (q) => q && q.inv && !q.gone && !q.hidden && !q.door && q.x > cx + 24 && q.x < cx + VW - 24 && q.y > cy + 50 && q.y < cy + VH - 12;
+    if (!syns(nyPil) || t - nyPilT > 6) {
+      nyPilT = t; const L = (S.life._debug?.peds?.() || []).filter(syns);
+      nyPil = L.sort((a, b) => Math.hypot(a.x - walker.px, a.y - walker.py) - Math.hypot(b.x - walker.px, b.y - walker.py))[0] || null;
+    }
+    if (nyPil) ctx.drawImage(arrowImg(Math.PI / 2), Math.round(nyPil.x + (nyPil.ox || 0)) - 10, Math.round(nyPil.y + (nyPil.oy || 0)) - 52 + Math.round(Math.sin(t * 5) * 2));
+  }
   // i världen: nålen och pilen (efter drawWorld – vägvisningen ligger ovanpå allt)
   function drawGuide(ctx) {
     const b = guideB();
@@ -975,6 +1001,14 @@ export function makeCity(A) {
     fade.phase = 1; fade.cb = () => {
       const T0 = taxi; taxi = null;
       S.traffic.taxiBoard?.();
+      if (T0.dest.id === 'hamnen') {   // 🛥️ ut ur stan: taxin kör hela vägen till landgången i Fiskehamnen
+        g.money -= T0.kr; if (T0.bjuder) g.taxiBjudit = true; g.passTime(T0.min); g.save(); play('coin');
+        A.cityPos = [walker.px, walker.py]; if (A.guide?.id === 'hamnen') A.guide = null;
+        const ikon = '⚓', namn = $t('FISKEHAMNEN');
+        A.hamnFran = { husbat: true }; A.go('hamnen');
+        toast(T0.bjuder ? $t`🚕 Framme vid ${ikon} ${namn} – taxin bjöd, ${T0.min} minuter.` : $t`🚕 Framme vid ${ikon} ${namn} – ${T0.kr} kr, ${T0.min} minuter.`, 'good');
+        return;
+      }
       const b = T0.dest, dc = doorCenter(b), drop = pickupFor(dc.x, baseOf(b) + 8);
       g.money -= T0.kr; if (T0.bjuder) g.taxiBjudit = true; g.passTime(T0.min); g.save();
       S.traffic.taxiDrop?.({ road: drop.road, lane: drop.lane, x: drop.curb.x });
@@ -1004,6 +1038,7 @@ export function makeCity(A) {
     callTaxi, taxiBusy: () => !!taxi, taxiMenu,
     exit() { cancelTaxi(); }, // går man in någonstans kör den beställda taxin vidare
     get worldX() { return walker.px; },
+    folkUte: (id) => S.life.invUte?.(id),   // 📍 går hen redan här i bild? (js/core/folkplats.js)
     get worldY() { return walker.py; },
     get worldSit() { return sitting ? { dir: sitting.seat.dir || 'down' } : null; }, // andra ser mig sitta på bänken
     get worldRide() { const F = fordon(); return F && !riding && !sitting ? { id: F.id, c: F.c } : null; }, // andra ser mig cykla
@@ -1219,13 +1254,15 @@ export function makeCity(A) {
       if (who) {
         const turn = () => { if (!sitting) { const dx = who.x - walker.px, dy = who.y - walker.py; walker.dir = Math.abs(dx) > Math.abs(dy) * 1.6 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; } };
         const d = Math.hypot(who.x - walker.px, who.y - walker.py);
+        if (d < 64 && who.inv) { turn(); motInvanare(who); return; }
         if (d < 64 && kanBjuda(who)) { turn(); openBjud(who); return; }   // 🍽️ andra trycket: bjud på en matlåda
         if (d < 64) { S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who); return; }
         if (sitting) standUp();
         S.life.holdFor(who, Math.min(6, d / 40 + 1), walker.px, walker.py);
         walker.walkTo(who.x + (walker.px < who.x ? -14 : 14), who.y + 2, () => {
           if (who.gone || who.hidden || Math.hypot(who.x - walker.px, who.y - walker.py) > 60) return;
-          S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who);
+          turn(); if (who.inv) { motInvanare(who); return; }
+          S.life.talkTo(who, walker.px, walker.py); pratat(who);
         });
         return;
       }
@@ -1274,6 +1311,7 @@ export function makeCity(A) {
       guard('pir.talks', () => { for (const b of S.pier?.talks?.() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
       guard('tjuvjakt.talks', () => { for (const b of tjuv?.talks() || []) sayBubble(ctx, b.x, b.y, b.text, { voice: false, x0: cx, x1: cx + VW }); });
       if (!foto.pa) guard('vägvisaren', () => drawGuide(ctx));
+      guard('första mötet', () => drawForstaMotet(ctx, cx, cy));
       guard('hjärtan', () => A.ritaHjartan?.(ctx));   // 💕 dejten: hjärtan stiger över paret (js/core/dejtapp.js)
       ctx.setTransform(A.pxs, 0, 0, A.pxs, 0, 0);
       if (!foto.pa) {   // (📸 fotoläget: bara världen)

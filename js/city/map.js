@@ -44,6 +44,7 @@
 
 import { $t, $n } from '../core/i18n.js';
 import { STRANDPLATS } from '../strand/vagen.js';
+import { HAMNPLATS } from '../hamnen/vagen.js';
 
 export const CITY = {
   X0: -1200,                   // (v4) världens västra kant: Linnéstaden ligger i x −1200–0, väster om centrum
@@ -363,7 +364,7 @@ export const BUILDINGS_V = [
   V('v_hus9', 'v_tomt9', 4938, 120, 604, 36, 66, 4998, { sign: $t('ÄPPELVÄGEN 9'), icon: '🧸', enter: 'jobb:loppis', open: [10, 18], soon: $t('Ett rosa hus med hängmatta. Familjen Rosén har garageloppis på uppfarten.') }),   // 🧸 lördagsjobbet (js/jobs/jobb-loppis.js)
 ];
 export const ALL_BUILDINGS = [...BUILDINGS, ...BUILDINGS_S, ...BUILDINGS_D, ...BUILDINGS_X, ...FREESTANDING, ...BUILDINGS_L, ...BUILDINGS_V];
-export const buildingById = (id) => ALL_BUILDINGS.find((b) => b.id === id) || (id === 'strand' ? STRANDPLATS : null);   // (🏖️ Pixelstranden vid kajens västra ände: pilen, taxin och kartan)
+export const buildingById = (id) => ALL_BUILDINGS.find((b) => b.id === id) || (id === 'strand' ? STRANDPLATS : id === 'hamnen' ? HAMNPLATS : vagPlats(id));   // (🏖️ Pixelstranden vid kajens västra ände: pilen, taxin och kartan)
 
 // ---------------------------------------------------------------------
 // Tomter: öppna, gåbara ytor. Marken målas av ground.js, staket/grejer
@@ -546,6 +547,18 @@ export const BUS_STOPS = [
   stop('finanstorget', $n('FINANSTORGET'), 'DOWNTOWN', 2232, CITY.SIDEWALK_S[1] - 3, 'pixelgatan', 1),
   stop('marknadstorget', $n('MARKNADSTORGET'), 'LINNÉSTADEN', -560, CITY.SIDEWALK_S[1] - 3, 'pixelgatan', 1),   // (v4)
 ];
+// 🧭 pilmål för ställena utanför stan (js/core/folkplats.js): 'h_<hållplatsen>' = kuren där utflyktsbussarna går,
+// 'kant_landet' och 'kant_tass' = stadsgränserna man går ut igenom på Pixelgatan.
+const VAGPLATSER = new Map();
+function vagPlats(id) {
+  if (!/^(h_|kant_)/.test(id || '')) return null;
+  if (!VAGPLATSER.has(id)) {
+    const s = BUS_STOPS.find((q) => 'h_' + q.id === id), kant = { kant_landet: [CITY.W - 26, '🌾', 'LANDET', 'VILLAOMRÅDET'], kant_tass: [CITY.X0 + 26, '🐾', 'TASSBACKEN', 'LINNÉSTADEN'] }[id];
+    const [x, y, icon, namn, district] = s ? [s.wait.x, s.wait.y - 12, '🚏', s.name, s.district] : kant ? [kant[0], CITY.SIDEWALK_S[1] - 24, kant[1], kant[2], kant[3]] : [];
+    VAGPLATSER.set(id, s || kant ? { id, district, icon, sign: $t(namn), row: 'n', x: x - 14, w: 28, h: 1, d: 1, base: y, door: { x0: x - 12, x1: x + 12, type: 'swing' }, enter: null } : null);
+  }
+  return VAGPLATSER.get(id);
+}
 // v1: busshållplatsen i centrum (samma objektform som förut).
 export const BUS_STOP = { x: BUS_STOPS[0].x, y: BUS_STOPS[0].y };
 export const busStopById = (id) => BUS_STOPS.find((s) => s.id === id || s.name === id) || null;

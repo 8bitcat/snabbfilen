@@ -26,6 +26,7 @@ const KALK = [0x9a8e7c, 0xbcb09a, 0xd2c8b2, 0xe0d8c2, 0xf0eada];        // kalks
 const MARMV = [0x9c988e, 0xc4c0b6, 0xdedad0, 0xeeebe2, 0xfbf8ef];       // vit marmor (schackrutor)
 const MARMS = [0x2c3832, 0x3a4840, 0x4a5a50, 0x5a6c60, 0x7a8c7c];       // grön marmor
 const TEGEL = [0x5e2414, 0x80361e, 0x9c4828, 0xb45c34, 0xca784c];       // tegelgolvet (lantköket)
+const TEAK = [0x4e2e1c, 0x86552f, 0xa8713f, 0xbf8750, 0xd8a86c];        // teakdäck med svart drev (husbåten)
 const FOG = [0x8a7e6a, 0x9e9482, 0xbab09c];                              // fogbruket
 const TERR = [0x8e9494, 0xb2b6b4, 0xcacecb, 0xdadcd8, 0xeceee9];        // terrazzo (takvåningens kök)
 const LIST = [0x8a8476, 0xb4ae9f, 0xd4cebf, 0xe9e5d8, 0xfaf6ea];        // vitmålade lister och karmar
@@ -64,6 +65,13 @@ const STIL = {
     gardin: { c: 0x4a6aa0, typ: 'rutig' }, lampa: 'glob', element: false, sill: 'pelargon' },
   'gard-kok': { golv: { typ: 'tegel' }, vagg: { typ: 'parspont' }, panel: { typ: 'parspont', c: 0x6a8a90 }, list: FURU,
     gardin: { c: 0xb83a2e, typ: 'kafe' }, lampa: 'lykta', element: false, extra: 'tallrikar', sill: 'pelargon' },
+  // Husbåten: teakdäck på golvet, liggande båtpanel, bröstpanel i mahogny eller pärlspont, mässingslyktor
+  'bat-vardag': { golv: { typ: 'plank', p: TEAK, h: 5, L: 84 }, vagg: { typ: 'bord' }, panel: { typ: 'ram', c: 0x9a5c34 }, list: MASS,
+    gardin: null, lampa: 'lykta', element: false, extra: 'ratt' },
+  'bat-sov': { golv: { typ: 'plank', p: TEAK, h: 5, L: 84 }, vagg: { typ: 'bord' }, panel: { typ: 'parspont', c: 0xe6e0d0 }, list: LIST,
+    gardin: null, lampa: 'lykta', element: false, extra: 'sjokort' },
+  'bat-kok': { golv: { typ: 'plank', p: TEAK, h: 5, L: 84 }, vagg: { typ: 'bord' }, panel: { typ: 'kakel', c: 0xeef0ec }, list: LIST,
+    gardin: null, lampa: 'lykta', lampor: 2, element: false, extra: 'livboj' },
   // Takvåningen: breda vitoljade ekplankor, slät puts, ribbpanel i ek, skuggfog i stället för list
   'tak-vardag': { golv: { typ: 'plank', p: EKLJUS, h: 8, L: 120 }, vagg: { typ: 'puts' }, panel: { typ: 'ribbor', c: 0xb8956a, hog: 22 }, list: null, modern: true,
     gardin: null, lampa: null, element: false, extra: 'konst' },
@@ -246,6 +254,7 @@ function tapet(typ, x, y, W, M) {
       return W[3];
     }
     case 'parspont': { const k = x % 7; if (k === 0) return W[1]; if (k === 1) return W[4]; if (k === 6) return W[2]; return W[3]; }
+    case 'bord': { const k = (y - 9) % 7, sk = (x + Math.floor((y - 9) / 7) * 53) % 96; if (k === 6) return W[1]; if (k === 0) return W[4]; if (sk === 0) return W[1]; if (k === 5) return W[2]; return (k === 3 && (sk === 2 || sk === 94)) ? W[1] : W[3]; }   // liggande båtpanel med skarvar och nitar
     case 'slat0': return W[3];
     case 'puts': default: return W[3];
   }
@@ -392,7 +401,7 @@ export function paintHemDetaljer(P, st, o) {
   // en fast sak i den fria väggbiten närmast mitten
   let tavlaX = null;
   if (st.extra) {
-    const w = { bonad: 30, tavla: 32, konst: 44 }[st.extra] || 34;
+    const w = { bonad: 30, tavla: 32, konst: 44, ratt: 26, livboj: 24, sjokort: 36 }[st.extra] || 34;
     const pad = st.lampetter ? 10 : 0;   // plats för lampetterna bredvid tavlan
     let best = null;
     for (let x = 8; x + w + 2 * pad < RIGHT - 8; x += 2) if (fri(x, x + w + 2 * pad)) { const c = Math.abs(x + pad + w / 2 - RIGHT / 2); if (!best || c < best.c) best = { x: x + pad, c }; }
@@ -400,6 +409,7 @@ export function paintHemDetaljer(P, st, o) {
       if (st.extra === 'bonad') bonad(P, best.x, 20, D);
       else if (st.extra === 'tavla') { tavla(P, best.x, 18, D); tavlaX = [best.x, best.x + w]; }
       else if (st.extra === 'konst') konst(P, best.x, 16, D, W);
+      else if (BATSAK[st.extra]) BATSAK[st.extra](P, best.x, D, W);
       else tallrikshylla(P, best.x, 30, D);
     }
   }
@@ -494,6 +504,47 @@ function tavla(P, x, y, D) {
   }
   P.hl(x + 1, y + h, w - 1, mul(D(0x8a7656), 0.6)); P.vl(x + w, y + 1, h, mul(D(0x8a7656), 0.6));   // skuggan på väggen
 }
+// 🛥️ husbåtens väggar: skeppsratten i mahogny och mässing, livbojen och sjökortet över hamninloppet
+const BATSAK = {
+  ratt(P, x, D, W) {
+    const cx = x + 13, cy = 33, T = [0x4e2814, 0x743e20, 0x96542c, 0xb46c3c, 0xd0925c].map(D), M = MASS.map(D);
+    for (let j = -13; j <= 14; j++) for (let i = -13; i <= 14; i++) { const d = Math.hypot(i - 1, j - 2); if (d < 9.6 && d > 6.4) P.px(cx + i, cy + j, W[1]); }   // skuggan på väggen
+    for (let k = 0; k < 8; k++) { // åtta ekrar med handtag
+      const a = k * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+      for (let q = 2; q <= 13; q++) { const X = Math.round(cx + ca * q), Y = Math.round(cy + sa * q); P.px(X, Y, q > 9 ? T[3] : T[2]); if (q > 9 && q < 13) P.px(X + (Math.abs(sa) > 0.8 ? 1 : 0), Y + (Math.abs(sa) > 0.8 ? 0 : 1), T[1]); }
+    }
+    for (let j = -10; j <= 10; j++) for (let i = -10; i <= 10; i++) {
+      const d = Math.hypot(i, j); if (d > 9.5 || d < 6.3) continue;
+      const l = -(i + j) / (d * Math.SQRT2 + 0.01); P.px(cx + i, cy + j, d > 8.7 ? T[0] : d < 7.1 ? (l > 0 ? T[1] : T[4]) : l > 0.5 ? T[4] : l > -0.4 ? T[3] : T[2]);
+    }
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < 7) P.px(cx + i, cy + j, i + j < -1 ? M[4] : i + j > 1 ? M[1] : M[3]);
+  },
+  livboj(P, x, D, W) {
+    const cx = x + 12, cy = 34;
+    for (let j = -11; j <= 13; j++) for (let i = -11; i <= 13; i++) { const d = Math.hypot(i - 1.5, j - 1.5); if (d < 10.8 && d > 5) P.px(cx + i, cy + j, W[1]); }
+    for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) {
+      const d = Math.hypot(i, j); if (d > 10.6 || d < 5) continue;
+      const seg = Math.floor((Math.atan2(j, i) + Math.PI + Math.PI / 8) / (Math.PI / 4)) % 2, l = -(i + j) / (d * Math.SQRT2), C = seg ? [0x8e1e22, 0xc02e2e, 0xdc4438, 0xf07a62] : [0xa8a498, 0xd8d4c8, 0xf2eee4, 0xfffdf6];
+      P.px(cx + i, cy + j, D(d > 9.8 || d < 5.7 ? C[0] : l * (d > 7.8 ? 1 : -1) > 0.35 ? C[3] : l * (d > 7.8 ? 1 : -1) > -0.5 ? C[2] : C[1]));
+    }
+    for (const [i, j] of [[-10, -4], [-10, 4], [10, -4], [10, 4], [-4, -10], [4, -10], [-4, 10], [4, 10]]) { P.px(cx + i, cy + j, D(0xb89858)); P.px(cx + i + Math.sign(i), cy + j, D(0x8a6e3c)); }
+    P.px(cx, cy - 12, JARN[1]); P.px(cx, cy - 13, JARN[3]);
+  },
+  sjokort(P, x, D, W) {
+    const w = 36, h = 26, y = 20, M = [0x5a3018, 0x8a5230, 0xa86a40].map(D);
+    P.rect(x + 2, y + h, w, 2, W[1]); P.rect(x + w, y + 2, 2, h, W[1]);
+    P.rect(x, y, w, h, M[1]); P.hl(x, y, w, M[2]); P.vl(x, y, h, M[2]); P.hl(x, y + h - 1, w, M[0]); P.vl(x + w - 1, y, h, M[0]);
+    for (let j = 2; j < h - 2; j++) for (let i = 2; i < w - 2; i++) {
+      const kust = 9 + Math.sin(j * 0.5) * 2 + Math.sin(j * 1.3 + 1), o1 = ((i - 22) / 5) ** 2 + ((j - 9) / 3) ** 2, o2 = ((i - 27) / 3) ** 2 + ((j - 18) / 2.4) ** 2;
+      let c = i < kust || o1 < 1 || o2 < 1 ? 0xe8d49a : i < kust + 2 || o1 < 1.9 || o2 < 2.2 ? 0x9cc8d8 : 0xc4e0e4;
+      if (Math.abs(i - kust) < 0.6 || (o1 > 0.8 && o1 < 1.15) || (o2 > 0.75 && o2 < 1.2)) c = 0x8a744a;
+      if (c === 0xc4e0e4 && (i % 9 === 4 || j % 8 === 5)) c = 0xb0d2da;   // rutnätet
+      P.px(x + i, y + j, D(c));
+    }
+    for (const [i, j] of [[13, 21], [15, 20], [17, 19], [19, 18], [21, 16], [24, 14]]) P.px(x + i, y + j, D(0xc9323a));   // rutten
+    P.vl(x + 30, y + 4, 5, D(0x2a4a6a)); P.hl(x + 28, y + 6, 5, D(0x2a4a6a)); P.px(x + 30, y + 3, D(0xc9323a));   // kompassrosen
+  },
+};
 // modern konst: stora färgfält på duk, utan ram
 function konst(P, x, y, D, W) {
   const w = 44, h = 28;
