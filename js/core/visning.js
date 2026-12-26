@@ -14,17 +14,20 @@
 // raden om (visningUppdatera) – samma rutor, nytt innehåll.
 import { FRAMES } from '../data/frames.js';
 import { Pix, mix, mul } from './floor-pix.js';
+import { MINNEN, MINNE_H, minnesRutor, ritaMinnen } from './minnessaker.js';   // 🎁 minnessakerna från Folk i stan
 
-export const VISNING = new Set(['mobilhylla', 'smyckestavla', 'vaskkrokar', 'pokal', 'trofeskap', 'bubbelpool']);
+export const VISNING = new Set(['mobilhylla', 'smyckestavla', 'vaskkrokar', 'pokal', 'trofeskap', 'bubbelpool', ...MINNEN]);
 const BAS_H = 443, RAD_H = 40;   // möbelarkets höjd och den extra raden
 const RUTOR = { mobilhylla0: [0, BAS_H, 44, 26], smyckestavla0: [46, BAS_H, 34, 26], vaskkrokar0: [82, BAS_H, 40, 24], pokal0: [124, BAS_H + 8, 12, 18], pokal1: [138, BAS_H + 8, 12, 18], pokal2: [152, BAS_H + 8, 12, 18], trofeskap0: [168, BAS_H, 40, 38] };
 RUTOR.bubbelpool0 = [210, BAS_H + 2, 48, 34];
-Object.assign(FRAMES, RUTOR);
+const MINNE_Y = BAS_H + RAD_H + 2;   // minnessakerna och fotona ligger under den extra raden
+Object.assign(FRAMES, RUTOR, minnesRutor(MINNE_Y));
 
 const hexInt = (h, fb) => (typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h) ? parseInt(h.slice(1), 16) : fb);
 let G0 = null;   // spelet (main.js och shop-bling.js skickar det med visningUppdatera)
 const designer = () => { try { const d = (G0 || window.SF?.game)?.designs; return Array.isArray(d) ? d : []; } catch { return []; } };
 const meriter = () => { try { const m = (G0 || window.SF?.game)?.meriter; return Array.isArray(m) ? m : []; } catch { return []; } };
+const spelaren = () => { try { return window.SF?.avatar?.look || JSON.parse(localStorage.getItem('snabbfilen_avatar') || 'null')?.look || {}; } catch { return {}; } };   // (Almas tavla)
 const GEM = { rosa: 0xf5a3c7, lila: 0xb07ae0, bla: 0x4f8ff0, gron: 0x3fbf7a, rod: 0xe8394f, vit: 0xf4fbff };
 const KEDJA = { lader: 0x7a4a2a, silver: 0xd8dee6, sammet: 0x8e1f3c, regnbage: 0xe8394f, guld: 0xe8b84a, parlor: 0xf6f2ea };
 
@@ -177,8 +180,15 @@ function innehall() {
     : { kedja: hexInt(x.look?.neckColor, KEDJA[x.sel?.kedja] ?? 0xe8b84a), sten: x.sel?.sten && x.sel.sten !== 'ingen' ? GEM[x.sel.sten] ?? null : null }));
   const vaskor = d.filter((x) => x.kind === 'bag').map((x) => ({ farg: x.look?.bagColor, modell: x.sel?.modell }));
   const mer = meriter().slice(-12).reverse().map((m) => ({ typ: m.typ, plats: m.plats }));   // 🏆 de tolv senaste
-  return { skal, halsband, vaskor, mer };
+  const G = G0 || window.SF?.game;   // 🎁 fotona man har hemma eller i förrådet (och de man har sett hemma hos andra)
+  for (const d of [...(G?.storage || []), ...Object.values(G?.deco || {}).flat()]) if (d?.k === 'vanfoto') FOTON.add(d.v | 0);
+  return { skal, halsband, vaskor, mer, look: spelaren(), foton: [...FOTON].sort((a, b) => a - b) };
 }
+
+// ett foto som ska visas men inte är ritat än (hemma hos någon annan): lägg till det och bygg om arket strax
+const FOTON = new Set();
+let fotoTid = 0;
+export function visningFoto(v) { if (FOTON.has(v | 0)) return; FOTON.add(v | 0); clearTimeout(fotoTid); fotoTid = setTimeout(bygg, 0); }
 
 // ---------- det utökade arket ----------
 let ATL = null, KALLA = null, sig = '';
@@ -187,7 +197,7 @@ function bygg() {
   const inn = innehall(), ny = JSON.stringify(inn);
   if (ny === sig) return;
   sig = ny;
-  const cv = document.createElement('canvas'); cv.width = KALLA.naturalWidth; cv.height = BAS_H + RAD_H;
+  const cv = document.createElement('canvas'); cv.width = KALLA.naturalWidth; cv.height = MINNE_Y + MINNE_H;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   g.drawImage(KALLA, 0, 0, KALLA.naturalWidth, BAS_H, 0, 0, KALLA.naturalWidth, BAS_H);
   const P = new Pix(260, RAD_H);
@@ -198,6 +208,7 @@ function bygg() {
   ritaTrofeskap(P, 168, 0, inn.mer);
   ritaBubbelpool(P, 210, 2);
   g.drawImage(P.flush(), 0, BAS_H);
+  ritaMinnen(g, MINNE_Y, inn.look, FOTON);
   ATL.src = cv.toDataURL();
 }
 // room.js: kopplar ATLAS (en gång). Arket laddas en gång till för sig (KALLA) så att originalet alltid finns.

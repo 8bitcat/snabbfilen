@@ -111,6 +111,7 @@ import { openWeek } from './core/week.js';
 import { mountChat, isChatOpen } from './core/chat.js';
 import { initVoiceUI } from './net/voice-ui.js';
 import { play, unlockAudio, toggleMute, isMuted } from './core/sound.js';
+import { kopplaFolkplats } from './core/folkplats.js';   // 📍 invånarna på sina arbetsplatser och favoritställen
 import { CITY, buildingById } from './city/map.js';
 import { openCityMap } from './city/citymap.js'; // 🗺️ kartan och 🚕 taxin
 import { $t } from './core/i18n.js';
@@ -144,6 +145,7 @@ const A = {
     A.sceneName = name;
     applySceneView(); // scenens vy (bred eller 384×216) innan den byggs
     A.scene = SCENES[name](A, opts);
+    kopplaFolkplats(A);   // 📍 tryck på en invånare som står på sitt ställe
     fit(); // canvasgeometrin kan bero på scenens contentBox (fyll/ram/bred)
     A.scene.enter?.();
   },
@@ -244,6 +246,7 @@ const DOOR_SCENES = [
   ['maskerad', './scenes/shop-maskerad.js', 'makeShopMaskerad'],
   ['disco', './scenes/disco.js', 'makeDisco'],
   ['klubb', './scenes/klubb.js', 'makeKlubb'],   // 🪩 NEONKLUBBEN på Kajgatan (Carl 2026-12-19)
+  ['stund', './scenes/stund.js', 'makeStund'],   // 💛 en stund ihop med en invånare (js/core/folkapp.js gorIhop)
   ['hotell', './scenes/hotell.js', 'makeHotell'],   // 🏨 PIXEL HOTELL i downtown (Nanis önskan 2026-12-22)
   ['kopcentrum', './scenes/kopcentrum.js', 'makeKopcentrum'],   // 🏬 PIXELGALLERIAN (spelarönskemål 2026-12-22)
   ['kyrka', './scenes/kyrka.js', 'makeKyrka'],   // ⛪ SÖDERKYRKAN och bröllopet (Carl 2026-12-21)

@@ -137,7 +137,15 @@ let priser = null;   // sku → { pris: "12,00 kr", titel } från Apple (spelare
 async function hamtaPriser() {
   const P = plugin();
   if (!P || priser) return priser;
-  const r = await P.getProducts({ productIdentifiers: PRODUKTER.map((p) => p.sku), productType: 'inapp' });
+  const fraga = { productIdentifiers: PRODUKTER.map((p) => p.sku), productType: 'inapp' };
+  try { return sparaPriser(await P.getProducts(fraga)); } catch (e) {
+    // (svarar App Store inte frågar kopskydd.js igen i bakgrunden tills den gör det – då byts «–» mot priset)
+    if (!vantar) { vantar = true; P.getProducts({ ...fraga, vantaTills: true }).then((r) => { sparaPriser(r); if (window.SF && arOppen()) rita(window.SF); }).catch(() => {}).finally(() => { vantar = false; }); }
+    throw e;
+  }
+}
+let vantar = false;
+function sparaPriser(r) {
   const m = {};
   for (const x of r?.products || []) if (x?.identifier) m[x.identifier] = { pris: String(x.priceString || ''), titel: String(x.title || ''), belopp: Number(x.price) || 0, valuta: String(x.currencyCode || '') };
   priser = m;
@@ -328,9 +336,11 @@ function visaFlik(dlg, id) {
   dlg.querySelectorAll('[data-flik]').forEach((el) => { el.hidden = el.dataset.flik !== id; });
   const body = dlg.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
 }
+// (Kompisgodis kan vara nytt hos Apple: har App Store svarat men inte lämnat ut varan syns varken den eller fliken)
+const finnsHosApple = (p) => p.typ !== 'folk' || !priser || !!priser[p.sku];
 function rita(A, laddar = null, fel = false) {
-  const g = A.game, st = las();
-  if (!FLIKAR.some((f) => f.id === flik)) flik = 'djur';
+  const g = A.game, st = las(), VARA = PRODUKTER.filter(finnsHosApple), FLIK = FLIKAR.filter((f) => f.id !== 'folk' || VARA.some((p) => flikFor(p) === 'folk'));
+  if (!FLIK.some((f) => f.id === flik)) flik = 'djur';
   const rad = (p) => {
     const din = (p.typ === 'bostad' && st.bostader.includes(p.hem)) || (p.typ === 'dock' && st.dock.includes(p.rum)) || (p.typ === 'evig' && st.evigt.includes(p.sak)) || (p.typ === 'husdjur' && st.husdjur.includes(p.id));
     const pris = priser?.[p.sku]?.pris || '';
@@ -340,8 +350,8 @@ function rita(A, laddar = null, fel = false) {
   };
   const plats = (id) => { const iv = visa.indexOf(id); if (iv >= 0) return iv - 100; const i = DJUR_FORST.indexOf(id); return i < 0 ? 99 : i; };   // (varan man kom från först)
   const ordning = (L) => [...L].sort((a, b) => plats(a.id) - plats(b.id));
-  const flikar = `<div class="kop-flikar" role="tablist">${FLIKAR.map((f) => `<button type="button" role="tab" class="btn btn-small kop-flik${f.id === flik ? ' btn-gold' : ''}" data-tab="${f.id}" aria-selected="${f.id === flik}">${f.namn}</button>`).join('')}${g ? `<span class="kop-saldo">💰 <b>${fmt(g.money)}</b></span>` : ''}</div>`;
-  const paneler = FLIKAR.map((f) => `<div class="plist" data-flik="${f.id}"${f.id === flik ? '' : ' hidden'}>${ordning(PRODUKTER.filter((p) => flikFor(p) === f.id)).map(rad).join('')}</div>`).join('');
+  const flikar = `<div class="kop-flikar" role="tablist">${FLIK.map((f) => `<button type="button" role="tab" class="btn btn-small kop-flik${f.id === flik ? ' btn-gold' : ''}" data-tab="${f.id}" aria-selected="${f.id === flik}">${f.namn}</button>`).join('')}${g ? `<span class="kop-saldo">💰 <b>${fmt(g.money)}</b></span>` : ''}</div>`;
+  const paneler = FLIK.map((f) => `<div class="plist" data-flik="${f.id}"${f.id === flik ? '' : ' hidden'}>${ordning(VARA.filter((p) => flikFor(p) === f.id)).map(rad).join('')}</div>`).join('');
   const dlg = openModal(TITEL, `${flikar}${paneler}
     ${fel ? `<p class="bad" style="font-size:var(--f2);margin-bottom:0">${$t('Priserna gick inte att hämta just nu. Kolla att du har internet och öppna butiken igen.')}</p>` : ''}
     <p class="sp kop-fot">${$t('Köpen betalas med riktiga pengar via Apple och landar direkt i spelet.')} ${$t('Köpta pengar räknas inte mot livsmålet Rikedom. En bostad du köpt följer med ditt Apple-konto – tryck Återställ köp på en ny telefon.')} ${$t('En köpt present hamnar i 🎁 Presenter i mobilen.')}</p>`, [

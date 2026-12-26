@@ -19,6 +19,7 @@ import { STEG, AKT, PRESENTER, BANK } from '../data/folk-balans.js';
 import * as F from './folk.js';
 import * as P from '../data/invanare-prat.js';
 import { butikFinns, kopaGodis, godisPris } from './kop.js';
+import { visaVagen, dagensTips } from './folkplats.js';   // 📍 var folk finns, 🧭 och dagens tips
 import { karlekDel, karlekKlick } from './folkkarlek.js';   // 💕 kär, ihop, flytta ihop, gifta sig
 
 const st8 = (n, f) => { try { window.stats8?.h(n, f); } catch { /* 📊 */ } };
@@ -49,6 +50,7 @@ function stil() {
 .folk-flikar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.folk-flikar .btn{font-size:var(--f2)}
 .folk-okand{width:40px;height:48px;flex:0 0 auto;background:#b9b3ab;border:2px solid var(--ink);font:36px var(--head);text-align:center;line-height:44px;color:#f4f1ea}
 .folk-val{display:grid;gap:6px}.folk-val .rad{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--ink);padding:5px 8px;font-size:var(--f2);line-height:1.1}.folk-val .rad small{color:var(--muted);font-size:var(--f2)}
+@media (max-height:480px) and (min-width:640px){.dlg.dlg-folk.kort{width:min(840px,96vw);max-width:none}.folk-kol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}.folk-kol>div:first-child{display:flex;flex-direction:column}.folk-kol>div:first-child>.folk-stunder{order:1}.folk-kol>div:first-child>.folk-sager{order:2}.folk-kol>div:first-child>p{order:3}.folk-kol .folk-gor{grid-template-columns:1fr 1fr}.folk-kol .folk-gor .btn{padding:4px 6px;gap:5px}}
 @media (max-width:520px){.folk-gor{grid-template-columns:1fr}.folk-lista{grid-template-columns:1fr}}`;
   document.head.append(s);
 }
@@ -72,7 +74,7 @@ export function openPerson(A, id, o = {}) {
   stil(); sist = { id, o };
   const s = F.steg(g, id), r = F.poang(g, id), ny = !F.mott(g, id), ring = o.nara || s >= 2, p = F.person(g, id);
   o.vanta?.();
-  if (!o.halsat) { o.halsat = P.halsning(q, { steg: s, ny, dag: g.day, humor: F.humor(g, id) }); if (o.nara) o.sag?.(o.halsat); }
+  if (!o.halsat) { o.halsat = P.halsning(q, { steg: s, ny, dag: g.day, humor: F.humor(g, id), sedan: p.d?.dag ? g.day - p.d.dag : null }); if (o.nara) o.sag?.(o.halsat); }
   const N = AKT_NAMN(), SN = STEG_NAMN(), nasta = s < 5 ? STEG[s + 1] : 100;
   const knapp = (akt) => {
     const a = AKT[akt]; if (q.barn && !a.barn) return '';
@@ -84,23 +86,23 @@ export function openPerson(A, id, o = {}) {
     return `<button type="button" class="btn ${las ? 'las' : k.ok ? 'btn-gold' : ''}${extra ? ' extra' : ''}" data-akt="${akt}" ${las || k.skal === 'dag' || k.skal === 'sent' ? 'disabled' : ''}>${ik('akt_' + akt, EMOJI[akt])}<span class="tx">${N[akt]}<small>${info}</small></span></button>`;
   };
   const kap = F.nyttKapitel(g, id), minne = p.minne.slice(-1)[0];
-  const body = `<div class="folk-topp"><span data-ansikte></span><span class="nm"><b>${esc(q.namn)}</b>, ${esc(q.yrke)}<br><small>${ny ? $t('Ni har inte träffats än.') : esc($t`Finns oftast: ${q.plats}`)}</small>
+  const body = `<div class="folk-kol"><div><div class="folk-topp"><span data-ansikte></span><span class="nm"><b>${esc(q.namn)}</b>, ${esc(q.yrke)}<br><small>${ny ? $t('Ni har inte träffats än.') : esc($t`Finns oftast: ${q.plats}`)}</small>
       ${ny ? '' : `<div class="folk-matare" data-r="${r}"><i style="width:${Math.min(100, r)}%"></i>${STEG.slice(1).map((v) => `<u style="left:${v}%"></u>`).join('')}</div><span>${STEG_HJARTA[s]} <b>${SN[s]}</b>${s < 5 ? ` <small>${$t`Nästa steg: ${SN[s + 1]}`} (${Math.floor(r)}/${nasta})</small>` : ''}</span>`}</span></div>
     ${o.nara || o.svar ? `<div class="folk-sager">«${esc(o.svar || o.halsat)}»</div>` : ''}
     ${stundRad(g)}
-    ${s >= 1 ? `<p class="folk-minne">${esc($t`Tycker om: ${q.gillar}`)} · ${F.humor(g, id) === 'lugn' ? $t('Vill ha det lugnt i dag') : $t('Vill hitta på något kul i dag')}</p>` : ''}
+    ${s >= 1 ? `<p class="folk-minne">${esc($t`Tycker om: ${q.gillar}`)} · ${F.humor(g, id) === 'lugn' ? $t('Vill ha det lugnt i dag') : $t('Vill hitta på något kul i dag')}</p>` : ''}</div><div>
     ${ring ? `<div class="folk-gor">${F.AKTER.map(knapp).join('')}${o.nara && o.bjud ? `<button type="button" class="btn" data-bjud>🍱<span class="tx">${$t('Bjud på en matlåda')}</span></button>` : ''}</div>`
       : `<p class="folk-minne">${$t('När ni är kompisar kan ni ringa varandra. Tills dess får du leta upp hen i stan.')}</p>`}
     ${kap ? `<div class="folk-gor" style="margin-top:6px"><button type="button" class="btn btn-go" data-kap>📖<span class="tx">${$t`${q.namn} vill berätta något`}<small>${$t`Del ${kap} av 5`}</small></span></button></div>` : ''}
     ${F.kanFaMinne(g, id) ? `<div class="folk-gor" style="margin-top:6px"><button type="button" class="btn btn-go" data-minne>🎁<span class="tx">${$t`${q.namn} har en present till dig`}</span></button></div>` : ''}
     ${karlekDel(A, id, o)}
-    ${minne ? `<p class="folk-minne">${esc(P.minnesrad(q, minne, g.day - minne.dag))}</p>` : ''}`;
+    ${minne ? `<p class="folk-minne">${esc(P.minnesrad(q, minne, g.day - minne.dag))}</p>` : ''}</div></div>`;
   const dlg = openModal(ny ? $t('👋 Någon ny') : $t('👥 Folk i stan'), body, [
-    { label: $t('🧭 Visa vägen'), hidden: !!o.nara || !q.hus, onClick: () => { closeModal(); A.guideTo?.(q.hus); } },
+    { label: $t('🧭 Visa vägen'), hidden: !!o.nara || !q.hus, onClick: () => { closeModal(); visaVagen(A, id); } },
     { label: $t('Alla jag känner'), hidden: ny, onClick: () => { o.slapp?.(); openFolk(A); } },
     { label: $t('Hej då'), onClick: () => { closeModal(); o.slapp?.(); } },
   ]);
-  dlg.classList.add('dlg-folk'); dlg.dataset.person = id;
+  dlg.classList.add('dlg-folk', 'kort'); dlg.dataset.person = id;
   dlg.querySelector('[data-ansikte]').append(ansikte(q));
   dlg.querySelectorAll('[data-akt]').forEach((b) => (b.onclick = () => valj(A, id, b.dataset.akt, o)));
   const pa = (sel, fn) => { const b = dlg.querySelector(sel); if (b) b.onclick = fn; };
@@ -193,12 +195,13 @@ function openKapitel(A, id, o) {
 
 // ---------- 💬 stunderna räcker inte ----------
 export function openBrist(A, id, akt, o = {}) {
+  stil();
   const g = A.game, q = invanare(id), N = AKT_NAMN(), pr = F.pris(g, id, akt), har = F.stunder(g), delar = F.kursDelar(g);
   st8('folk_brist', { plats: akt });
   const billigare = F.AKTER.filter((a) => a !== akt && F.kan(g, id, a, a === 'present' ? { kr: 0 } : {}).ok).sort((a, b) => F.pris(g, id, b).st - F.pris(g, id, a).st)[0];
   const rad = (ikon, tx, knapp) => `<div class="rad"><span>${ikon}</span><span>${tx}</span>${knapp || '<span></span>'}</div>`;
   const kn = (d, t, cls = '', av = false) => `<button type="button" class="btn btn-small ${cls}" data-${d} ${av ? 'disabled' : ''}>${t}</button>`;
-  const body = `<p style="font-size:var(--f2);margin:0 0 8px">${esc($t`${N[akt]} med ${q.namn} tar ${stundText(pr.st)}. Du har ${stundText(har)} kvar i dag.`)}</p>${stundRad(g)}<div class="folk-val">
+  const body = `<p style="font-size:var(--f2);margin:0 0 8px">${esc($t`${N[akt]} med ${q.namn}: ${stundText(pr.st)}. Du har ${stundText(har)} kvar i dag.`)}</p>${stundRad(g)}<div class="folk-val">
     ${rad(ik('akt_sova', '😴'), `${$t('Sov en natt')}<br><small>${$t`I morgon har du ${stundText(F.bank(g))} igen.`}</small>`)}
     ${billigare ? rad(ik('akt_' + billigare, EMOJI[billigare]), `${N[billigare]}<br><small>${stundText(F.pris(g, id, billigare).st)}</small>`, kn('billig', $t('Gör det'), 'btn-go')) : ''}
     ${delar < 3 ? rad(ik('akt_kurs', '🎓'), `${$t('Socialiseringskursen')}<br><small>${$t`På Pixelhögskolan. Nästa del ger ${stundText(BANK[delar + 1])} om dagen.`}</small>`, kn('kurs', $t('🧭 Visa vägen'))) : ''}
@@ -211,7 +214,7 @@ export function openBrist(A, id, akt, o = {}) {
   pa('[data-kurs]', () => { closeModal(); o.slapp?.(); A.guideTo?.('kontor3'); });
   kopplaGodis(dlg, A, igen);
   const kop = pa('[data-kop]', async () => { kop.disabled = true; if (await kopaGodis(A) && F.atGodis(g)) { g.save(); igen(); } else if (kop.isConnected) kop.disabled = false; });
-  if (kop) godisPris('stunder').then((p) => { if (p && kop.isConnected) { kop.textContent = p; kop.disabled = false; } else if (kop.isConnected) kop.textContent = '–'; });
+  if (kop) godisPris('stunder').then((p) => { if (p && kop.isConnected) { kop.textContent = p; kop.disabled = false; } else kop.closest('.rad')?.remove(); });   // (inget pris från App Store: ingen rad)
   return dlg;
 }
 
@@ -220,7 +223,7 @@ let flik = 'kanda';
 export const folkBadge = (A) => { const g = A?.game; if (!g?.folk) return 0; return (F.bjudenIdag(g) ? 1 : 0) + BERATTELSER.filter((id) => F.nyttKapitel(g, id)).length; };
 export function openFolk(A) {
   const g = A.game; if (!g) return null; stil(); sist = null;
-  const SN = STEG_NAMN(), kanda = INVANARE.filter((q) => F.mott(g, q.id)).sort((a, b) => F.poang(g, b.id) - F.poang(g, a.id)), nya = INVANARE.filter((q) => !F.mott(g, q.id)), tips = F.dagensNya(g), bj = F.bjudenIdag(g);
+  const SN = STEG_NAMN(), kanda = INVANARE.filter((q) => F.mott(g, q.id)).sort((a, b) => F.poang(g, b.id) - F.poang(g, a.id)), nya = INVANARE.filter((q) => !F.mott(g, q.id)), tips = dagensTips(g), bj = F.bjudenIdag(g);
   if (!kanda.length) flik = 'nya';
   const rad = (q) => { const k = F.karleken(g); return `<button type="button" class="btn" data-pers="${q.id}"><span data-f="${q.id}"></span><span>${esc(q.namn)}<small>${STEG_HJARTA[F.steg(g, q.id)]} ${SN[F.steg(g, q.id)]}${k?.id === q.id ? ' 💕' : ''}${F.nyttKapitel(g, q.id) ? ' 📖' : ''}</small></span></button>`; };
   const okand = (q) => `<button type="button" class="btn" data-vag="${q.id}"><span class="folk-okand">?</span><span>${esc(q.yrke)}<small>${esc(q.plats)}</small></span></button>`;
@@ -234,7 +237,7 @@ export function openFolk(A) {
   dlg.classList.add('dlg-folk');
   dlg.querySelectorAll('[data-f]').forEach((el) => el.append(ansikte(invanare(el.dataset.f), 40)));
   dlg.querySelectorAll('[data-pers]').forEach((b) => (b.onclick = () => { play('click'); openPerson(A, b.dataset.pers); }));
-  dlg.querySelectorAll('[data-vag]').forEach((b) => (b.onclick = () => { closeModal(); A.guideTo?.(invanare(b.dataset.vag).hus); }));
+  dlg.querySelectorAll('[data-vag]').forEach((b) => (b.onclick = () => { closeModal(); visaVagen(A, b.dataset.vag); }));
   dlg.querySelectorAll('[data-folkflik]').forEach((b) => (b.onclick = () => { flik = b.dataset.folkflik; play('click'); openFolk(A); }));
   kopplaGodis(dlg, A, () => openFolk(A));
   return dlg;

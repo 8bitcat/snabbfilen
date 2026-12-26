@@ -55,6 +55,7 @@ async function clickView(x, y) {
 async function clickSpot(id) {
   const p = await D('spot', id);           // låser kameran över platsen om den ligger utanför bild
   if (!p) throw new Error('ingen plats ' + id);
+  await page.waitForTimeout(150);          // en bildruta efter kamerahoppet: knappen «Prata med Viktor» flyttar med (js/core/folkplats.js)
   await clickView(p.x, p.y);
   await D('lockCam', null);
 }

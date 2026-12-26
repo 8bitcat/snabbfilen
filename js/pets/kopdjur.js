@@ -27,12 +27,13 @@ export const KOPDJUR = {
 };
 export const KOPDJUR_IDS = Object.keys(KOPDJUR);
 
-// arten utan köpraserna (Djurhörnan, planscherna och burarna visar bara det som går att adoptera för hjärtan)
+// arten utan köpraserna (Djurhörnan, planscherna och burarna visar bara det som går att adoptera för hjärtan;
+// gammal: en ras som har blivit en egen art – den som redan har djuret behåller det)
 const UTAN = new Map();
 export function utanKop(Sp) {
-  if (!Sp || !Sp.breeds.some((b) => b.kop)) return Sp;
+  if (!Sp || !Sp.breeds.some((b) => b.kop || b.gammal)) return Sp;
   let u = UTAN.get(Sp);
-  if (!u) UTAN.set(Sp, (u = { ...Sp, breeds: Sp.breeds.filter((b) => !b.kop) }));
+  if (!u) UTAN.set(Sp, (u = { ...Sp, breeds: Sp.breeds.filter((b) => !b.kop && !b.gammal) }));
   return u;
 }
 

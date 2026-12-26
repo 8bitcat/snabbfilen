@@ -79,6 +79,7 @@ export function openJobben(A) {
 export function visaHem(A) {
   const g = A.game, b = homeBuilding(g);
   if (A.sceneName === 'room' && !A.visitTarget) { play('click'); toast($t('🏠 Du är redan hemma.'), 'good'); return; }
+  if (g.home === 'husbat' && A.sceneName === 'hamnen') { play('click'); toast($t('🛥️ Husbåten ligger vid kajen, nedanför hamnkranen – gå över landgången.'), 'good'); return; }
   if (!b) {
     play('click');
     toast(g.home === 'gard' ? $t('🚜 Gården ligger på landet – gå österut längs Pixelgatan, förbi förorten.') : $t('🏠 Du har inget hem i staden än – fråga på bostadsbyrån.'), 'wrap');
@@ -86,4 +87,5 @@ export function visaHem(A) {
   }
   play('click');
   A.guideTo?.(b.id);
+  if (g.home === 'husbat') toast($t('⚓ Ta hamnbussen till Fiskehamnen – eller en taxi hela vägen.'), 'wrap');
 }

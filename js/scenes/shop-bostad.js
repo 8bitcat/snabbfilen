@@ -746,7 +746,34 @@ function picGard(P, x, y, w, h) {
   for (let i = 0; i < w; i++) { if (i % 5 === 0) P.vl(x + i, y + 30, 4, 0x6a4a2a); P.px(x + i, y + 31 + ((i >> 1) & 1), 0x8a6038); }
   P.rect(x + w - 16, y + 35, 8, 4, 0xf4f1ea); P.px(x + w - 14, y + 35, 0x1e1a1c); P.px(x + w - 10, y + 36, 0x1e1a1c); P.rect(x + w - 8, y + 34, 3, 3, 0xf4f1ea); P.px(x + w - 15, y + 39, 0x1e1a1c); P.px(x + w - 10, y + 39, 0x1e1a1c);
 }
-const PICS = { rum: picRum, lagenhet: picLagenhet, villa: picVilla, husvagn: picHusvagn, hoghus: picHoghus, radhus: picRadhus, takvaning: picTakvaning, gard: picGard };
+// Husbåten: hamnbassängen, kajen bakom, den blå båten med mintgrön stuga, runda fönster och parasoll på taket
+function picHusbat(P, x, y, w, h) {
+  vgrad(P, x, y, w, 12, 0x5aa8ea, 0xd4eefa, 4);
+  disc(P, x + w - 8, y + 4, 3, 3, 0xfff6c0); P.ell(x + w - 8, y + 4, 7, 6, 0xfff8d0, 0.3, 3); cloud(P, x + 5, y + 4, 3); cloud(P, x + 34, y + 3, 2);
+  for (let i = 0; i < w; i++) { const t = 9 + Math.round(Math.sin(i / 5) * 1.2 + Math.sin(i / 2.3) * 0.6); for (let j = t; j < 13; j++) P.px(x + i, y + j, j === t ? 0x6a9a58 : 0x4a7e48); }   // skogen på andra sidan
+  P.rect(x + 45, y + 7, 5, 5, 0xc4442e); P.hl(x + 44, y + 6, 7, 0x4c5058); P.hl(x + 45, y + 5, 5, 0x6a6e76); P.px(x + 46, y + 9, 0xf6f2ea); P.px(x + 48, y + 9, 0xf6f2ea);
+  for (let j = 13; j < h; j++) for (let i = 0; i < w; i++) { let c = mix(0x4a92c4, 0x1c4a78, q((j - 13) / (h - 14), x + i, y + j, 4)); if (j % 3 === 1 && (i + j * 7) % 13 < 3) c = 0x8cc6e2; P.px(x + i, y + j, c); }
+  // skrovet: vit reling, blått, ventiler och röd botten
+  const bx = x + 4, by = y + 28;
+  for (let i = 0; i < 44; i++) { const e = Math.min(i, 43 - i), bot = e < 3 ? 1 + e * 2 : 6, top = i > 35 ? -1 : 0; for (let j = top; j <= bot - 1; j++) P.px(bx + i, by - 6 + j, j === top ? 0xffffff : j === 5 ? 0xb83a40 : i < 3 ? 0x4478c4 : i > 38 ? 0x1c3e6e : 0x2a5aa0); }
+  for (const i of [8, 17, 26]) { P.px(bx + i, by - 4, 0xffe08a); P.px(bx + i + 1, by - 4, 0xe6be4c); P.px(bx + i, by - 3, 0xe6be4c); P.px(bx + i + 1, by - 3, 0x8a6418); }
+  for (let i = 2; i < 42; i += 1) if ((i * 5) % 7 < 3) P.px(bx + i, by, 0xd8f0f8);
+  // stugan
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 25; i++) P.px(bx + 6 + i, by - 15 + j, i === 0 ? 0xffffff : i === 24 ? 0xc8c4bc : j === 0 ? 0x2c6c66 : j % 3 === 0 ? 0x429088 : 0x62b0a4);
+  for (const i of [9, 23]) { disc(P, bx + i + 1, by - 11, 2.4, 2.4, 0xe6be4c); disc(P, bx + i + 1, by - 11, 1.4, 1.4, 0x8ec4e8); P.px(bx + i, by - 12, 0xffffff); }
+  P.rect(bx + 16, by - 13, 5, 7, 0xb83a40); P.hl(bx + 16, by - 13, 5, 0xf08a78); P.px(bx + 18, by - 11, 0xcce2f4); P.px(bx + 19, by - 9, 0xffe08a);
+  // taket med räcket, krukor, parasollet och kaminröret
+  P.hl(bx + 4, by - 16, 29, 0xffffff); P.hl(bx + 5, by - 15, 27, 0xb6b2a8);
+  P.rect(bx + 23, by - 19, 3, 3, 0xb4582e); P.hl(bx + 22, by - 20, 5, 0x569244); P.px(bx + 24, by - 21, 0xf0c020); P.px(bx + 22, by - 21, 0xf05a6a);
+  P.rect(bx + 28, by - 23, 2, 7, 0x40464e); P.hl(bx + 27, by - 24, 4, 0x5a626c);
+  P.vl(bx + 13, by - 22, 6, 0x9a6e44);
+  for (let j = 0; j < 4; j++) for (let i = -j * 2 - 1; i <= j * 2 + 1; i++) P.px(bx + 13 + i, by - 25 + j, (Math.floor((i + 20) / 3) & 1) ? 0xfffaf0 : 0xd8443a);
+  P.hl(bx + 5, by - 20, 27, 0xffffff); for (let i = 5; i < 32; i += 4) P.vl(bx + i, by - 20, 4, 0xf0ece0);
+  // masten med flaggan
+  P.vl(bx + 38, by - 22, 15, 0x9a6e44); P.rect(bx + 39, by - 22, 6, 4, 0x2a5aa8); P.vl(bx + 41, by - 22, 4, 0xf0c030); P.hl(bx + 39, by - 20, 6, 0xf0c030);
+  for (let i = 32; i < 38; i++) P.px(bx + i, by - 19 + Math.round(Math.sin((i - 32) / 6 * Math.PI) * 2), i % 2 ? 0xffd23f : 0xff7a8a);
+}
+const PICS = { rum: picRum, lagenhet: picLagenhet, villa: picVilla, husvagn: picHusvagn, hoghus: picHoghus, radhus: picRadhus, husbat: picHusbat, takvaning: picTakvaning, gard: picGard };
 
 // ================= rummet (väggar, golv, allt på väggen) =================
 function parquet(x, y) {
@@ -2570,6 +2597,9 @@ function thumb(ctx, x, y, id) {
   } else if (id === 'radhus') {
     ctx.fillStyle = '#f0d078'; ctx.fillRect(x + 1, y + 3, 7, 3); ctx.fillStyle = '#a04a32'; ctx.fillRect(x, y + 2, 9, 1); ctx.fillRect(x + 1, y + 1, 7, 1);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 2, y + 4, 1, 1); ctx.fillRect(x + 6, y + 4, 1, 1);
+  } else if (id === 'husbat') {   // vattnet, det blå skrovet och den mintgröna stugan
+    ctx.fillStyle = '#2f70a6'; ctx.fillRect(x, y + 5, 9, 3); ctx.fillStyle = '#2a4a8a'; ctx.fillRect(x + 1, y + 5, 7, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y + 4, 9, 1); ctx.fillStyle = '#62b0a4'; ctx.fillRect(x + 2, y + 2, 5, 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 7, 1); ctx.fillStyle = '#d8443a'; ctx.fillRect(x + 2, y, 3, 1);
   } else if (id === 'takvaning') {
     ctx.fillStyle = '#4a6a9a'; ctx.fillRect(x + 3, y + 1, 3, 7); ctx.fillStyle = '#f8d890'; ctx.fillRect(x + 3, y + 1, 3, 1); ctx.fillStyle = '#d8b45a'; ctx.fillRect(x + 4, y, 1, 1);
   } else if (id === 'lagenhet') {

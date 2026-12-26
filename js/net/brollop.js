@@ -142,7 +142,7 @@ function inbjudan(from, m) {
     return;
   }
   if (!aktivt || aktivt.bid !== m.bid) aktivt = { bid: m.bid, vard: from, par, pid: [String(m.pid[0] || ''), String(m.pid[1] || '')], t: Date.now(), slut: false };
-  if (B || visade.has(m.bid) || !A.avatar?.name || A.attract) return;
+  if (B || A.brollop || visade.has(m.bid) || !A.avatar?.name || A.attract) return;
   if (modalOpen()) return;                                            // stör inte mitt i en dialog – inbjudan kommer igen om en stund
   visade.add(m.bid);
   play('ding');

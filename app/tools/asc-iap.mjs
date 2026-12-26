@@ -163,6 +163,18 @@ const PRODUKTER = [
     tr: ['Elmas Kalp', 'Dileği sıranın en en başına koyar.'], vi: ['Trái tim kim cương', 'Đưa điều ước lên đầu hàng chờ nhất.'],
     ptbr: L(['Coração de diamante', 'Põe um desejo no topo da fila.']) } });
 }
+// 🍬 Kompisgodis (spelet v0.204, Carl 2026-12-25: «relationspiller som kostar 1.99$ … man får 10 som fyller den»): förbrukningsvara
+// (kop.js typ 'folk'). Tio bitar, var och en fyller på 💬 stunderna. USA som basland, Apple räknar om.
+PRODUKTER.push({ namn: 'Kompisgodis, 10 bitar', sku: SKU + 'folk.kompisgodis', typ: 'CONSUMABLE', pris: 19, usd: 1.99, bild: process.env.IAP_BILD || 'D:/GamesProjects/snabbfilen/app/store/iap/kompisgodis-sv.png',
+  review: 'In the city, tap a person to open their card and choose something to do together. Each activity costs "moments" (5 per game day, refilled for free every time the player sleeps). The product is a consumable with fixed contents: 10 pieces of Friendship Candy, each refills the moments once. It is shown in Shop (phone button, bottom right → "Butik"/"Shop" → tab "People"), and in the "Not enough moments" box, which only opens when the player taps something they do not have enough moments for; that box also offers free ways (sleep, a cheaper activity, the in-game course). Friendship with non-player characters only.', loc: {
+    sv: ['Kompisgodis, 10 bitar', 'Varje bit fyller på stunderna en gång.'], en: ['Friendship Candy, 10 pcs', 'Each piece refills your moments once.'],
+    es: ['Caramelos de amistad, 10', 'Cada uno rellena tus momentos una vez.'], de: ['Freundschaftsbonbons, 10', 'Jedes füllt deine Momente einmal auf.'],
+    fr: ["Bonbons d'amitié, 10", 'Chacun recharge tes moments une fois.'], pl: ['Cukierki przyjaźni, 10', 'Każdy raz odnawia twoje chwile.'],
+    it: ["Caramelle dell'amicizia, 10", 'Ognuna ricarica i tuoi momenti una volta.'], pt: ['Doces da amizade, 10', 'Cada um recarrega os momentos uma vez.'],
+    nl: ['Vriendensnoepjes, 10', 'Elk snoepje vult je momenten één keer.'], nb: ['Vennegodteri, 10 biter', 'Hver bit fyller opp stundene én gang.'],
+    da: ['Venneslik, 10 stykker', 'Hvert stykke fylder stunderne én gang.'], id: ['Permen Sahabat, 10', 'Tiap permen mengisi momenmu sekali.'],
+    tr: ['Dostluk Şekeri, 10 adet', 'Her biri anlarını bir kez doldurur.'], vi: ['Kẹo tình bạn, 10 viên', 'Mỗi viên nạp đầy khoảnh khắc một lần.'],
+    ptbr: ['Balas da amizade, 10', 'Cada uma recarrega os momentos uma vez.'] } });
 // 🐴🦜🌸 särskilda djur (spelet, apprapportens s8, 2026-12-22): ENGÅNGSKÖP (kop.js typ 'husdjur') – djuret flyttar in i
 // Pet mode, följer Apple-kontot och hämtas igen om det försvunnit, men ges aldrig två gånger (js/pets/kopdjur.js).
 // Pris 29 kr som Djurparkens årskort. En granskningsbild per djur (app/store/iap/djur-*-sv.png, tools: kopdjur-test SHOTS).

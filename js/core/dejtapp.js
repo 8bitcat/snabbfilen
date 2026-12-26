@@ -27,6 +27,9 @@ import { buildingById, doorCenter } from '../city/map.js';
 import { relInit, relSkicka, relOnAndrad, relKrokar, relFragaIhop, harFragatIhop, relLyssnaPaTryck } from '../net/relnat.js';
 import { DEJTPLATSER, platsAv, kommandeDejter, pagaendeDejt, stadaDejter, laggTillDejt, dejtId, kanFragaIhop, blivIhop,
   slutaIhop, hurLange, arsdagar, arsdagAttFira, PAMINN_FORE } from './relation.js';
+import { folkIhop, karleken, slutaTraffas } from './folk.js';   // 👥 är man ihop med en invånare i staden går det inte att bli ihop med en spelare
+import { invanare } from '../data/invanare.js';
+import { openPerson } from './folkapp.js';
 
 let A = null;
 const NARA = 70;   // så nära dörren båda ska stå (världens bildpunkter)
@@ -113,9 +116,11 @@ export function openDejtApp(A0) {
   const ihopRad = (v, i) => harFragatIhop(v)
     ? `<div class="dejt-rad"><span>${$t`💕 Du har frågat <b>${esc(ar(v).namn)}</b> om ni ska bli ihop – väntar på svar.`}</span></div>`
     : `<div class="dejt-rad ny"><span>${$t`Du och <b>${esc(ar(v).namn)}</b> har varit på dejt!`}</span><span class="kn"><button class="btn btn-small btn-go" data-dihop="${i}">${$t('💕 Fråga om ni ska bli ihop')}</button></span></div>`;
-  const body = !vanner.length && !(g.dejter || []).length && !r
+  const fk = !r && karleken(g), fq = fk && invanare(fk.id);   // 👥 kärleken med en invånare: personkortet har resten
+  const folkRad = fq ? `<div class="dejt-kort"><span class="nm"><b>${esc(fk.status === 'gift' ? $t`💍 Gift med ${fq.namn}` : fk.status === 'par' ? $t`💕 Ihop med ${fq.namn}` : $t`💗 Kär i ${fq.namn}`)}</b></span><button class="btn btn-small btn-go" data-dfolk>${$t('Visa')}</button></div>` : '';
+  const body = !vanner.length && !(g.dejter || []).length && !r && !fq
     ? `<p style="font-size:var(--f2);margin-top:0">${$t('Du behöver en vän först! Träffar du någon i Pixelstaden: öppna 👥 Kompisar och tryck 💛 Bli vänner. Sedan kan du bjuda hen på dejt härifrån.')}</p>`
-    : `${kort}
+    : `${kort}${folkRad}
       ${inbj.length ? `<div class="dejt-rubrik">${$t('💌 Inbjudningar')}</div>${inbj.map(radInbj).join('')}` : ''}
       ${ihopVid.length && !r ? ihopVid.map(ihopRad).join('') : ''}
       <div class="dejt-rubrik">${$t('📅 Kommande dejter')}</div>${mina.length ? mina.map(radMin).join('') : `<p class="dejt-tom">${$t('Inga dejter inbokade. Tryck 💕 Bjud på dejt!')}</p>`}
@@ -127,6 +132,7 @@ export function openDejtApp(A0) {
   knappar.push({ label: $t('Stäng'), onClick: closeModal });
   play('click');
   const dlg = openModal($t('💕 Dejter'), body, knappar);
+  const fv = dlg.querySelector('[data-dfolk]'); if (fv) fv.onclick = () => { play('click'); openPerson(A, fk.id); };
   const f = dlg.querySelector('[data-dface]');
   if (f && r) { const p = playersList().find((x) => x.vi === r.vid); f.replaceWith(avatarPortrait({ name: r.namn, look: p?.av?.look || ar(r.vid)?.look || r.look || {}, color: p?.av?.color }, 40)); }
   dlg.querySelectorAll('[data-dja]').forEach((b) => (b.onclick = () => { svara(inbj[+b.dataset.dja], true); openDejtApp(A); }));
@@ -134,11 +140,25 @@ export function openDejtApp(A0) {
   dlg.querySelectorAll('[data-dvag]').forEach((b) => (b.onclick = () => { closeModal(); visaVagen(mina[+b.dataset.dvag]); }));
   dlg.querySelectorAll('[data-davboka]').forEach((b) => (b.onclick = () => avboka(mina[+b.dataset.davboka])));
   dlg.querySelectorAll('[data-dihop]').forEach((b) => (b.onclick = async () => {
-    const v = ar(ihopVid[+b.dataset.dihop]); b.disabled = true;
+    const v = ar(ihopVid[+b.dataset.dihop]);
+    if (!folkFri(v, () => { openDejtApp(A); document.querySelector(`#modal [data-dihop="${b.dataset.dihop}"]`)?.click(); })) return;
+    b.disabled = true;
     const svar = await relFragaIhop(v.vid);
     if (!svar?.ok) { toast(felText(svar, v.namn), 'bad'); b.disabled = false; return; }
     play('ok'); toast($t`💕 Du har frågat ${v.namn} om ni ska bli ihop. Väntar på svar …`, 'good'); openDejtApp(A);
   }));
+}
+// kärleken med en invånare: är man ihop går det inte, är man bara kär får man välja först. true = fritt fram
+function folkFri(v, sen) {
+  const g = A.game, p = folkIhop(g), k = karleken(g);
+  if (!k) return true;
+  const namn = invanare(k.id)?.namn || '', tillbaka = () => openDejtApp(A);
+  if (p) openModal($t('💕 Du är redan ihop'), `<div class="dejt-hjarta">💕</div><p style="font-size:var(--f2);text-align:center">${$t`Du är ihop med <b>${esc(namn)}</b>. Du och ${esc(v.namn)} kan vara vänner.`}</p>`, [{ label: $t('OK'), cls: 'btn-go', onClick: tillbaka }]);
+  else openModal($t('💗 Vem vill du vara med?'), `<div class="dejt-hjarta">💗</div><p style="font-size:var(--f2);text-align:center">${$t`Du är kär i <b>${esc(namn)}</b>. Vill du sluta träffa ${esc(namn)} och fråga ${esc(v.namn)} i stället? Du och ${esc(namn)} är kvar som vänner.`}</p>`, [
+    { label: $t`💕 Fråga ${esc(v.namn)}`, cls: 'btn-go', onClick: () => { slutaTraffas(g); g.save(); sen(); } },
+    { label: $t('Nej, ångra'), onClick: tillbaka },
+  ]);
+  return false;
 }
 const felText = (r, namn) => (r === null ? $t('💕 Det kom inte iväg – prova igen när du har internet.') : r?.fel?.includes('inte vänner') ? $t`💕 ${namn} måste ha dig som vän också – fråga hen igen i 👥 Kompisar.` : r?.fel?.includes('många') ? $t('💕 Du har skickat så många i dag – prova i morgon!') : $t('💕 Det gick inte just nu – prova igen om en stund.'));
 
@@ -261,10 +281,17 @@ relKrokar.ihopFraga = (v) => {
   lapp($t`💕 ${v.namn} vill bli ihop med dig!`);
   visaNarDetGar(() => {
     if (A.game.relation) return;
-    openModal($t('💕 Bli ihop?'), `<div class="dejt-hjarta">💕</div><p style="font-size:var(--f2);text-align:center">${$t`<b>${esc(v.namn)}</b> frågar: vill du bli ihop med mig?`}</p>`, [
+    const fp = folkIhop(A.game), kar = !fp && invanare(karleken(A.game)?.id);
+    if (fp) {   // 👥 ihop med en invånare: ett vänligt nej (samma svar som knappen Nej tack)
+      openModal($t('💕 Bli ihop?'), `<div class="dejt-hjarta">💕</div><p style="font-size:var(--f2);text-align:center">${$t`<b>${esc(v.namn)}</b> vill bli ihop med dig, men du är ihop med <b>${esc(fp.namn)}</b>.`}</p>`, [
+        { label: $t('Svara snällt nej'), cls: 'btn-go', onClick: () => { closeModal(); relSkicka(v.vid, { t: 'ihopsvar', svar: 'nej' }); } }], { closable: false });
+      return;
+    }
+    openModal($t('💕 Bli ihop?'), `<div class="dejt-hjarta">💕</div><p style="font-size:var(--f2);text-align:center">${$t`<b>${esc(v.namn)}</b> frågar: vill du bli ihop med mig?`}</p>${kar ? `<p style="font-size:var(--f2);text-align:center">${$t`Säger du ja slutar du träffa ${esc(kar.namn)}, men ni är kvar som vänner.`}</p>` : ''}`, [
       { label: $t('💕 Ja!'), cls: 'btn-go', onClick: () => {
         closeModal();
         if (A.game.relation) return;
+        if (kar) slutaTraffas(A.game);
         const r = blivIhop(A.game, v); A.game.save(); planeraOm();
         relSkicka(v.vid, { t: 'ihopsvar', svar: 'ja', sedan: r.sedan });
         fanfar(v.namn);
@@ -280,6 +307,7 @@ relKrokar.ihopJa = (v) => {
   if (!kanVisa()) lapp($t`💕 ${v.namn} sa ja – ni är ihop nu!`);
   visaNarDetGar(() => fanfar(v.namn));
 };
+relKrokar.ihopForSent = (v) => lapp($t`💕 ${v.namn} sa ja, men du är redan ihop med ${folkIhop(A.game)?.namn || ''}.`, '');
 relKrokar.ihopNej = (v) => lapp($t`${v.namn} vill vara vänner just nu.`, '');
 relKrokar.slut = (namn) => { planeraOm(); play('miss'); lapp($t`💔 ${namn} har gjort slut.`, 'bad'); };
 relKrokar.oppna = () => { if (A && kanVisa()) openDejtApp(A); };

@@ -28,8 +28,8 @@ import { utanKop, sarskildaYta, sarskildaTryck, ritaSarskilda } from '../pets/ko
 const FH = 216, GOLV = 126, GANG = 186;          // väggens nederkant, och raden figuren går på
 const HYLLOR = [46, 74, 102];                    // hyllplanens y (sakernas fot)
 const ENTRE_W = 170, BUR_W = 54;
-const OVRE = ['hamster', 'marsvin', 'kanin', 'igelkott', 'iller', 'ekorre', 'undulat', 'papegoja', 'anka', 'fisk', 'skoldpadda', 'groda', 'salamander', 'kameleont', 'orm'];
-const NEDRE = ['katt', 'hund', 'rav', 'varg', 'surikat', 'tvattbjorn', 'minipanda', 'koala', 'minigris', 'capybara', 'alpacka', 'miniren', 'utter', 'baver', 'pingvin'];
+const OVRE = ['hamster', 'marsvin', 'kanin', 'igelkott', 'iller', 'ekorre', 'undulat', 'papegoja', 'anka', 'fisk', 'skoldpadda', 'groda', 'salamander', 'axolotl', 'kameleont', 'orm'];
+const NEDRE = ['katt', 'hund', 'rav', 'varg', 'surikat', 'tvattbjorn', 'minipanda', 'koala', 'sengangare', 'minigris', 'capybara', 'alpacka', 'miniren', 'utter', 'baver', 'pingvin'];
 const NAMN = ['Nöt', 'Sigge', 'Bella', 'Molly', 'Charlie', 'Luna', 'Ludde', 'Maja', 'Sixten', 'Doris', 'Tusse', 'Pricken', 'Pyret', 'Olle', 'Stina', 'Morris'];
 const BRUK_TEXT = () => ({
   sova: $t('Att sova på'), leka: $t('Att leka med'), ata: $t('Mat och godis'), dricka: $t('Att dricka ur'), klattra: $t('Att klättra och sitta på'),
@@ -106,7 +106,7 @@ function malaAllt(ctx) {
   malaDetaljer(ctx);
 }
 // ---- detaljerna
-const AVD_DJUR = { mys: ['katt', 'kanin', 'hund', 'hamster'], lek: ['hund', 'kanin', 'katt', 'minigris'], alla: ['kanin', 'hund', 'katt', 'hamster'], hund: ['hund', 'rav', 'varg'], katt: ['katt'], sma: ['hamster', 'marsvin', 'kanin', 'igelkott', 'iller'], fagel: ['undulat', 'papegoja', 'anka'], akvarium: ['fisk'], terrarium: ['skoldpadda', 'groda', 'kameleont', 'salamander'], gard: ['alpacka', 'minigris', 'capybara', 'koala', 'pingvin', 'utter'] };
+const AVD_DJUR = { mys: ['katt', 'kanin', 'hund', 'hamster'], lek: ['hund', 'kanin', 'katt', 'minigris'], alla: ['kanin', 'hund', 'katt', 'hamster'], hund: ['hund', 'rav', 'varg'], katt: ['katt'], sma: ['hamster', 'marsvin', 'kanin', 'igelkott', 'iller'], fagel: ['undulat', 'papegoja', 'anka'], akvarium: ['fisk'], terrarium: ['skoldpadda', 'groda', 'axolotl', 'kameleont', 'salamander'], gard: ['alpacka', 'minigris', 'capybara', 'koala', 'sengangare', 'pingvin', 'utter'] };
 const PL_FARG = [0xffd98a, 0xbfe3f5, 0xf8c4d4, 0xc9ecc0, 0xe2d0f5, 0xffe9b8];
 // plansch på väggen: ett djur, och ibland en röd remsa med text
 function plansch(ctx, mx, y, sp, txt, n) {
@@ -419,7 +419,7 @@ export function makePetaffar(A, opts = {}) {
   const plats = (id) => { for (const d of P.delar) { const p = d.platser.find((q) => q.id === id); if (p) return p; } return null; };
   const lagg = (sak, species, breed, anim, o = {}) => { const p = plats(sak); if (p && SPECIES[species]) maskot.push({ pet: { id: 'mask-' + species, species, breed, stage: 'vuxen', sex: 'hane' }, p, anim, lyft: o.lyft ?? (sakAv(sak).topp || 0), dx: o.dx || 0, sim: o.sim }); };
   lagg('klostrad_stort', 'katt', 'rodkatt', 'sleep'); lagg('koja_rod', 'hund', 'corgi', 'sit', { lyft: 0, dx: 24 }); lagg('trampolin', 'kanin', 'vadur', 'jump', { lyft: 6 });
-  lagg('lekstall', 'papegoja', 'ara', 'idle'); lagg('skjul', 'alpacka', 'vit', 'idle', { lyft: 0, dx: 28 }); lagg('eukalyptus', 'koala', 'gra', 'sit');
+  lagg('lekstall', 'papegoja', 'ara', 'idle'); lagg('skjul', 'alpacka', 'vit', 'idle', { lyft: 0, dx: 28 }); lagg('eukalyptus', 'koala', 'gra', 'sit'); lagg('klattertrad', 'sengangare', 'brun', 'sit');
   lagg('akvarium_stort', 'fisk', 'clown', 'walk', { sim: 1 }); lagg('akvarium', 'fisk', 'guldfisk', 'walk', { sim: 1 }); lagg('terrarium_djungel', 'kameleont', 'gron', 'idle', { sim: 2 }); lagg('bur_stor', 'hamster', 'guld', 'run', { sim: 2 }); lagg('isflak', 'pingvin', 'kejsar', 'idle');
   // kunder som går runt (några med djur)
   const KUNDDJUR = ['hund', 'katt', 'minigris', 'kanin', 'rav', 'anka', 'hund', 'pingvin', 'katt', 'iller'].filter((sp) => SPECIES[sp]);

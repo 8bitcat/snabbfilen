@@ -8,6 +8,7 @@
 //   P = { r: poäng 0–100, s: högsta steget 0–5, m: dagen ni möttes, d: { dag, prata, pres, stor }, n: { [akt]: antal },
 //         kap: läst i berättelsen, sak: 1 om minnessaken är hämtad, minne: [{ dag, akt, v }] (de senaste), prat: nästa samtal }
 //   karlek = null | { id, status: 'kar' | 'par' | 'gift', sedan: dag, dejter, bor: 0|1, gift: dag }
+//     (fria: 1 = har svarat ja på frieriet, vigseln i Söderkyrkan är kvar)
 //   bjuden = null | { id, akt, dag } – en bästa vän (eller partnern) hör av sig och bjuder just den dagen
 import { STEG, BANK, BONUS_GLAD, VAKEN_MIN, GODIS_ANTAL, AKT, TAKT, FORSTA_MOTET, SVAR, HUMOR_BONUS, GILLAR_BONUS, PRESENTER, KARLEK } from '../data/folk-balans.js';
 import { INVANARE, BERATTELSER, invanare } from '../data/invanare.js';
@@ -36,7 +37,7 @@ export function cleanFolk(f) {
   for (const [id, x] of Object.entries(f.p && typeof f.p === 'object' ? f.p : {})) { if (!invanare(id)) { p[id] = x; continue; } const c = cleanP(x); if (c) p[id] = c; }
   const k = f.karlek, vem = k && invanare(k.id);
   const karlek = vem && !vem.barn && !vem.baraVan && p[k.id] && ['kar', 'par', 'gift'].includes(k.status)
-    ? { id: k.id, status: k.status, sedan: heltal(k.sedan, 0, 1e7), dejter: heltal(k.dejter, 0, 9999), bor: k.bor ? 1 : 0, gift: k.status === 'gift' ? heltal(k.gift, 0, 1e7) : 0 } : null;
+    ? { id: k.id, status: k.status, sedan: heltal(k.sedan, 0, 1e7), dejter: heltal(k.dejter, 0, 9999), bor: k.bor ? 1 : 0, gift: k.status === 'gift' ? heltal(k.gift, 0, 1e7) : 0, ...(k.fria && k.status === 'par' ? { fria: 1 } : {}) } : null;
   const b = f.bjuden && invanare(f.bjuden.id) && AKT[f.bjuden.akt] ? { id: f.bjuden.id, akt: f.bjuden.akt, dag: heltal(f.bjuden.dag, 0, 1e7) } : null;
   return { ...f, v: 1, st: heltal(f.st, 0, BANK[3] + 1), vaken: heltal(f.vaken, 0, 1e7), godis: heltal(f.godis, 0, 9999), p, karlek, bjuden: b };
 }
@@ -170,8 +171,19 @@ export function karlek(g, id, vad) {
   if (vad === 'kar') f.karlek = { id, status: 'kar', sedan: g.day, dejter: 0, bor: 0, gift: 0 };
   else if (vad === 'par') { f.karlek.status = 'par'; f.karlek.sedan = g.day; }
   else if (vad === 'flytta') f.karlek.bor = 1;
-  else { f.karlek.status = 'gift'; f.karlek.gift = g.day; }
+  else { f.karlek.status = 'gift'; f.karlek.gift = g.day; delete f.karlek.fria; }
   return { ok: true, karlek: f.karlek };
 }
 export function slutaTraffas(g) { const k = folkOf(g).karlek; g.folk.karlek = null; return k; }   // (vänskapen finns kvar)
+// är man ihop på riktigt ('par' eller 'gift')? Då går det inte att bli ihop med en spelare (js/core/dejtapp.js)
+export const folkIhop = (g) => { const k = g?.folk?.karlek; return k && k.status !== 'kar' ? { ...k, namn: invanare(k.id)?.namn || '' } : null; };
+// var partnern som bor hos en är just nu: 'jobb' (vardagar, sju timmar från 8, 9 eller 10), 'sover' eller 'hemma'. null = bor inte ihop
+export const PARTNER_SOVER = [22 * 60 + 30, 6 * 60 + 30];
+export function partnerJobb(g, id) { const fran = (8 + h32('jobb' + id) % 3) * 60; return ((Math.max(1, g.day | 0) - 1) % 7) < 5 ? [fran, fran + 7 * 60] : null; }
+export function partnerLage(g) {
+  const q = partnerHemma(g); if (!q) return null;
+  const m = g.min, J = partnerJobb(g, q.id);
+  if (m >= PARTNER_SOVER[0] || m < PARTNER_SOVER[1]) return 'sover';
+  return J && m >= J[0] && m < J[1] ? 'jobb' : 'hemma';
+}
 export const partnerHemma = (g) => { const k = folkOf(g).karlek; return k?.bor ? invanare(k.id) : null; };

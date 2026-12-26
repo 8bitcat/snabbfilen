@@ -61,6 +61,7 @@ const HOMES = [
   { id: 'hoghus', subs: 1, cb: null },
   { id: 'radhus', subs: 2, cb: null },
   { id: 'takvaning', subs: 3, cb: null },
+  { id: 'husbat', subs: 3, cb: null },
   { id: 'rum', subs: 1, cb: 176 },
   { id: 'lagenhet', subs: 2, cb: 310 },
   { id: 'villa', subs: 3, cb: null },
@@ -177,7 +178,7 @@ console.log('\nbostadsbyrån: posterImage(homeId)');
 const posters = await ev(async () => {
   const m = await import('/js/scenes/shop-bostad.js');
   const out = {};
-  for (const id of ['husvagn', 'rum', 'hoghus', 'lagenhet', 'radhus', 'villa', 'takvaning']) {
+  for (const id of ['husvagn', 'rum', 'hoghus', 'lagenhet', 'radhus', 'husbat', 'villa', 'takvaning']) {
     const c = m.posterImage(id);
     if (!c) { out[id] = null; continue; }
     const x = c.getContext('2d');
@@ -189,8 +190,8 @@ const posters = await ev(async () => {
   return out;
 });
 const ids = Object.keys(posters);
-ok(ids.every((id) => posters[id] && posters[id].opaque > 3000), `alla sju planscher målas (${ids.map((i) => posters[i]?.opaque).join(', ')} täckta pixlar)`);
-ok(new Set(ids.map((id) => posters[id]?.sum)).size === 7, 'alla sju planscher är olika bilder (ingen generisk dubblett)');
+ok(ids.every((id) => posters[id] && posters[id].opaque > 3000), `alla planscher målas (${ids.map((i) => posters[i]?.opaque).join(', ')} täckta pixlar)`);
+ok(new Set(ids.map((id) => posters[id]?.sum)).size === ids.length, 'alla planscher är olika bilder (ingen generisk dubblett)');
 
 console.log(`\n${passes} ok, ${fails} fel`);
 console.log(errs.length ? 'KONSOLFEL:\n' + errs.join('\n') : 'Inga konsolfel.');

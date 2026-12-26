@@ -5,6 +5,7 @@ import { cleanRelation, cleanDejter } from './core/relation.js';
 import { stadaStrand } from './strand/regler.js';
 import { cleanFolk, tomFolk, vakna as folkVakna, partnerHemma } from './core/folk.js';   // 👥 relationerna med invånarna och stunderna
 import { PAR_GLAD } from './data/folk-balans.js';
+import { INVANARE } from './data/invanare.js';
 import { cleanBarn } from './core/barn.js';   // 👶 barnet i huset (del s7)
 import { tomKockduell, rensaKockduell } from './core/kockduell-spar.js';   // 🏆 Kockduellen (rapportförslag s4)
 import { rensaLarare } from './core/larare.js';   // 🍎 klassens stjärntavla på Pixelskolan
@@ -168,6 +169,7 @@ export const grodaOf = (id) => GRODOR.find((x) => x.id === id) || null;
 export const TRADGARD = {
   husvagn: { beds: 3, namn: $n('Tomten'), icon: '🚐' },
   radhus: { beds: 6, namn: $n('Trädgården'), icon: '🏡' },
+  husbat: { beds: 4, namn: $n('Takterrassen'), icon: '🛥️' },
   villa: { beds: 8, namn: $n('Trädgården'), icon: '🏡', trad: true },
   takvaning: { beds: 4, namn: $n('Terrassen'), icon: '🏙️' },
 };
@@ -567,6 +569,15 @@ export const KATALOG = [
   { kind: 'vaskkrokar', icon: '👜', name: $t('Väskkrokar'), price: 350, vars: 1, room: 'ÖVRIGT', wall: true, shop: 'bling' },
   { kind: 'pokal', icon: '🏆', name: $t('Pokal'), price: 800, vars: 3, room: 'ÖVRIGT', shop: 'pris' },
   { kind: 'trofeskap', icon: '🏆', name: $t('Troféskåp'), price: 1500, vars: 1, room: 'ÖVRIGT', shop: 'pris', function: 'meriter' },   // js/core/meriter.js
+  // 🎁 minnessakerna från Folk i stan (js/core/minnessaker.js): en bästa vän ger en. shop: 'minne' = säljs ingenstans och
+  // går inte att sälja, pantsätta eller ge bort. vanfoto: v = platsen i INVANARE.
+  { kind: 'minne_runa', icon: '⛵', name: $t('Flaskskepp'), price: 0, vars: 1, room: 'ÖVRIGT', shop: 'minne' },
+  { kind: 'minne_idris', icon: '🫙', name: $t('Surdegsburk'), price: 0, vars: 1, room: 'ÖVRIGT', shop: 'minne' },
+  { kind: 'minne_alma', icon: '🖼️', name: $t('Almas porträtt'), price: 0, vars: 1, room: 'ÖVRIGT', wall: true, shop: 'minne' },
+  { kind: 'minne_arvid', icon: '♟️', name: $t('Schackbord'), price: 0, vars: 1, room: 'ÖVRIGT', shop: 'minne' },
+  { kind: 'minne_noor', icon: '📻', name: $t('Skivspelare'), price: 0, vars: 1, room: 'ÖVRIGT', function: 'musik', shop: 'minne' },
+  { kind: 'minne_mio', icon: '🐦', name: $t('Fågelholk'), price: 0, vars: 1, room: 'ÖVRIGT', shop: 'minne' },
+  { kind: 'vanfoto', icon: '🖼️', name: $t('Foto på en vän'), price: 0, vars: INVANARE.length, room: 'ÖVRIGT', wall: true, shop: 'minne' },
 ];
 const KAT_BY_KIND = new Map(KATALOG.map((k) => [k.kind, k]));
 export const katalogOf = (kind) => KAT_BY_KIND.get(kind);
@@ -574,6 +585,7 @@ export const katalogOf = (kind) => KAT_BY_KIND.get(kind);
 // kylskap/vaxt är de gamla startmöblerna, dass är Lilla rummets usla toalett.
 // receptbok = Pixelstadens kokbok på sitt ställ vid spisen (laga mat hemma, Carl 2026-10-01)
 export const FX_KINDS = { kylskap: 'ata', dass: 'toalett', vaxt: null, receptbok: 'recept' };
+export const arMinne = (k) => katalogOf(k)?.shop === 'minne';
 export const knownKind = (k) => !!(katalogOf(k) || k in FX_KINDS);
 // Vad man kan göra vid en möbel (null = inget) – följer sorten, alltså möbeln vart den än står.
 export const functionOf = (k) => katalogOf(k)?.function || FX_KINDS[k] || null;
@@ -766,6 +778,7 @@ export const HOMES = [
   { id: 'rum', icon: '🛏️', name: $n('Lilla rummet'), deposit: 0, rent: 350, restBonus: 0, glad: 0, desc: $t('En säng, ett kylskåp och en garderob. Men det är ditt.') },
   { id: 'lagenhet', icon: '🏢', name: $n('Lägenheten'), deposit: 1500, rent: 600, restBonus: 10, glad: 1, desc: $t('Riktigt kök, soffa och utsikt över Pixelstaden.') },
   { id: 'radhus', icon: '🏡', name: $n('Radhuset'), deposit: 4000, rent: 800, restBonus: 15, glad: 2, desc: $t('Eget radhus på Söder med en liten trädgård. Grannarna grillar på lördagar.') },
+  { id: 'husbat', icon: '🛥️', name: $n('Husbåten'), deposit: 6000, rent: 900, restBonus: 18, glad: 2, desc: $t('En egen båt vid kajen i Fiskehamnen – runda fönster, takterrass och vatten som kluckar.') },
   { id: 'villa', icon: '🏡', name: $n('Villan'), deposit: 8000, rent: 1000, restBonus: 20, glad: 3, desc: $t('Eget hus med trädgård. Hit kan kompisarna komma.') },
   { id: 'gard', icon: '🚜', name: $n('Gården'), deposit: 16000, rent: 1400, restBonus: 25, glad: 4, desc: $t('Ett falurött hus på landet med ladugård, hönsgård och hagar fulla av djur. Bli bonde!') },
   { id: 'takvaning', icon: '🏙️', name: $n('Takvåningen'), deposit: 20000, rent: 2000, restBonus: 25, glad: 4, desc: $t('Högst upp i Tornhuset – terrass med utsikt över hela Pixelstaden.') },
@@ -1962,7 +1975,7 @@ export class Game {
   // placeras hemma med Möblera-läget.
   buyFurniture(kind, v = 0, c = null) {
     const f = katalogOf(kind);
-    if (!f) return { ok: false, msg: $t('Finns inte i katalogen.') };
+    if (!f || arMinne(kind)) return { ok: false, msg: $t('Finns inte i katalogen.') };
     if (this.money < f.price) return { ok: false, msg: $t('Du har inte råd!') };
     if (this.storage.length >= MAX_STORAGE) return { ok: false, msg: $t('Förrådet är fullt – möblera hemma först!') };
     this.money -= f.price;
@@ -2035,7 +2048,7 @@ export class Game {
     return true;
   }
   // Säljbar = köpt ur katalogen (inte startmöbel)
-  sellable(it) { return !!it && !it.fx && !!katalogOf(it.k); }
+  sellable(it) { return !!it && !it.fx && !!katalogOf(it.k) && !arMinne(it.k); }   // (minnessakerna behåller man)
   sellDeco(sub, i) {
     const list = this.decoRoom(sub);
     const d = list?.[i];

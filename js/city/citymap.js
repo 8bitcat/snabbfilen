@@ -12,6 +12,7 @@ import { CITY, ALL_BUILDINGS, DISTRICTS, RIVER, BRIDGES, PARK_LAYOUT, PATHS, LOT
 import { openModal, closeModal, esc } from '../core/ui.js';
 import { SMALL, ctxText, textW, hash } from '../core/floor-pix.js';
 import { STRANDPLATS } from '../strand/vagen.js';   // 🏖️ Pixelstranden vid kajens västra ände
+import { HAMNPLATS } from '../hamnen/vagen.js';     // 🛥️ hamnbussen: vägen hem till husbåten i Fiskehamnen
 import { clock } from '../game.js';
 import { $t } from '../core/i18n.js';
 
@@ -34,7 +35,7 @@ export function taxiQuote(from, b, g = null) {
   return { kr: bjuder ? 0 : TAXI_START + Math.round(m / 10), min: 3 + Math.round(m / 60), m, bjuder };
 }
 // den egna bostadens hus (dit 🏠 Hem leder)
-export const homeBuilding = (g) => ALL_BUILDINGS.find((b) => (b.homes || []).includes(g?.home)) || null;
+export const homeBuilding = (g) => ALL_BUILDINGS.find((b) => (b.homes || []).includes(g?.home)) || (g?.home === 'husbat' ? HAMNPLATS : null);
 // var man är i staden: figuren i staden, annars dörren man gick in genom (eller hemmets)
 export function whereAmI(A) {
   if (A.sceneName === 'city' && A.scene && Number.isFinite(A.scene.worldX)) return { x: A.scene.worldX, y: A.scene.worldY, inside: null };
@@ -257,7 +258,7 @@ export function openCityMap(A, { mode = 'karta', select = null } = {}) {
   const at = (wx, wy) => ({ left: (wx / MAP_K - MX0) * css + 'px', top: (wy / MAP_K) * css + 'px' });
   // ikonerna: en knapp vid varje dörr
   const btns = new Map();
-  for (const b of [...ALL_BUILDINGS, STRANDPLATS]) {
+  for (const b of [...ALL_BUILDINGS, STRANDPLATS, ...(home === HAMNPLATS ? [HAMNPLATS] : [])]) {
     if (!b.icon) continue;
     const dc = doorCenter(b), el = document.createElement('button');
     el.className = 'cm-ic' + (b.enter && !openNow(b, g) ? ' shut' : '');

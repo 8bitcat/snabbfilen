@@ -45,12 +45,13 @@ import { foodOf, ravaraOf, receptOf, tradgardOf, katalogOf, functionOf, viewOf, 
 import { openKok } from './kok.js'; // spisen och receptboken
 import { openMusik, stopHemMusik, SPELARE } from '../core/hemmusik.js'; // musik hemma
 import { createFestRoom, festHere } from '../core/fest.js'; // 🎉 fest hemma
+import { createPartnerRoom } from '../core/folkrum.js'; // 🏠 invånaren man bor ihop med (js/core/folk.js)
 import { createBarnRoom } from '../core/barn-rum.js'; // 👶 barnet hemma (del s7, js/core/barn.js)
 import { bjud, hemmaAttBjuda } from '../core/bjuda.js'; // 🍽️ bjud barnet på en matlåda (matlagningsrapporten s2)
 import { play } from '../core/sound.js';
 import { worldFolksHere, worldMyEmote } from '../net/world.js';
 import { FRAMES } from '../data/frames.js';
-import { visningStart, VISNING } from '../core/visning.js';
+import { visningStart, visningFoto, visningUppdatera, VISNING } from '../core/visning.js';
 import { tintSprite, spriteBaseColor, isHex } from '../core/recolor.js';
 import { createPetLayer } from '../pets/layer.js';
 import { djursynSkicka, djursynDrawables, djursynKoppel } from '../net/djursyn.js';
@@ -66,6 +67,7 @@ import { guideStep, drawGuideHand } from '../core/startguide.js'; // 🧭 först
 import { paintHemGard, paintTomtUtsikt } from './hem-gard.js'; // husvagnens gårdsplätt och utsikten genom fönstret
 import { paintTrapphus } from './hem-trapphus.js'; // Förortsettans trapphus på våning 7
 import { hemStil, paintHemGolv, paintHemVagg, paintHemFonster, paintHemDetaljer, paintHemGolvLjus, ramp as hemRamp } from './hem-inne.js'; // de finare hemmens golv, väggar, gardiner och lampor
+import { hyttventil, hyttGolvljus, hyttLiv, hyttGlas } from './hem-bat.js'; // 🛥️ husbåtens runda fönster och vattnet utanför
 import { badGolv, badVagg, badFonster, badDetaljer, toaDetaljer } from './hem-bad.js'; // alla hemmens badrum (dockskåpets kakel, fönster och saker)
 import { vagnGolv, vagnVagg, vagnRuta, vagnDetaljer, rumGolv, rumVagg, rumDetaljer, rumUtsikt, ettaGolv, ettaVagg, ettaDetaljer, klassiskRuta, startDorr, dorrmatta, golvLjus } from './hem-start.js'; // startbostäderna: husvagnen, Lilla rummet och Förortsettan
 
@@ -177,6 +179,17 @@ const PLANS = {
       { name: $n('BADRUM'), bath: true, tiles: 'vit', doors: { 1: 30 }, wall: 0xe8eee8, wallDk: 0xb0b8b0, floorA: 0xd8d0c0, floorB: 0xc4bcac, windows: [[250, 296]], winY: [16, 40], view: 'frost', towels: [180, 314], lamp: 'plafond' },
     ],
   },
+  // 🛥️ Husbåten i Fiskehamnen: mellan radhuset och villan – tre rum och badrum, lite smalare än villan. Fönstren är
+  // runda hyttventiler (32×32, view 'vatten': js/scenes/hem-bat.js). Ytterdörren leder ut på landgången i hamnen.
+  husbat: {
+    partition: 336,
+    rooms: [
+      { name: $n('VARDAGSRUM'), stil: 'bat-vardag', wall: 0xe4d6b8, wallDk: 0x8a5230, floorA: 0xbf8750, floorB: 0xa8713f, windows: [[82, 114], [132, 164], [182, 214]], view: 'vatten' },
+      { name: $n('SOVRUM'), stil: 'bat-sov', wall: 0x8aa8bc, wallDk: 0x5e7a90, floorA: 0xbf8750, floorB: 0xa8713f, windows: [[92, 124], [150, 182]], view: 'vatten' },
+      { name: $n('KÖK'), stil: 'bat-kok', wall: 0xc0d8c6, wallDk: 0x7ea08c, floorA: 0xbf8750, floorB: 0xa8713f, windows: [[78, 110], [128, 160]], view: 'vatten' },
+      { name: $n('BADRUM'), bath: true, tiles: 'bla', doors: { 1: 30 }, wall: 0xa6cfe0, wallDk: 0x7aa4b8, floorA: 0xf0eee8, floorB: 0x6a9ec0, windows: [[128, 160], [214, 246]], view: 'vatten', towels: [188], lamp: 'plafond' },
+    ],
+  },
   takvaning: {
     partition: 0, lyx: true, winY: [12, 56],
     rooms: [
@@ -259,6 +272,24 @@ const SEEDS = {
     { k: 'rutmatta', v: 1, x: 56, y: 196 }, { k: 'skrivbord', v: 0, x: 240, y: 160 }, { k: 'kontorsstol', v: 0, x: 250, y: 174 },
     { k: 'blomkruka', v: 0, x: 300, y: 206 },
   ],
+  'husbat:0': [ // salongen: soffan vänd mot hyttventilerna, bokhyllan och tv:n under dem
+    { k: 'bredhylla', v: 0, x: 80, y: 96 }, { k: 'tv', v: 1, x: 142, y: 96 }, { k: 'byra', v: 1, x: 184, y: 96 },
+    { k: 'stormatta', v: 3, x: 122, y: 188 }, { k: 'soffa', v: 4, x: 142, y: 180, r: 2 }, { k: 'glasbord', v: 0, x: 141, y: 154 },
+    { k: 'fatolj', v: 3, x: 110, y: 168, r: 1 }, { k: 'golvlampa', v: 0, x: 92, y: 154 },
+    { k: 'koksbord', v: 2, x: 232, y: 176 }, { k: 'matstol', v: 2, x: 216, y: 174 }, { k: 'matstol', v: 2, x: 260, y: 174 },
+    { k: 'vaxt', v: 0, x: 290, y: 206 }, { k: 'fredslilja', v: 0, x: 16, y: 206 },
+  ],
+  'husbat:1': [ // kajutan
+    { k: 'sang', v: 4, x: 66, y: 133, fx: 1 }, { k: 'nattduksbord', v: 1, x: 102, y: 120 },
+    { k: 'byra', v: 1, x: 146, y: 96 }, { k: 'garderob', v: 2, x: 198, y: 96, fx: 1 },
+    { k: 'rutmatta', v: 1, x: 60, y: 196 }, { k: 'skrivbord', v: 0, x: 200, y: 160 }, { k: 'kontorsstol', v: 0, x: 210, y: 174 },
+    { k: 'blomkruka', v: 0, x: 280, y: 206 },
+  ],
+  'husbat:2': [ // byssan: diskbänken under ventilerna, spisen och kylskåpet i rad, matbordet mitt på golvet
+    { k: 'diskbank', v: 1, x: 70, y: 96 }, { k: 'bankskap', v: 1, x: 121, y: 96 }, { k: 'kylskap', v: 0, x: 220, y: 94, fx: 1 },
+    { k: 'bordM', v: 0, x: 120, y: 168 }, { k: 'matstol', v: 0, x: 104, y: 166 }, { k: 'matstol', v: 0, x: 176, y: 166 },
+    { k: 'vaxtS', v: 0, x: 290, y: 200 }, { k: 'soptunna', v: 0, x: 40, y: 110 },
+  ],
   'takvaning:0': [ // panoramafönstret upptar bakväggen 70–280: soffan vänd mot utsikten; dörrarna till KÖK (292) och SOVRUM (336)
     { k: 'stormatta', v: 3, x: 120, y: 208 }, { k: 'soffa', v: 6, x: 141, y: 186, r: 2 }, { k: 'glasbord', v: 0, x: 140, y: 162 },
     { k: 'fatolj', v: 5, x: 116, y: 180, r: 1 }, { k: 'fatolj', v: 5, x: 180, y: 180, r: 3 },
@@ -309,6 +340,12 @@ const SEEDS = {
     { k: 'linneskap', v: 1, x: 212, y: 98 }, { k: 'badbank', v: 1, x: 244, y: 102 }, { k: 'fredslilja', v: 0, x: 298, y: 104 },
     { k: 'lillmatta', v: 0, x: 76, y: 140 }, { k: 'rundmatta', v: 2, x: 250, y: 150 },
   ],
+  'husbat:3': [ // blått kakel: toa, handfat, dusch, tvättmaskin under ventilen, linneskåp och en bänk
+    { k: 'toalett', v: 0, x: 16, y: 100, fx: 1 }, { k: 'handfat', v: 1, x: 50, y: 98, fx: 1 }, { k: 'rundspegel', v: 2, x: 50, y: 66 },
+    { k: 'dusch', v: 5, x: 78, y: 120, fx: 1 }, { k: 'badhylla', v: 3, x: 110, y: 100 },
+    { k: 'tvattmaskin', v: 0, x: 130, y: 100, fx: 1 }, { k: 'torktumlare', v: 0, x: 148, y: 100 },
+    { k: 'badbank', v: 1, x: 214, y: 102 }, { k: 'fredslilja', v: 0, x: 266, y: 104 }, { k: 'lillmatta', v: 0, x: 76, y: 142 }, { k: 'rundmatta', v: 2, x: 200, y: 150 },
+  ],
   // Gården: samma platser som villans rum (de står rätt), lantligare möbler
   'gard:0': [
     { k: 'kuddsoffa', v: 1, x: 112, y: 182 }, { k: 'fatolj', v: 1, x: 164, y: 166 }, { k: 'bordR', v: 2, x: 150, y: 200 },
@@ -350,6 +387,7 @@ const KOK = {
   'hoghus:0': [{ k: 'koksspis', v: 0, x: 142, y: 96, fx: 1 }, { k: 'receptbok', v: 0, x: 160, y: 96, fx: 1 }],
   'lagenhet:0': [{ k: 'koksspis', v: 0, x: 234, y: 96, fx: 1 }, { k: 'receptbok', v: 0, x: 252, y: 96, fx: 1 }],
   'radhus:0': [{ k: 'koksspis', v: 0, x: 278, y: 96, fx: 1 }, { k: 'receptbok', v: 0, x: 296, y: 96, fx: 1 }],
+  'husbat:2': [{ k: 'koksspis', v: 0, x: 172, y: 96, fx: 1 }, { k: 'receptbok', v: 0, x: 190, y: 96, fx: 1 }],
   'villa:2': [{ k: 'receptbok', v: 0, x: 232, y: 96, fx: 1 }, { k: 'koksspis', v: 0, x: 250, y: 96, fx: 1 }],
   'gard:2': [{ k: 'receptbok', v: 0, x: 232, y: 96, fx: 1 }, { k: 'koksspis', v: 1, x: 250, y: 96, fx: 1 }],
   'takvaning:2': [{ k: 'receptbok', v: 0, x: 236, y: 96, fx: 1 }],
@@ -396,7 +434,7 @@ export const isFlat = (k) => k !== 'matta' && /matta$/.test(k);
 // följer med när bordet flyttas. Försvinner bordet (förrådet, sålt) hamnar saken på golvet där.
 export const ON_TABLE = new Set(['bordslampa', 'brodrost', 'fruktskal', 'kaffebryggare', 'tarta', 'mikro', 'telefon', 'dator', 'laptop', 'ljus',
   'ljusgrupp', 'lillblomma', 'blomkruka', 'julljus', 'julfigur', 'spelkonsol', 'retrotv', 'minigran', 'bokstapel', 'parmar', 'nattlampa',
-  'gosedjur', 'gosegroda', 'byggklossar', 'palett', 'fredslilja', 'skivor', 'julklapp', 'datortorn', 'basketboll']);
+  'gosedjur', 'gosegroda', 'byggklossar', 'palett', 'fredslilja', 'skivor', 'julklapp', 'datortorn', 'basketboll', 'minne_runa', 'minne_idris', 'minne_noor']);
 export const SURFACES = new Set(['bordR', 'byra', 'bordM', 'sidobord', 'pelarbord', 'laghylla', 'soffbord', 'glasbord', 'tvbank', 'nattduksbord',
   'kista', 'lagbyra', 'rullbord', 'koksbord', 'bankskap', 'diskbank', 'kokso', 'badbank', 'barnbord', 'skolbank', 'skrivbord', 'arbetsbank',
   'skobank', 'piano', 'bredhylla', 'leksakslada', 'backar']);
@@ -458,6 +496,7 @@ export const canRecolor = (k) => k !== 'vaxt' && !VISNING.has(k); // monsteran �
 // i heltalsskala, eller null om atlasen inte har laddats än.
 export function furnArt(k, v, c = null) {
   if (k === 'matta') return { img: rugImg(v, c), sx: 0, sy: 0, sw: RUG.w, sh: RUG.h };
+  if (k === 'vanfoto') visningFoto(v);   // 🎁 fotot ritas när det behövs
   const n = katalogOf(k)?.anim | 0;
   if (n > 1) v = (v | 0) * n + animPhase(n);
   const f = frameOf(k, v);
@@ -548,6 +587,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
   const hopped = core ? !!core.hopped : hopping; // kom vi genom en dörr i bakväggen (inte hem från staden)?
   if (!core) hopping = false;
   const g = A.game;
+  visningUppdatera(g);   // 🎁 Almas tavla följer figurens utseende, nya foton ritas
   const home = visit ? A.visitTarget?.home || 'rum' : g.home;
   const plan = PLANS[home] || PLANS.rum;
   const sub = Math.max(0, Math.min(plan.rooms.length - 1, (core ? subOpt : A.roomSub) | 0));
@@ -866,6 +906,8 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     return null;
   }
   const toCity = () => {
+    // 🛥️ Husbåten ligger i Fiskehamnen: ut på landgången där (js/scenes/hamnen.js)
+    if (g.home === 'husbat') { A.roomSub = 0; A.hamnFran = { husbat: true }; play('door'); A.go('hamnen'); return; }
     // Gården ligger i landet: ut på gårdsplanen där (js/scenes/landet.js)
     if (g.home === 'gard') { A.roomSub = 0; A.landetFran = { gard: true }; play('door'); A.go('landet'); return; }
     A.roomSub = 0; A.leftHome = true; play('door'); A.go('city');
@@ -878,9 +920,9 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       // (testrobotar går rakt ut i stan, utom med ?tradgard i adressen). Husvagnens odling står i staden,
       // inhängad bakom vagnen (js/city/odling.js) – därifrån går man alltid rakt ut.
       if (!T || g.home === 'husvagn' || (navigator.webdriver && !new URLSearchParams(location.search).has('tradgard'))) { toCity(); return; }
-      openModal($t('🚪 Vart vill du gå?'), `<p style="font-size:var(--f2);margin-top:0">${T.namn === 'Terrassen' ? $t('Ut i Pixelstaden – eller ut på terrassen och odla?') : T.namn === 'Tomten' ? $t('Ut i Pixelstaden – eller ut på tomten och odla?') : $t('Ut i Pixelstaden – eller ut i trädgården och odla?')}</p>`, [
+      openModal($t('🚪 Vart vill du gå?'), `<p style="font-size:var(--f2);margin-top:0">${T.namn === 'Takterrassen' ? $t('Ut i Fiskehamnen – eller upp på takterrassen och odla?') : T.namn === 'Terrassen' ? $t('Ut i Pixelstaden – eller ut på terrassen och odla?') : T.namn === 'Tomten' ? $t('Ut i Pixelstaden – eller ut på tomten och odla?') : $t('Ut i Pixelstaden – eller ut i trädgården och odla?')}</p>`, [
         { label: `${T.icon} ${$t(T.namn)}`, cls: 'btn-gold', onClick: () => { closeModal(); play('door'); A.roomSub = 0; A.go('tradgard'); } },
-        { label: $t('🏙️ Ut i stan'), cls: 'btn-go', onClick: () => { closeModal(); toCity(); } },
+        { label: g.home === 'husbat' ? $t('⚓ Ut i hamnen') : $t('🏙️ Ut i stan'), cls: 'btn-go', onClick: () => { closeModal(); toCity(); } },
       ]);
     };
 
@@ -1145,7 +1187,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     const sellable = !!c && g.sellable(item);
     btn.disabled = !sellable;
     btn.textContent = sellable ? $t`Sälj +${Math.round(katalogOf(c.k).price / 2)} kr` : c?.fx ? $t('Sälj (startmöbel)') : $t('Sälj');
-    btn.title = c?.fx ? $t('Startmöblerna går att flytta men inte sälja') : '';
+    btn.title = c?.fx ? $t('Startmöblerna går att flytta men inte sälja') : c && !sellable ? $t('Ett minne från en vän säljer man inte') : '';
     btn.onclick = () => {
       if (!sellable) return;
       if (c.src === 'storage') g.sellStorage(c.idx); else g.sellDeco(sub, c.idx);
@@ -1227,7 +1269,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
   function finishSleep(now = true) {
     const s = seq;
     if (!s) return;
-    seq = null; bedFor = null;
+    seq = null; bedFor = null; partnerRoom.morgon();
     g.min = s.min; g.hunger = s.hunger; g.energy = s.energy;
     px = s.x; py = s.y; dir = 'down';
     if (now) s.onWake?.(); else setTimeout(() => s.onWake?.(), 0);
@@ -1240,6 +1282,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     const cue = (id, at, fn) => { if (s.t >= at && !s.sounds.has(id)) { s.sounds.add(id); fn(); } };
     cue('lie', SLEEP.lie, () => play('sleep'));
     cue('off', SLEEP.off, () => play('click'));
+    cue('partner', SLEEP.dark - 0.3, () => partnerRoom.natt(s.key));   // i mörkret ligger partnern bredvid
     cue('morning', SLEEP.dawn + 0.3, () => play('morning'));
     if (s.t >= SLEEP.end) finishSleep();
   }
@@ -1286,6 +1329,11 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     door: sub === 0 ? DOOR : (subDoors[0] || { x0: 20, x1: 40 }), walkable, findPath });
   const barnRoom = createBarnRoom(A, { right: RIGHT, wallY: WALL_Y, bottom: FH - 4, visit: !!visit, active: isActive,
     door: sub === 0 ? DOOR : (subDoors[0] || { x0: 20, x1: 40 }), walkable, findPath });
+  // 🏠 partnern: sängarna i rummet (dubbel = plats för två), möblerna att sitta i och öppningarna till nästa rum
+  const partnerRoom = createPartnerRoom(A, { sub, right: RIGHT, wallY: WALL_Y, bottom: FH - 4, visit: !!visit, active: isActive, door: DOOR, walkable, findPath,
+    sides: { L: sides.some((s) => s.side === 'L'), R: sides.some((s) => s.side === 'R') }, badrum: (i) => !!plan.rooms[i]?.bath, props: () => props, decoList, decorOn: () => decor.on, vagga: () => barnRoom.debug().vagga,
+    sangar: () => props.filter((p) => p.fn === 'sova').map((p) => { const d = decoList()[p.decoIdx], m = d ? dimsOf(d.k, d.v, d.r) : { w: 34 }; return { k: p.k, decoIdx: p.decoIdx, x: d ? d.x : p.x, y: d ? d.y : p.base, w: m.w, dubbel: !!d && SLEEPER_AT[viewOf(d.k, d.v, d.r).k]?.c2 != null }; }),
+    ritaMadrass: (ctx, x, y, look) => { const a = sleeperArt(null, { k: 'madrass' }, true, look); if (!a) return [x, y]; ctx.fillStyle = 'rgba(20,12,28,0.22)'; ctx.fillRect(x + 1, y - 1, 33, 2); drawArt(ctx, a, x + a.ox, y - 16 + a.oy); return [x + a.ox + a.head[0], y - 16 + a.oy + a.head[1]]; } });
 
   // 🐾 Djurprylar i förrådspanelen (Möblera): lagrets egen dialog – ställ ut, flytta, plocka upp
   function syncPetBtn() {
@@ -1349,6 +1397,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       fest: () => festRoom.debug(),   // 🎉 gästernas lägen, skräpet, festbordet (tools/fest-test.mjs)
       festMess: () => festRoom.messAt(),
       barn: () => barnRoom.debug(),   // 👶 tools/barn-test.mjs
+      partner: () => partnerRoom.debug(), partnerRoom,   // 🏠 tools/folkkarlek-test.mjs
       fridge: () => openFridge(A),   // 🧊 kylskåpet direkt (tools/bjuda-test.mjs)
       // figuren i sängen som bild (för testerna: finns avatarens hudfärg på kudden?)
       sleeperArtFor: (d, look, covered = true) => { const a = sleeperArt(look || A.avatar.look, d, covered); return a ? { img: a.img, flip: a.flip, head: a.head } : null; },
@@ -1411,7 +1460,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         } else { px += dx / dist * step; py += dy / dist * step; }
       }
       festRoom.update(dt);
-      barnRoom.update(dt);
+      barnRoom.update(dt); partnerRoom.update(dt);
       L?.update(dt); // djuren: rörelser, behov och simuleringen mot spelklockan
       if (L && isActive()) djursynSkicka(A, sub, L);   // 🐾 sambon och gästerna ser mina djur (js/net/djursyn.js)
       if (kop && isActive()) {   // 🦮 mitt Pet mode-djur på besöket
@@ -1465,7 +1514,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       }
       // djur (meny), prylar (säck, skål, låda …) och olyckor får klicket före möblerna
       if (L && L.down(x, y)) return;
-      const bd = barnRoom.down(x, y);   // 👶 hälsa på barnet
+      const bd = barnRoom.down(x, y) || partnerRoom.down(x, y);   // 👶 hälsa på barnet · 🏠 på partnern
       if (bd) { walkTo(bd.go[0], bd.go[1], bd.act); return; }
       const fd = festRoom.down(x, y);   // 🎉 städa skräpet / prata med en festgäst
       if (fd) { walkTo(fd.go[0], fd.go[1], fd.act); return; }
@@ -1485,7 +1534,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
     },
     exit() {
       if (tv) slutTvatt();
-      festRoom.exit(); barnRoom.exit();
+      festRoom.exit(); barnRoom.exit(); partnerRoom.exit();
       // byts scenen mitt i sömnen (sker inte i spelet – klicken spolar bara fram) sover man
       // ändå klart: natten räknas och veckan visas när den nya scenen har tagit över
       if (seq) finishSleep(false);
@@ -1527,18 +1576,19 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       const folks = worldFolksHere(A, sub); // (lägenheten: de som står i just det här rummet)
       // sängen man sover i ritas med figuren under täcket
       const sleeper = own?.lying ? findBed(seq.key) : null;
+      const bredvid = partnerRoom.iSangen(), delad = bredvid ? props.find((q) => q.k === bredvid.k && q.decoIdx === bredvid.decoIdx) || null : null;   // 🏠 partnern i dubbelsängen
       let headAt = null;
       const drawSleeper = (c, p) => {
         const d = p.k === 'madrass' ? { k: 'madrass', x: p.x, y: p.base } : decoList()[p.decoIdx];
-        const art = d && sleeperArt(A.avatar.look, d, st.lying === 2);
+        const art = d && sleeperArt(p === sleeper ? A.avatar.look : null, d, p !== sleeper || st.lying === 2, p === delad ? bredvid.look : null);
         if (!art) { p.draw(c); return; }
         const top = p.top + art.oy, left = d.x + art.ox;
         if (p.k !== 'madrass') { c.fillStyle = 'rgba(20,12,28,0.22)'; c.fillRect(d.x + 1, p.sort - 1, art.bw - 2, 2); }
         drawArt(c, art, left, top);
-        headAt = [left + art.head[0], top + art.head[1]];
+        if (p === sleeper) headAt = [left + art.head[0], top + art.head[1]]; else partnerRoom.zzz(c, left + art.head[0], top + art.head[1]);
       };
       const badar = tvProp();   // 🫧 duschen eller badkaret man står i
-      const drawables = props.map((p) => ({ fy: p.sort, draw: () => { if (p === badar) drawTvatt(ctx, p); else if (p === sleeper) drawSleeper(ctx, p); else p.draw(ctx); } }));
+      const drawables = props.map((p) => ({ fy: p.sort, draw: () => { if (p === badar) drawTvatt(ctx, p); else if (p === sleeper || p === delad) drawSleeper(ctx, p); else p.draw(ctx); } }));
       for (const p of props) if (p.drawPlate && p.label && p !== sleeper && p !== badar && !(tv && p.k === tv.p?.k && p.decoIdx === tv.p?.decoIdx)) drawables.push({ fy: p.plateFy ?? p.sort + 0.01, draw: () => p.drawPlate(ctx) });
       const mine = worldMyEmote();
       // husdjuren, deras prylar och olyckor (plus mätare/bubblor/spöken med fy ≥ 10000 överst)
@@ -1547,6 +1597,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       for (const d of djursynDrawables(A, sub, t)) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🐾 de andras djur här
       for (const d of festRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // festgästerna, festbordet, skräpet
       for (const d of barnRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 👶 barnet / vaggan
+      for (const d of partnerRoom.drawables()) drawables.push({ fy: d.fy, draw: () => d.draw(ctx) });   // 🏠 partnern
       if (!sleeper && !badar && isActive()) drawables.push({ fy: py, draw: () => {
         if (tv) { if (tv.typ === 'tander') ritaTander(ctx, px, py, A.avatar.look, t, tv.t / tv.dur); else ritaTvattaAv(ctx, px, py, A.avatar.look, t); return; }
         // bär man en matsäck (A.carrying) ritas figuren med bär-bildrutorna; nyvaken: sträcker på sig
@@ -1579,7 +1630,7 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
         else if (!decor.on) { stopHemMusik(A); toast($t('🎵 Musiken tystnade – prylen som spelade är borta.')); }
       }
       if (festNu) festRoom.drawLight(ctx, !!night);   // discokulans ljusprickar och konfettin
-      festRoom.drawTalk(ctx); barnRoom.drawTalk(ctx);
+      festRoom.drawTalk(ctx); barnRoom.drawTalk(ctx); partnerRoom.drawTalk(ctx);
 
       // spöket i möblera-läget
       if (decor.on && decor.carry) {
@@ -1625,25 +1676,27 @@ export function makeRoom(A, { visit = false, sub: subOpt = null, core = null } =
       // månstrimmorna ligger på golvet bakom möblerna och inte ovanpå nattygsbordet.
       const glow = st.dim > 0.05, dawnSky = dawnU != null ? Math.sin(Math.PI * dawnU) * 0.5 : 0;
       if (winDrawn.length && (glow || st.moon > 0 || dawnSky > 0.01)) {
-        const lc = lightLayer(), lx = lc.getContext('2d');
+        const lc = lightLayer(), lx = lc.getContext('2d'), rund = roomDef.view === 'vatten';   // (husbåtens glas är en cirkel)
         lx.globalCompositeOperation = 'source-over';
         lx.clearRect(0, 0, FW, FH);
         if (glow) {
           lx.globalAlpha = Math.min(1, st.dim / SLEEP_DIM) * 0.8;
-          for (const [x0, x1] of winDrawn) lx.drawImage(bgImg, x0, winY[0], x1 - x0, winY[1] - winY[0], x0, winY[0], x1 - x0, winY[1] - winY[0]);
+          if (rund) hyttGlas(winDrawn, winY[0], winY[1], (x, y, w) => lx.drawImage(bgImg, x, y, w, 1, x, y, w, 1));
+          else for (const [x0, x1] of winDrawn) lx.drawImage(bgImg, x0, winY[0], x1 - x0, winY[1] - winY[0], x0, winY[0], x1 - x0, winY[1] - winY[0]);
         }
         if (dawnSky > 0.01) { // gryningshimlen: blekt lila uppe, persika nere vid horisonten
           lx.globalAlpha = dawnSky;
           const gr = lx.createLinearGradient(0, winY[0], 0, winY[1]);
           gr.addColorStop(0, '#b8b4ec'); gr.addColorStop(0.55, '#f4b0a0'); gr.addColorStop(1, '#ffc080');
           lx.fillStyle = gr;
-          for (const [x0, x1] of winDrawn) lx.fillRect(x0, winY[0], x1 - x0, winY[1] - winY[0]);
+          if (rund) hyttGlas(winDrawn, winY[0], winY[1], (x, y, w) => lx.fillRect(x, y, w, 1));
+          else for (const [x0, x1] of winDrawn) lx.fillRect(x0, winY[0], x1 - x0, winY[1] - winY[0]);
         }
         if (st.moon > 0) { lx.globalAlpha = st.moon; lx.drawImage(moonLayer(), 0, 0); }
         lx.globalAlpha = 1;
         lx.globalCompositeOperation = 'destination-out';
         for (const w of wallItems) w.draw(lx);
-        for (const p of props) { if (p === sleeper) drawSleeper(lx, p); else { p.draw(lx); p.drawPlate?.(lx); } }
+        for (const p of props) { if (p === sleeper || p === delad) drawSleeper(lx, p); else { p.draw(lx); p.drawPlate?.(lx); } }
         lx.globalCompositeOperation = 'source-over';
         ctx.drawImage(lc, 0, 0);
       }
@@ -1999,12 +2052,12 @@ function buildMoon(wins, winY, view, RIGHT) {
 // täckets nederkant. side: liggande med huvudet åt vänster (huvudet vridet ett kvarts
 // varv), c = huvudets mittrad (dubbelsängen: den främre kudden), top = kolumnen där håret
 // börjar, y0..y1 = täckets höjd, end = täckets högra kant. blanket = madrassen har inget
-// täcke – en filt ritas.
+// täcke – en filt ritas. c2 = den andra kudden i en dubbelsäng (partnern man bor ihop med).
 const SLEEPER_AT = {
-  sang: { c: 9, fold: 12, x0: 1, x1: 32, end: 24 },
+  sang: { c: 9, c2: 24, fold: 12, x0: 1, x1: 32, end: 24 },
   enkelsang: { c: 9, fold: 12, x0: 1, x1: 17, end: 24 },
   tvarsang: { side: true, c: 10, top: 3, y0: 4, y1: 20, end: 27 },
-  tvardubbel: { side: true, c: 23, top: 3, y0: 5, y1: 29, end: 27 },
+  tvardubbel: { side: true, c: 23, c2: 11, top: 3, y0: 5, y1: 29, end: 27 },
   madrass: { side: true, c: 9, top: 2, y0: 4, y1: 14, end: 32, blanket: true },
 };
 const SLEEP_TOP = 12; // luft ovanför sängen i bilden (håret når upp över sänggaveln)
@@ -2102,18 +2155,21 @@ function sleeperHead(look) {
 // form under. covered = false: man har just lagt sig, täcket ligger nere vid bröstet.
 // → { img, sx, sy, sw, sh, flip, oy: bildens överkant relativt sängens, head: [x, y] }
 const sleeperCache = new WeakMap();
-function sleeperArt(look, d, covered) {
+const lookNr = new WeakMap(); let lookNasta = 1;
+function sleeperArt(look, d, covered, andra = null) {   // andra = partnern på den andra kudden (look = null: bara partnern)
+  if (!look) { if (!andra) return null; }
   const vw = d.k === 'madrass' ? { k: 'madrass', v: 0, flip: false } : viewOf(d.k, d.v, d.r);
   const at = SLEEPER_AT[vw.k];
-  const head = sleeperHead(look);
-  if (!at || !head) return null;
+  const head = look ? sleeperHead(look) : null, head2 = andra ? sleeperHead(andra) : null;
+  if (!at || (look && !head) || (andra && !head2)) return null;
+  if (andra && !lookNr.has(andra)) lookNr.set(andra, lookNasta++);
   const bed = vw.k === 'madrass' ? { img: mattressArt(), sx: 0, sy: 0, sw: 34, sh: 16 } : furnArt(vw.k, vw.v, d.c);
   if (!bed) return null;
-  let m = sleeperCache.get(look);
-  if (!m) { m = new Map(); sleeperCache.set(look, m); }
-  const ck = `${vw.k}|${vw.v}|${d.c || ''}|${covered ? 1 : 0}`;
+  let m = sleeperCache.get(look || andra);
+  if (!m) { m = new Map(); sleeperCache.set(look || andra, m); }
+  const ck = `${vw.k}|${vw.v}|${d.c || ''}|${covered ? 1 : 0}|${andra ? (look ? '' : 'e') + lookNr.get(andra) : ''}`;
   let out = m.get(ck);
-  if (!out) { out = composeSleeper(bed, at, head, covered, vw.k === 'madrass'); if (m.size > 40) m.clear(); m.set(ck, out); }
+  if (!out) { out = composeSleeper(bed, at, head, covered, vw.k === 'madrass', head2); if (m.size > 40) m.clear(); m.set(ck, out); }
   return { ...out, flip: vw.flip, head: vw.flip ? [out.sw - 1 - out.head[0], out.head[1]] : out.head };
 }
 // en hand som vilar på täckets kant: hud med ljus ovankant och mörk kontur
@@ -2126,7 +2182,11 @@ function sleeperHand(P, x, y, w, h, skin) {
 // rödbrun filt flöt ihop) – [bas, mörk, ränder]
 const BLANKETS = [[0x9a4a3a, 0x7a3a2e, 0xe8dcc0], [0x3e5a86, 0x2e4468, 0xe8dcc0], [0x5a7040, 0x44562e, 0xf0e4b8]];
 const colDist = (a, b) => Math.hypot((a >> 16) - (b >> 16), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255));
-function composeSleeper(bed, at, head, covered, mattress) {
+function composeSleeper(bed, at, head, covered, mattress, head2 = null) {
+  // alla i sängen: [huvudet, kuddens mitt], den bakre först när man ligger på sidan
+  const alla = [...(head ? [[head, at.c]] : []), ...(head2 ? [[head2, at.c2 ?? at.c]] : [])];
+  if (at.side) alla.sort((a, b) => a[1] - b[1]);
+  const forst = alla.find((a) => a[0] === head) || alla[0];
   // MX = luft på sidorna: stora frisyrer (afro) får sticka ut över sängkanten i stället för
   // att klippas rakt av. Bilden ritas MX px till vänster om sängen (ox).
   const MX = 5, M = SLEEP_TOP, W = bed.sw + MX * 2, H = bed.sh + M;
@@ -2135,16 +2195,14 @@ function composeSleeper(bed, at, head, covered, mattress) {
   P.ctx.drawImage(bed.img, bed.sx, bed.sy, bed.sw, bed.sh, MX, M, bed.sw, bed.sh);
   P.img = P.ctx.getImageData(0, 0, W, H); P.d = P.img.data;
   const bedPx = P.d.slice(); // sängen före figuren (sidvyernas sänggavel ritas om ovanpå håret)
-  const hd = (at.side ? head.PS : head.P).d, HR = head.rows, T = head.torso;
   const shift = covered ? 0 : 4;          // täcket nere: kanten 4 px längre ner, tröjan syns
-  const upTo = covered ? T : T + 5;       // källrader som ritas (huvudet, och tröjan om täcket är nere)
-  const src = (x, y) => { const i = (y * 24 + x) * 4; return hd[i + 3] ? [(hd[i] << 16) | (hd[i + 1] << 8) | hd[i + 2], hd[i + 3] / 255] : null; };
+  const upTo = (h) => Math.min(h.rows, covered ? h.torso : h.torso + 5);       // källrader som ritas (huvudet, och tröjan om täcket är nere)
+  const src = (h, x, y) => { const hd = (at.side ? h.PS : h.P).d, i = (y * 24 + x) * 4; return hd[i + 3] ? [(hd[i] << 16) | (hd[i + 1] << 8) | hd[i + 2], hd[i + 3] / 255] : null; };
   const SHEET = 0xf4f0e6, SHEET_LO = 0xcfc8b8, SHEET_END = 0x8a8478;
   let hx, hy;
   if (!at.side) {
     // huvudet uppåt: källans första tröjrad hamnar på kantens rad
-    const ox = at.c - 12, oy = M + at.fold - T;
-    for (let y = 0; y < Math.min(HR, upTo); y++) for (let x = 0; x < 24; x++) { const p = src(x, y); if (p) P.px(ox + x, oy + y, p[0], p[1]); }
+    for (const [h, c] of alla) for (let y = 0; y < upTo(h); y++) for (let x = 0; x < 24; x++) { const p = src(h, x, y); if (p) P.px(c - 12 + x, M + at.fold - h.torso + y, p[0], p[1]); }
     const fy = M + at.fold + shift;
     for (let x = at.x0; x < at.x1; x++) {
       const end = x === at.x0 || x === at.x1 - 1;
@@ -2153,18 +2211,20 @@ function composeSleeper(bed, at, head, covered, mattress) {
     P.darken(at.x0 + 1, fy + 2, at.x1 - at.x0 - 2, 1, 0.78);
     // kroppen under täcket: skugga längs sidorna, ljus kant till vänster, fötterna längst ner
     const yEnd = M + at.end;
+    for (const [h, c] of alla) {
     for (let y = fy + 3; y < yEnd - 1; y++) {
       const hw = y < fy + 6 ? 6 : 5;
-      P.darken(at.c - hw - 1, y, 1, 1, 0.84); P.darken(at.c + hw, y, 1, 1, 0.84);
-      P.px(at.c - hw, y, 0xffffff, 0.12);
+      P.darken(c - hw - 1, y, 1, 1, 0.84); P.darken(c + hw, y, 1, 1, 0.84);
+      P.px(c - hw, y, 0xffffff, 0.12);
     }
-    for (const fx of [at.c - 3, at.c + 1]) { P.px(fx, yEnd - 3, 0xffffff, 0.16); P.px(fx + 1, yEnd - 3, 0xffffff, 0.16); P.darken(fx, yEnd - 2, 2, 1, 0.85); }
-    if (covered) for (const hx0 of [at.c - 7, at.c + 5]) sleeperHand(P, hx0, fy - 1, 3, 2, head.skin); // händerna på täcket
-    hx = at.c; hy = oy + T - 11;
+    for (const fx of [c - 3, c + 1]) { P.px(fx, yEnd - 3, 0xffffff, 0.16); P.px(fx + 1, yEnd - 3, 0xffffff, 0.16); P.darken(fx, yEnd - 2, 2, 1, 0.85); }
+    if (covered) for (const hx0 of [c - 7, c + 5]) sleeperHand(P, hx0, fy - 1, 3, 2, h.skin); // händerna på täcket
+    }
+    hx = forst[1]; hy = M + at.fold - 11;
   } else {
     // liggande åt vänster: källan vrids ett kvarts varv moturs (håret åt vänster)
-    const ox = at.top, oy = M + at.c - 12;
-    for (let y = 0; y < Math.min(HR, upTo); y++) for (let x = 0; x < 24; x++) { const p = src(x, y); if (p) P.px(ox + y, oy + 23 - x, p[0], p[1]); }
+    const ox = at.top, oy = M + forst[1] - 12, T = forst[0].torso;
+    for (const [h, c] of alla) for (let y = 0; y < upTo(h); y++) for (let x = 0; x < 24; x++) { const p = src(h, x, y); if (p) P.px(ox + y, M + c - 12 + 23 - x, p[0], p[1]); }
     // sänggaveln står framför huvudet: dess pixlar ritas om ovanpå håret (madrassen har ingen)
     if (!mattress) for (let y = 0; y < H; y++) for (let x = 0; x < at.top; x++) {
       const i = (y * W + x + MX) * 4;
@@ -2173,7 +2233,7 @@ function composeSleeper(bed, at, head, covered, mattress) {
     const fx = at.top + T + shift;
     const y0 = M + at.y0, y1 = M + at.y1;
     if (mattress) { // filten: ull med två ljusa ränder vid fotänden, i en färg som skiljer sig från håret
-      const [wool, woolDk, stripe] = BLANKETS.reduce((b, cand) => (colDist(cand[0], head.hair) > colDist(b[0], head.hair) ? cand : b));
+      const [wool, woolDk, stripe] = BLANKETS.reduce((b, cand) => (colDist(cand[0], forst[0].hair) > colDist(b[0], forst[0].hair) ? cand : b));
       for (let y = y0 + 1; y <= y1; y++) for (let x = fx; x < at.end; x++) {
         let c = mix(wool, woolDk, hash(x >> 1, y, 77) * 0.5);
         if (x === at.end - 4 || x === at.end - 6) c = stripe;
@@ -2187,14 +2247,16 @@ function composeSleeper(bed, at, head, covered, mattress) {
       P.px(fx, y, end ? SHEET_END : SHEET); P.px(fx + 1, y, end ? SHEET_END : SHEET_LO);
     }
     P.darken(fx + 2, y0 + 1, 1, y1 - y0 - 1, 0.78);
-    const c = M + at.c;
+    for (const [h, c0] of alla) {
+    const c = M + c0;
     for (let x = fx + 3; x < at.end - 1; x++) {
       const hw = x < fx + 6 ? 6 : 5;
       P.darken(x, c - hw - 1, 1, 1, 0.84); P.darken(x, c + hw, 1, 1, 0.84);
       P.px(x, c - hw, 0xffffff, 0.12);
     }
     for (const fy of [c - 3, c + 1]) { P.px(at.end - 3, fy, 0xffffff, 0.16); P.px(at.end - 3, fy + 1, 0xffffff, 0.16); P.darken(at.end - 2, fy, 1, 2, 0.85); }
-    if (covered) for (const hy0 of [c - 7, c + 5]) sleeperHand(P, fx - 1, hy0, 2, 3, head.skin);
+    if (covered) for (const hy0 of [c - 7, c + 5]) sleeperHand(P, fx - 1, hy0, 2, 3, h.skin);
+    }
     hx = ox + 6; hy = oy + 4;
   }
   // ox/oy = bildens hörn relativt sängens, bw = sängens egen bredd (skuggan under den)
@@ -2350,7 +2412,7 @@ export function makePlantProp(cx, base) {
 // ================= bakgrunden (per delrum + dag/natt) =================
 // Fönstrens ram: 'classic' (vit karm med spröjs), 'caravan' (husvagnens rundade fönster
 // med gummilist) och 'steel' (takvåningens smala svarta stålramar).
-const winStyle = (plan, view) => (view === 'stad' ? 'steel' : plan.worn === 'husvagn' ? 'caravan' : 'classic');
+const winStyle = (plan, view) => (view === 'stad' ? 'steel' : view === 'vatten' ? 'hytt' : plan.worn === 'husvagn' ? 'caravan' : 'classic');   // 'hytt' = husbåtens runda ventiler i mässing
 
 export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
   const lyx = !!plan.lyx, shabby = !!plan.shabby, worn = plan.worn || null;
@@ -2439,6 +2501,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     // fönster: karm, utsikten (samma landskap genom alla fönster i rummet), spröjs, bänk
     if (frostBad) badFonster(P, roomDef, wins, !!night);
     for (const [wx0, wx1] of frostBad ? [] : wins) {
+      if (style === 'hytt') { hyttventil(P, wx0, wx1, wy0, wy1, wall, !!night); continue; }
       const ww = wx1 - wx0, wh = wy1 - wy0;
       const frame = style === 'steel' ? 0x2a2e36 : style === 'caravan' ? 0x2e2c30 : shabby ? 0xd8d0bc : worn === 'hoghus' ? 0xe2ddcc : 0xf0ece0;
       P.rect(wx0 - 2, wy0 - 2, ww + 4, wh + 4, frame);
@@ -2474,7 +2537,7 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     }
     if (frostBad && shabby) for (const [wx0] of wins) { P.line(wx0 + 4, wy0 + 2, wx0 + 11, wy0 + 12, 0x8a9aa8); P.line(wx0 + 11, wy0 + 12, wx0 + 9, wy0 + 17, 0x8a9aa8); } // Lilla rummets badrum: spricka i rutan
     if (stil) {
-      paintHemFonster(P, stil, wins, wy0, wy1, wall, !!night, style === 'steel', WALL_Y, panTop);
+      paintHemFonster(P, stil, wins, wy0, wy1, wall, !!night, style === 'steel' || style === 'hytt', WALL_Y, panTop);
       paintHemDetaljer(P, stil, { wins, RIGHT, doors: [...(hasExit ? [[DOOR.x0, DOOR.x1]] : []), ...subDoors.map((sd) => [sd.x0, sd.x1])], exit: hasExit ? [DOOR.x0, DOOR.x1] : null, lit, night: !!night, WALL_Y, wall });
     }
     const dorrar = subDoors.map((sd) => [sd.x0, sd.x1]);
@@ -2559,7 +2622,8 @@ export function buildBg(roomDef, RIGHT, subDoors, hasExit, plan, visit) {
     for (const sd of subDoors) paintDoor(sd.x0, sd.x1, $t(sd.name), 0xffd23f);
 
     // ljuskäglor + AO
-    if (stil) paintHemGolvLjus(P, wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 13, DOOR.cx + 13] : null);
+    if (style === 'hytt' && !night) hyttGolvljus(P, wins, WALL_Y, RIGHT);
+    if (stil) paintHemGolvLjus(P, style === 'hytt' ? [] : wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 13, DOOR.cx + 13] : null);
     else if (start) golvLjus(P, wins, !!night, WALL_Y, RIGHT, hasExit ? [DOOR.cx - 14, DOOR.cx + 14] : null);
     else if (!shabby && !worn && night !== 'dark') for (let sx = 60; sx < RIGHT - 20; sx += 85) P.ell(sx, WALL_Y + 23, 22, 10, 0xfff3d0, night ? 0.05 : 0.1, 4);
     if (!stil && !start) for (let y = WALL_Y; y < WALL_Y + 4; y++) for (let x = 0; x < RIGHT; x++) {
@@ -2838,6 +2902,7 @@ function viewStad(P, x0, x1, y0, y1, night) {
 // radhusets staket och husvagnstomtens gatlykta fladdrar ibland.
 function drawWindowLife(ctx, view, wins, wy0, wy1, t, night) {
   if (!wins.length || view === 'sky') return;
+  if (view === 'vatten') { hyttLiv(ctx, wins, wy0, wy1, t, night); return; }
   for (const [x0, x1] of wins) {
     // fyll bara det som ligger i glaset
     const put = (x, y, w, h, col) => {

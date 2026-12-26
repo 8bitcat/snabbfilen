@@ -12,7 +12,11 @@ med en kille, alla kombinationer ska funka».
 | `js/data/invanare-prat.js` | Replikerna (se «Prat» nedan) |
 | `js/core/folk.js` | Reglerna, ingen skärm. `g.folk` sparas. |
 | `js/core/folkapp.js` | Personkortet `openPerson(A, id, { nara, sag, vanta, slapp, bjud })`, appen `openFolk(A)`, `openBrist` |
+| `js/core/folkplats.js` | Var de står inne i scenerna (`PLATSER`: scen, x, y, tider), trycket, knappen «Prata med», `visaVagen`, dagens tips. Test: `tools/folkplats-test.mjs` |
 | `js/core/folkkarlek.js` | 💕 delen i personkortet: kär, ihop, flytta ihop, gifta sig, barn |
+| `js/core/folkbrollop.js` | 💒 vigseln i Söderkyrkan med en invånare, helt utan nät (samma scen: `js/scenes/kyrka.js`) |
+| `js/core/folkrum.js` | 🏠 partnern hemma: går runt, sitter, sover bredvid, går till jobbet, pratar med barnet |
+| `tools/folkkarlek-test.mjs` | Provet för kärleken och hemmet (en del i taget: `vagen`, `sparrar`, `hemma`, `natten`) |
 | `js/core/folk-ikoner.js` | Pixelikonerna (16×16, läggs i `KARTOR` i pixikon.js) |
 | `js/scenes/stund.js` | Scenen när man gör något ihop |
 | `js/city/life.js` | `valjInvanare`/`invanarLook`: de som går i staden är invånarna (`ped.inv` = id) |
@@ -26,6 +30,12 @@ med en kille, alla kombinationer ska funka».
   ingenting: använd personens namn, «hen», «din partner», «den du är ihop med». Aldrig pojkvän/flickvän/han/hon.
 - Barnen (`barn`) går bara att vara vän med: prata, present, parken, fika.
 - Är man ihop med en spelare (`g.relation`) kan man inte bli ihop med en invånare, och tvärtom.
+
+## Kärleken och hemmet
+- `karlek.fria = 1`: personen har sagt ja, vigseln är kvar. Först när vigseln är klar blir statusen `gift`.
+- `partnerLage(g)` = `'jobb'` (vardagar, sju timmar från 8, 9 eller 10), `'sover'` (22.30–06.30), `'hemma'` eller null.
+- Är man `par` eller `gift` med en invånare svarar spelet snällt nej när en spelare frågar om att bli ihop. Är man bara `kar` slutar det när man säger ja till spelaren.
+- Inget om invånare skickas över nätet. Ringen eller hjärtat vid namnet syns bara på den egna skärmen.
 
 ## Scenen `stund`
 `A.go('stund', { id, akt, res, tillbaka })`. Allt är redan bokfört (stunder, pengar, tid) innan scenen startar.

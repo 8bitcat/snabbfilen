@@ -125,7 +125,7 @@ await sleep(1500);
 const pick = () => p.evaluate(async () => {
   const { ALL_BUILDINGS } = await import('/js/city/map.js'), vidDorr = (x) => ALL_BUILDINGS.some((b) => x >= b.door.x0 - 40 && x < b.door.x1 + 40);
   const D = SF.scene._debug, L = D.sim().life, cam = D.cam();
-  const list = L._debug.peds().filter((q) => !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && !q.samtal && !vidDorr(q.x + (q.ox || 0))
+  const list = L._debug.peds().filter((q) => !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && q.inv && !q.samtal && !vidDorr(q.x + (q.ox || 0))
     && q.x - cam.x > 60 && q.x - cam.x < 320 && q.y - cam.y > 70 && q.y - cam.y < 200);
   return list[0] ? list[0].id : null;
 });
@@ -143,11 +143,11 @@ if (pid) {
   const t0 = await p.evaluate(() => SF.game.bjudTips | 0);
   const r1 = await tryck();
   ok(!!r1.talk, `första trycket: personen pratar («${r1.talk}»)`);
-  await sleep(1800);
-  ok(/Tryck på personen igen/.test(await toasts()) && (await p.evaluate(() => SF.game.bjudTips | 0)) === t0 + 1, 'tipset: tryck igen för att bjuda (räknas i bjudTips)');
+  // (0.204) en invånare får sitt personkort, och matlådan bjuds från knappen där
+  ok(await until(() => !!document.querySelector('#modal .dlg-folk [data-bjud]'), 3000), 'personkortet öppnas, med knappen «Bjud på en matlåda»');
   await shot('04-staden-prat');
-  await tryck();
-  ok(await until(() => /Bjud på mat/.test(document.querySelector('#modal')?.innerText || ''), 3000), 'andra trycket: rutan «Bjud på mat» med matlådorna');
+  await p.evaluate(() => document.querySelector('#modal [data-bjud]').click());
+  ok(await until(() => /Bjud på mat/.test(document.querySelector('#modal')?.innerText || ''), 3000), 'knappen: rutan «Bjud på mat» med matlådorna');
   await sleep(300);
   await shot('05-staden-valj');
   const l4 = await p.evaluate(() => SF.game.lycka);
@@ -159,11 +159,12 @@ if (pid) {
   ok(/Du bjöd på en matlåda/.test(await toasts()) && r4.lycka >= l4, `lappen och lyckan (${l4} → ${r4.lycka})`);
   await sleep(200);
   await shot('06-staden-svar');
-  // utan matlådor: andra trycket pratar bara igen
+  // utan matlådor: kortet visar ingen matlådeknapp
   await p.evaluate(() => { SF.game.matlador = {}; });
   await sleep(4000);
-  await tryck(); await sleep(200); await tryck(); await sleep(400);
-  ok(await p.evaluate(() => document.querySelector('#modal').classList.contains('hidden')), 'utan matlådor öppnas ingen bjudruta');
+  await tryck(); await sleep(500);
+  ok(await p.evaluate(() => !!document.querySelector('#modal .dlg-folk') && !document.querySelector('#modal [data-bjud]')), 'utan matlådor finns ingen bjudknapp på kortet');
+  await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; });
 }
 
 // ---------- 5. en vän skickar en matlåda ----------

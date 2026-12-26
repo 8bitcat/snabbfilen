@@ -8,6 +8,7 @@
 // sagoberätterskan på bänken på kvällen, duvorna som lyfter när man kommer nära, guiden vid museet och folk som
 // berättar om kvarteret. Biblioteket (js/scenes/bibliotek.js) och Teatern (js/jobs/jobb-teater.js) går att gå in i;
 // de andra husens dörrar berättar vad som öppnar i nästa steg (museet, antikaffären, kaféet …).
+import { personalLook } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { createCityWalker } from '../city/walk.js';
 import { selfDrawable, folkDrawables, folkTapAt, createSpeech, WALK_SEQ, synligRuta } from './walkable.js';
 import { openSpelarkort } from '../core/vannerapp.js';
@@ -91,9 +92,9 @@ export function makeGamlastan(A) {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const folk = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ look: makeLook(), x: 120 + i * 230, y: i % 2 ? 286 : 216 + (i % 3) * 8, dir: i % 2 ? 'left' : 'right', fart: rnd(20, 30), vila: 0, rad: FOLKRAD[i % FOLKRAD.length] }));
   const guide = { look: { ...makeLook(), hat: 'cap', shirt: '#8a2a2a' }, x: HUS.museum.x + 30, y: G.BASE + 14, k: 0 };
-  const musikant = { look: makeLook(), x: MUSIKANT.x, y: MUSIKANT.y, spelar: 0 };
+  const musikant = { look: personalLook('jamie', { bag: null }), x: MUSIKANT.x, y: MUSIKANT.y, spelar: 0 };
   const saga = { look: { ...makeLook(), hair: '#d8d8d8', style: 'bun' }, x: SAGOBANK.x, y: SAGOBANK.y, barn: [{ look: { ...makeLook(), kid: true }, x: SAGOBANK.x - 18, y: SAGOBANK.y + 14 }, { look: { ...makeLook(), kid: true }, x: SAGOBANK.x + 14, y: SAGOBANK.y + 16 }], k: 0, sagaT: 0 };
-  const saljare = STAND.map((s, i) => ({ look: { ...makeLook(), apron: true }, x: s.x + 6, y: s.y - 12, stand: s }));
+  const saljare = STAND.map((s, i) => ({ look: { ...(s.typ === 'blommor' ? personalLook('vendla') : s.typ === 'brod' ? personalLook('elvy') : makeLook()), apron: true }, x: s.x + 6, y: s.y - 12, stand: s }));
   const duvor = DUVOR.map(([x, y], i) => ({ x, y, hx: x, hy: y, dir: i % 2 ? 'left' : 'right', pick: rnd(0, 2), flyg: 0, borta: 0 }));
   const noter = [];   // dragspelets toner
   function updLiv(dt) {

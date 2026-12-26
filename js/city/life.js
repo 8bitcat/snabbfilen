@@ -1855,7 +1855,7 @@ export function createLife(env, traffic, props) {
   const husX = new Map(ALL_B.map((b) => [b.id, [doorCenter(b).x, baseOf(b)]]));
   function valjInvanare(o) {
     const ute = new Set(peds.map((p) => p.inv).filter(Boolean)), F = env.folk?.() || {};
-    const L = (o.kid ? BARNEN : VUXNA).filter((q) => !ute.has(q.id) && q.id !== F.hemma && !(o.youth && q.look.marks === 'wrinkles'));
+    const L = (o.kid ? BARNEN : VUXNA).filter((q) => !ute.has(q.id) && q.id !== F.hemma && !F.vantar?.includes(q.id) && !(o.youth && q.look.marks === 'wrinkles'));
     if (!L.length || (o.kid && rnd() < 0.25)) return null;
     return wpick(L.map((q) => { const h = husX.get(q.hus), nara = h && o.x !== undefined && Math.abs(h[0] - o.x) < 420 && Math.abs(h[1] - (o.y ?? h[1])) < 420; return [q, (nara ? 5 : 1) * (F.nytt === q.id ? 3 : 1) * (1 + (F.steg?.(q.id) || 0) * 0.5)]; }));
   }
@@ -3919,6 +3919,8 @@ export function createLife(env, traffic, props) {
       }
       return best;
     },
+    // 📍 den som väntar vid sitt hus (js/core/folkplats.js): går hen redan runt i bild? Utanför bild tas hen bort härifrån.
+    invUte(id) { let syns = false; for (const p of peds) if (p.inv === id && !p.gone) { if (visible(p.x, p.y, 40)) syns = true; else p.gone = true; } return syns; },
     talkTo,
     holdFor,
     // 🍽️ bjud på mat (js/core/bjuda.js): vem personen är (barn, kostymfolk, granne i villaområdet eller folk) och

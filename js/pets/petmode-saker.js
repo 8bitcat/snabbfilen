@@ -207,7 +207,7 @@ export const AVDELNINGAR = [
 export const ART_GRUPP = {
   hund: 'H', rav: 'H', varg: 'H', katt: 'K', kanin: 'G', hamster: 'G', marsvin: 'G', ekorre: 'GC', igelkott: 'G', iller: 'G', surikat: 'G',
   undulat: 'F', papegoja: 'F', fisk: 'V', skoldpadda: 'TB', salamander: 'TB', groda: 'TB', orm: 'T', kameleont: 'TC',
-  capybara: 'SB', minigris: 'S', alpacka: 'S', miniren: 'S', utter: 'B', baver: 'B', anka: 'B', pingvin: 'B', koala: 'C', minipanda: 'C', tvattbjorn: 'CB', ponny: 'S',
+  capybara: 'SB', minigris: 'S', alpacka: 'S', miniren: 'S', utter: 'B', baver: 'B', anka: 'B', pingvin: 'B', koala: 'C', sengangare: 'C', axolotl: 'TB', minipanda: 'C', tvattbjorn: 'CB', ponny: 'S',
 };
 // små djur som ryms i smådjursprylarna (hjul, rör, små hus)
 const LISTA = [];

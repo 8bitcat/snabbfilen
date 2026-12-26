@@ -35,6 +35,7 @@ export const latOf = (id) => LATAR.find((l) => l.id === id) || null;
 // ligger på 0,9 i bakgrunden – det man själv sätter på hörs mer)
 export const SPELARE = {
   skivor: { namn: $t('skivspelaren'), icon: '💿', fx: 'none', lvl: 1.4 },
+  minne_noor: { namn: $t('Noors skivspelare'), icon: '💿', fx: 'none', lvl: 1.4 },   // 🎁 minnessaken
   tv: { namn: $t('TV:n'), icon: '📺', fx: 'inne', lvl: 1.3 },
   spelkonsol: { namn: $t('konsolen'), icon: '🎮', fx: 'inne', lvl: 1.3 },
   dator: { namn: $t('datorn'), icon: '🖥️', fx: 'inne', lvl: 1.25 },

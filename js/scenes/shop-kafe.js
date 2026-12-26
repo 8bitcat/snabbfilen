@@ -37,6 +37,7 @@
 //
 // Allt statiskt målas pixel för pixel med Pix-pennan EN gång (per dag/natt) –
 // det som rör sig (folk, ånga, klocka, dörr, trafik, ljus) ritas varje bildruta.
+import { personalLook, foljer } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { Pix, SMALL, BIG, text, textW, eachTextPixel, ctxText, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { drawPerson, makeLook } from '../core/people.js';
 import { openModal, closeModal, toast } from '../core/ui.js';
@@ -1597,8 +1598,9 @@ export function makeShopKafe(A) {
   const lightLayer = () => (cache.lightLayer ||= (() => { const c = mkCanvas(W, H), x = c.getContext('2d'); x.imageSmoothingEnabled = false; return { c, x }; })());
 
   // ---------- baristan ----------
-  const BARISTA = { skin: '#c68a5c', hair: '#1d1714', style: 'bun', top: 'tee', shirt: '#2f3440', accent: '#c9a44a', bottom: 'pants', pants: '#2b2b30', shoes: '#1c1c1c', glasses: false, beard: false, phones: false, bag: null, hat: 'beanie', cap: '#8e2a30', apron: true, build: 5, blush: true, kid: false };
+  const BARISTA = personalLook('dante', { apron: true, accent: '#c9a44a' });   // 👥 Dante (js/data/invanare.js)
   const bar = { x: 384, tx: 384, dir: 'down', walking: false, jobs: [], job: null, phase: 'idle', t: 0, idleT: 3, face: 'down', bubble: null };
+  foljer('dante', 'kafe', () => ({ x: Math.round(bar.x), y: BARI_Y }));
   const STATIONS = { kaffe: 309, espresso: 346, latte: 346, capp: 346, choklad: 330, te: 362 };
   const trays = [];   // färdiga brickor på disken: { x, i, who, at }
 

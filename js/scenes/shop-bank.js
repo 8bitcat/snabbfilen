@@ -26,6 +26,7 @@
 // STÄNGT-skylt) och bara bankomaten tar ut.
 // Allt målas en gång med Pix-pennan (ett pixelkorn, ramper med 3–5 toner, mörk kontur)
 // och cachas; varje bildruta ritar bara färdiga bilder plus det som lever.
+import { personalLook, foljer } from '../core/folkplats.js';   // 📍 invånarna på sina ställen
 import { foto } from '../core/fotolage.js';   // 📸 fotoläget (js/core/foto.js)
 import { Pix, SMALL, BIG, ctxText, textW, text, eachTextPixel, mix, mul, hash, bayer } from '../core/floor-pix.js';
 import { drawPerson, makeLook, isValid } from '../core/people.js';
@@ -1279,6 +1280,8 @@ export function makeShopBank(A) {
 
   // ---------- personalen ----------
   const tellers = WINS.map((Wn, i) => ({ i, x: Wn.cx, y: TELLER_Y, look: L.tellers[i], mode: 'idle', dir: 'down', t: 1 + i * 1.7, talk: createSpeech() }));
+  tellers[0].look = personalLook('viktor', { bag: null });   // 👥 bankmannen Viktor i kassa 1
+  foljer('viktor', 'bank', () => ({ x: Math.round(tellers[0].x), y: tellers[0].y }));
   const win = WINS.map(() => ({ occ: null, call: -9 }));         // occ: null | kund | 'me'
   const freeWins = () => win.map((w, i) => (w.occ ? -1 : i)).filter((i) => i >= 0);
   const guard = { dir: 'down', t: 3 };
