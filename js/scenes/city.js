@@ -18,6 +18,8 @@ import { play } from '../core/sound.js';
 import { SMALL, BIG, ctxText, textW } from '../core/floor-pix.js';
 import { worldFolksHere } from '../net/world.js';
 import { clock, JOBS, HOMES } from '../game.js';
+import { openPerson } from '../core/folkapp.js';   // 👥 personkortet: lär känna invånarna
+import { steg as folkSteg, dagensNya } from '../core/folk.js';
 import * as GAME from '../game.js'; // (namnrymd: COURSES finns bara när Pixelhögskolan är inkopplad i game.js)
 import { WORKPLACES, NEW_HOMES } from '../city/places.js';
 import { createPetWalk } from '../pets/outdoors.js'; // husdjuren på promenad (hunden i koppel)
@@ -280,6 +282,7 @@ function skyltINatten(ctx, rita, x, y, w, h, dark) {
 
 export function makeCity(A) {
   const g = A.game;
+  env.folk = () => (g ? { nytt: dagensNya(g)?.id, hemma: null, steg: (id) => folkSteg(g, id) } : null);   // 👥 vilka invånare som går runt (js/city/life.js)
   const S = sim();
   // Ut genom den egna ytterdörren: man kliver alltid ut ur sitt eget hus (husvagnen,
   // höghuset …) – även första gången och efter en omladdning, då ingen stadsposition finns
@@ -417,6 +420,11 @@ export function makeCity(A) {
   function pratat(who) {
     senastPratat = { p: who, t: performance.now() };
     if (tipsNu(g)) setTimeout(() => toast($t('🍱 Tryck på personen igen för att bjuda på en matlåda.')), 1400);
+  }
+  // 👥 en invånare: hen säger hej i bubblan och personkortet öppnas (js/core/folkapp.js). Besökare utan namn småpratar som förut.
+  function motInvanare(who) {
+    openPerson(A, who.inv, { nara: true, sag: (text) => S.life.sager?.(who, text, walker.px, walker.py), vanta: () => S.life.holdFor?.(who, 30, walker.px, walker.py), slapp: () => S.life.slapp?.(who),
+      bjud: ladorAttBjuda(g).length ? () => openBjud(who) : null });
   }
   const kanBjuda = (who) => !!(senastPratat && senastPratat.p === who && performance.now() - senastPratat.t < 9000 && !who.gone && !who.hidden && ladorAttBjuda(g).length);
   function openBjud(who) {
@@ -1219,13 +1227,15 @@ export function makeCity(A) {
       if (who) {
         const turn = () => { if (!sitting) { const dx = who.x - walker.px, dy = who.y - walker.py; walker.dir = Math.abs(dx) > Math.abs(dy) * 1.6 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; } };
         const d = Math.hypot(who.x - walker.px, who.y - walker.py);
+        if (d < 64 && who.inv) { turn(); motInvanare(who); return; }
         if (d < 64 && kanBjuda(who)) { turn(); openBjud(who); return; }   // 🍽️ andra trycket: bjud på en matlåda
         if (d < 64) { S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who); return; }
         if (sitting) standUp();
         S.life.holdFor(who, Math.min(6, d / 40 + 1), walker.px, walker.py);
         walker.walkTo(who.x + (walker.px < who.x ? -14 : 14), who.y + 2, () => {
           if (who.gone || who.hidden || Math.hypot(who.x - walker.px, who.y - walker.py) > 60) return;
-          S.life.talkTo(who, walker.px, walker.py); turn(); pratat(who);
+          turn(); if (who.inv) { motInvanare(who); return; }
+          S.life.talkTo(who, walker.px, walker.py); pratat(who);
         });
         return;
       }

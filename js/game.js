@@ -3,6 +3,8 @@
 import { rensaHotell } from './core/hotell.js';   // 🏨 Pixel Hotell
 import { cleanRelation, cleanDejter } from './core/relation.js';
 import { stadaStrand } from './strand/regler.js';
+import { cleanFolk, tomFolk, vakna as folkVakna, partnerHemma } from './core/folk.js';   // 👥 relationerna med invånarna och stunderna
+import { PAR_GLAD } from './data/folk-balans.js';
 import { cleanBarn } from './core/barn.js';   // 👶 barnet i huset (del s7)
 import { tomKockduell, rensaKockduell } from './core/kockduell-spar.js';   // 🏆 Kockduellen (rapportförslag s4)
 import { rensaLarare } from './core/larare.js';   // 🍎 klassens stjärntavla på Pixelskolan
@@ -229,6 +231,13 @@ export const COURSES = {
   // (inget eget jobb: examen krävs för att bli biträdande chef och chef – ROLLER nedan)
   ledarskap: { id: 'ledarskap', icon: '🧭', name: $t('Ledarskap'), fee: 800, lectures: 3, job: null,
     blurb: $t('Leda ett lag, lägga schema, ta hand om kunderna och hålla budgeten – för dig som vill bli chef.') },
+  // 💬 Socialiseringskursen (Carl 2026-12-25): tre delar som var och en ger fler stunder att umgås om dagen (js/data/folk-balans.js BANK)
+  social1: { id: 'social1', icon: '💬', name: $t('Socialiseringskurs del 1'), fee: 400, lectures: 1, job: null, stunder: 7,
+    blurb: $t('Att säga hej, ställa frågor och lyssna på svaret.') },
+  social2: { id: 'social2', icon: '💬', name: $t('Socialiseringskurs del 2'), fee: 900, lectures: 2, job: null, stunder: 9, krav: 'social1',
+    blurb: $t('Att minnas vad folk berättar och att våga bjuda ut någon.') },
+  social3: { id: 'social3', icon: '💬', name: $t('Socialiseringskurs del 3'), fee: 1800, lectures: 3, job: null, stunder: 12, krav: 'social2',
+    blurb: $t('Att trösta, säga förlåt och ta hand om en riktig vän.') },
 };
 export const courseOf = (id) => COURSES[id] || null;
 // 📚 BIBLIOTEKET i Gamla stan (js/scenes/bibliotek.js): så många böcker man kan läsa ut om dagen – varje oläst bok ger
@@ -874,6 +883,7 @@ export class Game {
     this.fester = 0;                      // fester man har haft
     this.relation = null;                 // 💕 ihop med / gift med (js/core/relation.js)
     this.dejter = [];                     // 💕 dejterna (js/core/relation.js)
+    this.folk = tomFolk();                // 👥 relationerna med invånarna och 💬 stunderna (js/core/folk.js)
     this.barn = null;                     // 👶 barnet i huset (js/core/barn.js) – null = inget barn
     this.sambo = null;                    // bor ihop (js/net/sambo.js): { key, namn, hem, roll: 'vard'|'inflyttad', hu, sedan, ver, stamp, egen }
     this.roller = {};                     // karriärstegarna: jobb-id → rollens index i ROLLER (0 = medarbetare)
@@ -996,6 +1006,7 @@ export class Game {
         g.festDag = Math.max(0, p.festDag | 0); g.fester = Math.max(0, p.fester | 0);
         g.sambo = cleanSambo(p.sambo);
         g.relation = cleanRelation(p.relation); g.dejter = cleanDejter(p.dejter);   // 💕 relationer (js/core/relation.js)
+        g.folk = cleanFolk(p.folk);   // 👥 folk i stan (js/core/folk.js) – gamla sparfiler: ingen man känner än
         g.barn = cleanBarn(p.barn);   // 👶 barnet (js/core/barn.js) – gamla sparfiler: null
         // karriärstegarna: okända jobb (från en nyare version) följer med orörda
         const counts = (o, max) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => (v | 0) > 0).map(([k, v]) => [k, Math.min(max, v | 0)]));
@@ -1229,6 +1240,7 @@ export class Game {
     else if (this.hunger <= 10) glad(-3, $t('Hungrig i sängen'));
     if (this.hygien <= 20) glad(-2, $t('Smutsig i sängen')); else if (this.hygien >= 80) glad(1, $t('Ren och fräsch'));
     const sleepGlad = gladSleep(this.lycka);                                                // lyckan påverkar sömnen
+    const vaken = Math.max(0, this.min - 7 * 60);                                           // spelminuter man var uppe (stunderna fylls på av en riktig dag)
     this.day += 1;
     this.min = 7 * 60;
     this.passIdag = 0;
@@ -1270,6 +1282,7 @@ export class Game {
       if (!mat) glad(-2, $t`${H.namn} var hungrig`);
     }
     if (this.money < 0) glad(-4, $t('Skulder'));
+    const partner = partnerHemma(this); if (partner) glad(PAR_GLAD, $t`Vaknade bredvid ${partner.namn}`);
     this.lycka = clamp(this.lycka + natt.reduce((a, x) => a + x.n, 0));
     this.gladNatt = natt;
     const odlat = this.growGarden(igar);                                                    // trädgården växer (eller torkar)
@@ -1290,8 +1303,9 @@ export class Game {
     }
     if (this.eventIs('regn')) this.waterGarden(-1, true);                                   // regnet vattnar trädgården
     this.pantMorning();
+    const stund = folkVakna(this, vaken);                                                   // 💬 nya stunder att umgås
     this.save();
-    return { rent, eventText, gadgetBonus, interest, rentFromBank, odlat, chefslon, truckDag };
+    return { stund, rent, eventText, gadgetBonus, interest, rentFromBank, odlat, chefslon, truckDag };
   }
 
   // ---------- eget företag: foodtrucken ----------
@@ -1778,6 +1792,7 @@ export class Game {
     const c = COURSES[id];
     if (!c) return { ok: false, msg: $t('Den kursen finns inte.') };
     if (this.edu[id]) return { ok: false, msg: $t`Du är redan antagen till ${c.name}.` };
+    if (c.krav && !this.edu[c.krav]?.klar) return { ok: false, msg: $t`Du behöver examen i ${COURSES[c.krav].name} först.` };
     if (this.money < c.fee) return { ok: false, msg: $t`Terminsavgiften är ${fmt(c.fee)} – pengarna räcker inte.` };
     this.money -= c.fee;
     this.edu[id] = { lect: 0, day: 0, tenta: 0, tentaDay: 0, klar: false };
