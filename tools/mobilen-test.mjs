@@ -44,7 +44,7 @@ const { ctx, p } = await boot();
 ok(await D(p, () => [...document.querySelectorAll('#hud button')].filter((b) => b.offsetParent).length === 0), 'raden överst: inga synliga knappar, bara mätarna');
 ok(await D(p, () => { const r = document.querySelector('#hud-mobil')?.getBoundingClientRect(); return !!r && r.width > 40 && r.right > innerWidth - 40 && r.bottom > innerHeight - 40; }), 'mobilknappen syns nere till höger');
 await p.click('#hud-mobil'); await p.waitForTimeout(250);
-ok(await D(p, () => !document.querySelector('#mobilen').classList.contains('hidden') && document.querySelectorAll('#mobilen [data-app]:not([hidden])').length === 25 + (new Date().getMonth() === 11 ? 1 : 0)), 'mobilen öppnas med tjugofem appar (👶 Familj sedan s7, 💕 Dejter sedan v0.197) (🐾 Pet mode och 🧸 Dockskåp är egna appar sedan v0.193) – och 🎄 Julkalender i december (med Jobb, Hem, 🎁 Presenter, 🔍 Mysteriet, 🃏 Pixelkort, 🐾 djurNET, 📷 Kamera, 🖼️ Bilder, KBK, 💛 Vänner och 💬 SMS)');
+ok(await D(p, () => !document.querySelector('#mobilen').classList.contains('hidden') && document.querySelectorAll('#mobilen [data-app]:not([hidden])').length === 26 + (new Date().getMonth() === 11 ? 1 : 0)), 'mobilen öppnas med tjugosex appar (👥 Folk i stan sedan v0.204, 👶 Familj sedan s7, 💕 Dejter sedan v0.197) (🐾 Pet mode och 🧸 Dockskåp är egna appar sedan v0.193) – och 🎄 Julkalender i december (med Jobb, Hem, 🎁 Presenter, 🔍 Mysteriet, 🃏 Pixelkort, 🐾 djurNET, 📷 Kamera, 🖼️ Bilder, KBK, 💛 Vänner och 💬 SMS)');
 ok(await D(p, () => /\d\d:\d\d/.test(document.querySelector('[data-mob="klocka"]').textContent) && /dag \d/.test(document.querySelector('[data-mob="dag"]').textContent)), 'mobilen visar klockan och dagen');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 ok(await D(p, () => document.querySelector('#mobilen').classList.contains('hidden')), 'Esc stänger mobilen');
@@ -89,6 +89,7 @@ await app(p, 'dagbok');
 ok(!!(await modalText(p)), 'Dagboken: dagboken öppnas');
 await stang(p);
 await app(p, 'nyheter');
+await p.waitForFunction(() => document.querySelector('#modal:not(.hidden) .news-tidning'), null, { timeout: 10000 }).catch(() => {});   // (nyheterna hämtas från nätet)
 ok(/v\d+\.\d+/.test(await modalText(p)), 'Nyheter: nyheterna öppnas');
 ok(await p.evaluate(() => !!document.querySelector('#modal .news-tidning')), 'Nyheter: 📰 Pixelposten öppnas härifrån (ingen egen app)');
 await stang(p);
