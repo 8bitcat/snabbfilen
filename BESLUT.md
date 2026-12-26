@@ -1,5 +1,7 @@
 # Beslut – Pixelcity (snabbfilen)
 
+- 2026-12-26: v0.204.0 släppt som självuppdatering kl. 03:48 och provad skarpt. Verify: 102 av 104 prov gröna direkt. mobilen-test räknade 25 appar (nu 26). djurparken-test föll en gång när bussrutan inte öppnades; en invånare i busskuren kunde fånga trycket, så busskuren går nu före. Båda gröna på den släppta koden. Kompisgodis inskickat till Apple. Notisen går tidigast 26 dec 18:30 (högst en per dygn).
+
 - 2026-12-26: **Vänner i stan, kärlek och familj, husbåten: byggs som v0.204.0 (Carl: «släpp allting», «lägg in alla 60 npc:s», «alla kombinationer ska funka», «när allt är klart … skicka en notis till alla och lägg i tidningen»).** Kontraktet: `docs/INVANARE.md`. Ritat i kod på Opus 5.6.
   - 60 fasta invånare med egen relation i sex steg. De som går i staden, står i butikerna och hör av sig är samma personer. Kön styr ingenting och nämns aldrig. Kärlek bara mellan vuxna, en partner åt gången. Fem vill bara vara vänner.
   - Valutan heter **Stunder**: 5 per speldag, 7/9/12 med Socialiseringskursens tre delar, påfyllda efter sömn om man varit vaken minst 6 speltimmar.
