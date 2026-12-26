@@ -39,7 +39,7 @@ ok(api, 'stadslivet har personAt, talkTo och talks');
 // en vanlig fotgängare som går på trottoaren (inte i en dörr, inte joggare, inte på övergångsstället)
 const pickPed = (maxD) => page.evaluate((maxD) => {
   const D = window.SF.scene._debug, L = D.sim().life, me = D.pos(), cam = D.cam(), H = window.__hus || [];
-  const list = L._debug.peds().filter((p) => !H.some((b) => p.x >= b[0] - 40 && p.x < b[1] + 40) && !p.hidden && !p.gone && !p.door && !p.jogger && !p.leader && !p.sit && p.onCross < 0 && p.kind === 'folk'
+  const list = L._debug.peds().filter((p) => !H.some((b) => p.x >= b[0] - 40 && p.x < b[1] + 40) && !window.__kur?.(p) && !p.hidden && !p.gone && !p.door && !p.jogger && !p.leader && !p.sit && p.onCross < 0 && p.kind === 'folk'
     && p.x - cam.x > 40 && p.x - cam.x < 440 && p.y - cam.y > 60 && p.y - cam.y < 300);
   const withD = list.map((p) => ({ p, d: Math.hypot(p.x - me.x, p.y - me.y) })).filter((o) => o.d <= maxD).sort((a, b) => a.d - b.d);
   const o = withD[0];
@@ -48,7 +48,7 @@ const pickPed = (maxD) => page.evaluate((maxD) => {
 
 const hejda = () => page.evaluate(() => { const m = document.querySelector('#modal:not(.hidden) .dlg-folk'); if (!m) return false; [...m.querySelectorAll('.dlg-foot .btn')].pop().click(); return true; });
 
-await page.evaluate(async () => { const { ALL_BUILDINGS } = await import('./js/city/map.js'); window.__hus = ALL_BUILDINGS.map((b) => [b.door.x0, b.door.x1]); });   // (inte framför en dörr: då går man in)
+await page.evaluate(async () => { const { ALL_BUILDINGS, BUS_STOPS } = await import('./js/city/map.js'); window.__hus = ALL_BUILDINGS.map((b) => [b.door.x0, b.door.x1]); window.__kur = (q) => BUS_STOPS.some((s) => Math.abs(q.x - s.x) < 50 && Math.abs(q.y - s.y) < 60); });   // (inte framför en dörr: då går man in)
 // 1) nära: flytta figuren bredvid en fotgängare och klicka på hen
 let ped = null;
 for (let i = 0; i < 40 && !ped; i++) { ped = await pickPed(2000); if (!ped) await sleep(250); }
@@ -85,7 +85,7 @@ let far = null;
 for (let i = 0; i < 40 && !far; i++) {
   far = await page.evaluate(() => {
     const D = window.SF.scene._debug, L = D.sim().life, me = D.pos(), cam = D.cam();
-    const p = L._debug.peds().find((q) => !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && !q.talk
+    const p = L._debug.peds().find((q) => !window.__kur?.(q) && !q.hidden && !q.gone && !q.door && !q.jogger && !q.leader && !q.sit && q.onCross < 0 && q.kind === 'folk' && !q.talk
       && q.x - cam.x > 60 && q.x - cam.x < 420 && q.y - cam.y > 60 && q.y - cam.y < 300 && Math.hypot(q.x - me.x, q.y - me.y) > 90 && Math.hypot(q.x - me.x, q.y - me.y) < 200);
     if (!p) return null;
     const sx = p.x + p.ox - cam.x, sy = p.y + p.oy - 16 - cam.y;

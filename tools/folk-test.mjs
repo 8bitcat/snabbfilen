@@ -31,8 +31,15 @@ await Promise.all([
   (async () => { // staden: de som går runt är invånare, var och en bara en gång, och ett tryck öppnar kortet
     const p = await oppna(); await p.evaluate(() => SF.go('city')); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => { const L = SF.scene._debug.sim().life._debug.peds().filter((q) => q.kind === 'folk'), id = L.map((q) => q.inv).filter(Boolean); return { alla: L.length, inv: id.length, unika: new Set(id).size }; });
+    // busskuren går före den som står där och väntar på bussen: ett tryck öppnar resmålen, inte personkortet
+    const kur = await p.evaluate(async () => { const { busStopById } = await import('/js/city/map.js'), D = SF.scene._debug, s = busStopById('pixeltorget'); D.teleport(s.x + 40, s.y + 6); const q = D.sim().life._debug.peds().find((q) => q.inv && !q.hidden && !q.gone && !q.sit);
+      if (!q) return 'ingen'; Object.assign(q, { x: s.x, y: s.y, ox: 0, oy: 0 }); const c = D.cam(), traff = D.sim().life.personAt(s.x, s.y - 16) === q; SF.scene.down(s.x - c.x, s.y - 16 - c.y); return traff ? 'traff' : 'miss'; });
+    await p.waitForFunction(() => document.querySelector('#modal:not(.hidden) [data-djur]'), null, { timeout: 12000 }).catch(() => {});
+    const oppet = await p.evaluate(() => document.querySelector('#modal:not(.hidden)')?.className + ' ' + (document.querySelector('#modal:not(.hidden)')?.innerText || '').slice(0, 60));
+    ok(kur === 'traff' && await finns(p, '[data-djur]') && !(await finns(p, '.dlg-folk')), `ett tryck på busskuren öppnar resmålen även när en invånare står i vägen (${kur}, ${oppet})`);
+    await p.evaluate(() => { const m = document.querySelector('#modal'); m.classList.add('hidden'); m.innerHTML = ''; });
     ok(r.inv >= r.alla * 0.7 && r.unika === r.inv, `de som går i staden är invånare, ingen två gånger (${r.inv} av ${r.alla})`);
-    let id = null; for (let i = 0; i < 40 && !id; i++) { id = await p.evaluate(async () => { const { ALL_BUILDINGS } = await import('/js/city/map.js'), D = SF.scene._debug, q = D.sim().life._debug.peds().find((q) => q.inv && !q.hidden && !q.gone && !q.door && !q.leader && !q.sit && !q.jogger && q.onCross < 0 && !ALL_BUILDINGS.some((b) => q.x >= b.door.x0 - 40 && q.x < b.door.x1 + 40)); if (!q) return null;
+    let id = null; for (let i = 0; i < 40 && !id; i++) { id = await p.evaluate(async () => { const { ALL_BUILDINGS, BUS_STOPS } = await import('/js/city/map.js'), D = SF.scene._debug, q = D.sim().life._debug.peds().find((q) => q.inv && !BUS_STOPS.some((s) => Math.abs(q.x - s.x) < 50 && Math.abs(q.y - s.y) < 60) && !q.hidden && !q.gone && !q.door && !q.leader && !q.sit && !q.jogger && q.onCross < 0 && !ALL_BUILDINGS.some((b) => q.x >= b.door.x0 - 40 && q.x < b.door.x1 + 40)); if (!q) return null;
       D.teleport(q.x - 22, q.y); const c = D.cam(); SF.scene.down(q.x + q.ox - c.x, q.y + q.oy - 16 - c.y); return document.querySelector('.dlg-folk')?.dataset.person === q.inv ? q.inv : null; }); if (!id) await p.waitForTimeout(250); }
     ok(!!id && await finns(p, '.dlg-folk [data-akt=prata]') && !(await finns(p, '[data-akt=fika]')), `ett tryck på någon öppnar kortet, och en främling kan man bara prata med (${id})`);
     await p.screenshot({ path: OUT + 'kort-ny.png' });

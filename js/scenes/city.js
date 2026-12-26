@@ -899,7 +899,7 @@ export function makeCity(A) {
   let nyPil = null, nyPilT = 0;
   function drawForstaMotet(ctx, cx, cy) {
     if (!g || A.attract || A.guide || riding || taxi || fade.phase || foto.pa || antalMotta(g)) { nyPil = null; return; }
-    const syns = (q) => q && q.inv && !q.gone && !q.hidden && !q.door && q.x > cx + 24 && q.x < cx + VW - 24 && q.y > cy + 50 && q.y < cy + VH - 12;
+    const syns = (q) => q && q.inv && !q.gone && !q.hidden && !q.door && !busStopHit(q.x, q.y - 16) && q.x > cx + 24 && q.x < cx + VW - 24 && q.y > cy + 50 && q.y < cy + VH - 12;
     if (!syns(nyPil) || t - nyPilT > 6) {
       nyPilT = t; const L = (S.life._debug?.peds?.() || []).filter(syns);
       nyPil = L.sort((a, b) => Math.hypot(a.x - walker.px, a.y - walker.py) - Math.hypot(b.x - walker.px, b.y - walker.py))[0] || null;
@@ -1250,6 +1250,8 @@ export function makeCity(A) {
         if (who.y + (who.oy || 0) < front) who = null;
         // en dörr (och ytan framför den) går före folk som råkar gå förbi – man ska komma in
         else if (ALL_BUILDINGS.some((b) => x >= b.door.x0 - 8 && x < b.door.x1 + 8 && facadeHit(b, x, y))) who = null;
+        // 🚌 busskuren likaså: den som står och väntar på bussen ska inte öppna personkortet när man vill åka
+        else if (who.inv && busStopHit(x, y)) who = null;
       }
       if (who) {
         const turn = () => { if (!sitting) { const dx = who.x - walker.px, dy = who.y - walker.py; walker.dir = Math.abs(dx) > Math.abs(dy) * 1.6 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; } };
